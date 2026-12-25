@@ -43,7 +43,8 @@ export function slotOf(
  * Jede Gegend in einer Gegend (`Region.within`, in der Reihe von `regions`) in die Karte bauen, nach allen Welten hinter
  * Toren (`inner`): nur wenn ihre Welt gebaut ist und ihr eine Stelle meldet (`slotOf`), ihr Schalter an ist
  * (`Region.inside`, `insideOn`) und ihr Paket da ist (`WorldPack.inside`). Sonst bleibt jedes Feld, wie es ist, und die
- * Gegend hat keine Felder. Das Paket ändert kein Feld außerhalb seiner Stelle
+ * Gegend hat keine Felder. Das Paket ändert kein Feld außerhalb seiner Stelle. Baut es kein Bett drinnen (#255 K1), ist
+ * das Bett der Gegend das ihrer Welt (`homeIn`): Dort schläft und wacht man
  */
 export function buildWithin(
   seed: number,
@@ -53,10 +54,14 @@ export function buildWithin(
   regions: readonly Region[] = REGIONS,
 ): void {
   for (const r of regions) {
-    const host = r.within && inner.get(r.within);
+    const within = r.within;
+    const host = within && inner.get(within);
     const pack = packs.find((p) => p.id === r.id);
     const slot = host && host.built && slotOf(r, host);
-    if (slot && r.inside && insideOn(r.inside) && pack?.inside)
-      inner.set(r.id, { ...pack.inside(seed, slot, map), portals: [], stones: [], built: true });
+    if (!within || !host || !slot || !r.inside || !insideOn(r.inside) || !pack?.inside) continue;
+    const { bed, ...built } = pack.inside(seed, slot, map);
+    // ohne Bett drinnen (#255 K1: Riff, Garten oben) ist ihr Zuhause das der Welt mit der Tür (`homeIn`, `realmsOf`)
+    const home = bed ? { bed } : { bed: host.bed, homeIn: within };
+    inner.set(r.id, { ...built, ...home, portals: [], stones: [], built: true });
   }
 }

@@ -53,11 +53,11 @@ test('Barrierefrei: Menü für Eltern mit Innenraum, Schalter „Feine Wände dr
   await openGame(page, { clock: true, dev: 'sand&innen=1' });
   const menu = await openMenu(page);
   await expect(menu.getByRole('button', { name: 'Feine Wände drinnen: an' })).toHaveAttribute('aria-pressed', 'true');
-  // mit Innenraum heißt der Schalter „Höhle und Pyramide dunkel“ (#234 P8)
-  await expect(menu.getByRole('button', { name: 'Höhle und Pyramide dunkel: an' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // mit Innenraum heißt der Schalter allgemein „Dunkle Orte hell“ (#234 P8, seit #255 K1), gedrückt heißt hell
+  await expect(menu.getByRole('button', { name: 'Dunkle Orte hell: aus' })).toHaveAttribute('aria-pressed', 'false');
+  // in der Liste der Orte (#255 K1) verliert nur die Pyramide ihr „(noch im Bau)“, die anderen sechs behalten es
+  await expect(menu.locator('[data-place="pyramide"] .mw-place-soon')).toBeHidden();
+  await expect(menu.locator('[data-place]:not([data-place="pyramide"]) .mw-place-soon:visible')).toHaveCount(6);
   expect(await violations(page)).toEqual([]);
 });
 

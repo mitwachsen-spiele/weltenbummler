@@ -69,23 +69,31 @@ export const LICHTUNG_HOME = placeHome('lichtung', [0, 0]);
  * Gegend hinter einem Tor ihr Bett und ihre Felder; ohne Felder keine Welt). Für Pakete, die in die Welten etwas legen
  * (`WorldPack.lay`)
  */
-export const bedsOf = (inner: ReadonlyMap<RegionId, { bed: Point; realm: ReadonlySet<string> }>) =>
+export const bedsOf = (inner: ReadonlyMap<RegionId, { bed: Point; realm: ReadonlySet<string>; homeIn?: RegionId }>) =>
   new Map<RegionId, { bed: Point; wake: readonly Point[] }>([
     ['lichtung', LICHTUNG_HOME],
-    ...[...inner].flatMap(([id, b]) => (b.realm.size ? [[id, placeHome(id, b.bed)] as const] : [])),
+    // eine Gegend ohne eigenes Bett (#255 K1, `homeIn`) hat keins: Ihr Bett ist das ihrer Welt, schon in der Liste
+    ...[...inner].flatMap(([id, b]) => (b.realm.size && !b.homeIn ? [[id, placeHome(id, b.bed)] as const] : [])),
   ]);
 
 /**
  * Gegenden einer Welt: die Lichtung (dazu die Landschaft draußen) und je Tor die Gegend dahinter (`inner`: Felder als
  * "x,y" und Bett, wie sie die Welt gebaut hat; bei der Eis-Welt Gletscherkessel und Gang ab seiner Mitte,
- * worlds/eis/mitwachsen-kessel.ts). Eine Gegend, die fehlt, hat ihr Bett vorerst am Bett der Lichtung.
+ * worlds/eis/mitwachsen-kessel.ts). Eine Gegend, die fehlt, hat ihr Bett vorerst am Bett der Lichtung. Eine Gegend in
+ * einer Gegend ohne Bett drinnen (`homeIn`, #255 K1) hat das Zuhause ihrer Welt.
  */
 export function realmsOf(
-  inner: ReadonlyMap<RegionId, { bed: Point; realm: ReadonlySet<string>; built?: boolean; way?: InsideBuilt['way'] }>,
+  inner: ReadonlyMap<
+    RegionId,
+    { bed: Point; realm: ReadonlySet<string>; built?: boolean; way?: InsideBuilt['way']; homeIn?: RegionId }
+  >,
 ): Realms {
   const homes = { lichtung: LICHTUNG_HOME } as Record<RegionId, Homestead>;
   for (const id of REGION_IDS)
     if (id !== 'lichtung') homes[id] = placeHome(id, inner.get(id)?.bed ?? LICHTUNG_HOME.bed);
+  // ohne Bett drinnen (#255 K1): dasselbe Zuhause wie die Welt mit der Tür, so führen Schlaf, Mond-Knopf, Aufwachen und
+  // Neustart in ihr Bett draußen
+  for (const [id, b] of inner) if (b.homeIn) homes[id] = homes[b.homeIn];
   const fields = [...inner].filter(([, r]) => r.realm.size); // nur Gegenden mit Feldern fragen
   return {
     realm: (x, y) => {

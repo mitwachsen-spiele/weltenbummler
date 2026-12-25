@@ -98,7 +98,7 @@ describe('Innenraum bauen', () => {
     expect(map.size).toBe(10 * 8 + 1);
     expect(map.get('0,0')).toBe(FLOOR);
     expect(built.bed).toEqual(SLOT.at(-2, 7));
-    expect(map.get(`${built.bed[0]},${built.bed[1]}`)?.deco).toBe('bed');
+    expect(map.get(`${built.bed![0]},${built.bed![1]}`)?.deco).toBe('bed');
     expect(built.spots).toHaveLength(8);
     expect(built.spawns.size).toBe(0);
     const corner = SLOT.at(SLOT.area.x0, SLOT.area.y0);
@@ -109,6 +109,20 @@ describe('Innenraum bauen', () => {
     expect(() => buildInside(SLOT, [{ ...ROOM, at: [8, 0] }], new Map(), look)).toThrow(/passt nicht/);
     const noBed = { ...ROOM, rows: ROOM.rows.map((r) => r.replace(BED, '.')) };
     expect(() => buildInside(SLOT, [noBed], new Map(), look)).toThrow(/0 Betten/);
+  });
+
+  it('Bett draußen (#255 K1, Riff und Garten oben): kein Bett drinnen, sonst wie mit Bett; ein Bett drinnen ist dann falsch', () => {
+    const noBed = { ...ROOM, rows: ROOM.rows.map((r) => r.replace(BED, '.')) };
+    const outside = { ...look, bed: 'draussen' as const };
+    const map = new Map<string, Cell>();
+    const built = buildInside(SLOT, [noBed], map, outside);
+    expect(built).not.toHaveProperty('bed');
+    expect(built.realm.size).toBe(10 * 8);
+    expect(built.spots).toHaveLength(9); // das Feld des Betts ist jetzt Boden
+    expect([...map.values()].some((c) => c.deco === 'bed')).toBe(false);
+    expect(() => buildInside(SLOT, [ROOM], new Map(), outside)).toThrow(/1 Betten statt keinem/);
+    // ausdrücklich drinnen: wie ohne Angabe
+    expect(buildInside(SLOT, [ROOM], new Map(), { ...look, bed: 'drinnen' }).bed).toEqual(SLOT.at(-2, 7));
   });
 });
 

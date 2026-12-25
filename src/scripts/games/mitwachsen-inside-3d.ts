@@ -8,7 +8,7 @@
 // (mitwachsen-inside-cut-3d.ts). Keine Decke: nach oben ein Übergang ins
 // Dunkle (Spieltest vom 24.12.2026). Dunkler als draußen, warmes Licht in Inseln: um die Figur (dort fliegt mit P10
 // Glitzi) und an Laternen, die zwei nächsten leuchten echt auf die Wände, alle legen einen Lichtfleck auf den Boden;
-// dazwischen dämmrig, nie schwarz. Keine Schatten. Elternschalter „Höhle und Pyramide dunkel: aus“ macht es heller, „Feine Wände
+// dazwischen dämmrig, nie schwarz. Keine Schatten. Elternschalter „Dunkle Orte hell: an“ macht es heller, „Feine Wände
 // drinnen: aus“ (P1: Rückfall „einfache Wände“, falls die Messung auf dem Tablet niedrig ausfällt) zeichnet die Wände
 // und Boden ohne Muster (das Band dann als Streifen mit Punkten). Seit P7 (Spieltest: „mehr Abwechslung am Boden“):
 // Platten mit Muster und leisen Tönen je Feld, das Band als Fries mit Bildzeichen, Sand in den Ecken und eine Note je Ort
@@ -391,7 +391,7 @@ export class InsideScene {
     camera.updateProjectionMatrix();
     camera.position.set(...view.eye);
     camera.lookAt(...view.look);
-    // Wände fein oder einfach (Elternschalter), hell oder dämmrig (Elternschalter „Höhle und Pyramide dunkel“)
+    // Wände fein oder einfach (Elternschalter), hell oder dämmrig (Elternschalter „Dunkle Orte hell“)
     const host = renderer.domElement.closest<HTMLElement>('.mw');
     const plain = switchOf(this.stored, host?.dataset.walls, 'einfach', WALLS_STORE);
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));

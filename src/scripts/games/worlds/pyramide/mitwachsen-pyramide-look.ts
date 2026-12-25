@@ -60,7 +60,7 @@ export const PYRAMIDE_COLORS = {
 /**
  * Das Dunkel der Pyramide von oben (#234 P8; Spieltest vom 24.12.2026: „dunkler, Licht in warmen Inseln um Laternen,
  * Glitzi und Feuerschalen, dazwischen dämmrig, aber immer gut lesbar und nie schwarz“): Farbe `shade`, Stärke 0,82
- * abseits der Inseln (der Boden liegt dann bei Helligkeit 0,12 wie in der Grotte), mit „Höhle und Pyramide hell“ 0,3 wie
+ * abseits der Inseln (der Boden liegt dann bei Helligkeit 0,12 wie in der Grotte), mit „Dunkle Orte hell“ 0,3 wie
  * dort; Lichtkreis um die Figur 3,2 Felder (dort fliegt mit P10 Glitzi), an jeder Laterne 2,2, an der Tür drinnen 3,4
  * (Tageslicht), darüber ein warmer Schein wie das Licht der Laternen drinnen. Gleiten nach dem Umlegen wie in der Grotte
  * (1 s); die Nacht nimmt es drinnen nicht weg (wie in 3D)

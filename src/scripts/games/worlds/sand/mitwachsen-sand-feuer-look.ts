@@ -26,6 +26,7 @@ import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { leaving, litOf, puffAt, pyramidOf, warmAt, type Bowl } from './mitwachsen-sand-fackeln';
 import { DOOR_AWAKE } from './mitwachsen-sand-orte';
+import { WACH_TOENE } from '../../mitwachsen-inside-stern';
 import { body, clamp, mp, twinkle } from './mitwachsen-sand-pyramide-look';
 
 const SCHALE: Fine = {};
@@ -275,12 +276,7 @@ export function fackelScore(e: PackEvent): Scored[] | undefined {
     case 'warm':
       return [];
     case 'tuer': // die wache Tür (#234 P2) klingt hell: C4, dann E4; schlafend antwortet sie wie seit Aufgabe 5
-      return e.n === DOOR_AWAKE
-        ? [
-            [261.63, 0.5, 'sine', 0.04, 1, 0],
-            [329.63, 0.6, 'sine', 0.035, 1, 0.14],
-          ]
-        : undefined;
+      return e.n === DOOR_AWAKE ? [...WACH_TOENE] : undefined; // seit #255 K1 die Töne jeder wachen Tür
     default:
       return undefined;
   }

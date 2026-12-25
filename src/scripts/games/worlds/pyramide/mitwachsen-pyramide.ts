@@ -14,6 +14,7 @@
 
 import type { Cell } from '../../mitwachsen-cell';
 import { buildInside, type InsideFloor, type InsideStair } from '../../mitwachsen-inside';
+import type { InsidePlace } from '../../mitwachsen-inside-zonen';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
 
 /** Abstand der Etagen voneinander in der freien Stelle (Mauerwerk dazwischen) */
@@ -219,6 +220,12 @@ export const GRABKAMMER: InsideFloor = {
 
 /** Alle Etagen, die Halle zuerst */
 export const PYRAMIDE_PLANS: readonly InsideFloor[] = [HALLE, IRRGARTEN, GRABKAMMER];
+
+/**
+ * Die Etagen als Ort für die neutralen Zonen (#255 K1, mitwachsen-inside-zonen.ts): Pläne, Tür und was begehbar ist; so
+ * rechnen Wegweiser, Wesen, Glitzi und Geheimgang vom Plan auf die Karte wie jeder Geheimort
+ */
+export const PYRAMIDE_PLACE: InsidePlace = { floors: PYRAMIDE_PLANS, door: PYRAMIDE_DOOR, walk: (ch) => WALK.has(ch) };
 
 /** Boden der Etagen: warmer Sand, begehbar, Gegend `pyramide` */
 const FLOOR: Cell = { h: 1, ground: 'sand', deco: null, region: 'pyramide', solid: false, biome: 'sand' };

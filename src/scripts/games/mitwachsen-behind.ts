@@ -5,7 +5,15 @@
 // `REGIONS` vor ihr steht (`hullOf`, ohne deren Paket berechnet). Teil von mitwachsen-world.ts, je Gegend einmal.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
-import { keyOf, regionBehind, roomOf, type GateId, type Point, type Room } from '../../data/games/mitwachsen';
+import {
+  keyOf,
+  regionBehind,
+  roomOf,
+  type GateId,
+  type Point,
+  type RegionId,
+  type Room,
+} from '../../data/games/mitwachsen';
 import { openStory, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground } from './mitwachsen-cell';
 import type { Aside, Beyond, Gang, InsideBuilt, Kessel, WorldPack } from './mitwachsen-pack-types';
@@ -20,6 +28,7 @@ export type Behind = Omit<Kessel, 'stone' | 'portal'> & {
   stones: [StoryId, Point][];
   built: boolean;
   way?: InsideBuilt['way']; // nur eine Gegend in einer Gegend: der Weg durch ihre Tür (#234 P5)
+  homeIn?: RegionId; // nur eine Gegend in einer Gegend ohne Bett drinnen (#255 K1): ihr Zuhause ist das dieser Gegend
 };
 
 const CLOSED = [3, 4, 5]; // Klippe am Ende des Gangs ohne Welt-Paket: Reihe für Reihe höher, wie die Kesselklippen

@@ -89,7 +89,7 @@ export const FLOOR = rgbOf(flatColors({ ground: 'grotto' } as Cell)?.[1] ?? GROT
 /** Stärke abseits der Figur („Höhle hell“: `bright`) */
 export const strengthOf = (bright: boolean) => (bright ? D.bright : D.mask);
 /**
- * Elternschalter „Höhle und Pyramide dunkel“ im Speicher: wie `CAVE_KEY` im Menü, das das Paket nicht mitladen soll (Test
+ * Elternschalter „Dunkle Orte hell“ im Speicher: wie `CAVE_KEY` im Menü, das das Paket nicht mitladen soll (Test
  * in mitwachsen-mask.test.ts); '1' heißt aus („hell“)
  */
 export const CAVE_STORE = DARK_STORE;

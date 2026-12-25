@@ -19,7 +19,8 @@ import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen
 import { CLOCK } from '../../mitwachsen-inside-turn';
 import { STEP } from '../../mitwachsen-inside-look';
 import type { World } from '../../mitwachsen-world';
-import { PYRAMIDE_PLANS } from './mitwachsen-pyramide';
+import { planCells as cellsOf } from '../../mitwachsen-inside-zonen';
+import { PYRAMIDE_PLACE, PYRAMIDE_PLANS } from './mitwachsen-pyramide';
 import { planToMap } from './mitwachsen-pyramide-wegweiser';
 
 /** Die Arten der Wesen drinnen */
@@ -68,13 +69,8 @@ export const WESEN: readonly WesenPlan[] = [
   { id: 'skarabaeus-grabkammer', kind: 'skarabaeus', floor: 'grabkammer', lane: row4(9, 3) },
 ];
 
-/** Felder mit dem Zeichen `ch` in der Etage `floor` (Spalte, Zeile) */
-export function planCells(floor: string, ch: string): [number, number][] {
-  const plan = PYRAMIDE_PLANS.find((p) => p.id === floor);
-  const out: [number, number][] = [];
-  plan?.rows.forEach((row, r) => [...row].forEach((c, col) => c === ch && out.push([col, r])));
-  return out;
-}
+/** Felder mit dem Zeichen `ch` in der Etage `floor` (seit #255 K1 neutral, `planCells` in mitwachsen-inside-zonen.ts) */
+export const planCells = (floor: string, ch: string): [number, number][] => cellsOf(PYRAMIDE_PLACE, floor, ch);
 
 /** Die offene Seite der Felder im Plan (wo Boden ist, der nicht dazugehört): Zeile, Spalte als Schritt */
 function openSide(floor: string, cells: readonly (readonly [number, number])[]): [number, number] | null {

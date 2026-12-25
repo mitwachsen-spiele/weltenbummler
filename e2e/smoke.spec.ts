@@ -16,6 +16,7 @@ import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter'
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
 import { LAVA } from '../src/data/games/worlds/lava/mitwachsen-lava';
 import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
+import { STAGE_PLACES, wakesOf } from '../src/data/games/mitwachsen-stage';
 import { POUR_FROM } from '../src/scripts/games/worlds/sand/mitwachsen-sand-ritual';
 import {
   FRAME_MS,
@@ -3409,7 +3410,7 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
 
 // Ansicht von oben drinnen (#234 P8): Ohne WebGL zeichnet die 2D-Ansicht die Pyramide aus ihren eigenen Teilen (der
 // Haken `View2D.inside`): kein blauer Himmel, sondern ihr warmes Dunkel als Grund, darüber das gemeinsame Dunkel aus der
-// Höhle mit der Stärke der Pyramide; „Höhle und Pyramide dunkel: aus“ (`data-cave`) macht es in 1 s heller, nie mit einem
+// Höhle mit der Stärke der Pyramide; „Dunkle Orte hell: an“ (`data-cave`) macht es in 1 s heller, nie mit einem
 // Sprung. Mit 3D und „Kamera bewegen: aus“ (`data-calm`) zeichnet die Szene drinnen von oben (Kamera hoch über der Figur),
 // und die Pfeile gelten wie draußen: rechts geht nach Osten; mitten im Raum umgelegt drehen sie über der Schulter wieder
 // und gelten von oben wieder wie draußen. Läuft die Figur in den Krug (#234 P9), antwortet er ohne Fehler, sein Körper ist
@@ -3478,7 +3479,7 @@ test(
       const [r, g, b] = corner;
       expect(b!).toBeLessThan(r!); // warm, kein Blau
       expect(r! + g! + b!).toBeGreaterThan(60); // nie Schwarz
-      // „Höhle und Pyramide dunkel: aus“: in 1 s heller, halb hinüber halb so weit
+      // „Dunkle Orte hell: an“: in 1 s heller, halb hinüber halb so weit
       await game.evaluate((node) => node.setAttribute('data-cave', '1'));
       await render(page, 1);
       await render(page, 10); // 0,5 s
@@ -11120,6 +11121,13 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   await expect(three).toHaveAttribute('aria-pressed', 'true');
   await expect(menu.getByRole('button', { name: /^ab 5/ })).toBeDisabled();
   await expect(lock).toBeHidden();
+  // die Liste der Orte (#255 K1): alle Geheimorte in der Reihe der Tür-Kette, ohne Schalter jeder „(noch im Bau)“
+  await expect(menu.locator('.mw-places-title')).toHaveText(['Neu für Stufe 4:']);
+  const places = menu.locator('[data-place]');
+  expect(await places.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place))).toEqual(
+    STAGE_PLACES.map((p) => p.id),
+  );
+  for (const p of STAGE_PLACES) await expect(menu.locator(`[data-place="${p.id}"] .mw-place-soon`), p.id).toBeVisible();
   // Ein Klick auf „ab 4“ öffnet nur die Sperre; ein kurzer Druck auf „Halten“ und „Abbrechen“ ändern nichts
   await four.click();
   await expect(lock).toBeVisible();
@@ -11136,6 +11144,7 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   const sum = await holdLock(page, lock);
   const [a, b] = (await sum.innerText()).split('+').map((n) => Number(n.trim()));
   await lock.getByRole('button', { name: String(a! + b!), exact: true }).click();
+  await expect(lock.locator('.mw-lock-wakes')).toHaveText(`3. ${wakesOf(4)}`); // ein Satz für alle Orte (#255 K1)
   await expect(lock).toContainText('Die Tür wacht nach dem nächsten Schlafen auf.');
   expect(await ageOf()).toBe(3); // erst „Einstellen“ stellt um
   await lock.getByRole('button', { name: 'Einstellen' }).click();

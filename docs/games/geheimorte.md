@@ -2,7 +2,7 @@
 
 Tracking #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen). Kein Geheimort ist gebaut, nichts ist zu sehen, die Welt des Kindes ist unverändert. Es folgen K1 (Baukasten), K2 (Tür-Kette), K3 (Wegweiser) und die Orte X1 bis X6.
+**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“). Kein Geheimort ist gebaut, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen K2 (Tür-Kette), K3 (Wegweiser) und die Orte X1 bis X6.
 
 ## Entschieden (24.12.2026)
 
@@ -67,8 +67,26 @@ Daten in `src/data/games/mitwachsen-geheimorte.ts` (ohne Importe, wie `mitwachse
 - `src/scripts/games/mitwachsen-ferne.test.ts`: `farSlot` (Ecken, Norden oben, Tür unverändert), `slotOf` (ohne `far` wie bisher die freie Stelle der Welt, mit `far` nur mit gemeldeter Tür), `buildWithin` mit der Gegend der Pyramide probehalber als Geheimort (gebaut nur mit Schalter, Paket und Tür, nur im Platz; mit den echten Gegenden nichts), und die Etagen der Pyramide, probehalber in den Platz des Biberbaus gebaut: nur Felder des Platzes, der ganze Platz, ein Bett, hinein geht es draußen.
 - Die Abdruck-Tests der Schalter (`mitwachsen-sand-live.test.ts`, `mitwachsen-pyramide-live.test.ts` und die der anderen Welten) bleiben unverändert grün: Ohne Geheimort in den Gegenden ändert sich an der Welt kein Feld.
 
+## K1: Baukasten für alle
+
+Nur verallgemeinert, was nach P9 bis P11 noch an der Pyramide hing, ohne Kopie. Die Pyramide ist der erste Nutzer jedes Bausteins; ihre Tests laufen unverändert. Spec: Abschnitt „Baukasten für alle (#255 K1)“.
+
+| Punkt aus #255 | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bett drinnen wahlweise, Mond-Knopf zu einem Bett draußen | `buildInside(…, { bed: 'draussen' })` baut ohne Bett, `InsideBuilt.bed` fehlt. `buildWithin` gibt der Gegend dann das Bett ihrer Welt (`Behind.homeIn`), `realmsOf` dasselbe Zuhause wie die Welt mit der Tür. Mond-Knopf, Schlaf, Aufwachen und Neustart führen so von selbst ins Bett draußen; die Regel des Mond-Knopfs (`insideMond`) brauchte keine Änderung | mitwachsen-inside.ts, mitwachsen-ferne.ts, mitwachsen-home.ts, mitwachsen-pack-types.ts, mitwachsen-behind.ts |
+| Zonen als Etagen für jeden Ort | Eine Zone ist eine Etage (`InsideFloor`), der Übergang ein Treppen-Paar mit 300 ms Abblenden (seit P5 neutral, nichts zu tun). Neu neutral: vom Plan auf die Karte (`planToMap`, `placeMap`), Zone eines Felds (`zoneOf`), Felder eines Zeichens (`planCells`), alles über `InsidePlace` (Zonen, Tür, begehbar). Bis K1 rechnete das die Pyramide selbst (`planToMap` im Wegweiser, `floorOf` bei Glitzi, `planCells` bei den Wesen); die rufen jetzt nur noch das Neutrale mit `PYRAMIDE_PLACE` | mitwachsen-inside-zonen.ts |
+| Geheimwand und Treppe aus P9 bis P11 | Die Käferwand ist jetzt die neutrale Geheimwand `geheimWalls` (Gegend, Schlüssel im Spielstand, Zonen, Pläne, Name der Wand); die Pyramide hat nur noch ihre Pläne und den Namen `kaeferwand`. Die Treppe war schon neutral (P5): Hier blieb nichts zu verallgemeinern | mitwachsen-inside-geheim.ts |
+| Stufen-Eintrag ohne Welt-Schalter | `StagePlace.world` ist wahlweise (Grotte, Eis); `placeLive` braucht dann nur den Schalter des Orts. Je Geheimort ein Schalter in `INSIDE_IDS` (`GARTEN_LIVE` … `BIBERBAU_LIVE`, alle aus) und ein Eintrag in `STAGE_PLACES`, Stufe 4, in der Reihe der Kette. Was draußen vorher geschafft sein muss (`ready`), bringt jeder Ort mit seiner Lieferung; das Riff bekommt `world: 'wasser'` mit #235 | mitwachsen-live.ts, mitwachsen-stage.ts, mitwachsen-stage-door.ts |
+| Liste aller Orte im Elternmenü | Unter „Neu für Stufe 4:“ alle sieben Orte, je mit „(noch im Bau)“, solange ihr Schalter aus ist. Das Feld „ab 4“ heißt „Geheimorte“; der Satz beim Hochstellen gilt für alle Orte der Stufe (`wakesOf`), nicht mehr nur für den ersten | MitwachsenGame.astro, mitwachsen-menu.ts |
+| „Dunkle Orte hell“ | Der Elternschalter heißt allgemein „Dunkle Orte hell: an/aus“ (gedrückt heißt hell), sobald es einen Innenraum gibt; ohne bleibt er „Höhle dunkel“, das Menü des Kinds wie bisher. Speicher und Bedeutung unverändert (`larmic.games.cave`, '1' heißt hell) | mitwachsen-menu.ts |
+| Gemeinsamer Wach-Stern | Ein kleiner weißer Stern aus drei Balken über Kreuz, funkelt langsam in drei Stufen (1,2 s je Stufe, still bei reduzierter Bewegung), nie Gold. Dazu die zwei Töne der wachen Tür (`WACH_TOENE`, C4 und E4), nur als Antwort beim Anlaufen. Die Pyramide trägt ihn im Eingang vor ihrer Tür, unter der geflügelten Sonne (`sand:stern`; dort verdecken ihn weder Sturz noch Säulen), sichtbar erst mit wacher Tür, also hinter `PYRAMIDE_LIVE` | mitwachsen-inside-stern.ts, worlds/sand/mitwachsen-sand-pyramide-look.ts |
+
+**Ohne Schalter ändert sich nichts:** Kein Ort hat eine Gegend, jeder Schalter ist aus. Es wacht keine Tür (auch bei Stufe 4 mit allen Toren offen bleibt der Spielstand der Pakete dasselbe Objekt), kein Stern erscheint, die Abdrücke der Welt bleiben gleich. Für Eltern ändert sich das Menü: die Liste der Orte unter Stufe 4.
+
+**Offen für K2:** `wayOut` (mitwachsen-way-out.ts) führt aus einem Bett weit weg noch über die Welt der Gegend; mit einem Bett in der Stelle braucht es den Weg über die Tür. Das gehört zu „von jedem Bett nah an die Tür“ (K2).
+
 ## Neue Welten
 
 Jedes neue Welt-Paket kommt in beide Abstands-Tests (die Listen der Pakete in `mitwachsen-welten-ferne.test.ts`, sobald es in der Welt des Kindes ist, und in `mitwachsen-abstand-ferne.test.ts` sofort, mit seinem Schalter nur im Test an), zuerst die Wasserwelt (#235), hinter der das Riff seine Tür hat. Mit der Wüste bleiben heute nur 148 Felder Luft (`FAR_CLEAR` 100): Rückt eine neue Welt eine andere weiter hinaus, meldet es der Test, bevor sie die Stelle erreicht.
 
-**Offen für K1/K2** (ist die Gegend erst da, gehört es dorthin): Aus einem Bett weit weg führt `wayOut` (mitwachsen-way-out.ts) heute über die Welt der Gegend; mit einem Bett in der Stelle braucht es den Weg über die Tür. Glitzi bringt Jonas morgens nah an die Tür (K2), Fahrzeuge kommen nie hinein (`realmsOfBed`, mitwachsen-bedside.ts).
+**Offen für K2:** Glitzi bringt Jonas morgens nah an die Tür, auch aus einem Bett weit weg (`wayOut`, siehe K1); Fahrzeuge kommen nie hinein (`realmsOfBed`, mitwachsen-bedside.ts).

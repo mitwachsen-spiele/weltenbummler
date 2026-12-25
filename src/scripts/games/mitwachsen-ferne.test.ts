@@ -8,7 +8,9 @@ import { FAR_SIZE, FAR_SLOTS, GEHEIMORT_IDS, inFerne } from '../../data/games/mi
 import { tryInside } from '../../data/games/mitwachsen-live';
 import type { Behind } from './mitwachsen-behind';
 import { buildWithin, farSlot, slotOf } from './mitwachsen-ferne';
-import type { InsideDoor, InsideSlot } from './mitwachsen-pack-types';
+import { bedsOf, realmsOf } from './mitwachsen-home';
+import { buildInside } from './mitwachsen-inside';
+import type { InsideDoor, InsideSlot, WorldPack } from './mitwachsen-pack-types';
 import type { Cell } from './mitwachsen-cell';
 import { PYRAMIDE_PACK } from './test-worlds';
 
@@ -72,8 +74,8 @@ describe('ein Paket baut an der Stelle weit weg wie in der freien Stelle seiner 
     expect(outside).toEqual([]);
     expect(map.size).toBe(FAR_SIZE.w * FAR_SIZE.h); // der ganze Platz, nicht mehr
     expect(built.realm.size).toBe(FAR_SIZE.w * FAR_SIZE.h);
-    expect(map.get(`${built.bed[0]},${built.bed[1]}`)?.deco).toBe('bed');
-    expect(inFerne(...built.bed)).toBe(true);
+    expect(map.get(`${built.bed![0]},${built.bed![1]}`)?.deco).toBe('bed');
+    expect(inFerne(...built.bed!)).toBe(true);
     expect(built.way?.gate).toEqual(DOOR.gate); // hinein geht es draußen in der Welt
     expect(built.way?.inner.every(([x, y]) => inFerne(x, y))).toBe(true); // drinnen kommt man weit weg an
   });
@@ -110,6 +112,38 @@ describe('Bauen der Gegenden in einer Gegend (`buildWithin`, aus `buildBehind`)'
     expect(map.size).toBe(FAR_SIZE.w * FAR_SIZE.h);
     expect([...map.keys()].every((k) => inFerne(...(k.split(',').map(Number) as [number, number])))).toBe(true);
     expect(built?.way?.gate).toEqual(DOOR.gate);
+  });
+
+  it('ohne Bett drinnen (#255 K1): das Bett der Welt mit der Tür, ihr Zuhause, und keine eigene Zeile in den Betten', () => {
+    tryInside('pyramide');
+    const room = { id: 'raum', at: [1, 1] as const, rows: ['#####', '#...#', '#...#', '#.TT#', '#####'] };
+    const fill: Cell = { h: 3, ground: 'stone', deco: null, region: 'border', solid: true };
+    const floor: Cell = { h: 1, ground: 'stone', deco: null, region: 'pyramide', solid: false };
+    const look = {
+      fill,
+      cellOf: (ch: string) => (ch === '#' ? fill : floor),
+      walk: (ch: string) => ch !== '#',
+      gap: 2,
+    };
+    const bedless: WorldPack = {
+      id: 'pyramide',
+      inside: (_seed, slot, map) => buildInside(slot, [room], map, { ...look, door: 'T', bed: 'draussen' }),
+    };
+    const inner = wueste();
+    buildWithin(1, inner, [bedless], new Map(), fern);
+    const built = inner.get('pyramide')!;
+    expect(built.homeIn).toBe('sand');
+    expect(built.bed).toEqual(inner.get('sand')!.bed);
+    expect(built.realm.size).toBe(FAR_SIZE.w * FAR_SIZE.h);
+    const realms = realmsOf(inner);
+    expect(realms.homes.pyramide).toBe(realms.homes.sand);
+    expect(bedsOf(inner).has('pyramide')).toBe(false);
+    // mit Bett drinnen (das Paket der Pyramide) wie bisher: eigenes Zuhause, eigene Zeile
+    const own = wueste();
+    buildWithin(1, own, [PYRAMIDE_PACK], new Map(), fern);
+    expect(own.get('pyramide')!.homeIn).toBeUndefined();
+    expect(realmsOf(own).homes.pyramide).not.toBe(realmsOf(own).homes.sand);
+    expect(bedsOf(own).has('pyramide')).toBe(true);
   });
 
   it('ohne Schalter, ohne Paket, ohne Tür oder mit den echten Gegenden (die Pyramide ohne `far`) baut er nichts', () => {

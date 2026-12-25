@@ -8,7 +8,8 @@
 //   Ganzes aus dem Nebel (`View2D.landmarks`).
 // - Die schlafende Tür in der Rückwand der Türnische: ein Steinflügel aus zwei Hälften (seit Aufgabe 11c hoch, mit goldenem
 //   Rahmen, im Eingang: mitwachsen-sand-eingang-look.ts), darauf die Sonne mit geschlossenen Augen und darunter der Skarabäus, der langsam atmet, heller und wieder dunkler
-//   (`doorBodies`); wach (#234 P2) mit offenen Augen und in Aktionsgold. Bei reduzierter Bewegung leuchtet er gleichmäßig.
+//   (`doorBodies`); wach (#234 P2) mit offenen Augen und in Aktionsgold, seit #255 K1 dazu der weiße Wach-Stern über der
+//   Sonne (mitwachsen-inside-stern.ts, an jeder wachen Tür gleich). Bei reduzierter Bewegung leuchtet er gleichmäßig.
 // Feuerschalen: mitwachsen-sand-feuer-look.ts; Sturmglocke: mitwachsen-sand-sturm-look.ts. Hier dazu die Helfer für
 // Körper in Feldern der Karte (`mp`, `body`, `twinkle`), die beide nutzen. Teil des Welt-Pakets der Wüste.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Pyramide außen)
@@ -18,6 +19,7 @@ import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { PYRAMIDE as P, PYRAMIDE_COLORS as C } from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
 import type { Cell } from '../../mitwachsen-cell';
 import { stillFire } from '../../mitwachsen-fire';
+import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { sortBoxes } from '../../mitwachsen-row';
 import { CHUNK } from '../../../../lib/games/chunks';
@@ -295,5 +297,28 @@ export function doorBodies(state: State, world: World, at: RideAt): RideBody[] {
   const h = world.cell(...pyr.niche[0]!).h + LANDING + DOOR_LIFT;
   // fest (`fixed`): Sonne und Skarabäus machen die Vorhalle davor nicht durchsichtig (Aufgabe 11c)
   const parts = doorParts(pyr.face, awake, breath);
-  return [body('sand:tuer', `sand:tuer:${awake}:${breath}:${fx},${fy}`, x, y, h, parts, { fixed: true })];
+  const door = body('sand:tuer', `sand:tuer:${awake}:${breath}:${fx},${fy}`, x, y, h, parts, { fixed: true });
+  if (!awake) return [door];
+  // wach (#255 K1): der weiße Wach-Stern, wie an jeder wachen Tür eines Geheimorts, schwebt im Eingang
+  const step = starStep(at.now, stillFire(at));
+  const star = body(
+    'sand:stern',
+    `sand:stern:${step}`,
+    x + fx * STAR_OUT,
+    y + fy * STAR_OUT,
+    h + STAR_Z,
+    sternParts(step),
+    {
+      fixed: true,
+      foot: 0,
+    },
+  );
+  return [door, star];
 }
+
+/**
+ * Wo der Wach-Stern an der wachen Tür steht (#255 K1): vor der Vorhalle, so weit vor dem Flügel, dass ihn weder Sturz
+ * noch Säulen verdecken (von oben wie über der Schulter), knapp unter der Unterkante des Sturzes: Er schwebt im Eingang
+ */
+const STAR_OUT = 2.4;
+const STAR_Z = 1.9;

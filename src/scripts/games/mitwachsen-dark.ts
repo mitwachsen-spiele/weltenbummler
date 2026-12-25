@@ -6,7 +6,7 @@
 // das Paket als Werte; in den Typen kommt kein Ort vor.
 //
 // Was hier liegt: Farben als Helligkeit (relative Luminanz, die Grenzen „nie Schwarz“ stehen so fest), der Elternschalter
-// „Höhle und Pyramide dunkel“ (an der Spielfläche `data-cave`, sonst einmal aus dem Speicher; aus heißt hell), Ein- und
+// „Dunkle Orte hell“ (an der Spielfläche `data-cave`, sonst einmal aus dem Speicher; an heißt hell), Ein- und
 // Ausblenden und das Gleiten der Stärke nach dem Umlegen (nie ein Sprung, bei reduzierter Bewegung sofort), die Nacht
 // nimmt das Dunkel weg (nie doppelt dunkel), der Ausschnitt um die Kamera, die Felder als Reihen und das Zeichnen: in
 // einem Viertel der Auflösung eine eigene Zeichenfläche, die Felder deckend als ein Pfad, Löcher weich herausgenommen,
@@ -50,7 +50,7 @@ export function maskFor(base: Rgb, level: number, mask: Rgb): number {
   return lo;
 }
 
-/** Elternschalter „Höhle und Pyramide dunkel“ im Speicher (aus mitwachsen-switch.ts, dort mit dem Menü gleich gehalten) */
+/** Elternschalter „Dunkle Orte hell“ im Speicher (aus mitwachsen-switch.ts, dort mit dem Menü gleich gehalten) */
 export { DARK_STORE };
 
 /**

@@ -54,7 +54,7 @@ export type InsideStair = { ch: string; floors: readonly [string, string] };
 /** Ein Feld eines Plans: Lage [quer, nach Norden] in der freien Stelle (wie `InsideSlot.area`) und sein Zeichen */
 export type PlanSpot = { u: number; v: number; ch: string };
 
-/** Das Bett des Innenraums (genau eins über alle Etagen): Hier wacht die Figur auf */
+/** Das Bett des Innenraums (genau eins über alle Etagen, seit #255 K1 wahlweise keins): Hier wacht die Figur auf */
 export const BED = 'B';
 /** Kein Feld der Etage (außerhalb ihres Umrisses): Dort bleibt die Füllung der freien Stelle */
 export const VOID = ' ';
@@ -126,7 +126,8 @@ export function fitProblems(area: InsideSlot['area'], floors: readonly InsideFlo
  * Den Innenraum in die freie Stelle `slot` bauen: zuerst jedes Feld der Stelle mit der Füllung (`fill`, fest: Hier ist
  * Mauerwerk, keine Landschaft), dann die Etagen Feld für Feld (`cellOf` je Zeichen; `walk`: darf hier ein Tier wohnen,
  * also ein Wohnplatz). Alle Felder der Stelle gehören zur Gegend (`realm`), die Etagen müssen hineinpassen
- * (`fitProblems` mit `gap`), und es gibt genau ein Bett (`BED`). `cellOf` bekommt die Höhe des Felds (`levelAt`); eine
+ * (`fitProblems` mit `gap`), und es gibt genau ein Bett (`BED`); seit #255 K1 mit `bed: 'draussen'` keins (Riff, Garten
+ * oben: geschlafen wird im Bett der Welt draußen, `InsideBuilt.bed` fehlt). `cellOf` bekommt die Höhe des Felds (`levelAt`); eine
  * Wand bekommt die höchste ihrer begehbaren Nachbarn (`wallLevel`), so steht sie überall gleich hoch über dem Boden.
  * Ändert kein Feld außerhalb der Stelle
  */
@@ -142,6 +143,8 @@ export function buildInside(
     /** P5: Zeichen der Tür drinnen und die Treppen-Paare; damit liefert `buildInside` den Weg durch die Tür (`way`) */
     door?: string;
     stairs?: readonly InsideStair[];
+    /** #255 K1: das Bett drinnen (genau eins, wie bisher) oder draußen in der Welt mit der Tür (keins drinnen) */
+    bed?: 'drinnen' | 'draussen';
   },
 ): InsideBuilt {
   const bad = fitProblems(slot.area, floors, look.gap);
@@ -164,8 +167,10 @@ export function buildInside(
       if (ch === BED) beds.push(p);
       else if (look.walk(ch)) spots.push(p);
     }
-  if (beds.length !== 1) throw new Error(`Innenraum: ${beds.length} Betten statt einem`);
-  const built: InsideBuilt = { bed: beds[0]!, realm, spots, spawns: new Map() };
+  const outside = look.bed === 'draussen';
+  if (beds.length !== (outside ? 0 : 1))
+    throw new Error(`Innenraum: ${beds.length} Betten statt ${outside ? 'keinem (Bett draußen)' : 'einem'}`);
+  const built: InsideBuilt = { ...(beds[0] && { bed: beds[0] }), realm, spots, spawns: new Map() };
   return look.door ? { ...built, way: wayOf(slot, floors, look.door, look.stairs ?? [], look.walk) } : built;
 }
 

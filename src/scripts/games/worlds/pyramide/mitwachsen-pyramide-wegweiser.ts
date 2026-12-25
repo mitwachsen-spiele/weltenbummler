@@ -8,13 +8,13 @@
 // Rot, kein Gold (Gold nur für Aktionen), keine echten Hieroglyphen, nichts Gruseliges: die Mumie döst mit Punktaugen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Ansicht von oben drinnen (#234 P8)“)
 
-import type { Point } from '../../../../data/games/mitwachsen';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { CLOCK } from '../../mitwachsen-inside-turn';
 import { FRIEZE, STEP, type LookGrid } from '../../mitwachsen-inside-look';
 import type { InsideWay } from '../../mitwachsen-pack-types';
 import type { World } from '../../mitwachsen-world';
-import { HALLE, PYRAMIDE_DOOR, PYRAMIDE_PLANS } from './mitwachsen-pyramide';
+import { planToMap as placeToMap, type PlanMap } from '../../mitwachsen-inside-zonen';
+import { PYRAMIDE_PLACE } from './mitwachsen-pyramide';
 
 /** Was ein Wegweiser zeigt */
 export type SignWhat = 'krug' | 'mumie' | 'schatz' | 'bild' | 'bett' | 'sarkophag';
@@ -53,38 +53,11 @@ export const SIGNS: readonly SignPlan[] = [
   { floor: 'grabkammer', at: [11, 17], wall: [10, 17], what: 'sarkophag' },
 ];
 
-/** Lage eines Felds im Plan in den gemeinsamen Lagen aller Etagen (quer, nach Norden; wie `floorSpots`) */
-const planUV = (floorId: string, c: number, r: number): [number, number] | null => {
-  const f = PYRAMIDE_PLANS.find((p) => p.id === floorId);
-  return f ? [f.at[0] + c, f.at[1] + (f.rows.length - 1 - r)] : null;
-};
-
 /**
- * Vom Plan auf die Karte: Die freie Stelle der Wüste legt die Etagen gedreht oder gespiegelt (`InsideSlot.at`), der Weg
- * drinnen (`InsideWay`) kennt die Felder der Tür auf der Karte. Aus der Tür im Plan (Zeichen `T`, quer von links nach
- * rechts wie `inner`) und dem Feld davor (`landing`) ergeben sich Ursprung und beide Achsen; null, wenn das nicht geht
+ * Vom Plan auf die Karte (seit #255 K1 neutral in mitwachsen-inside-zonen.ts, für jeden Geheimort gleich): aus der Tür im
+ * Plan und dem Weg drinnen (`InsideWay`); null, wenn das nicht geht
  */
-export function planToMap(
-  way: Pick<InsideWay, 'inner' | 'landing'>,
-): ((floor: string, c: number, r: number) => Point) | null {
-  const doors: [number, number][] = [];
-  HALLE.rows.forEach((row, r) => [...row].forEach((ch, c) => ch === PYRAMIDE_DOOR.ch && doors.push([c, r])));
-  doors.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const [d0, d1] = doors;
-  const [i0, i1] = way.inner;
-  const l0 = way.landing[0];
-  if (!d0 || !d1 || !i0 || !i1 || !l0 || d0[1] !== d1[1]) return null;
-  // das Feld vor der Tür im Plan: über oder unter ihr, wo Boden ist
-  const below = HALLE.rows[d0[1] + 1]?.[d0[0]];
-  const dv = below !== undefined && below !== '#' ? -1 : 1; // eine Zeile höher im Text heißt nach Norden (+1)
-  const a: Point = [(i1[0] - i0[0]) / (d1[0] - d0[0]), (i1[1] - i0[1]) / (d1[0] - d0[0])];
-  const b: Point = [(l0[0] - i0[0]) / dv, (l0[1] - i0[1]) / dv];
-  const [u0, v0] = planUV(HALLE.id, d0[0], d0[1])!; // die Halle ist da
-  return (floor, c, r) => {
-    const [u, v] = planUV(floor, c, r) ?? [u0, v0];
-    return [i0[0] + (u - u0) * a[0] + (v - v0) * b[0], i0[1] + (u - u0) * a[1] + (v - v0) * b[1]];
-  };
-}
+export const planToMap = (way: Pick<InsideWay, 'inner' | 'landing'>): PlanMap | null => placeToMap(way, PYRAMIDE_PLACE);
 
 /** Ein Wegweiser auf der Karte: Feld davor, Wand in Richtung `to`, Bild */
 export type SignSpot = { x: number; y: number; to: Dir; what: SignWhat };

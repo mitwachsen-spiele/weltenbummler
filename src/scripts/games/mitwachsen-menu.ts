@@ -5,8 +5,8 @@
 // `data-world` und `data-delete`; sie lädt dieses Modul erst, wenn sie das Menü füllt oder ein Handgriff kommt.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Menü)
 
-import { INSIDE_IDS, insideOn, type InsideId } from '../../data/games/mitwachsen-live';
-import { STAGE_PLACES, placesOf, type Age } from '../../data/games/mitwachsen-stage';
+import { INSIDE_IDS, insideOn } from '../../data/games/mitwachsen-live';
+import { STAGE_PLACES, wakesOf, type Age } from '../../data/games/mitwachsen-stage';
 import { loadIndex, worldCode, type Index, type SavedWorld, type Store } from './mitwachsen-save';
 import { placeLive } from './mitwachsen-stage-door';
 import {
@@ -48,7 +48,7 @@ export const caveBright = (store: Store) => store.getItem(CAVE_KEY) === '1';
 
 /**
  * Elternschalter „Höhle dunkel“ umlegen und merken (geht das nicht, bleibt er, wie er war). Aus („Höhle hell“, seit #234 P8
- * „Höhle und Pyramide hell“): Die Dunkelmaske der Grotte deckt abseits der Figur nur mit 0,3 statt mit voller Stärke
+ * „Dunkle Orte hell“): Die Dunkelmaske der Grotte deckt abseits der Figur nur mit 0,3 statt mit voller Stärke
  * (worlds/hoehle/mitwachsen-mask.ts), drinnen ebenso das Dunkel von oben (mitwachsen-inside-2d.ts) und es ist über der
  * Schulter heller (mitwachsen-inside-3d.ts)
  */
@@ -60,16 +60,18 @@ export function toggleCave(store: Store) {
   }
 }
 
-/** Name eines Innenraums im Etikett des Schalters „Höhle dunkel“ (#234 P8) */
-const INSIDE_NAMES: Readonly<Record<InsideId, string>> = { pyramide: 'Pyramide' };
-
 /**
- * Etikett des Elternschalters „Höhle dunkel“: Er gilt seit #234 P8 auch drinnen (ein Schalter weniger, Konzeptseite „Die
- * Pyramide von innen“: „Höhle hell“ heißt künftig „Höhle und Pyramide hell“). Genannt wird ein Innenraum erst, wenn es
- * ihn gibt (sein Schalter an, bis P11 nur mit dem Entwickler-Schalter): So bleibt das Menü des Kinds, wie es war
+ * Etikett des Elternschalters „Höhle dunkel“: Er gilt seit #234 P8 auch drinnen. Seit #255 K1 heißt er allgemein „Dunkle
+ * Orte hell“ statt einer wachsenden Liste von Orten (Hub-Seite „Geheimorte“: nur die Pyramide braucht die volle
+ * Dunkelheit, das Riff und der Garten oben nutzen sie schwach), sobald es einen Innenraum gibt (sein Schalter an, bis
+ * dahin nur mit dem Entwickler-Schalter). Dann ist er gedrückt, wenn es hell ist (`cavePressed`). Ohne Innenraum bleibt
+ * er „Höhle dunkel“: So bleibt das Menü des Kinds, wie es war
  */
 export const caveLabel = (bright: boolean): string =>
-  `${['Höhle', ...INSIDE_IDS.filter(insideOn).map((id) => INSIDE_NAMES[id])].join(' und ')} dunkel: ${bright ? 'aus' : 'an'}`;
+  INSIDE_IDS.some(insideOn) ? `Dunkle Orte hell: ${bright ? 'an' : 'aus'}` : `Höhle dunkel: ${bright ? 'aus' : 'an'}`;
+
+/** Ist der Schalter gedrückt? „Höhle dunkel“, wenn es dunkel ist, „Dunkle Orte hell“, wenn es hell ist (`caveLabel`) */
+export const cavePressed = (bright: boolean): boolean => (INSIDE_IDS.some(insideOn) ? bright : !bright);
 
 /**
  * Elternschalter „Hinweis-Rufe“ (#122): '0' heißt aus; fehlt der Eintrag, ist er an. Aus: Die Sehenswürdigkeiten rufen
@@ -187,7 +189,7 @@ export function renderMenu(
   const off = calm(store);
   toggle(menu, 'motion', !off, `Kamera bewegen: ${off ? 'aus' : 'an'}`);
   const bright = caveBright(store);
-  toggle(menu, 'cave', !bright, caveLabel(bright));
+  toggle(menu, 'cave', cavePressed(bright), caveLabel(bright));
   // an der Spielfläche für die 3D-Ansicht (mitwachsen-turn-3d.ts), die Dunkelmaske der Grotte (mitwachsen-mask.ts) und
   // die Töne des Hinführens (larmic-mitwachsen.ts), auch wenn der Speicher gesperrt ist
   const host = menu.closest<HTMLElement>('.mw');
@@ -267,7 +269,7 @@ function showLock(menu: HTMLElement, lock: Lock | null, focus = false) {
   for (const step of panel.querySelectorAll<HTMLElement>('[data-lock-step]'))
     step.hidden = step.dataset.lockStep !== lock.step;
   panel.querySelector('.mw-sum')!.textContent = `${lock.a} + ${lock.b}`;
-  const wakes = placesOf(lock.to)[0]?.wakes;
+  const wakes = wakesOf(lock.to);
   if (wakes) panel.querySelector('.mw-lock-wakes')!.textContent = `3. ${wakes}`;
   panel.style.setProperty('--mw-hold', String(holdProgress(lock, performance.now())));
   if (!focus) return;

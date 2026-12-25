@@ -3,8 +3,11 @@
 // Eltern. Hochstellen nur mit Sperre (3 s halten, rechnen, bestätigen; src/scripts/games/mitwachsen-stage-lock.ts),
 // herunterstellen frei. Das Spiel stellt die Stufe nie selbst um. Unter der Stufe schläft die Tür eines Orts (kein Rot,
 // kein Schloss); nach dem Hochstellen wacht sie erst über Schlaf auf (src/scripts/games/mitwachsen-stage-door.ts).
-// Stufe 4 öffnet vorerst nur die Pyramide von innen; jede Erweiterung kommt als eigener Vorschlag.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Spielstufe (#234 P2)“)
+// Stufe 4 öffnet die Geheimorte (#255, entschieden am 24.12.2026: alle Stufe 4): zuerst die Pyramide von innen, danach
+// Garten oben, Riff, Eisgrotte, Glutküche, Wolkenschloss und Biberbau, jeder hinter seinem eigenen Schalter (aus). Seit
+// #255 K1 stehen alle in der Liste des Menüs, mit „(noch im Bau)“, solange ihr Schalter aus ist; ein Ort braucht keinen
+// Welt-Schalter mehr (Grotte und Eis haben keinen).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Spielstufe (#234 P2)“ und „Baukasten für alle (#255 K1)“)
 
 import type { GateId } from './mitwachsen';
 import type { InsideId, LiveId } from './mitwachsen-live';
@@ -25,7 +28,7 @@ export type StageField = { age: number; label: string; opens: string; later?: tr
 /** Die Felder im Menü, in dieser Reihe (große Felder statt eines Schiebers, den ein Kind verschiebt) */
 export const STAGE_FIELDS: readonly StageField[] = [
   { age: 3, label: 'ab 3', opens: 'laufen, treffen, fahren' },
-  { age: 4, label: 'ab 4', opens: 'Pyramide von innen' },
+  { age: 4, label: 'ab 4', opens: 'Geheimorte' },
   { age: 5, label: 'ab 5', opens: 'später', later: true },
 ];
 
@@ -39,14 +42,15 @@ export const STAGE_FIELDS: readonly StageField[] = [
 export type StageReady = { pack: string; key: string; ids: readonly (number | string)[] };
 
 /**
- * Ein Ort, der eine Stufe braucht: Innenraum `id` mit eigenem Schalter (`insideOn`), in der Welt `world` (ihr Schalter
- * `liveOn`) hinter deren Tor `gate`; `ready`: was draußen vorher geschafft sein muss (ohne: nichts); `name` und `text`
- * für die Liste im Menü, `wakes` der Satz beim Hochstellen
+ * Ein Ort, der eine Stufe braucht: Innenraum `id` mit eigenem Schalter (`insideOn`) hinter dem Tor `gate` seiner Welt;
+ * `world`: der Schalter dieser Welt (`liveOn`), ohne ihn ist die Welt immer da (Grotte und Eis, #255 K1); `ready`: was
+ * draußen vorher geschafft sein muss (ohne: nichts); `name` und `text` für die Liste im Menü, `wakes` der Satz beim
+ * Hochstellen, solange die Stufe nur diesen einen Ort öffnet
  */
 export type StagePlace = {
   id: InsideId;
   minAge: Age;
-  world: LiveId;
+  world?: LiveId;
   gate: GateId;
   ready?: StageReady;
   name: string;
@@ -54,7 +58,12 @@ export type StagePlace = {
   wakes: string;
 };
 
-/** Orte je Stufe (Liste im Menü für Eltern); im Bild des Kindes ist nichts davon als Stufe zu erkennen */
+/**
+ * Orte je Stufe (Liste im Menü für Eltern), in der Reihe der Tür-Kette (#255: Pyramide, Garten oben, Riff, Eisgrotte,
+ * Glutküche, Wolkenschloss, Biberbau); im Bild des Kindes ist nichts davon als Stufe zu erkennen. Was draußen vor der Tür
+ * eines Geheimorts geschafft sein muss (`ready`), bringt seine Lieferung mit (X1 bis X6); das Riff bekommt den Schalter
+ * seiner Welt (`world`) mit der Wasserwelt (#235), bis dahin bleibt `RIFF_LIVE` aus (Test „ohne `world` …“)
+ */
 export const STAGE_PLACES: readonly StagePlace[] = [
   {
     id: 'pyramide',
@@ -67,7 +76,68 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     text: 'Ihr Kind läuft selbst durch Gänge, trifft dösende Mumien und Skarabäen. Ein wenig gruselig, jederzeit „raus“.',
     wakes: 'Ab Stufe 4 kann Ihr Kind die Pyramide betreten. Die Tür wacht nach dem nächsten Schlafen auf.',
   },
+  {
+    id: 'garten',
+    minAge: 4,
+    gate: 'hoehle',
+    name: 'Der Garten oben',
+    text: 'Über der Grotte, wo die Sonne durch den Lichtschacht fällt: gießen und wachsen lassen.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind den Garten oben betreten. Die Tür wacht nach dem nächsten Schlafen auf.',
+  },
+  {
+    id: 'riff',
+    minAge: 4,
+    gate: 'wasser',
+    name: 'Das Riff',
+    text: 'Unter dem See schwebt Ihr Kind mit einer Luftblase zwischen Korallen und staunt. Kein Bett unter Wasser.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind das Riff betreten. Der Tauchsteg wacht nach dem nächsten Schlafen auf.',
+  },
+  {
+    id: 'eisgrotte',
+    minAge: 4,
+    gate: 'eis',
+    name: 'Die Eisgrotte',
+    text: 'Im Berg hinter dem Eisfall leuchten die Wände von selbst; Ihr Kind pustet Fenster frei.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind die Eisgrotte betreten. Der Spalt wacht nach dem nächsten Schlafen auf.',
+  },
+  {
+    id: 'glutkueche',
+    minAge: 4,
+    world: 'lava',
+    gate: 'lava',
+    name: 'Die Glutküche',
+    text: 'Eine warme, helle Küche im Kochtopfberg: kochen und mischen, nichts ist heiß.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind die Glutküche betreten. Die Ofenklappe wacht nach dem nächsten Schlafen auf.',
+  },
+  {
+    id: 'wolkenschloss',
+    minAge: 4,
+    world: 'wolken',
+    gate: 'wolken',
+    name: 'Das Wolkenschloss',
+    text: 'Hoch über den Wolken: springen und Glocken läuten, der hellste Ort im Spiel.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind das Wolkenschloss betreten. Das Wölkchen wacht nach dem nächsten Schlafen auf.',
+  },
+  {
+    id: 'biberbau',
+    minAge: 4,
+    world: 'wald',
+    gate: 'wald',
+    name: 'Der Biberbau',
+    text: 'Das Zuhause der Biberfamilie im Wald, warm und dämmrig: tragen und stopfen.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind den Biberbau betreten. Die Wurzeltreppe wacht nach dem nächsten Schlafen auf.',
+  },
 ];
 
 /** Die Orte, die genau die Stufe `age` öffnet */
 export const placesOf = (age: Age): StagePlace[] => STAGE_PLACES.filter((p) => p.minAge === age);
+
+/**
+ * Der Satz beim Hochstellen auf `age` (Schritt 3 der Sperre): öffnet die Stufe einen Ort, sein eigener (`wakes`); öffnet
+ * sie mehrere, einer für alle (#255 K1: die Geheimorte, die Pyramide zuerst). Ohne Ort leer
+ */
+export function wakesOf(age: Age): string {
+  const places = placesOf(age);
+  if (places.length < 2) return places[0]?.wakes ?? '';
+  return `Ab Stufe ${age} kann Ihr Kind die Geheimorte betreten, zuerst die Pyramide. Die Tür wacht nach dem nächsten Schlafen auf.`;
+}

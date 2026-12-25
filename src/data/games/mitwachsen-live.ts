@@ -6,7 +6,8 @@
 // Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
 // `SAND_LIVE`, aus bis Aufgabe 14 („Messung und Freischalten“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, aus
-// bis P11, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Eigene Datei ohne
+// bis P11, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
+// Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet. Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“, „Die
@@ -78,17 +79,53 @@ export const wolkenOn = (): boolean => liveOn('wolken');
 /** Wolkenwelt für diese Seite an- oder ausschalten (`tryLive('wolken', on)`) */
 export const tryWolken = (on = true) => tryLive('wolken', on);
 
-/** Innenräume hinter einer Tür einer Welt (#234 „Pyramide innen“): je Innenraum ein eigener Schalter */
-export const INSIDE_IDS = ['pyramide'] as const;
+/**
+ * Innenräume hinter einer Tür einer Welt (#234 „Pyramide innen“): je Innenraum ein eigener Schalter. Seit #255 K1 dazu
+ * die Geheimorte an der Stelle weit weg, in der Reihe der Tür-Kette (wie `GEHEIMORT_IDS` in mitwachsen-geheimorte.ts,
+ * ein Test hält beide gleich; ohne Import wie oben)
+ */
+export const INSIDE_IDS = [
+  'pyramide',
+  'garten',
+  'riff',
+  'eisgrotte',
+  'glutkueche',
+  'wolkenschloss',
+  'biberbau',
+] as const;
 export type InsideId = (typeof INSIDE_IDS)[number];
 /**
  * Freigabe der Pyramide von innen (#234), aus bis P11 („Freischalten“). Dazu braucht es die Spielstufe 4 der Welt
  * (src/data/games/mitwachsen-stage.ts) und die Wüste selbst (`SAND_LIVE`): Aus schläft die Tür immer, auch mit Stufe 4
  */
 export const PYRAMIDE_LIVE: boolean = false;
-const INSIDE: Readonly<Record<InsideId, boolean>> = { pyramide: PYRAMIDE_LIVE };
+/**
+ * Freigabe der Geheimorte (#255, je Ort eine Lieferung X1 bis X6), alle aus, bis der Vater entscheidet: Aus baut die Welt
+ * den Ort nicht (`buildWithin` in mitwachsen-ferne.ts), seine Tür schläft immer, und an der Welt des Kindes ändert sich
+ * kein Feld. Im Menü für Eltern steht der Ort bis dahin mit „(noch im Bau)“
+ */
+export const GARTEN_LIVE: boolean = false;
+/** Freigabe des Riffs (#255 X2, nach der Wasserwelt #235), aus */
+export const RIFF_LIVE: boolean = false;
+/** Freigabe der Eisgrotte (#255 X3), aus */
+export const EISGROTTE_LIVE: boolean = false;
+/** Freigabe der Glutküche (#255 X4), aus */
+export const GLUTKUECHE_LIVE: boolean = false;
+/** Freigabe des Wolkenschlosses (#255 X5), aus */
+export const WOLKENSCHLOSS_LIVE: boolean = false;
+/** Freigabe des Biberbaus (#255 X6), aus */
+export const BIBERBAU_LIVE: boolean = false;
+const INSIDE: Readonly<Record<InsideId, boolean>> = {
+  pyramide: PYRAMIDE_LIVE,
+  garten: GARTEN_LIVE,
+  riff: RIFF_LIVE,
+  eisgrotte: EISGROTTE_LIVE,
+  glutkueche: GLUTKUECHE_LIVE,
+  wolkenschloss: WOLKENSCHLOSS_LIVE,
+  biberbau: BIBERBAU_LIVE,
+};
 const triedInside = new Set<InsideId>(); // Blick hinein und Tests: Innenraum für diese Seite an
-/** Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`; im Blick hinein und in Tests auch `tryInside`)? */
+/** Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`, `GARTEN_LIVE` …; im Blick hinein und in Tests auch `tryInside`)? */
 export const insideOn = (id: InsideId): boolean => INSIDE[id] || triedInside.has(id);
 /**
  * Innenraum `id` an- oder ausschalten, nur im Arbeitsspeicher: Tests und der Entwickler-Schalter

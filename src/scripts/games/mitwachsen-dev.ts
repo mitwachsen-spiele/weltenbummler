@@ -223,14 +223,18 @@ export const messenIn = (search: string): boolean => {
 /**
  * Innenraum einer Welt ansehen (`&innen=1`, #234 P3b): mit `?entwickler=sand` die Pyramide von innen. Schaltet ihren
  * Schalter für diese Seite an (`tryInside`, wie `PYRAMIDE_LIVE`), holt ihr Paket samt dem der Welt, und die Figur wacht
- * in der Bettkammer auf. Welcher Innenraum zu welcher Welt gehört, steht in `STAGE_PLACES` (mitwachsen-stage.ts). Die
- * Spielstufe bleibt, wie sie ist, die Tür schläft weiter: Er zeigt nur den Bau. `?entwickler=pyramide` bleibt der Test-Gang
+ * in der Bettkammer auf. Welcher Innenraum zu welcher Welt gehört, steht in `STAGE_PLACES` (mitwachsen-stage.ts; ohne
+ * Welt-Schalter gilt das Tor, #255 K1), nur Orte mit Gegend. Die Spielstufe bleibt, wie sie ist, die Tür schläft weiter:
+ * Er zeigt nur den Bau. `?entwickler=pyramide` bleibt der Test-Gang
  */
 export const DEV_INSIDE = 'innen';
 export const insidesIn = (search: string): InsideId[] => {
   const q = new URLSearchParams(search);
   const named = (q.get(DEV_PARAM) ?? '').split(',');
-  return q.get(DEV_INSIDE) === '1' ? STAGE_PLACES.filter((p) => named.includes(p.world)).map((p) => p.id) : [];
+  if (q.get(DEV_INSIDE) !== '1') return [];
+  // nur Orte, die schon eine Gegend haben (#255 K1: die Geheimorte bringen sie erst mit X1 bis X6)
+  const built = STAGE_PLACES.filter((p) => REGIONS.some((r) => r.inside === p.id));
+  return built.filter((p) => named.includes(p.world ?? p.gate)).map((p) => p.id);
 };
 
 /** Ausbau, den der Schalter der Bahn vorspielt: 0 oder 1 aus `&bau=`, sonst 2 */
@@ -250,7 +254,10 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   // `pyramide` heißt der Test-Gang (`GANG`), nicht das Paket der Pyramide von innen: das kommt mit `&innen=1` (`insidesIn`)
   const named = (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',').filter((id) => id !== GANG);
   const own = ids.filter((id) => named.includes(id)).sort((a, b) => named.indexOf(a) - named.indexOf(b));
-  const inside = insidesIn(search).filter((id) => ids.includes(id)); // Innenräume mit Paket, in ihrer Bettkammer wach
+  // Innenräume mit Paket, in ihrer Bettkammer wach (ein Geheimort ohne Paket fällt weg, #255 K1)
+  const inside = insidesIn(search).filter((id): id is Extract<InsideId, PackId> =>
+    (ids as readonly string[]).includes(id),
+  );
   const ice = builtIn(search) === 0 || new URLSearchParams(search).get(DEV_ICE) === '1';
   const tok: PackId[] = own.includes('bahn') && ice ? ['eis'] : [];
   // mit `&vorladen=1` kommt die Grotte erst am Halt (außer, sie ist selbst genannt)
