@@ -21,11 +21,12 @@ import { ERD_MODELS } from './mitwachsen-erdmaennchen-model';
 /**
  * Farben des Sandseglers, je Seite und Oberseite, wo es zwei gibt. Das Segel seit dem Review der Wüste (#217, Vorschlag
  * 9) kräftig Orange und helles Creme (vorher die Farbe aus `RIDES` #e07b39 und #f4ead2: in 3D im Schatten braun und grau;
- * `RIDES` behält sein ruhiges Orange für Ruf und Hinführen); Orange bleibt Orange
- * (Rot nie deutlich über Grün) und klar weg vom Gold der Aktionen
+ * `RIDES` behält sein ruhiges Orange für Ruf und Hinführen); Orange bleibt Orange (Rot nie deutlich über Grün) und
+ * klar weg vom Gold der Aktionen: röter als Gold, mindestens ΔE 15 von jedem Gold des Spiels (das hellere #ff9f33 lag
+ * nur ΔE 9,5 neben `GOLD.top` und sah aus wie die goldenen Buchstaben)
  */
 export const SEGLER_COLORS = {
-  orange: ['#ff9520', '#ff9f33'], // Bahnen des Segels
+  orange: ['#f78a2a', '#fa9038'], // Bahnen des Segels
   cream: ['#ffe9b8', '#fff4d8'], // Bahnen des Segels, Wimpel
   wood: ['#b48a58', '#c9a26c'], // Bohlen aus Palmholz
   woodLight: ['#c49a64', '#d6b07a'],

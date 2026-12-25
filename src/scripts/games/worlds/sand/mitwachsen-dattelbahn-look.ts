@@ -5,9 +5,9 @@
 // unterwegs auf der Runde (mit der Figur oder leer): Sie gleiten zwischen den Takten weiter auf dem Bogen der Runde
 // (`ridePos`, gemeinsames Bogen-Modul), jeder Wagen schaut in seine Fahrtrichtung (3D stufenlos), die Höhe weich über
 // Stufen (`heightUnder`). Bei reduzierter Bewegung steht sie in festen Bildern (alle `JUMP` Felder, am Halt genau dort).
-// Glitzi sitzt oben auf dem Sonnendach der Lok (`spare`). Während der Fahrt des Kinds kommen die drei Sonnendächer als
-// eigene Körper und durchscheinend (`sheer`, wie das Zeltdach über der Figur; #217 Review, Vorschlag 9): Sonst verdeckten
-// die Streifen in 3D von schräg oben das Kind. Gleis: niedrige Bohlen aus Palmholz quer, dicht an dicht, und
+// Glitzi sitzt oben auf dem Sonnendach der Lok (`spare`). Während der Fahrt des Kinds kommt das Sonnendach über der Figur
+// als eigener Körper und durchscheinend (`sheer`, wie das Zeltdach; #217 Review, Vorschlag 9): Sonst verdeckten die
+// Streifen in 3D von schräg oben das Kind. Lok und zweiter Bankwagen behalten ihr festes, gestreiftes Dach. Gleis: niedrige Bohlen aus Palmholz quer, dicht an dicht, und
 // zwei dunklere Holzleisten darauf, als glatte Stücke genau auf dem Bogen (`railSheets`, wie das Gleis von Funkel), je
 // Feld der Runde.
 // Töne: ihr Signal G4 → C5 → E5 beim Losfahren und Anstoßen, sanfte Töne beim Ein- und Aussteigen; am Halt unterwegs
@@ -73,8 +73,9 @@ const groundOf = (c: Pick<Cell, 'h' | 'swell'>) => c.swell ?? c.h;
 
 /**
  * Körper der Dattelbahn je Bild: Lok, erster und zweiter Bankwagen, an ihrem Halt (solange die Figur in der Wüste ist)
- * oder unterwegs, mit der Figur oder leer (herbeigeholt, nach dem Aussteigen per Antippen); fährt das Kind mit, dazu je
- * Wagen sein Sonnendach durchscheinend (`sheer`, ohne Fleck am Boden), die Wagen selbst dann ohne Dach. Leer ohne Bahn
+ * oder unterwegs, mit der Figur oder leer (herbeigeholt, nach dem Aussteigen per Antippen); fährt das Kind mit, dazu
+ * über seinem Bankwagen das Sonnendach durchscheinend (`sheer`, ohne Fleck am Boden), der Wagen selbst dann ohne Dach.
+ * Leer ohne Bahn
  */
 export function bahnBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const r = bahnRoute(world);
@@ -100,7 +101,7 @@ export function bahnBodies(state: State, world: World, at: RideAt): readonly Rid
   ] as const;
   return kinds.flatMap(([kind, d]): RideBody[] => {
     const look: BahnLook = kind === 'loco' ? { kind, lit } : kind === 'seat' ? { kind, rider, gold } : { kind };
-    if (rider) look.roofless = true;
+    if (rider && kind === 'seat') look.roofless = true;
     const k = `${BAHN_ID}:${kind}:${+!!look.lit}${+!!look.rider}${+!!look.gold}${look.roofless ? ':ohne-dach' : ''}`;
     const spot = spotAt(r, p, d, world, !at.reduced);
     const car: RideBody = {
@@ -111,13 +112,13 @@ export function bahnBodies(state: State, world: World, at: RideAt): readonly Rid
       ...(kind === 'seat' && rider && { seat: true as const }),
       ...(kind === 'loco' && pillion && { spare: BAHN_SPARE }),
     };
-    if (!rider) return [car];
+    if (!look.roofless) return [car];
     // das Sonnendach durchscheinend über dem Kind (wie das Zeltdach): eigener Körper, ohne Fleck am Boden
     const roof: RideBody = {
       id: `${BAHN_ID}:${kind}:dach`,
       key: `${BAHN_ID}:dach:${kind}`,
       ...spot,
-      parts: bahnRoof(kind),
+      parts: bahnRoof(),
       sheer: true,
       foot: 0,
     };

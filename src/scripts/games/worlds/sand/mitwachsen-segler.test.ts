@@ -15,7 +15,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { bendFor, tightest } from '../../../../lib/games/bend';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
@@ -107,6 +107,22 @@ const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
 /** Rot überwiegt Grün nie deutlich (kein Rot am Sandsegler; Orange ist Rot mit viel Grün) */
 const notRed = (hex: string) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(3, 5), 16) < 110;
+/** CIELAB (D65) aus sRGB und der Farbabstand ΔE (CIE 1976), wie im Test der Sandberge */
+const labOf = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const s = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  const [fx, fy, fz] = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+  ].map(f) as [number, number, number];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)] as const;
+};
+const deltaE = (a: string, b: string) => Math.hypot(...labOf(a).map((v, i) => v - labOf(b)[i]!));
+const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 const OTHERS = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK];
 const SAVED = { ...DUG, ...BUILT };
 /** Die Welt eines Seeds mit allen Paketen wie im Spiel (Gleis gebaut, Gang gegraben) samt der Wüste */
@@ -206,6 +222,17 @@ describe('Sandsegler: Eintrag', () => {
     expect(colors.filter((c) => !notRed(c))).toEqual([]);
     expect(colors).not.toContain(GOLD.side);
     expect(colors).not.toContain(GOLD.top);
+  });
+
+  it('Segel: Orange und Creme deutlich kein Gold (ΔE ≥ 15 von jedem Gold des Spiels), Orange röter als Gold', () => {
+    const sail = [...SEGLER_COLORS.orange, ...SEGLER_COLORS.cream];
+    const near = sail.filter((c) => Math.min(...GOLDS.map((g) => deltaE(c, g))) < 15);
+    expect(near).toEqual([]);
+    const hue = (hex: string) => {
+      const [, a, b] = labOf(hex);
+      return Math.atan2(b, a);
+    };
+    for (const c of SEGLER_COLORS.orange) expect(hue(c)).toBeLessThan(hue(GOLD.top));
   });
 
   it('verbindet die Wüste mit der Lichtung, sobald das Sandtor offen ist (ohne es nicht)', () => {
