@@ -45,17 +45,19 @@ describe('Gegend `garten` (Geheimort an der Stelle weit weg)', () => {
 
 describe('ohne GARTEN_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-pyramide-live.test.ts, hier dazu mit dem Paket des Gartens
+  // seit #217 Aufgabe 14 mit freigeschalteter Wüste (vorher aba80184, 69d38e0c)
   it.each([
-    [1, 'aba80184'],
-    [42, '69d38e0c'],
+    [1, 'a3cf57cb'],
+    [42, 'b4c8fa1e'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket des Gartens', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, GARTEN_PACK]))).toBe(print);
   });
 
+  // seit #217 Aufgabe 14 mit freigeschalteter Wüste (vorher 44cad025, f9ede629, 3ccce48d)
   it.each([
-    [7, '44cad025'],
-    [861, 'f9ede629'],
-    [367, '3ccce48d'],
+    [7, '2c4f399f'],
+    [861, '38ea1070'],
+    [367, '279235b3'],
   ])('Seed %i mit allen Paketen samt Wüste, Pyramide und Garten, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
   });
