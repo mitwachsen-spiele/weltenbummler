@@ -20,7 +20,8 @@ import type { World } from '../../mitwachsen-world';
 import { geheimWalls, type Geheim, type GeheimPlan } from '../../mitwachsen-inside-geheim';
 import { PYRAMIDE_PLACE } from './mitwachsen-pyramide';
 
-export { OPENED, SLIDE, dirOf, type Geheim, type GeheimPlan, type PlanCell } from '../../mitwachsen-inside-geheim';
+export { OPENED, SLIDE, type Geheim, type GeheimPlan, type PlanCell } from '../../mitwachsen-inside-geheim';
+export { dirOf } from '../../mitwachsen-inside-look';
 
 /**
  * Die Geheimgänge der Pyramide: einer im Irrgarten (Skizze 5, Punkt 7), vom blauen Flügel durch das Mauerwerk in den

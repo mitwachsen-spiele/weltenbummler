@@ -14,15 +14,17 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
-import { CLOCK } from '../../mitwachsen-inside-turn';
 import {
   STEP,
   cellHash,
+  dirOf,
+  wallSpots,
   type InsideDark,
   type InsideLook3D,
   type InsideNote,
   type LookGrid,
   type NoteAt,
+  type WallSpot,
 } from '../../mitwachsen-inside-look';
 import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
@@ -146,8 +148,7 @@ function cellsOn(world: World, ch: string): (readonly [number, number])[] {
 function upOf(world: World): Dir {
   const at = placeMap(world, 'garten', GARTEN_PLACE);
   if (!at) return 'n';
-  const [a, b] = [at(GARTEN_DOOR.floor, 0, 1), at(GARTEN_DOOR.floor, 0, 0)];
-  return CLOCK.find((d) => STEP[d][0] === b[0] - a[0] && STEP[d][1] === b[1] - a[1]) ?? 'n';
+  return dirOf(at(GARTEN_DOOR.floor, 0, 1), at(GARTEN_DOOR.floor, 0, 0)) ?? 'n';
 }
 
 /**
@@ -251,22 +252,16 @@ function springParts(world: World, grid: LookGrid): Part[] {
 /** Kleine Dinge an den Wänden: Moosbüschel und Leuchtpilze, fest je Feld, nie an Tür, Treppen und Quelle */
 export const GARTEN_CLUTTER = { share: 0.12, gap: 3 } as const;
 
+/** Wo Moosbüschel und Leuchtpilze stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Treppen, Quelle und Ankunft */
+export function gartenClutterSpots(world: World, grid: LookGrid): WallSpot[] {
+  const way = world.insides?.get('garten');
+  const keep = [...cellsOn(world, 'T'), ...cellsOn(world, 'Q'), ...cellsOn(world, 'U'), ...(way?.landing ?? [])];
+  return wallSpots(grid, world, { share: GARTEN_CLUTTER.share, salt: 31, gap: GARTEN_CLUTTER.gap, keep, near: 1 });
+}
+
 /** Moosbüschel und kleine Leuchtpilze dicht an geraden Wänden (Anteil `share`, mindestens `gap` Felder auseinander) */
 export function gartenClutter(world: World, grid: LookGrid): Part[] {
-  const keep = [...cellsOn(world, 'T'), ...cellsOn(world, 'Q'), ...cellsOn(world, 'U')];
-  const way = world.insides?.get('garten');
-  const busy = [...keep, ...(way?.landing ?? [])];
-  const spots: { x: number; y: number; to: Dir }[] = [];
-  for (const [x, y] of grid.floors) {
-    const c = grid.cell(x, y);
-    const w = world.cell(x, y);
-    if (c.ramp || w.solid || cellHash(x, y, 31) >= GARTEN_CLUTTER.share) continue;
-    if (busy.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) <= 1)) continue;
-    const walls = CLOCK.filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
-    if (walls.length !== 1) continue;
-    if (spots.some((s) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < GARTEN_CLUTTER.gap)) continue;
-    spots.push({ x, y, to: walls[0]! });
-  }
+  const spots = gartenClutterSpots(world, grid);
   return spots.flatMap(({ x, y, to }): Part[] => {
     const h = grid.cell(x, y).h;
     const [dx, dy] = STEP[to];

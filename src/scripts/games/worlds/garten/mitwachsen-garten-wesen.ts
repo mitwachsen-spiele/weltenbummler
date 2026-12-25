@@ -10,11 +10,8 @@
 // werden sie nie; keiner steht im Weg zu Tür, Treppe oder Quelle.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
 
-import type { Point } from '../../../../data/games/mitwachsen';
-import type { Dir } from '../../../../lib/games/front';
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
-import { STEP } from '../../mitwachsen-inside-look';
-import { CLOCK } from '../../mitwachsen-inside-turn';
+import { dirOf } from '../../mitwachsen-inside-look';
 import { placeMap } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GARTEN_PLACE } from './mitwachsen-garten';
@@ -65,10 +62,6 @@ export const GARTEN_WESEN_PLAN: readonly GartenWesenPlan[] = [
     ],
   },
 ];
-
-/** Richtung auf der Karte von `a` nach `b` (Nachbarn) */
-const dirOf = (a: Point, b: Point): Dir | undefined =>
-  CLOCK.find((d) => STEP[d][0] === Math.sign(b[0] - a[0]) && STEP[d][1] === Math.sign(b[1] - a[1]));
 
 const MEMO = new WeakMap<World, readonly BeingPlan[]>();
 

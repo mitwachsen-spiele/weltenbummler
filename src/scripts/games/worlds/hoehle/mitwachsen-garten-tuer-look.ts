@@ -1,8 +1,8 @@
 // Die Tür zum Garten oben im Bild (#255 X1b), gleich für 2D und 3D – rein, ohne DOM und Three.js: die Wurzeltreppe links
-// hinter dem Höhlenbett und die Moosranke aus dem Lichtschacht, als Körper (`View2D.bodies`, wie die Tür der Pyramide).
-// Eigene Formen, kein Gold (Gold nur für Aktionen), kein Rot.
+// hinter dem Höhlenbett und die Moosranke an einem Wurzelarm der Treppe, als Körper (`View2D.bodies`, wie die Tür der
+// Pyramide). Eigene Formen, kein Gold (Gold nur für Aktionen), kein Rot.
 // - Schlafend: Die Wurzeltreppe ist dunkel, ein Vorhang aus feinen Würzelchen hängt vor ihr; die Moosranke hängt nur
-//   ein Stück aus dem Schacht, oben eine geschlossene Knospe.
+//   ein Stück vom Wurzelarm herab, unten eine geschlossene Knospe.
 // - Wach (über Schlaf, Tür-Kette #255 K2): Die Wurzeln sind warm und hell, der Vorhang ist offen, die Ranke hängt bis
 //   neben das Bett, unten eine offene Blüte in Lila und Rosa (Hub-Seite: „eine Moosranke mit Blüte bis ans Bett“). Über
 //   dem Fuß der Treppe der weiße Wach-Stern, wie an jeder wachen Tür (mitwachsen-inside-stern.ts); bei reduzierter
@@ -51,6 +51,15 @@ const q = (
 export const TREPPE = { steps: 5, rise: 0.26 } as const;
 
 /**
+ * Die hohe der zwei Wurzeln hinten an der Treppe (vorn, rechts, Breite und Höhe über der obersten Stufe, um die Mitte
+ * der Treppe): An ihrer Spitze setzt der Wurzelarm an, an dem die Moosranke hängt
+ */
+export const HOHE_WURZEL = { f: 0.75, r: 0.35, w: 0.2, h: 1.9 } as const;
+
+/** Wo die Moosranke oben hängt: Höhe ihres Ansatzes über dem Boden (unter dem Knoten am Wurzelarm) */
+export const RANKE_TOP = 3.6;
+
+/**
  * Die Wurzeltreppe als Teile um ihre Mitte (zwei Felder breit, zwei tief): Stufen aus Wurzelholz steigen nach Norden,
  * Moos auf den Kanten, links und rechts eine dicke Wurzel als Geländer, hinten steigen zwei Wurzeln weiter hinauf zum
  * Lichtschacht. Schlafend dunkel und mit einem Vorhang aus Würzelchen vor der untersten Stufe
@@ -72,9 +81,10 @@ export function treppeParts(wach: boolean): Part[] {
   }
   // hinten zwei Wurzeln weiter hinauf, zum Schacht (zeigen „hinauf“)
   out.push(q(0.7, -0.6, steps * rise, 0.22, 0.22, 1.5, C.root[i], C.rootTop[i], BARK));
-  out.push(q(0.75, 0.35, steps * rise, 0.2, 0.2, 1.9, C.root[i], C.rootTop[i], BARK));
+  const t = HOHE_WURZEL;
+  out.push(q(t.f, t.r, steps * rise, t.w, t.w, t.h, C.root[i], C.rootTop[i], BARK));
   out.push(q(0.62, -0.62, steps * rise + 1.5, 0.3, 0.3, 0.12, C.moss, C.mossLight));
-  out.push(q(0.67, 0.31, steps * rise + 1.9, 0.28, 0.28, 0.12, C.moss, C.mossLight));
+  out.push(q(t.f - 0.08, t.r - 0.04, steps * rise + t.h, 0.28, 0.28, 0.12, C.moss, C.mossLight));
   if (!wach)
     // der Vorhang: feine Würzelchen vor der untersten Stufe, verschieden lang
     for (let k = 0; k < 7; k++) {
@@ -84,19 +94,57 @@ export function treppeParts(wach: boolean): Part[] {
   return out;
 }
 
+/** Mitte eines Felder-Satzes relativ zum Bett (wie die Körper liegen: Mittel der Felder) */
+const mid = (cells: readonly (readonly [number, number])[]): [number, number] => [
+  cells.reduce((a, [x]) => a + x, 0) / cells.length,
+  cells.reduce((a, [, y]) => a + y, 0) / cells.length,
+];
+
 /**
- * Die Moosranke als Teile um ihren Fuß: ein Strang aus dem Schacht (bis Höhe 3,6) herab, mit Blättchen; schlafend nur
- * oben bis Höhe 2,4 mit geschlossener Knospe, wach bis knapp über den Boden mit offener Blüte (vier Blütenblätter um
- * eine helle Mitte)
+ * Wo der Wurzelarm ansetzt, um den Fuß der Ranke (vorn = Norden, rechts = Osten, Höhe): an der Spitze der hohen Wurzel
+ * hinten an der Treppe. Aus den Feldern der Treppe und der Ranke gerechnet, so wandert er mit, wenn sie wandern
+ */
+export function armStart(): { f: number; r: number; z: number } {
+  const [sx, sy] = mid([...GARTEN_TUER.gate, ...GARTEN_TUER.back]);
+  const t = HOHE_WURZEL;
+  // Mitte der hohen Wurzel auf der Karte, dann vom Fuß der Ranke aus gesehen
+  const [wx, wy] = [sx + t.r + t.w / 2, sy - (t.f + t.w / 2)];
+  return { f: RANKE[1] - wy, r: wx - RANKE[0], z: TREPPE.steps * TREPPE.rise + t.h };
+}
+
+/** Stücke des Wurzelarms: so viele, wie dick am Ansatz und an der Ranke, wie weit er sich in der Mitte hebt */
+export const ARM = { pieces: 20, thick: 0.2, thin: 0.13, lift: 0.3 } as const;
+
+/**
+ * Die Moosranke als Teile um ihren Fuß. Oben hängt sie an einem Arm aus Wurzelholz, der von der Spitze der hohen
+ * Wurzel hinten an der Treppe in einem flachen Bogen herüberreicht (Review X1b: nichts schwebt), am Ansatz der Ranke ein
+ * Knoten aus Moos; 2D und 3D dieselben Teile. Der Strang hängt ab Höhe 3,6 herab, mit Blättchen; schlafend nur bis
+ * Höhe 2,4 mit geschlossener Knospe, wach bis knapp über den Boden mit offener Blüte (vier Blütenblätter um eine helle
+ * Mitte). Schlafend ist der Arm dunkel wie die Treppe
  */
 export function rankeParts(wach: boolean): Part[] {
-  const top = 3.6;
+  const i = wach ? 1 : 0;
+  const top = RANKE_TOP;
   const low = wach ? 0.55 : 2.4;
   const out: Part[] = [q(-0.04, -0.04, low, 0.08, 0.08, top - low, C.vine)];
   for (let z = low + 0.3; z < top; z += 0.45) {
     const side = Math.round(z * 10) % 2 ? 0.04 : -0.2;
     out.push(q(-0.06, side, z, 0.12, 0.16, 0.05, C.leaf));
   }
+  // der Wurzelarm: von der Spitze der hohen Wurzel zum Ansatz der Ranke, in der Mitte ein wenig gehoben
+  const a = armStart();
+  const n = ARM.pieces;
+  for (let k = 0; k <= n; k++) {
+    const u = k / n;
+    const w = ARM.thick + (ARM.thin - ARM.thick) * u;
+    const f = a.f * (1 - u);
+    const r = a.r * (1 - u);
+    const z = a.z + (top + 0.06 - a.z) * u + ARM.lift * Math.sin(Math.PI * u) - w / 2;
+    out.push(q(f - w / 2, r - w / 2, z, w, w, w, C.root[i], C.rootTop[i], BARK));
+    if (k % 6 === 3) out.push(q(f - 0.1, r - 0.1, z + w, 0.2, 0.2, 0.05, C.moss, C.mossLight)); // Moos auf dem Arm
+  }
+  // der Knoten aus Moos, an dem die Ranke hängt
+  out.push(q(-0.14, -0.14, top - 0.08, 0.28, 0.28, 0.2, C.moss, C.mossLight));
   if (!wach) out.push(q(-0.09, -0.09, low - 0.22, 0.18, 0.18, 0.24, C.bud, C.leaf));
   else {
     const z = low - 0.06;
@@ -132,9 +180,8 @@ export function tuerBodies(state: State, world: World, at: RideAt): RideBody[] {
   const bed = world.homes.hoehle?.bed;
   if (!bed || world.cell(...bed).deco !== 'bed') return [];
   const wach = tuerWach(state.packs, state.age);
-  const cells = [...GARTEN_TUER.gate, ...GARTEN_TUER.back];
-  const cx = bed[0] + cells.reduce((a, [x]) => a + x, 0) / cells.length;
-  const cy = bed[1] + cells.reduce((a, [, y]) => a + y, 0) / cells.length;
+  const [mx, my] = mid([...GARTEN_TUER.gate, ...GARTEN_TUER.back]);
+  const [cx, cy] = [bed[0] + mx, bed[1] + my];
   const [gx, gy] = GARTEN_TUER.gate[0];
   const z = world.cell(bed[0] + gx, bed[1] + gy).h;
   const out = [

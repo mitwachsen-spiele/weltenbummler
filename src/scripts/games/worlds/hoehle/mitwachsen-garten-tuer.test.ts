@@ -4,12 +4,20 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { STERN_COLORS } from '../../mitwachsen-inside-stern';
-import type { RideAt } from '../../mitwachsen-ride-view';
+import type { Part } from '../../../../lib/games/front';
+import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { HOEHLE_PACK } from '../../test-worlds';
 import { placeTuer } from './mitwachsen-garten-tuer';
-import { TUER_COLORS, rankeParts, treppeParts, tuerBodies } from './mitwachsen-garten-tuer-look';
+import {
+  HOHE_WURZEL,
+  RANKE_TOP,
+  TUER_COLORS,
+  rankeParts,
+  treppeParts,
+  tuerBodies,
+} from './mitwachsen-garten-tuer-look';
 
 afterEach(() => tryInside('garten', false));
 
@@ -63,6 +71,41 @@ describe('Tür zum Garten oben (#255 X1b)', () => {
         expect(r! - Math.max(g!, b!), s).toBeLessThan(80);
       }
     }
+  });
+
+  it('nichts schwebt: Die Ranke hängt an einem Wurzelarm, der an der hohen Wurzel hinten an der Treppe ansetzt (Review X1b)', () => {
+    const w = world();
+    /** Quader eines Teils auf der Karte (Blick nach Norden: vorn = −y, rechts = +x) */
+    const box = (b: RideBody, p: Part) => ({
+      x: [b.x + p[1], b.x + p[1] + p[4]] as const,
+      y: [b.y - p[0] - p[3], b.y - p[0]] as const,
+      z: [b.z + p[2], b.z + p[2] + p[5]] as const,
+    });
+    type Box = ReturnType<typeof box>;
+    const touch = (a: Box, b: Box) =>
+      (['x', 'y', 'z'] as const).every((k) => a[k][0] <= b[k][1] + 0.02 && b[k][0] <= a[k][1] + 0.02);
+    for (const wach of [false, true]) {
+      const [treppe, ranke] = tuerBodies(state(w, wach), w, AT);
+      expect([treppe?.id, ranke?.id]).toEqual(['hoehle:gartentreppe', 'hoehle:ranke']);
+      // die hohe Wurzel der Treppe; von ihr aus erreicht eine Kette sich berührender Teile jedes Teil der Ranke
+      const root = treppe!.parts.find((p) => p[0] === HOHE_WURZEL.f && p[1] === HOHE_WURZEL.r)!;
+      const left = ranke!.parts.map((p) => box(ranke!, p));
+      let reached = [box(treppe!, root)];
+      while (reached.length) {
+        const next = left.filter((b) => reached.some((r) => touch(r, b)));
+        for (const b of next) left.splice(left.indexOf(b), 1);
+        reached = next;
+      }
+      expect(left, wach ? 'wach' : 'schlafend').toEqual([]);
+    }
+    // der Strang hängt bis zum Knoten am Arm hinauf
+    expect(
+      Math.max(
+        ...rankeParts(true)
+          .filter((p) => p[6] === TUER_COLORS.vine)
+          .map((p) => p[2] + p[5]),
+      ),
+    ).toBeCloseTo(RANKE_TOP);
   });
 
   it('die Treppe steigt nach Norden (zur Kristallwand hinauf): hinten höher als vorn', () => {

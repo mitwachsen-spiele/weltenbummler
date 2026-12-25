@@ -2,7 +2,8 @@
 // Solange sein Schalter `GARTEN_LIVE` aus ist, ändert sich an der Welt des Kindes nichts: dieselben Abdrücke wie in
 // mitwachsen-pyramide-live.test.ts (auf origin/main gemessen), auch mit dem Paket des Gartens in der Liste. Ändert eine
 // Lieferung von X1 sie ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur die
-// Grotte, und dort nur die vier Felder der Wurzeltreppe; der Garten selbst liegt im Platz weit weg.
+// Grotte, und dort nur die vier Felder der Wurzeltreppe, alle auf der Mooswiese am Bett (Boden geprüft); der Garten selbst
+// liegt im Platz weit weg.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
@@ -77,6 +78,15 @@ describe('mit dem Schalter: nur die Wurzeltreppe in der Grotte, der Garten weit 
           if (JSON.stringify(a) !== JSON.stringify(b)) changed.push(`${x},${y}`);
         }
       expect(changed.sort()).toEqual([...door].sort());
+      // alle Felder der Tür und davor liegen auf der Mooswiese des Höhlenbetts (Boden wie am Bett), auch die hintere
+      // Reihe; links daneben beginnt der Grottenfels: Die Treppe steht am Rand der Wiese, nicht darüber hinaus
+      const meadow = before.cell(bed[0] + 1, bed[1] + 1).ground;
+      expect(meadow).toBe('grass');
+      const ground = (cells: readonly (readonly [number, number])[]) =>
+        cells.map(([dx, dy]) => [before, after].map((w) => w.cell(bed[0] + dx, bed[1] + dy).ground).join('/'));
+      const all = [...GARTEN_TUER.gate, ...GARTEN_TUER.back, ...GARTEN_TUER.porch];
+      expect(ground(all)).toEqual(all.map(() => `${meadow}/${meadow}`));
+      expect(ground([[GARTEN_TUER.gate[0][0] - 1, GARTEN_TUER.gate[0][1]]])).toEqual(['grotto/grotto']);
       for (const k of door) expect(after.cell(...(k.split(',').map(Number) as [number, number])).solid).toBe(true);
       // der Platz davor: begehbar, in der Grotte, vom Bett aus erreichbar, höchstens 6 Schritte vom Bett
       const reach = new Set(reachable(after, ['hoehle'], after.homes.hoehle.wake[0]!).map(([x, y]) => `${x},${y}`));
@@ -116,7 +126,7 @@ describe('mit dem Schalter: nur die Wurzeltreppe in der Grotte, der Garten weit 
       for (let x = home.shelter.x0; x <= home.shelter.x1; x++) taken.add(`${x},${y}`);
     for (const [dx, dy] of [...GARTEN_TUER.gate, ...GARTEN_TUER.back, ...GARTEN_TUER.porch])
       expect(taken.has(`${bed[0] + dx},${bed[1] + dy}`), `${dx},${dy}`).toBe(false);
-    // alle in der Mooswiese (Radius 6 um das Bett, in jedem Seed gleich und frei)
+    // nah am Bett (Radius 6 der Mooswiese); dass der Boden dort Wiese ist, prüft der Test davor je Seed
     for (const [dx, dy] of [...GARTEN_TUER.gate, ...GARTEN_TUER.back, ...GARTEN_TUER.porch])
       expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(6.5);
   });

@@ -14,6 +14,7 @@ import { CLOCK } from '../../mitwachsen-inside-turn';
 import {
   STEP,
   cellHash,
+  wallSpots,
   type InsideDark,
   type InsideLook3D,
   type InsideNote,
@@ -232,29 +233,16 @@ export const CLUTTER_RULE = { share: 0.08, keep: 2, gap: 4 } as const;
  */
 export function clutterSpots(world: World, grid: LookGrid): { x: number; y: number; to: Dir; kind: Clutter }[] {
   const way = world.insides?.get('pyramide');
-  const keep = (
-    way
-      ? [...way.landing, ...way.inner, ...[...way.stairs.keys()].map(xy), ...[...way.stairs.values()].map((s) => s.to)]
-      : []
-  ).map(([x, y]) => ({ x, y }));
-  const out: { x: number; y: number; to: Dir; kind: Clutter }[] = [];
+  const keep = way
+    ? [...way.landing, ...way.inner, ...[...way.stairs.keys()].map(xy), ...[...way.stairs.values()].map((s) => s.to)]
+    : [];
   // seit P8: nicht auf der Platte eines Wegweisers
   const signed = new Set(signSpots(world).map((s) => `${s.x},${s.y}`));
-  /** liegt (x, y) weniger als `r` Felder (auch schräg) von einem Punkt der Liste? */
-  const near = (x: number, y: number, list: readonly { x: number; y: number }[], r: number) =>
-    list.some((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < r);
-  for (const [x, y] of grid.floors) {
-    const c = grid.cell(x, y);
-    const w = world.cell(x, y);
-    if (c.ramp || w.solid || w.ground === 'path' || cellHash(x, y, 3) >= CLUTTER_RULE.share) continue;
-    if (signed.has(`${x},${y}`)) continue;
-    const walls = CLOCK.filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
-    if (walls.length !== 1) continue;
-    if (near(x, y, keep, CLUTTER_RULE.keep + 1) || near(x, y, out, CLUTTER_RULE.gap)) continue;
-    const kind = CLUTTER[Math.floor(cellHash(x, y, 5) * CLUTTER.length)] ?? 'krug';
-    out.push({ x, y, to: walls[0]!, kind });
-  }
-  return out;
+  const rule = { share: CLUTTER_RULE.share, salt: 3, gap: CLUTTER_RULE.gap, keep, near: CLUTTER_RULE.keep };
+  return wallSpots(grid, world, { ...rule, skip: (x, y) => signed.has(`${x},${y}`) }).map((s) => ({
+    ...s,
+    kind: CLUTTER[Math.floor(cellHash(s.x, s.y, 5) * CLUTTER.length)] ?? 'krug',
+  }));
 }
 
 /**

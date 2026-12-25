@@ -18,6 +18,7 @@ import {
   GARTEN_LOOK,
   GARTEN_NOTES,
   gartenCells,
+  gartenClutterSpots,
   gartenOrtAt,
   gartenThings,
   ortOf,
@@ -281,5 +282,16 @@ describe('Aussehen: Zone 1 (#255 X1b)', () => {
           parts.some(([x, y]) => Math.floor(x + 0.001) === cx && Math.floor(y + 0.001) === cy),
           ch,
         ).toBe(true);
+  });
+
+  it('Moosbüschel und Leuchtpilze an geraden Wänden: neutral gesucht (`wallSpots`), dieselben Plätze wie vorher', () => {
+    // seit dem Review von X1b sucht `wallSpots` (mitwachsen-inside-look.ts) die Plätze wie bei der Pyramide; die Plätze
+    // blieben dieselben, die Zone liegt in jedem Seed gleich im Platz weit weg
+    const was = '1013,-11s 1010,-11s 1027,-11s 1020,-20n 1006,-12s 1018,-28w 1019,-31e';
+    for (const seed of [1, 42, 96]) {
+      const w = world(seed);
+      const spots = gartenClutterSpots(w, insideGrid(w, w.insides!.get('garten')!));
+      expect(spots.map((p) => `${p.x},${p.y}${p.to}`).join(' '), `Seed ${seed}`).toBe(was);
+    }
   });
 });

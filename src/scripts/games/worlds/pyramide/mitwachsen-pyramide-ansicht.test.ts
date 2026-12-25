@@ -252,6 +252,12 @@ describe('Pyramide: Muster und Note je Ort (P7)', () => {
     }
     // fest: in derselben Welt dieselben
     expect(clutterSpots(world, grid)).toEqual(spots);
+    // seit #255 X1b sucht `wallSpots` (neutral, mitwachsen-inside-look.ts) die Plätze: dieselben wie vorher in Seed 1
+    const was =
+      '-225,57w -237,24s -208,60s -222,31w -237,20s -207,48w -226,47n -221,13n -218,31n -217,56s -213,29w -236,14n ' +
+      '-206,42e -237,33s -243,27e -222,47n -210,66s -241,33s -247,29e -252,22w -214,41n -224,42s -214,65e -224,69n ' +
+      '-251,18e -252,31w';
+    expect(spots.map((s) => `${s.x},${s.y}${s.to}`).join(' ')).toBe(was);
   });
 
   it('kleine Dinge stehen dicht an ihrer Wand im Feld, klein und niedrig, ohne Rot', () => {

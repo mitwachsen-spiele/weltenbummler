@@ -4,8 +4,10 @@
 // (`Kessel.doors.garten`), der Garten selbst liegt an der Stelle weit weg (`FAR_SLOTS.garten`, Paket worlds/garten/).
 // Die Wurzeltreppe steht links hinter dem Bett, gleich neben dem Unterstand an der Kristallwand: zwei Felder breit, zwei
 // tief, fest (`GARTEN_TUER`); davor zwei Felder Mooswiese, auf denen man nach dem Hinausgehen steht (`porch`). Alle
-// Felder liegen in der Mooswiese um das Bett (Radius 6), die in jedem Seed gleich und frei ist; kein Trog, kein Stein,
-// kein Platz zum Aufwachen, kein Kissen und kein Platz eines Fahrzeugs (die warten rechts vom Bett) liegt darauf.
+// Felder liegen auf der Mooswiese um das Bett (Radius 6, in jedem Seed gleich und frei; den Boden prüft
+// mitwachsen-garten-live.test.ts je Seed), am Rand der Wiese: links daneben beginnt der Grottenfels, rechts steht der
+// Unterstand. Kein Trog, kein Stein, kein Platz zum Aufwachen, kein Kissen und kein Platz eines Fahrzeugs (die warten
+// rechts vom Bett) liegt darauf.
 // Nur mit dem Schalter `GARTEN_LIVE` (aus; im Blick hinein `tryInside('garten')`): Sonst ändert sich an der Grotte kein
 // Feld (Abdruck-Tests). Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf
 // aufgewacht ist (`doorAwake`, Tür-Kette #255 K2). Bild: mitwachsen-garten-tuer-look.ts.
@@ -38,7 +40,10 @@ export const GARTEN_TUER = {
   ],
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 
-/** Die Moosranke mit Blüte: hängt aus dem Lichtschacht herab, unten neben dem Bett (relativ zum Bett) */
+/**
+ * Die Moosranke mit Blüte: hängt an einem Wurzelarm, der von der hohen Wurzel hinten an der Treppe herüberreicht, herab
+ * bis neben das Bett (relativ zum Bett)
+ */
 export const RANKE: Point = [-2, -2];
 
 const at = (bed: Point, [dx, dy]: readonly [number, number]): Point => [bed[0] + dx, bed[1] + dy];

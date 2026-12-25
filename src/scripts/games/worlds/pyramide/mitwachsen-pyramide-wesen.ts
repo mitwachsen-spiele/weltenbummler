@@ -13,11 +13,8 @@
 // Kein Wesen folgt, keins kommt näher, keins steht im Weg zu Tür, Treppe oder Bett.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wesen und Töne drinnen (#234 P9)“)
 
-import type { Point } from '../../../../data/games/mitwachsen';
-import type { Dir } from '../../../../lib/games/front';
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
-import { CLOCK } from '../../mitwachsen-inside-turn';
-import { STEP } from '../../mitwachsen-inside-look';
+import { dirOf } from '../../mitwachsen-inside-look';
 import type { World } from '../../mitwachsen-world';
 import { planCells as cellsOf } from '../../mitwachsen-inside-zonen';
 import { PYRAMIDE_PLACE, PYRAMIDE_PLANS } from './mitwachsen-pyramide';
@@ -93,10 +90,6 @@ function openSide(floor: string, cells: readonly (readonly [number, number])[]):
       return [dc, dr];
   return null;
 }
-
-/** Richtung auf der Karte von `a` nach `b` (Nachbarn) */
-const dirOf = (a: Point, b: Point): Dir | undefined =>
-  CLOCK.find((d) => STEP[d][0] === Math.sign(b[0] - a[0]) && STEP[d][1] === Math.sign(b[1] - a[1]));
 
 const MEMO = new WeakMap<World, readonly BeingPlan[]>();
 
