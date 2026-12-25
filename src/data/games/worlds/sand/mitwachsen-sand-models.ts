@@ -377,6 +377,23 @@ export const KAMEL_LIES: readonly Part[] = (() => {
 })();
 
 /**
+ * Das Kamel trinkt (Review nach Aufgabe 10: „das Kamel trinkt mit gesenktem Kopf“): dieselbe Grundform, der Hals
+ * reicht nach vorn hinab, der Kopf liegt tief über der Mulde vor ihm; fein wie `SAND_FINE_MODELS.kamel`
+ */
+export const KAMEL_TRINKT: readonly Part[] = (() => {
+  const NECK = 16; // die Teile davor: Beine, Füße, Körper, Bauch, Höcker, Schwanz; danach Hals und Kopf
+  const [DF, DZ] = [0.1, -0.44]; // so weit rückt der Kopf nach vorn und hinab
+  const head = [...SAND_MODELS.kamel.slice(NECK + 1), ...SAND_ANIMAL_FINE.kamel.extra].map(
+    ([f, r, z, ...rest]): Part => [f + DF, r, z + DZ, ...rest],
+  );
+  const neck: Part[] = [
+    [0.2, -0.06, 0.36, 0.12, 0.12, 0.12, C.camel, C.camelTop], // Hals, nach vorn …
+    [0.28, -0.06, 0.22, 0.1, 0.12, 0.16, C.camel, C.camelTop], // … und hinab
+  ];
+  return dress([...SAND_MODELS.kamel.slice(0, NECK), ...neck, ...head], SAND_ANIMAL_FINE.kamel.by);
+})();
+
+/**
  * Der Fennek eingerollt zur guten Nacht (#217 Aufgabe 12, Entwurf „Gute Nacht, kleine Oase“: „der Fennek, der sich vor
  * dem Zelt einrollt“; `Species.curled`, `WorldPack.curls`): Schläft die Figur in der Wüste, liegt jeder Fennek, der ihr
  * nicht folgt, rund im Sand: Körper flach, der buschige Schwanz um die Vorderseite gelegt, der Kopf darauf, die großen

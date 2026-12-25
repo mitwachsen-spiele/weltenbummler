@@ -2,14 +2,17 @@
 // Tor“, etwa 8 s in Anteilen statt fester Zeit). Teil des Welt-Pakets der Wüste (`rules.ritual`, Form der Regeln eines
 // Boten, mitwachsen-herald.ts), nach dem Muster des Spechts am Spechtbaum (worlds/wald/mitwachsen-ritual.ts). Auslöser:
 // Auf der Fahrt der Öffnung hält der Sandsegler zwei Reihen vor der Torplatte (`holdOf` in mitwachsen-segler-tor.ts, das
-// Kind sitzt darin), das Sandtor ist zu und hat seinen Schlüssel (`keyOf`: die Erdmännchen, nur mit dem Schalter). Vor
-// dem Bogen steht das Kamel aus der Tor-Geschichte und schaut in die trockene Mulde im linken Pfeiler. Die drei
-// Erdmännchen springen ab und ploppen nacheinander aus drei Sandlöchern (`POPS`, je einmal C4, E4, G4), das letzte zeigt
-// auf die Mulde. Dann nimmt das Kind die Kanne vom Segler (sie ist schon gefüllt) und gießt: jeder Pfeil und jedes
+// Kind sitzt darin), das Sandtor ist zu und hat seinen Schlüssel (`keyOf`: die Erdmännchen, nur mit dem Schalter). Gleich
+// neben dem Halt steht das Kamel aus der Tor-Geschichte an einer trockenen Mulde (seit dem Review nach Aufgabe 10 im
+// Bild, mitwachsen-erdmaennchen-platz.ts). Die drei Erdmännchen springen ab und ploppen nacheinander aus drei
+// Sandlöchern (`POPS`, je einmal C4, E4, G4), das letzte zeigt auf die Mulde. Dann hüpft das Kind mit der großen gelben
+// Gießkanne (schon gefüllt) aus dem Segler neben die Mulde und gießt: jeder Pfeil und jedes
 // Antippen ein Guss (`pour`), ohne Zutun kommt der nächste nach `POUR_ALONE` Takten von selbst; drei Güsse, ein
-// Fehlschlag ist nicht möglich. Danach läuft die Öffnung, wie sie gebaut ist (mitwachsen-gate-sand.ts, über `sandAjar`:
-// Die Sandfäden reißen ab, die Düne rinnt weg, helle Platten, die Mulde füllt sich, die Tonglöckchen), in `OPEN` Takten;
-// dann ist das Tor offen (Ereignis `gate`, sofort gespeichert), das Kamel trinkt, und einmal spielt die Melodie der
+// Fehlschlag ist nicht möglich; die Mulde füllt sich Guss für Guss. Danach läuft die Öffnung, wie sie gebaut ist
+// (mitwachsen-gate-sand.ts, über `sandAjar`: Die Sandfäden reißen ab, die Düne rinnt weg, helle Platten, die Mulde im
+// Pfeiler füllt sich, die Tonglöckchen), in `OPEN` Takten;
+// dann ist das Tor offen (Ereignis `gate`, sofort gespeichert), das Kamel trinkt, das Kind hüpft zurück in den Segler,
+// und einmal spielt die Melodie der
 // Tor-Geschichte „schaukelnd wie ein Kamel“ (`song`). Noch `HEAVE_END` Takte (3 s), dann fährt der Segler weiter, durch
 // den Bogen bis in die Oase (die Fahr-Engine fragt `segler.hold`); das Kamel trottet hinterher. Jede andere Taste lässt
 // die Figur im Segler hüpfen, nie ein Fehlerton. Der Zustand steht wie beim Hau-ruck in `State.heave` (mit dem Tor

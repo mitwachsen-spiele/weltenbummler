@@ -47,7 +47,7 @@ import { orteBodies, orteScore } from './mitwachsen-sand-orte-bild';
 import { sandPrints } from './mitwachsen-sand-spuren';
 import { DUENEN_DECOS, duenenBodies, duenenDeco, duenenFx } from './mitwachsen-sand-rutsche-look';
 import { bahnBodies, bahnFx, bahnRails } from './mitwachsen-dattelbahn-look';
-import { seglerBodies, seglerFx, seglerGoodNight } from './mitwachsen-segler-look';
+import { seglerBodies, seglerFx, seglerGoodNight, seglerTip } from './mitwachsen-segler-look';
 import { erdBodies, erdFx, lacks } from './mitwachsen-erdmaennchen-look';
 import { sandAjar } from './mitwachsen-sand-ritual';
 import { PYRAMID_WIDE, doorBodies, pyramidLandmarks } from './mitwachsen-sand-pyramide-look';
@@ -102,6 +102,7 @@ export const view: View2D = {
     ...bahnBodies(state, world, at), // die Dattelbahn (Aufgabe 8)
     ...seglerBodies(state, world, at), // der Sandsegler (Aufgabe 9)
     ...erdBodies(state, world, at), // Sandrose, Erdmännchen, Kamel und Kanne der Öffnung (Aufgabe 10)
+    ...seglerTip(state, world, at), // die Mastspitze über dem Sandhügel am Morgen der Öffnung (Review nach Aufgabe 10)
     ...fackelBodies(state, world, at), // Feuerschalen: goldener Rand, Feuer, Glitzis Funke (Aufgabe 11)
     ...sturmBodies(state, world, at), // Sturmglocke, ihr Abzug, die Haufen danach, der Glanz des Decksteins (Aufgabe 11)
     ...doorBodies(state, world, at), // Sonne und atmender Skarabäus auf der schlafenden Tür (Aufgabe 11)

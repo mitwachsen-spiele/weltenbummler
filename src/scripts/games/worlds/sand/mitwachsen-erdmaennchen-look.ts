@@ -1,20 +1,21 @@
-// Bild und Ton der Öffnung der Wüste (#217 Aufgabe 10; Regeln: mitwachsen-erdmaennchen.ts, mitwachsen-sand-ritual.ts,
-// mitwachsen-segler-fahrt.ts), gleich für 2D und 3D (Haken `View2D.bodies`, `heraldFx`, `lacks` und `ajar`) – rein, ohne
-// DOM und Three.js. Nachts liegt eine kleine Sandrose auf der Bettdecke (stumm; sie senkt sich sanft, bei reduzierter
-// Bewegung liegt sie gleich da). Am Morgen der Öffnung neben dem Bett ein runder Sandhügel, aus dem der Mast des Seglers
-// ragt; drei Erdmännchen (groß, mittel, klein) ploppen nacheinander heraus, machen Männchen, schauen nach links und rechts
-// und pfeifen einmal, dann buddeln sie mit Sandwölkchen, der Hügel sinkt, der Segler kommt hervor, und sie hüpfen auf
-// die Bordwand (dort zeigt sie das Modell des Seglers, `erdSeatOf`). Am Sandtor steht das Kamel vor der trockenen Mulde
-// im linken Pfeiler; die drei springen ab und ploppen aus drei Sandlöchern, das letzte zeigt auf die Mulde; die Kanne
-// (Ton mit goldenem Rand: Aktion) schwebt in den Händen des Kindes über dem Segler, jeder Guss ein Bogen aus Tropfen in
-// die Mulde, die golden umrandet ist, solange gegossen werden kann; offen trinkt das Kamel, die Erdmännchen hüpfen
-// zurück in den Segler, und auf der Fahrt hinein trottet das Kamel hinterher, in der Oase zum Wasserloch, wo es sich
-// hinlegt (bis zum nächsten Spieltag). Töne (Entwurf „Alle Töne der Wüste“, Pentatonik, leise, nie im Takt): morgens
-// einmal ein Pfiff G4 → C5, am Tor je Erdmännchen ein Ploppen C4, E4, G4, je Guss ein leises Plätschern, offen die
-// Melodie der Tor-Geschichte, das Kamel brummt einmal G3; sonst still. Was dem Sandtor fehlt (`lacks`, „Noch nicht“ an
-// der Torplatte): die erste noch nicht getroffene Art (alle erreichten Welten samt Wald), sonst der Umriss eines
-// Erdmännchens. Kein Rot, Gold nur an Kanne und Mulde. Wo Mulde, Kamel und Sandlöcher liegen:
-// mitwachsen-erdmaennchen-platz.ts.
+// Bild und Ton der Öffnung der Wüste (#217 Aufgabe 10, nachgezogen im Review nach Aufgabe 10; Regeln:
+// mitwachsen-erdmaennchen.ts, mitwachsen-sand-ritual.ts, mitwachsen-segler-fahrt.ts), gleich für 2D und 3D (Haken
+// `View2D.bodies`, `heraldFx`, `lacks` und `ajar`) – rein, ohne DOM und Three.js. Nachts liegt eine große rosa Sandrose
+// auf der Bettdecke (stumm, die Knospe leuchtet sanft; sie senkt sich sanft, bei reduzierter Bewegung liegt sie gleich
+// da). Am Morgen der Öffnung neben dem Bett ein großer Sandhügel, aus dem erst nur die Mastspitze des Seglers ragt;
+// drei große Erdmännchen (groß, mittel, klein) ploppen nacheinander heraus, machen Männchen, schauen nach links und
+// rechts und pfeifen einmal, dann buddeln sie aufrecht mit Sandfontänen, der Hügel sinkt, der Segler kommt hervor, und
+// sie hüpfen auf die Bordwand (dort zeigt sie das Modell des Seglers, `erdSeatOf`). Am Halt vor dem Sandtor liegen
+// Mulde und Kamel gleich daneben im Bild (mitwachsen-erdmaennchen-platz.ts); die drei springen ab und ploppen aus drei
+// Sandlöchern, das letzte zeigt auf die Mulde; das Kind hüpft mit der großen gelben Gießkanne aus dem Segler auf seinen
+// Platz (seine Figur trägt dann den Sitz, `KIND_ID`), jeder Guss ein Bogen aus Tropfen in die Mulde, die golden umrandet
+// ist, solange gegossen werden kann, und sich Guss für Guss füllt; offen trinkt das Kamel mit gesenktem Kopf, die
+// Erdmännchen und das Kind hüpfen zurück in den Segler, und auf der Fahrt hinein trottet das Kamel hinterher, in der
+// Oase zum Wasserloch, wo es sich hinlegt (bis zum nächsten Spieltag). Töne (Entwurf „Alle Töne der Wüste“, Pentatonik,
+// leise, nie im Takt): morgens einmal ein Pfiff G4 → C5, am Tor je Erdmännchen ein Ploppen C4, E4, G4, je Guss ein
+// leises Plätschern, offen die Melodie der Tor-Geschichte, das Kamel brummt einmal G3; sonst still (auch die
+// Sandfontänen). Was dem Sandtor fehlt (`lacks`, „Noch nicht“ an der Torplatte): die erste noch nicht getroffene Art
+// (alle erreichten Welten samt Wald), sonst der Umriss eines Erdmännchens. Kein Rot, Gold nur an Kanne und Mulde.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Öffnung)
 
 import { bendFor, pointAt } from '../../../../lib/games/bend';
@@ -24,18 +25,18 @@ import { ridePos } from '../../../../lib/games/glide-clock';
 import { keyInPlay, type GateId, type Point, type SpeciesId } from '../../../../data/games/mitwachsen';
 import { SAND_MELODY } from '../../../../data/games/mitwachsen-stories';
 import {
-  DROP,
   ERD_MODELS,
   HOLE,
-  KANNE,
+  KORN,
   MULDE_GOLD,
-  SANDROSE_FINE,
+  SANDROSE_NACHT,
   moundParts,
+  muldeParts,
   puffParts,
   scaled,
 } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { SAND } from '../../../../data/games/worlds/sand/mitwachsen-sand';
-import { KAMEL_LIES, SAND_FINE_MODELS } from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
+import { KAMEL_LIES, KAMEL_TRINKT, SAND_FINE_MODELS } from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
 import type { ErdSeat } from '../../../../data/games/worlds/sand/mitwachsen-segler-model';
 import { erdBett, erdOf } from '../../mitwachsen-erdmaennchen-save';
 import { dirTo } from '../../mitwachsen-free';
@@ -49,7 +50,8 @@ import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { ERD, GATE, KAMEL_TROT, MORNING, morningAt } from './mitwachsen-erdmaennchen';
 import { sandField } from './mitwachsen-sand-rutsche';
-import { POPS, POUR_FROM, POUR_GAP, phaseOf } from './mitwachsen-sand-ritual';
+import { POPS, POUR_FROM, phaseOf } from './mitwachsen-sand-ritual';
+import { STEP, kindBodies, levelOf } from './mitwachsen-sand-giessen-look';
 import { SEGLER } from './mitwachsen-segler';
 import { segler, torOn } from './mitwachsen-segler-fahrt';
 import { ritualCells } from './mitwachsen-erdmaennchen-platz';
@@ -59,39 +61,52 @@ export const ROSE_WAIT = 10;
 export const ROSE_TICKS = 20;
 /** So hoch über der Decke beginnt sie */
 const ROSE_FROM = 0.5;
-/** So tief steckt der Segler am Morgen der Öffnung im Sand, solange sie noch nicht gebuddelt haben (Mast und Segel ragen heraus) */
-export const BURY = 0.9;
-/** So groß ist der Hügel um den Segler (das Modell ist für ein Feld gebaut) */
-const MOUND_SCALE = 1.35;
-/** Wo die drei am Hügel herausploppen (vor ihm, zur Kamera hin; [quer, nach Süden] in Feldern) */
+/**
+ * So tief steckt der Segler am Morgen der Öffnung im Sand, solange sie noch nicht gebuddelt haben: Seit dem Review nach
+ * Aufgabe 10 („erst nur die Mastspitze“, vorher 0,9: das Segel ragte ganz heraus) schaut nur der Ausguck-Korb mit dem
+ * Wimpel oben aus dem Hügel (Boden des Korbs 2,36 über dem Wagen, der Hügel `MOUND_SCALE` × 0,34 hoch)
+ */
+export const BURY = 1.7;
+/** So groß ist der Hügel um den Segler (das Modell ist für ein Feld gebaut): groß genug für einen ganzen Segler */
+export const MOUND_SCALE = 1.8;
+/**
+ * Wo die drei am Hügel herausploppen ([quer, nach Süden] in Feldern), außerhalb des Hügels: links und rechts (beim
+ * Buddeln von der Seite zu sehen, so liest man sie aufrecht) und eins vorn zur Kamera hin
+ */
 const OUT: readonly Point[] = [
-  [-0.75, 0.55],
-  [0, 0.8],
-  [0.75, 0.55],
+  [-1.45, 0.35],
+  [0, 1.3],
+  [1.45, 0.35],
 ];
 /** So viele Takte ploppt eines heraus (vom Sand bis ganz oben) */
 const POP_RISE = 4;
-/** Die Kanne gießt von so weit vor der Mulde (Felder, zum Segler hin) und so hoch über ihr: ein kurzer Bogen */
-const CAN_GAP = 1.1;
-const CAN_UP = 1.0;
-/** So viele Takte schwebt die Kanne vom Segler zur Mulde, bevor das Kind gießen kann */
-const CAN_FLY = 4;
-/** So viele Takte springt ein Erdmännchen vom Segler zu seinem Loch, und offen zurück */
+/**
+ * Sandfontäne beim Buddeln (Review nach Aufgabe 10): je Erdmännchen `GRAINS` Körner, die im Bogen nach hinten (weg vom
+ * Hügel) und hoch fliegen, `FOUNTAIN` Takte je Korn, reihum versetzt, je Erdmännchen anders (nie alle zugleich)
+ */
+const GRAINS = 4;
+const FOUNTAIN = 7;
+/** So weit (Felder) und so hoch fliegt ein Korn */
+const THROW = 0.75;
+const THROW_UP = 0.7;
+/** So viele Takte fliegt ein Erdmännchen vom Segler zu seinem Loch, und offen zurück */
 const JUMP = 5;
 /** So viele Felder hinter dem Segler trottet das Kamel auf der Fahrt hinein */
 const TRAIL = 3.2;
 /** Hier liegt das Kamel am Wasserloch der Oase ([quer, nach Norden] im Raster der Wüste) */
 const LIE: Point = [SAND.water.at[0] + 2.6, SAND.water.at[1] + 2.2];
 
-/** Größe der Dinge der Öffnung im Bild: das Kamel wie seine Art (`SPECIES.kamel.scale`), Kanne, Löcher, Rose */
+/** Größe der Dinge der Öffnung im Bild: das Kamel wie seine Art (`SPECIES.kamel.scale`), Löcher, Mulde, Rose */
 const CAMEL_K = 1.6;
 const CAMEL_UP = scaled(SAND_FINE_MODELS.kamel, CAMEL_K);
 const CAMEL_DOWN = scaled(KAMEL_LIES, CAMEL_K);
-const CAN = scaled(KANNE, 1.6);
-const WATER = scaled(DROP, 1.4);
+const CAMEL_DRINK = scaled(KAMEL_TRINKT, CAMEL_K);
 const PIT = scaled(HOLE, 1.3);
-const RING = scaled(MULDE_GOLD, 1.2);
-const ROSE = scaled(SANDROSE_FINE, 1.6);
+/** Der goldene Rand liegt außen um die Mulde (0,72 Felder breit) */
+const RING = scaled(MULDE_GOLD, 1.42);
+const MULDE: readonly (readonly Part[])[] = ([0, 1, 2, 3] as const).map((l) => muldeParts(l));
+/** Die große rosa Sandrose: gut einen halben Bettplatz breit (vorher 0,38 Felder, im Bild ein Punkt) */
+const ROSE = scaled(SANDROSE_NACHT, 1.5);
 
 type H = (x: number, y: number) => number;
 const heightIn =
@@ -168,7 +183,29 @@ function seatOf(state: State, world: World): { r: RideRoute; seat: Point } | und
   return r ? { r, seat: r.stops.home } : undefined;
 }
 
-/** Am Morgen: Hügel, drei Erdmännchen ploppen, Männchen, schauen, buddeln mit Wölkchen, hüpfen auf die Bordwand */
+/**
+ * Sandfontäne eines buddelnden Erdmännchens `i` an `spot` (Boden `ground`), das zum Hügel schaut (`ox`, `oy`: seine Lage
+ * vom Hügel aus): `GRAINS` Körner fliegen im Bogen nach hinten und hoch, jedes `FOUNTAIN` Takte, reihum versetzt
+ */
+function fountain(i: number, t: number, spot: Point, ground: number, [ox, oy]: Point): RideBody[] {
+  const len = Math.hypot(ox, oy) || 1;
+  const [bx, by] = [ox / len, oy / len]; // nach hinten: weg vom Hügel
+  const out: RideBody[] = [];
+  for (let k = 0; k < GRAINS; k++) {
+    const q = ((((t + i * 2.3 + (k * FOUNTAIN) / GRAINS) % FOUNTAIN) + FOUNTAIN) % FOUNTAIN) / FOUNTAIN;
+    const fan = (k - (GRAINS - 1) / 2) * 0.22; // fächerförmig: etwas zur Seite
+    const d = THROW * q;
+    const p: Point = [spot[0] + bx * d - by * fan * q, spot[1] + by * d + bx * fan * q];
+    const z = ground + 0.12 + THROW_UP * 4 * q * (1 - q);
+    out.push(body(`sand:korn:${i}:${k}`, 'sand:korn', p, z, 's', KORN, { foot: 0 }));
+  }
+  return out;
+}
+
+/**
+ * Am Morgen: ein großer Hügel, aus dem nur die Mastspitze ragt; drei große Erdmännchen ploppen, machen Männchen,
+ * schauen, buddeln aufrecht mit Sandfontänen, der Segler kommt hervor, sie hüpfen auf die Bordwand
+ */
 function morningBodies(state: State, world: World, at: RideAt, h: H): RideBody[] {
   const start = morningAt(state);
   const it = start === undefined || at.reduced ? undefined : seatOf(state, world);
@@ -197,7 +234,7 @@ function morningBodies(state: State, world: World, at: RideAt, h: H): RideBody[]
     if (popped < 0) continue;
     const [ox, oy] = OUT[i]!;
     let spot: Point = [sx + ox, sy + oy];
-    let z = ground - 0.35 * Math.max(0, 1 - popped / POP_RISE);
+    let z = ground - 0.5 * Math.max(0, 1 - popped / POP_RISE);
     let dir: Dir = 's';
     let pose: 'up' | 'dig' = 'up';
     if (t >= MORNING.dig && t < MORNING.up) {
@@ -208,28 +245,28 @@ function morningBodies(state: State, world: World, at: RideAt, h: H): RideBody[]
       // auf die Bordwand: im Bogen zum Segler
       const q = Math.min(1, (t - MORNING.up) / (MORNING.hop - MORNING.up));
       spot = lerp(spot, [sx + (i - 1) * 0.25, sy], q);
-      z += 0.44 * q + 0.5 * 4 * q * (1 - q);
+      z += 0.44 * q + 0.6 * 4 * q * (1 - q);
       dir = dirTo(-ox, -oy);
     } else if (popped > POP_RISE + 2 && t < MORNING.whistle) {
       // Männchen: nach links und rechts schauen, nacheinander
       dir = Math.floor((t + i * 3) / 4) % 2 ? 'e' : 'w';
     }
     out.push(body(`sand:erd:${i}`, `sand:erd:${pose}:${i}`, spot, z, dir, ERD_MODELS[pose][i]!, { foot: 0 }));
-    // Sandwölkchen beim Buddeln, je Erdmännchen eins, reihum größer und kleiner
-    if (pose === 'dig') {
-      const k = 0.6 + 0.4 * Math.abs(Math.sin((t + i * 5) * 0.9));
-      out.push(
-        body(
-          `sand:puff:${i}`,
-          `sand:puff:${Math.round(k * 4)}`,
-          [spot[0] - ox * 0.5, spot[1] - oy * 0.5],
-          ground + 0.15 + 0.2 * k,
-          's',
-          puffParts(k),
-          { foot: 0, sheer: true },
-        ),
-      );
-    }
+    if (pose !== 'dig') continue;
+    // aufrecht buddeln: Sandfontänen nach hinten, dazu ein Wölkchen am Hügel, reihum größer und kleiner
+    out.push(...fountain(i, t, spot, ground, [ox, oy]));
+    const k = 0.6 + 0.4 * Math.abs(Math.sin((t + i * 5) * 0.9));
+    out.push(
+      body(
+        `sand:puff:${i}`,
+        `sand:puff:${Math.round(k * 4)}`,
+        [spot[0] - ox * 0.3, spot[1] - oy * 0.3],
+        ground + 0.15 + 0.2 * k,
+        's',
+        puffParts(k),
+        { foot: 0, sheer: true },
+      ),
+    );
   }
   return out;
 }
@@ -274,55 +311,33 @@ function erdAtHole(i: number, p: Phase, t0: number, s: Spots, at: RideAt, h: H):
 }
 
 /**
- * Die Kanne: Das Kind nimmt sie vom Segler, sie schwebt in `CAN_FLY` Takten zur Mulde und gießt von `CAN_GAP` Feldern
- * vor ihr (so fliegt das Wasser nur einen kurzen Bogen, nicht quer über die Front des Tors); je Guss ein Bogen aus
- * Tropfen von der Tülle in die Mulde. Bei reduzierter Bewegung ist sie gleich dort
+ * Im Ritual: Kamel (offen trinkt es mit gesenktem Kopf), Mulde (füllt sich je Guss), Löcher, Erdmännchen (abspringen,
+ * ploppen, zeigen, zurück), das Kind mit der Kanne neben dem Segler, Tropfen, der goldene Rand, solange es gießen kann
  */
-function canBodies(p: Phase, t0: number, s: Spots, at: RideAt, h: H): RideBody[] {
-  const { mulde, at: hold } = s;
-  const toward = Math.atan2(mulde[1] - hold[1], mulde[0] - hold[0]);
-  const [cos, sin] = [Math.cos(toward), Math.sin(toward)];
-  const gap = Math.min(CAN_GAP, Math.hypot(mulde[0] - hold[0], mulde[1] - hold[1]));
-  const near: Point = [mulde[0] - cos * gap, mulde[1] - sin * gap];
-  const from: Point = [hold[0] + cos * 0.45, hold[1] + sin * 0.45];
-  const q = at.reduced ? 1 : ease(Math.max(0, Math.min(1, (t0 - (POUR_FROM - CAN_FLY)) / CAN_FLY)));
-  const can = lerp(from, near, q);
-  const nearZ = h(...mulde) + CAN_UP;
-  const fromZ = h(...hold) + 1.05;
-  const cz = fromZ + (nearZ - fromZ) * q + 0.5 * 4 * q * (1 - q);
-  const out = [body('sand:kanne', 'sand:kanne', can, cz, dirTo(cos, sin), CAN, { foot: 0, yaw: toward })];
-  const since = p.n > 0 && p.t !== undefined ? p.t + at.frac : Infinity;
-  if (since >= POUR_GAP + 6 || at.reduced) return out;
-  const spout: Point = [can[0] + cos * 0.3, can[1] + sin * 0.3];
-  const mz = h(...mulde) + 0.3;
-  for (let k = 0; k < 5; k++) {
-    const q = since / (POUR_GAP + 2) - k * 0.14;
-    if (q < 0 || q > 1) continue;
-    const z = cz + 0.15 + (mz - cz - 0.15) * q + 0.4 * 4 * q * (1 - q);
-    out.push(body(`sand:tropfen:${k}`, 'sand:tropfen', lerp(spout, mulde, q), z, 's', WATER, { foot: 0 }));
-  }
-  return out;
-}
-
-/** Im Ritual: Kamel, Löcher, Erdmännchen (abspringen, ploppen, zeigen, zurück), Kanne, Tropfen, goldene Mulde */
 function ritualBodies(state: State, world: World, at: RideAt, h: H): RideBody[] {
   const p = phaseOf(state);
   const s = p && ritualSpots(state, world);
   if (!p || !s) return [];
   const t0 = p.n === 0 && p.t !== undefined ? p.t + at.frac : Infinity; // Takte seit dem Halt (nur vor dem ersten Guss)
-  // das Kamel schaut in die Mulde; offen trinkt es (der Kopf senkt sich ein wenig)
-  const open = p.open !== undefined && p.open >= 0 && !at.reduced;
-  const drink = open ? 0.04 * Math.sin(Math.min(1, (p.open + at.frac) / 20) * Math.PI) : 0;
-  const out = [body('sand:kamel', 'sand:kamel:steht', s.camel, h(...s.camel) - drink, s.face, CAMEL_UP)];
+  const open = p.open !== undefined && p.open >= 0;
+  const sip = open && !at.reduced ? 0.03 * Math.abs(Math.sin((p.open + at.frac) * 0.5)) : 0;
+  const level = levelOf(p, at);
+  const out = [
+    open
+      ? body('sand:kamel', 'sand:kamel:trinkt', s.camel, h(...s.camel) - sip, s.face, CAMEL_DRINK)
+      : body('sand:kamel', 'sand:kamel:steht', s.camel, h(...s.camel), s.face, CAMEL_UP),
+    body('sand:mulde', `sand:mulde:${level}`, s.mulde, h(...s.mulde), 's', MULDE[level]!, { foot: 0 }),
+  ];
   for (let i = 0; i < 3; i++) {
     out.push(body(`sand:loch:${i}`, 'sand:loch', s.holes[i]!, h(...s.holes[i]!), 's', PIT, { foot: 0 }));
     const erd = erdAtHole(i, p, t0, s, at, h);
     if (erd) out.push(erd);
   }
-  if (p.open !== undefined || (p.n === 0 && t0 < POUR_FROM - 4)) return out;
-  // die goldene Mulde: hier kann das Kind etwas tun
-  out.push(body('sand:mulde', 'sand:mulde:gold', s.mulde, h(...s.mulde) + 0.02, 's', RING, { foot: 0 }));
-  return [...out, ...canBodies(p, t0, s, at, h)];
+  out.push(...kindBodies(state, p, s, at, h));
+  // der goldene Rand um die Mulde: hier kann das Kind etwas tun (solange gegossen wird, ab dem Aussteigen)
+  if (p.open === undefined && !(p.n === 0 && t0 < POUR_FROM - STEP))
+    out.push(body('sand:mulde:rand', 'sand:mulde:gold', s.mulde, h(...s.mulde) + 0.05, 's', RING, { foot: 0 }));
+  return out;
 }
 
 /** Ein Punkt auf der Fahrt `r` beim Fortschritt `p` (Feld der Strecke, gebrochen), mit Kurs; undefined ohne Bogen */

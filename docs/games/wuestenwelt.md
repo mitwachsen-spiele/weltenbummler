@@ -1097,7 +1097,7 @@ Kein Welt-Paket wurde mitten in der Fahrt eingebaut. Die Fahrt der Öffnung ist 
 ### Offen
 
 - Bildrate im Ritual in 3D (24 Bilder je s im Container) auf Jonas' Gerät messen.
-- Mit dem Vater ansehen: Größe der Erdmännchen, ob die Kanne in der Hand der Figur statt über dem Segler sein soll, Dauer des Morgens (gut 6 s).
+- Mit dem Vater ansehen: Größe der Erdmännchen, ob die Kanne in der Hand der Figur statt über dem Segler sein soll, Dauer des Morgens (gut 6 s). (Review C: Erdmännchen größer, die Kanne in den Händen der Figur neben dem Segler.)
 
 ### Tests
 
@@ -1538,6 +1538,47 @@ Die Zeit in `render` bleibt gleich (0,4 bis 0,7 ms); in Software-WebGL zählt di
 
 **Bilder** (Seed 1, Spielhöhe 1024 × 768, 2D und 3D, vorher und nachher nebeneinander, im Bilder-Branch `bilder/217-review-b`): singende Düne, Kamm mit Gleis, kleine Düne, große Düne von unten, oben an der Rutsche, Treppe, hinter der großen Düne, Sandsteinfelsen, heller Pfad an der Oase.
 
+### Review C: Gieß-Ritual im Bild, Erdmännchen-Morgen und Sandrose (Pflichtpunkte vor dem Freischalten, 25.12.2026)
+
+Aus dem Review nach Aufgabe 10 (Hub-Seite „Wüste im Review“, Vorschläge 1 und 4), vom Vater am 24.12.2026 entschieden: „erst nachziehen, dann freischalten“. Auf origin/main war keiner der beiden Punkte gelöst (11, 11b, 11c, 12, #252 und Review A berühren Ritual, Morgen und Sandrose nicht). `SAND_LIVE` bleibt aus; die Welt des Kindes bleibt unverändert (`mitwachsen-sand-live.test.ts` grün), alles Neue liegt im Paket der Wüste.
+
+- **Gieß-Ritual im Bild (Pflichtpunkt 1).** Ursache war der Ort, nicht die Kamera: Mulde und Kamel lagen 3,3 und 4,6 Felder seitlich am linken Pfeiler, das Kind sitzt zwei Reihen vor der Platte im Segler, und im Fahrzeug folgt die Kamera nur. Wie im Review empfohlen, ist darum der Ort gerückt und die Kamera-Regel für alle Fahrten gleich geblieben: Mulde und Kamel liegen jetzt gleich neben dem Halt (`besideHold` in `worlds/sand/mitwachsen-erdmaennchen-platz.ts`): die trockene Mulde zwei Felder vom Halt, am liebsten seitlich auf seiner Höhe (dort ist sie mitten im Bild, über Tierleiste und Steuerkreuz), sonst eine Reihe dahinter oder davor (`MULDE_AT`), am liebsten auf der Höhe des Halts; das Kamel gleich hinter ihr oder außen daneben, nie davor, immer auf ihrer Höhe (es trinkt aus ihr). Gemessen über die Stichprobe (Sandtor in allen vier Lagen, jede Bett-Art): Mulde 2 Felder vom Halt, Kamel höchstens 3, beide in 2D auf Tablet und Handy, quer und hoch, im Bild.
+- **Das Kind bleibt nicht im Segler sitzen.** Kurz bevor es gießen kann (`STEP` = 4 Takte vor `POUR_FROM`), hüpft es mit der Kanne auf seinen Platz zwischen Segler und Mulde; solange es draußen ist, trägt seine Figur den Sitz (`ride:segler:kind`, die Kamera folgt ihr wie sonst dem Sitz, ein Pfeil lässt sie hüpfen), der Segler zeigt sich leer. Offen hüpft es in 4 Takten zurück, die Fahrt geht weiter wie bisher. Bei reduzierter Bewegung springt es.
+- **Große gelbe Kanne, die Mulde füllt sich, das Kamel trinkt.** Die Kanne ist leuchtend gelb mit goldenem Rand und Bügel (Aktion), langer Tülle und Brause, im Bild gut 0,7 Felder lang (vorher etwa 15 px); bei jedem Guss kippt sie, ein Bogen aus Tropfen fällt in die Mulde. Die Mulde ist eine runde Grube mit Wall aus dunklerem Sand und rissigem Boden; Guss für Guss steigt blaues Wasser in drei Stufen, voll glänzt es (`muldeParts`). Offen trinkt das Kamel mit gesenktem Kopf (`KAMEL_TRINKT`, ein neues Modell aus derselben Grundform), sanft nippend. Der goldene Rand liegt außen um die Mulde, solange gegossen werden kann. Die Mulde im Pfeiler des Tors füllt sich wie gebaut mit der Öffnung (Kern, unverändert).
+- **Erdmännchen-Morgen (Pflichtpunkt 4).** Der Hügel ist größer (`MOUND_SCALE` 1,8 statt 1,35), der Segler steckt tiefer darin (`BURY` 1,7 statt 0,9): Erst schaut nur die Mastspitze mit Ausguck-Korb und Wimpel heraus. In 2D zeichnet die Ansicht Körper einer Reihe nacheinander, und der Hügel kommt nach dem Segler; damit er die Spitze nicht zudeckt, kommt sie als eigener Körper noch einmal nach ihm (`seglerTip` in mitwachsen-segler-look.ts, nur solange er ganz im Sand steckt; in 3D liegt sie genau auf der des Seglers, Antippen trifft den Segler). Die drei Erdmännchen sind gut 1,4-mal so groß (`ERD_SIZES` 2,05 / 1,72 / 1,42 statt 1,45 / 1,22 / 1; das große reicht der Figur über die Schulter), ploppen links, rechts und vorn am Hügel heraus (von der Seite liest man sie aufrecht) und buddeln jetzt aufrecht, nach vorn gebeugt, mit Sandfontänen: je Erdmännchen vier Körner im Bogen nach hinten und hoch, reihum versetzt, nie alle zugleich, stumm. Größer sind sie auch an den Sandlöchern und auf der Bordwand des Seglers.
+- **Sandrose.** Nachts liegt eine große rosa Sandrose auf der Decke (`SANDROSE_NACHT`, 0,6 Felder breit statt 0,38): drei Kränze aufrechter Blättchen, die Knospe leuchtet sanft rosa mit hellem Glanz (`halo`), so sieht man sie nachts auch in 3D rosa. Rosa, nie rot (Test). Der Fund der Buddelstelle bleibt die kleine sandfarbene Rose (11b, unverändert).
+
+**Selbst entschieden (nächst am Auftrag):**
+
+1. **Rücken statt Kamera lenken**, wie im Review empfohlen: wirkt in 2D und 3D, auf Tablet und Handy gleich, ohne Sonderregel für die Kamera (frühere Entscheidung 6 bleibt: Im Fahrzeug dreht sie nie).
+2. **Das Kind steigt zum Gießen aus** (frühere Entscheidung 1 „gießt im Sitzen“ ersetzt; der Vater hatte gefragt, ob die Kanne in die Hand der Figur soll): Es bleibt auf der Fahrt der Öffnung, steigt nicht wirklich aus (kein Ausstieg unterwegs, kein neuer Spielstand), nur seine Figur steht neben dem Segler, solange gegossen wird.
+3. **Glitzi bleibt am Morgen beim Kind**: „Erst nur die Mastspitze mit Glitzi“ hieße, Glitzi aus dem Paket der Wolkenwelt in den Korb eines vergrabenen Seglers zu setzen (Pakete importieren einander nicht); die Mastspitze zeigt den Korb mit dem Wimpel, Glitzi fliegt daneben im Bild und setzt sich wie bisher beim Einsteigen in den Korb.
+4. **Größere Erdmännchen überall** (Morgen, Sandlöcher, Bordwand), nicht nur am Morgen: Sonst schrumpften sie beim Hüpfen auf die Bordwand.
+
+**Bildrate** (`node scripts/measure-sand.ts`, 2 CPUs `taskset -c 0,1`, Software-WebGL im Container, je zwei Läufe zu 12 s, vorher = origin/main f903b76):
+
+| Ort | vorher | nachher |
+| --- | --- | --- |
+| 3D Morgen am Lichtungsbett (`SPOT=morgen`: Hügel, Ploppen, Buddeln, jetzt mit Fontänen) | 24,8 / 24,6 | 24,6 / 24,7 |
+| 3D Ritual (`SPOT=tor`: Halt, Erdmännchen, drei Güsse, Öffnung; jetzt mit Kind, Kanne, Mulde) | 24,0 / 24,0 | 24,3 / 24,4 |
+| 2D Morgen | 59,2 / 59,3 | 59,2 / 59,4 |
+| 2D Ritual | 59,9 / 59,9 | 59,8 / 59,9 |
+
+Im Rauschen gleich; `render` bleibt unter 0,85 ms (die Zeit geht wie bisher in die Füllrate der Software-WebGL). Auf Jonas' Tablet misst Aufgabe 14.
+
+**Laufzeit des Browser-Tests der Öffnung** („Öffnung der Wüste vom Bett …“, `drawEvery` wie bisher, die neue Prüfung „im Bildausschnitt“ zeichnet je Bildgröße zwei Bilder):
+
+| | vorher (origin/main) | nachher |
+| --- | --- | --- |
+| 2D, Bett lichtung / wolken / hoehle | 4,1 / 4,7 / 4,3 s | 4,3 / 5,0 / 4,5 s |
+| 3D, Bett lichtung / wolken / hoehle | 7,0 / 8,1 / 7,5 s | 7,3 / 8,3 / 7,9 s |
+
+Gemessen im Container (`CI=1`, ein Worker, ohne Wiederholung, aus einer Kopie in /tmp); je Test 0,2 bis 0,4 s mehr. Auf dem Runner misst die Pipeline des Pull Requests (Job `e2e-3d`); `drawEvery` blieb, wie es war (20 im Ritual), keine Frist angehoben.
+
+**Bilder** (Seeds 7, 1, 2 und 12: das Sandtor in allen vier Lagen; Tablet 1024 × 768 und Handy 390 × 844 in Spielhöhe, 2D und 3D, vorher und nachher, im Bilder-Branch `bilder/217-review-c`): Nacht mit Sandrose, Morgen (Mastspitze, Männchen, Buddeln mit Fontänen, Segler bereit), Ritual (Erdmännchen ploppen, Kind mit Kanne, Gießen, Mulde voll, Kamel trinkt, zurück im Segler).
+
+**Tests:** `worlds/sand/mitwachsen-segler-tor.test.ts` („Seed …: von jedem Bett Platz und Fahrt …“: Mulde, Kamel und Platz des Kinds neben dem Halt, frei, auf ihrer Höhe, nicht auf der Strecke, im Bild in 2D bei 1024 × 768, 768 × 1024, 390 × 844 und 844 × 390; „im Bildausschnitt: … in allen vier Lagen“), `mitwachsen-erdmaennchen.test.ts` (Review nach Aufgabe 10: Kind steigt aus und trägt den Sitz, Mulde füllt sich 0 → 3, Kamel trinkt, Kanne groß und gelb, Mastspitze, große aufrechte Erdmännchen mit Fontänen, große rosa Sandrose), Browser-Test „Öffnung der Wüste vom Bett …“ (2D und 3D, je Bett: Kamel und Mulde im Bildausschnitt bei den vier Bildgrößen, über der Tierleiste und neben dem Steuerkreuz; die Figur `ride:segler:kind` im Ritual).
+
 ### Reihenfolge: Wüste, Otter, Pyramide innen
 
 Entschieden am 20.12.2026: Die Wüste kommt vor der Wasserwelt, sie ist die siebte Welt; der Otter (Wasserwelt) kommt gleich danach als achte. Das Innere der Pyramide (#234, Plan [pyramide-innen.md](pyramide-innen.md)) ist eine eigene Gegend in der Wüste hinter der Tür und wartet hinter seinem eigenen Schalter `PYRAMIDE_LIVE`; es ist keine eigene Welt in der Reihe und kommt nach dem Freischalten der Wüste, unabhängig vom Otter. Einen Auslöser für den Otter gibt es im Code noch nicht, auch keinen Schalter `WASSER_LIVE`; die Wasserwelt plant ihn selbst. `OPENING.sand` ist so gebaut, dass die Erdmännchen nie nach Arten der Wüste fragen; der Otter bekäme später eine eigene Liste, in der die Wüste mitzählt.
@@ -1546,7 +1587,7 @@ Entschieden am 20.12.2026: Die Wüste kommt vor der Wasserwelt, sie ist die sieb
 
 Gesammelt aus den Aufgaben oben; Einzelheiten dort. Aufgabe 14 entscheidet der Vater.
 
-- **Bildrate in 3D auf Jonas' Gerät** (blockierend): am Zeltbett (im Container gut 27 Bilder je s), vor den Sandbergen, mit vielen Tieren, im Ritual (24), vor der Pyramide und auf der Platte (22 bis 23), im Sandwind.
+- **Bildrate in 3D auf Jonas' Gerät** (blockierend): am Zeltbett (im Container gut 27 Bilder je s), vor den Sandbergen, mit vielen Tieren, im Ritual und am Morgen der Öffnung (Review C), vor der Pyramide und auf der Platte (22 bis 23), im Sandwind.
 - **Welt des Kindes:** Mit dem Freischalten rückt in 11 von 900 Seeds die Grotte (Gleis in 10), keine andere Welt (Aufgabe 0). Den Welt-Code von Jonas' Welt vorher prüfen; dann die Abdrücke von `mitwachsen-sand-live.test.ts` bewusst neu setzen und die Tests der Bahn, der Wege und des Hau-rucks erneut laufen lassen.
 - **Budget:** Welt-Paket Sand 205,9 KB von 219,1 KB, vorab gespeichert ohne Three.js 1 506,3 KiB von 1 568,1 KiB (Stand mit #254); mit dem Freischalten nach der Regel nachmessen (Aufgabe 14).
 - **Mit Jonas ansehen** (Spieltest): ob er die Sandberge als Rand erkennt und die Sandfahnen sieht (2b), Datteln und Feigen (3), jede Art (4), die Krüge (5), die Treppe zur Rutsche (6), die Glocke der Bahn (8), Segel und enge Kurven des Seglers (9, 9b), Größe der Erdmännchen und die Kanne (10), die Glocke als Sturm (11), die Buddelstellen und Funde (11b), Katzen, Sonnenscheibe und Flammen (11c, 11d), Sandwind, leuchtendes Zelt und Sternschnuppe (12).
