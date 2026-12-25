@@ -773,7 +773,7 @@ function wake(s: State, world: World, events: GameEvent[]) {
   // eine Tür ist über Nacht aufgewacht (#255 K2): Glitzi bringt Jonas mit warmem Abblenden vor sie, aus jedem Bett
   const door = morningSpot(s.packs, s.age ?? 3, world, (p, ok) => freeNear(s, world, p, ok));
   if (!door) return;
-  s.player = { x: door.at[0], y: door.at[1], dir: door.dir };
+  s.player = { x: door.at[0], y: door.at[1], dir: dirTo(door.door[0] - door.at[0], door.door[1] - door.at[1]) };
   s.packs = withoutMorning(s.packs);
   events.push({ type: 'inside', what: 'morgen', region: door.region, fade: MORNING_FADE });
 }

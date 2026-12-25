@@ -21,7 +21,9 @@ import {
   enteredPlaces,
   markEntered,
   morningDoor,
+  morningSpot,
   placeOfRegion,
+  sleepBelow,
   wakeDoors,
 } from './mitwachsen-stage-door';
 import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
@@ -232,6 +234,19 @@ describe('alte Spielstände', () => {
     expect(placeOfRegion('lichtung')).toBeUndefined();
   });
 
+  it('ein liegengebliebener Ruf zu einem betretenen Ort gilt nicht und fällt beim Einschlafen weg', () => {
+    on('pyramide');
+    const stale = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'], morgen: 'pyramide' } };
+    expect(morningDoor(stale)).toBeUndefined();
+    const quiet = night(stale).packs;
+    expect(awakeDoors(quiet)).toEqual(['pyramide']);
+    expect(quiet[DOORS_KEY]).toEqual({ wach: ['pyramide'], betreten: ['pyramide'] }); // weg, auch ohne neue Tür
+    tryInside('garten');
+    const r = night(stale);
+    expect(r.woke).toEqual(['garten']); // die nächste Tür ruft
+    expect(morningDoor(r.packs)).toBe('garten');
+  });
+
   it('alle Schalter aus, Stufe 4, alle Tore offen, alte Einträge: dasselbe Objekt, kein Morgen-Ruf', () => {
     const packs = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
     expect(wakeDoors(packs, 4, ALL)).toBe(packs);
@@ -305,6 +320,73 @@ describe('am Morgen: Glitzi bringt Jonas nah an die neue Tür, aus jedem Bett', 
       expect(far).toEqual([]);
     },
   );
+
+  it('Stufe herunter und wieder hoch: Die schon betretene Pyramide wacht wieder auf, ruft aber nicht; Jonas wacht im Bett auf', () => {
+    const world = worldFor(1);
+    const entered = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
+    const lowered = sleepBelow(entered, 3);
+    expect(awakeDoors(lowered)).toEqual([]);
+    const raised = wakeDoors(lowered, 4, OPEN); // die erste Nacht wieder auf Stufe 4
+    expect(awakeDoors(raised)).toEqual(['pyramide']);
+    expect(morningDoor(raised)).toBeUndefined();
+    const r = go(asleepIn(world, 'lichtung', raised), world, WAKE);
+    expect(r.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(cheb([r.s.player.x, r.s.player.y], world.homes.lichtung.bed)).toBeLessThanOrEqual(2);
+  });
+
+  it('Paket der Tür noch nicht da (Welt ohne Pyramide): Jonas wacht im Bett auf, die Pakete bleiben, der Ruf wartet', () => {
+    on('pyramide');
+    const world = worldOf(
+      1,
+      RULES.filter((p) => p !== PYRAMIDE_PACK),
+    );
+    expect(world.insides?.get('pyramide')).toBeUndefined();
+    const s = asleepIn(world, 'lichtung', CALLED);
+    const r = go(s, world, WAKE);
+    expect(r.s.sleeping).toBe(false);
+    expect(r.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(r.s.packs).toBe(s.packs);
+    expect(morningDoor(r.s.packs)).toBe('pyramide');
+    expect(cheb([r.s.player.x, r.s.player.y], world.homes.lichtung.bed)).toBeLessThanOrEqual(2);
+  });
+
+  it('vor der Tür kein Feld frei (wartende Tiere ringsum): Jonas wacht im Bett auf, der Ruf wartet', () => {
+    const world = worldFor(1);
+    const porch = world.insides!.get('pyramide')!.porch[0]!;
+    expect(morningSpot(CALLED, 4, world, () => null)).toBeUndefined();
+    const s = asleepIn(world, 'sand', CALLED);
+    const like = s.animals[0]!;
+    const crowd = [];
+    for (let dx = -30; dx <= 30; dx++)
+      for (let dy = -30; dy <= 30; dy++)
+        crowd.push({ ...like, id: `test:${dx},${dy}`, x: porch[0] + dx, y: porch[1] + dy, mode: 'wait' as const });
+    const full = { ...s, animals: [...s.animals, ...crowd] };
+    const r = go(full, world, WAKE);
+    expect(r.s.sleeping).toBe(false);
+    expect(r.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(morningDoor(r.s.packs)).toBe('pyramide');
+    expect(cheb([r.s.player.x, r.s.player.y], world.homes.sand.bed)).toBeLessThanOrEqual(2);
+  });
+
+  it('aus dem Bett eines anderen Innenraums (die Bettkammer der Pyramide), die neue Tür gehört zu einem anderen Ort: Ruf mit dessen Gegend', () => {
+    const world = worldFor(1);
+    const way = world.insides!.get('pyramide')!;
+    // ein Ruf zum Garten oben: sein Ort ist noch nicht gebaut, also wartet er; Jonas wacht in der Bettkammer auf
+    on('pyramide', 'garten');
+    const garden = {
+      ...FIRES,
+      [DOORS_KEY]: { wach: ['garten', 'pyramide'], betreten: ['pyramide'], morgen: 'garten' },
+    };
+    const r = go(asleepIn(world, 'pyramide', garden), world, WAKE);
+    expect(r.s.sleeping).toBe(false);
+    expect(r.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(world.realm(r.s.player.x, r.s.player.y)).toBe('pyramide');
+    expect(morningDoor(r.s.packs)).toBe('garten');
+    // ein Ort mit gebauter Tür in einer anderen Welt: Aus der Bettkammer kommt Jonas vor genau dessen Tür
+    const spot = morningSpot(CALLED, 4, world, (p) => [p[0], p[1]]);
+    expect(spot?.region).toBe('pyramide');
+    expect(spot?.door).toEqual(way.gate[0]);
+  });
 
   it('am nächsten Morgen nicht noch einmal: Der Ruf gilt einmal, dann wacht man wie immer im Bett auf', () => {
     const world = worldFor(1);

@@ -103,7 +103,7 @@ Entschieden am 24.12.2026 (Frage 20, „ja“): nicht sechs Türen auf einmal, j
 - **Wann Glitzi bringt:** beim Aufwachen, also als Antwort auf Jonas' Taste, nicht erst auf einen zweiten Druck. So kommt nichts auf ihn zu, und es gibt keinen neuen Knopf. Ob er lieber erst im Bett aufwacht und Glitzi ihn dann auf einen Druck hinbringt, entscheidet der Vater beim Spieltest.
 - **Ohne Glitzi als Begleiter** (das Wolkentor noch zu): Das Abblenden bringt Jonas trotzdem hin. Bei der Pyramide kommt das nicht vor (die Wüste kommt nach der Wolkenwelt), bei Garten oben und Eisgrotte nur, wenn die Pyramide aus ist und Stufe 4 sehr früh gestellt wird.
 - **Der Ruf gilt einmal:** Nach dem Bringen oder dem ersten Betreten ist er erledigt. Ist die Tür beim Aufwachen nicht wach (Stufe heruntergestellt, Schalter aus) oder ihr Paket noch nicht da, wartet er auf den nächsten Morgen.
-- **Stufe herunter und wieder hoch:** Was betreten ist, bleibt; die Türen wachen wieder eine je Nacht auf, die Pyramide zuerst.
+- **Stufe herunter und wieder hoch:** Was betreten ist, bleibt; die Türen wachen wieder eine je Nacht auf, die Pyramide zuerst. Gerufen wird dabei nicht: Glitzi bringt Jonas nur vor eine Tür, deren Ort er noch nie betreten hat, sonst wacht er im Bett auf.
 
 ## Neue Welten
 

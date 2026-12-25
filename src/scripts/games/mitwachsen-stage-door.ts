@@ -14,15 +14,14 @@
 // nach dem ersten Betreten des vorigen Orts (`packs.innen.betreten`, gemerkt beim Hineingehen: `markEntered`), nie mehr
 // als eine je Nacht (`chainNext`); ein Ort, der nicht gebaut ist, dessen Schalter aus ist oder dessen Welt draußen nicht
 // fertig ist (Tor zu, `ready` nicht geschafft), wird übersprungen und kommt dazu, sobald er so weit ist. Die Tür dieser
-// Nacht merkt sich der Spielstand als Morgen-Ruf (`packs.innen.morgen`): Beim nächsten Aufwachen bringt Glitzi Jonas mit
-// warmem Abblenden vor sie (`morningSpot`, aus `wake` in mitwachsen-state.ts), aus jedem Bett, auch aus einer anderen
-// Welt; ohne lange Wege. Alte Spielstände: ohne `betreten` hat Jonas noch keinen Ort betreten, wache Türen bleiben wach.
+// Nacht merkt sich der Spielstand als Morgen-Ruf (`packs.innen.morgen`), wenn Jonas ihren Ort noch nie betreten hat:
+// Beim nächsten Aufwachen bringt Glitzi Jonas mit warmem Abblenden vor sie (`morningSpot`, aus `wake` in
+// mitwachsen-state.ts), aus jedem Bett, auch aus einer anderen Welt; ohne lange Wege. Alte Spielstände: ohne `betreten` hat Jonas noch keinen Ort betreten, wache Türen bleiben wach.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Spielstufe (#234 P2)“ und „Tür-Kette (#255 K2)“)
 
 import { insideOn, liveOn, type InsideId } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES, stageAllows, type Age, type StagePlace } from '../../data/games/mitwachsen-stage';
 import { REGIONS, type GateId, type Point, type RegionId } from '../../data/games/mitwachsen';
-import type { Dir } from '../../lib/games/front';
 import type { InsideWorld } from './mitwachsen-pack-types';
 
 type Packs = Readonly<Record<string, unknown>>;
@@ -47,11 +46,20 @@ export const awakeDoors = (packs: Packs): InsideId[] => placesIn(packs, 'wach');
 /** Orte, die Jonas schon einmal betreten hat (`packs.innen.betreten`, #255 K2); alte Stände: keiner */
 export const enteredPlaces = (packs: Packs): InsideId[] => placesIn(packs, 'betreten');
 
-/** Der Morgen-Ruf (`packs.innen.morgen`, #255 K2): die Tür, die zuletzt über Nacht aufwachte und noch nicht betreten ist */
-export function morningDoor(packs: Packs): InsideId | undefined {
+/** Der gemerkte Eintrag `packs.innen.morgen`, wenn er einen bekannten Ort nennt (auch einen schon betretenen) */
+function calledDoor(packs: Packs): InsideId | undefined {
   const entry = packs[DOORS_KEY];
   const id = isRecord(entry) ? entry.morgen : undefined;
   return typeof id === 'string' && placeOf(id) ? (id as InsideId) : undefined;
+}
+
+/**
+ * Der Morgen-Ruf (`packs.innen.morgen`, #255 K2): die Tür, die zuletzt über Nacht aufwachte und noch nicht betreten ist.
+ * Ein Ruf zu einem schon betretenen Ort gilt nicht (Glitzi bringt Jonas nie an einen Ort, den er schon kennt)
+ */
+export function morningDoor(packs: Packs): InsideId | undefined {
+  const id = calledDoor(packs);
+  return id && !enteredPlaces(packs).includes(id) ? id : undefined;
 }
 
 /** Spielstand der Pakete mit geändertem Eintrag `innen` (`undefined` löscht den Schlüssel) */
@@ -111,13 +119,17 @@ export function chainNext(packs: Packs, age: Age, open: readonly GateId[]): Insi
 
 /**
  * Beim Einschlafen: Türen über der Stufe schlafen; von den übrigen wacht höchstens eine auf, die nächste der Kette
- * (`chainNext`), und wird der Morgen-Ruf. Sonst bleibt alles, wie es war (dasselbe Objekt), auch ein offener Morgen-Ruf
+ * (`chainNext`), und wird der Morgen-Ruf, wenn Jonas ihren Ort noch nie betreten hat. Wacht eine schon bekannte Tür
+ * wieder auf (der Vater stellte die Stufe herunter und wieder hoch), ruft sie nicht: Jonas wacht wie immer im Bett auf.
+ * Ein liegengebliebener Ruf zu einem betretenen Ort fällt weg. Sonst bleibt alles, wie es war (dasselbe Objekt), auch
+ * ein offener Morgen-Ruf
  */
 export function wakeDoors(packs: Packs, age: Age, open: readonly GateId[]): Packs {
   const wach = awakeDoors(packs).filter((id) => stageAllows(age, placeOf(id)!.minAge));
-  const next = chainNext(packs, age, open);
+  const [next, betreten, called] = [chainNext(packs, age, open), enteredPlaces(packs), calledDoor(packs)];
   const doors = withDoors(packs, next ? [...wach, next] : wach);
-  return next ? withEntry(doors, { morgen: next }) : doors;
+  if (next && !betreten.includes(next)) return withEntry(doors, { morgen: next });
+  return called && betreten.includes(called) ? withEntry(doors, { morgen: undefined }) : doors;
 }
 
 /**
@@ -125,7 +137,7 @@ export function wakeDoors(packs: Packs, age: Age, open: readonly GateId[]): Pack
  * als betreten, ein Morgen-Ruf zu ihm ist erledigt. Dasselbe Objekt, wenn sich nichts ändert (kein Ort, schon betreten)
  */
 export function markEntered(packs: Packs, id: InsideId | undefined): Packs {
-  const [betreten, morgen] = [enteredPlaces(packs), morningDoor(packs)];
+  const [betreten, morgen] = [enteredPlaces(packs), calledDoor(packs)];
   if (!id || (betreten.includes(id) && morgen !== id)) return packs;
   return withEntry(packs, {
     betreten: [...new Set([...betreten, id])].sort(),
@@ -135,15 +147,17 @@ export function markEntered(packs: Packs, id: InsideId | undefined): Packs {
 
 /**
  * Der Morgen-Ruf beim Aufwachen (#255 K2): Ist eine Tür über Nacht aufgewacht (`morningDoor`), noch wach und ihr Ort in
- * der Welt gebaut, bringt Glitzi Jonas vor sie: ein freies Feld vor der Tür (`porch`, in der Gegend davor), Blick zur
- * Tür, gleich aus welchem Bett. Sonst undefined; dann wartet der Ruf auf einen Morgen, an dem der Ort da ist
+ * der Welt gebaut, bringt Glitzi Jonas vor sie: ein freies Feld vor der Tür (`porch`, in der Gegend davor), gleich aus
+ * welchem Bett; `door`: das Feld der Tür, zu dem Jonas schaut (die Richtung rechnet `wake` mit `dirTo` aus
+ * mitwachsen-free.ts, damit dieses Modul für das Menü leicht bleibt). Sonst undefined; dann wartet der Ruf auf einen
+ * Morgen, an dem der Ort da ist und vor der Tür ein Feld frei ist
  */
 export function morningSpot(
   packs: Packs,
   age: Age,
   world: InsideWorld,
   free: (near: Point, ok: (x: number, y: number) => boolean) => Point | null,
-): { at: Point; dir: Dir; region: RegionId } | undefined {
+): { at: Point; door: Point; region: RegionId } | undefined {
   const id = morningDoor(packs);
   const region = REGIONS.find((r) => r.inside === id)?.id;
   const way = region && world.insides?.get(region);
@@ -152,10 +166,7 @@ export function morningSpot(
   const outer = world.realm(...porch);
   const at = free(porch, (x, y) => world.realm(x, y) === outer);
   if (!at) return undefined;
-  const [gx, gy] = way.gate[0]!;
-  const [dx, dy] = [gx - at[0], gy - at[1]]; // Blick zur Tür (wie `dirTo` in mitwachsen-free.ts, ohne dessen Importe)
-  const dir: Dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
-  return { at, dir, region };
+  return { at, door: way.gate[0]!, region };
 }
 
 /**

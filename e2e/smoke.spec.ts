@@ -3208,8 +3208,19 @@ test('Spiel: Morgen-Ruf der Tür-Kette, Glitzi bringt Jonas aus dem Bett der Lic
   await ticks(page, 3);
   const r = await game.evaluate((node) => {
     const el = node as unknown as Game;
-    el.apply({ type: 'move', dir: 's' }); // aufwachen
     const fade = node.querySelector<HTMLElement>('.mw-fade')!;
+    // das warme Abblenden mitschreiben: `fadeWarm` setzt den Start auf `performance.now()`, und die Test-Uhr (e2e/helpers.ts)
+    // steht hinter der echten Zeitleiste des Dokuments, umso weiter, je länger das Laden dauerte (im Projekt 3d über
+    // 1,4 s: die Animation wäre sofort vorbei). Darum hier der Start auf die Zeitleiste, wie ohne Test-Uhr im Spiel
+    const runs: Animation[] = [];
+    const animate = fade.animate.bind(fade);
+    fade.animate = (...args: Parameters<HTMLElement['animate']>) => {
+      const a = animate(...args);
+      runs.push(a);
+      return a;
+    };
+    el.apply({ type: 'move', dir: 's' }); // aufwachen
+    for (const a of runs) a.startTime = document.timeline.currentTime;
     const [px, py] = el.world.insides.get('pyramide')!.porch[0]!;
     const { x, y } = el.state.player;
     return {
@@ -3217,13 +3228,12 @@ test('Spiel: Morgen-Ruf der Tür-Kette, Glitzi bringt Jonas aus dem Bett der Lic
       realm: el.world.realm(x, y),
       near: Math.max(Math.abs(x - px), Math.abs(y - py)) <= 2,
       fading: fade.getAnimations().length,
+      ms: runs.map((a) => (a.effect?.getTiming().duration as number) ?? 0),
       called: (el.state.packs.innen as { morgen?: string }).morgen ?? null,
     };
   });
-  expect({ ...r, fading: undefined }).toEqual({ awake: true, realm: 'sand', near: true, called: null });
-  // das Abblenden als Animation nur ohne WebGL geprüft wie beim Raus-Knopf: im Projekt 3d meldet `.mw-fade` hier keine
-  // Animation (Grund nicht untersucht); im echten Spiel blendet auch 3D ab (Bilder im Pull Request)
-  if (test.info().project.name === 'game') expect(r.fading).toBe(1);
+  // ein langes warmes Abblenden (`MORNING_FADE` 1,4 s), in 2D und 3D
+  expect(r).toEqual({ awake: true, realm: 'sand', near: true, fading: 1, ms: [1400], called: null });
   await ticks(page, 20);
   await render(page, 4);
   const glitzi = await game.evaluate((node) => {
