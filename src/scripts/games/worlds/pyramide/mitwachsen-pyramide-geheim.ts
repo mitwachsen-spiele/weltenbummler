@@ -149,6 +149,27 @@ export function slidOpen(packs: Readonly<Record<string, unknown>>, id: string, t
   return at !== undefined && (at > tick || tick - at >= SLIDE);
 }
 
+/**
+ * Der Takt, der im Spielstand „längst ganz offen“ heißt: Nach dem Gleiten (und für einen Takt aus einem früheren Laden)
+ * steht er statt des Takts des Öffnens dort. Sonst holte der neue Takt (nach dem Laden wieder bei 0) den alten Wert
+ * irgendwann ein, und die Wand ginge vor Jonas' Augen zu und glitte neu auf
+ */
+export const OPENED = -SLIDE;
+
+/**
+ * Je Takt: Was ganz offen ist oder aus einem früheren Laden stammt (später als jetzt), auf `OPENED` setzen (wie
+ * `freshened` bei den Wesen). Ändert nichts, wenn alles schon so steht
+ */
+export function geheimSettle(s: State) {
+  const open = geheimOpen(s.packs);
+  const stale = Object.entries(open).filter(([, at]) => at !== OPENED && (at > s.tick || s.tick - at >= SLIDE));
+  if (!stale.length) return;
+  const own = s.packs.pyramide;
+  const base = own && typeof own === 'object' ? own : {};
+  const geheim = { ...open, ...Object.fromEntries(stale.map(([id]) => [id, OPENED])) };
+  s.packs = { ...s.packs, pyramide: { ...base, geheim } };
+}
+
 const same = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1];
 
 /**

@@ -363,7 +363,11 @@ class LarmicMitwachsen extends HTMLElement {
   private async openMeter() {
     const { openMeter } = await import('./gang/mitwachsen-gang-messen');
     const place = () => ({ realm: this.world.realm(this.state.player.x, this.state.player.y), ...this.state.player });
-    openMeter({ place, three: () => !!this.gl3d });
+    // die Elternschalter wie die Ansichten sie lesen: an der Spielfläche (das Menü setzt sie), sonst aus dem Speicher
+    const walls = this.dataset;
+    const plain = () =>
+      walls.walls === undefined ? this.store.getItem('larmic.games.walls') === '1' : walls.walls === 'einfach';
+    openMeter({ place, three: () => !!this.gl3d, calm: () => this.calm(), plain });
   }
 
   /**

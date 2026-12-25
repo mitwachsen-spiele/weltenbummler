@@ -49,9 +49,6 @@ import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { carried, carryKey } from './mitwachsen-carry';
-
-/** Hände ohne alles (nur das Licht in der Hand zählt) */
-const noHands = { basket: false, shrooms: false, bucket: false, fish: false } as const;
 import { figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
   SHOULDER,
@@ -95,6 +92,9 @@ import type { RideBody } from './mitwachsen-ride-view';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
+
+/** Hände ohne alles (nur das Licht in der Hand zählt) */
+const noHands = { basket: false, shrooms: false, bucket: false, fish: false } as const;
 
 /**
  * Von oben drinnen (#234 P8; bei reduzierter Bewegung und „Kamera bewegen: aus“, der Rückfall „von oben“ aus P1): so hoch

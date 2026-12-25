@@ -26,7 +26,7 @@ import { insideFly } from '../../mitwachsen-inside-rules';
 import type { MoveCmd } from '../../mitwachsen-rider';
 import type { GameEvent, InsideRules, State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import { dirOf, geheimMeet, type PlanCell } from './mitwachsen-pyramide-geheim';
+import { dirOf, geheimMeet, geheimSettle, type PlanCell } from './mitwachsen-pyramide-geheim';
 import { planToMap } from './mitwachsen-pyramide-wegweiser';
 
 /**
@@ -150,17 +150,25 @@ export function storyOf(world: World): Story {
   return out;
 }
 
-/** Was von der Geschichte geschafft ist: helle Spiegel (je Etage) und ob die Sonne wieder leuchtet (seit Takt `sonne`) */
-export type SonneState = { readonly hell: readonly string[]; readonly sonne?: number };
+/**
+ * Was von der Geschichte geschafft ist: helle Spiegel (je Etage) und ob die Sonne wieder leuchtet (seit Takt `sonne`);
+ * dazu das Feld, von dem aus ein Spiegel zuletzt geantwortet hat (`still`, „x,y“): Solange die Figur dort steht und
+ * weiter hineindrückt, bleibt er still (einmal je Annäherung wie die Wesen, sonst klänge ein gehaltener Pfeil im Takt)
+ */
+export type SonneState = { readonly hell: readonly string[]; readonly sonne?: number; readonly still?: string };
 
 /** Der Stand der Geschichte aus dem Spielstand (fehlt oder kaputt: nichts geschafft) */
 export function sonneOf(packs: Readonly<Record<string, unknown>>): SonneState {
   const own = packs.pyramide;
   const v = own && typeof own === 'object' ? (own as { sonne?: unknown }).sonne : undefined;
   if (!v || typeof v !== 'object') return { hell: [] };
-  const { hell, sonne } = v as { hell?: unknown; sonne?: unknown };
+  const { hell, sonne, still } = v as { hell?: unknown; sonne?: unknown; still?: unknown };
   const floors = Array.isArray(hell) ? hell.filter((f): f is string => typeof f === 'string') : [];
-  return typeof sonne === 'number' ? { hell: floors, sonne } : { hell: floors };
+  return {
+    hell: floors,
+    ...(typeof sonne === 'number' && { sonne }),
+    ...(typeof still === 'string' && { still }),
+  };
 }
 
 /** Leuchtet die Sonne wieder? */
@@ -189,16 +197,23 @@ export function sonneMeet(s: State, world: World, cmd: MoveCmd, events: GameEven
   const story = storyOf(world);
   const st = sonneOf(s.packs);
   if (st.sonne !== undefined && story.sonne?.shaft.some((p) => same(p, target))) return insideFly(s, world, events);
+  const here = `${me[0]},${me[1]}`;
   for (const m of story.spiegel) {
     if (cmd.dir !== m.into || !m.from.some((p, k) => same(p, me) && same(m.wall[k]!, target))) continue;
     s.player.dir = cmd.dir;
+    const lights = s.lamp === 'pyramide' && !st.hell.includes(m.floor);
+    if (st.still === here && !lights) return true; // drückt noch dagegen: still
     events.push({ type: 'innenwesen', x: target[0], y: target[1], who: 'spiegel', act: 'antwort' });
-    if (s.lamp === 'pyramide' && !st.hell.includes(m.floor)) {
+    if (lights) {
       delete s.lamp; // die Kugel geht in den Spiegel
-      written(s, { ...st, hell: [...st.hell, m.floor] });
+      written(s, { ...st, hell: [...st.hell, m.floor], still: here });
       events.push({ type: 'innenwesen', x: target[0], y: target[1], who: 'sonnenstueck', act: 'antwort' });
-    }
+    } else written(s, { ...st, still: here });
     return true;
+  }
+  if (st.still !== undefined) {
+    // weg vom Spiegel (oder anderswohin): beim nächsten Hineinlaufen antwortet er wieder
+    written(s, { hell: st.hell, ...(st.sonne !== undefined && { sonne: st.sonne }) });
   }
   return false;
 }
@@ -243,6 +258,9 @@ export function withGeschichte(rules: InsideRules): InsideRules {
     },
     raus: rules.raus,
     ...(rules.mond && { mond: rules.mond }),
-    ...(rules.tick && { tick: rules.tick }),
+    tick: (s, world, events) => {
+      geheimSettle(s);
+      rules.tick?.(s, world, events);
+    },
   };
 }

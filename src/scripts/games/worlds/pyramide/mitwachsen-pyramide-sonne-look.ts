@@ -25,7 +25,7 @@ import type { World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
 import { SLIDE, geheimOf, geheimOpen } from './mitwachsen-pyramide-geheim';
 import { floorOf } from './mitwachsen-pyramide-glitzi';
-import { sonneOf, storyOf } from './mitwachsen-pyramide-sonne';
+import { sonneOf, storyOf, type Spiegel } from './mitwachsen-pyramide-sonne';
 
 /** Farben: Sandstein, dunkles Holz, helles Metall, warmes Licht, der Käfer wie die Skarabäen (kein Rot, kein Gold) */
 export const SONNE_COLORS = {
@@ -51,11 +51,11 @@ export const SONNE_COLORS = {
   ray: '#ffd98a',
   dull: '#7d6a52',
   dullTop: '#8e7b62',
-  beamOut: '#c89a64',
-  beamMid: '#d9b077',
-  beamCore: '#e8c68c',
-  shaft: '#e9c88e',
-  shaftTop: '#f2d6a0',
+  beamOut: '#a07a4f',
+  beamMid: '#ad8656',
+  beamCore: '#b9915e',
+  shaft: '#e0bb84',
+  shaftTop: '#ecc994',
   mote: '#fff6dc',
 } as const;
 
@@ -162,17 +162,14 @@ export function spiegelParts(lit: boolean): Part[] {
 }
 
 /**
- * Der Strahl am Boden: ein langes, warmes Band über beide Felder des Gangs, `len` Felder lang, nach innen heller (drei
- * Lagen in warmem Sand, ohne Schatten gezeichnet: weich wie Licht, nicht grell); dazu am Spiegel ein kurzer Schein an der Wand
+ * Der Strahl am Boden: ein langes, warmes Band über beide Felder des Gangs, nach innen heller (drei Lagen in warmem
+ * Sand, ohne Schatten gezeichnet: weich wie Licht, nicht grell): je Lage die halbe Breite quer zum Gang, Höhe, Farbe
  */
-export function strahlParts(len: number): Part[] {
-  const f0 = -len / 2;
-  return [
-    bx(f0, -0.92, 0, len, 1.84, 0.006, C.beamOut, C.beamOut),
-    bx(f0, -0.62, 0, len, 1.24, 0.009, C.beamMid, C.beamMid),
-    bx(f0, -0.26, 0, len, 0.52, 0.012, C.beamCore, C.beamCore),
-  ];
-}
+const STRAHL_LAGEN = [
+  [0.92, 0.006, C.beamOut],
+  [0.62, 0.009, C.beamMid],
+  [0.26, 0.012, C.beamCore],
+] as const;
 /** Ein Lichtpunkt im Strahl: kaum zu sehen, er glimmt im Dunkel (`beacon`) */
 export const GLOW_PARTS: readonly Part[] = [bx(-0.03, -0.03, 0, 0.06, 0.06, 0.013, C.beamCore, C.beamCore)];
 
@@ -208,30 +205,45 @@ function flatDisc(rad: number, z: number, h: number, color: string, top: string)
 }
 
 /**
- * Die Sonnenscheibe, eingelegt in den Deckel des Sarkophags (liegt flach: von oben und über der Schulter zu sehen): aus,
- * matt und braun; an, warm mit kurzen Strahlen rundum
+ * Die Sonnenscheibe, eingelegt in den Deckel des Sarkophags (liegt flach: von oben zu sehen), und dieselbe Sonne noch
+ * einmal aufrecht oben an seiner Vorderseite, zum Pharao hin (`SONNE_FRONT`): Über der Schulter liegt der Deckel vor
+ * dem Pharao über dem Bild, die Vorderseite aber ist über seinem Kopf zu sehen. Aus: matt und braun; an: warm mit
+ * kurzen Strahlen rundum
  */
 export function sonneParts(lit: boolean): Part[] {
-  const rays: Part[] = [];
+  const spokes: Part[] = [];
   if (lit)
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4;
       const [cf, cr] = [Math.cos(a) * 1.08, Math.sin(a) * 1.08];
-      rays.push(bx(cf - 0.08, cr - 0.08, 0, 0.16, 0.16, 0.03, C.ray, C.ray));
+      spokes.push(bx(cf - 0.08, cr - 0.08, 0, 0.16, 0.16, 0.03, C.ray, C.ray));
     }
   return [
     ...flatDisc(0.9, 0, 0.02, C.wood, C.woodTop),
     ...flatDisc(0.78, 0.02, 0.02, lit ? C.sun : C.dull, lit ? C.sunTop : C.dullTop),
     ...(lit ? flatDisc(0.4, 0.04, 0.02, C.warm, C.warmTop) : []),
-    ...rays,
+    ...spokes,
+    ...disc(SONNE_FRONT.f, 0.04, SONNE_FRONT.z, SONNE_FRONT.r, lit ? C.sun : C.dull, lit ? C.sunTop : C.dullTop),
+    ...(lit
+      ? [
+          ...disc(SONNE_FRONT.f + 0.04, 0.012, SONNE_FRONT.z, SONNE_FRONT.r * 0.5, C.warm, C.warmTop),
+          ...rays(SONNE_FRONT.f, 0.03, SONNE_FRONT.z, SONNE_FRONT.r + 0.08, 0.16),
+        ]
+      : []),
   ];
 }
 
-/** Der Lichtschacht: ein heller Fleck am Boden über 2 × 2 Felder */
-export const SHAFT_PARTS: readonly Part[] = [
-  bx(-0.9, -0.9, 0, 1.8, 1.8, 0.012, C.beamMid, C.beamMid),
-  bx(-0.6, -0.6, 0, 1.2, 1.2, 0.016, C.shaft, C.shaftTop),
-];
+/**
+ * Die aufrechte Sonne an der Vorderseite des Sarkophags: vorn so weit von der Mitte des Deckels (er ist 3 Felder tief,
+ * die Vorderseite liegt 1,5 vor der Mitte), Mitte so tief unter dem Deckel, Halbmesser
+ */
+export const SONNE_FRONT = { f: 1.5, z: -0.38, r: 0.36 } as const;
+
+/** Der Lichtschacht: ein heller Fleck am Boden über 2 × 2 Felder (je Lage die halbe Breite, Höhe, Farbe, oben) */
+const SCHACHT_LAGEN = [
+  [0.9, 0.012, C.beamMid, C.beamMid],
+  [0.6, 0.016, C.shaft, C.shaftTop],
+] as const;
 /** Ein Lichtkörnchen */
 const MOTE: readonly Part[] = [bx(-0.03, -0.03, 0, 0.06, 0.06, 0.06, C.mote, C.mote)];
 
@@ -245,6 +257,7 @@ const body = (
   parts: readonly Part[],
   beacon = false,
   shine = beacon,
+  flat = false,
 ): RideBody => ({
   id: `innen:${id}`,
   key: `innen:${key}`,
@@ -257,9 +270,72 @@ const body = (
   foot: 0,
   ...(beacon ? { beacon: true as const } : {}),
   ...(shine ? { shine: true as const } : {}),
+  ...(flat ? { flat: true as const } : {}),
 });
 
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/** Ein Rechteck flach am Boden, auf der Karte in Kanten der Felder (ein Feld (x, y) reicht von x bis x + 1) */
+type Flach = {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+  readonly h: number;
+  readonly color: string;
+  readonly top: string;
+};
+
+/**
+ * Was flach am Boden liegt (Lichtband, Lichtschacht), als ein Körper je Reihe (`flat`), Blick nach Osten (vorn ist
+ * Osten, rechts Süden), auf dem westlichsten Feld der Reihe: 2D zeichnet jede Reihe erst ihren Boden, dann was in ihr
+ * steht, dann die Figur. Ein Körper über mehrere Reihen läge sonst unter dem Boden der späteren Reihen oder über einer
+ * Figur weiter nördlich. Die Teile bleiben dieselben wie in einem Stück, nur auf die Reihen verteilt
+ */
+export function flatRows(id: string, key: string, rects: readonly Flach[], z: number, beacon = false): RideBody[] {
+  const y0 = Math.floor(Math.min(...rects.map((q) => q.y0)));
+  const y1 = Math.ceil(Math.max(...rects.map((q) => q.y1)));
+  const x0 = Math.floor(Math.min(...rects.map((q) => q.x0)));
+  const out: RideBody[] = [];
+  for (let y = y0; y < y1; y++) {
+    const parts = rects.flatMap((q): Part[] => {
+      const [a, b] = [Math.max(q.y0, y), Math.min(q.y1, y + 1)];
+      if (b <= a) return [];
+      return [bx(q.x0 - (x0 + 0.5), a - (y + 0.5), 0, q.x1 - q.x0, b - a, q.h, q.color, q.top)];
+    });
+    if (!parts.length) continue;
+    const first = y === y0;
+    out.push(
+      body(
+        first ? id : `${id}:reihe${y - y0}`,
+        `${key}:${JSON.stringify(parts)}`,
+        [x0, y],
+        z,
+        'e',
+        parts,
+        beacon && first,
+        true,
+        true,
+      ),
+    );
+  }
+  return out;
+}
+
+/** Das Lichtband eines hellen Spiegels: über beide Felder des Gangs, die ganze Länge des Strahls, je Reihe ein Körper */
+export function strahlBodies(m: Spiegel, h: number): RideBody[] {
+  const cells = m.beam.flat();
+  const [xs, ys] = [cells.map((p) => p[0]), cells.map((p) => p[1])];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
+  const ns = m.into === 'n' || m.into === 's'; // der Gang läuft nach Norden oder Süden: quer dazu ist Osten-Westen
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const rects = STRAHL_LAGEN.map(([w, hh, color]): Flach =>
+    ns
+      ? { x0: cx - w, x1: cx + w, y0, y1, h: hh, color, top: color }
+      : { x0, x1, y0: cy - w, y1: cy + w, h: hh, color, top: color },
+  );
+  return flatRows(`band:${m.floor}`, 'band', rects, h);
+}
 
 /**
  * Wie weit die Käferwand zur Seite geglitten ist (0 … 1), aus dem Takt des Öffnens; ein Takt aus einem früheren Laden
@@ -315,11 +391,7 @@ function storyBodies(world: World, state: State, at: RideAt, floor: string): Rid
       ),
     );
     if (!lit) continue;
-    const [first, last] = [m.beam[0]!, m.beam[m.beam.length - 1]!];
-    const c = mid(mid(first[0], first[1]), mid(last[0], last[1]));
-    out.push(
-      body(`strahl:${m.floor}`, `strahl:${m.beam.length}`, c, h, m.into, strahlParts(m.beam.length), false, true),
-    );
+    out.push(...strahlBodies(m, h));
     // Lichtinseln den Strahl entlang (von oben je eine, über der Schulter ein warmer Schein), jedes dritte Paar
     m.beam.forEach(([a, b], k) => {
       if (k % 3 === 1) out.push(body(`strahl:${m.floor}:${k}`, 'glimmen', mid(a, b), h, m.into, GLOW_PARTS, true));
@@ -334,7 +406,17 @@ function storyBodies(world: World, state: State, at: RideAt, floor: string): Rid
     if (lit) {
       const c = sun.shaft.reduce<Point>((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
       const fz = world.cell(sun.shaft[0]![0], sun.shaft[0]![1]).h;
-      out.push(body('schacht', 'schacht', c, fz, sun.faces, SHAFT_PARTS, true));
+      const [sx, sy] = [c[0] + 0.5, c[1] + 0.5]; // Mitte des Schachts in Kanten der Felder
+      const rects = SCHACHT_LAGEN.map(([w, hh, color, top]): Flach => ({
+        x0: sx - w,
+        x1: sx + w,
+        y0: sy - w,
+        y1: sy + w,
+        h: hh,
+        color,
+        top,
+      }));
+      out.push(...flatRows('schacht', 'schacht', rects, fz, true));
       for (let i = 0; i < 6; i++) {
         const t = still(at) ? (i + 0.5) / 6 : (at.now / 4200 + i / 6) % 1;
         const p: Point = [c[0] + Math.cos(i * 2.1) * 0.55, c[1] + Math.sin(i * 2.1) * 0.55];

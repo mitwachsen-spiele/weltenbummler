@@ -26,7 +26,7 @@ Dauer: etwa 20 Minuten, davon 10 bis 15 Minuten Spielen.
    - in der **Halle** (gleich nach dem Aufwachen),
    - im **Irrgarten** (Treppe hinauf, gern im blauen Flügel und am Geheimgang),
    - in der **Grabkammer** (beim Pharao).
-3. **Raus-Knopf:** Mindestens dreimal, von verschiedenen Etagen, den goldenen Raus-Knopf oben rechts tippen (oder Jonas tippen lassen). Jedes Tippen misst die Leiste von selbst, bis das erste Bild draußen gezeigt ist. Danach durch die Tür wieder hinein.
+3. **Raus-Knopf:** Mindestens dreimal, von verschiedenen Etagen, den goldenen Raus-Knopf oben rechts tippen (oder Jonas tippen lassen). Jedes Tippen misst die Leiste von selbst: vom Tippen, bis Jonas draußen steht und das warme Abblenden (knapp eine halbe Sekunde) vorbei ist, das Bild also wieder klar ist. So lange wartet Jonas wirklich. Danach durch die Tür wieder hinein.
 4. Wenn das Bild ruckelt: Im Menü der Eltern (Zahnrad) **„Feine Wände drinnen: aus“** stellen und an derselben Stelle noch einmal „Messen“ tippen. So sehen wir, ob der Rückfall reicht.
 5. Wenn du magst, auch einmal **„Kamera bewegen: aus“** (die Ansicht von oben) und messen.
 6. **„Ergebnis kopieren“** tippen und den Text an #234 schicken. Jede Messung steht in einer Zeile mit Ort, Ansicht, Wänden, Bildern je Sekunde, Bildzeit, Eingabe und den Raus-Zeiten. Klappt das Kopieren nicht, zeigt die Leiste den Text an; dann ein Bildschirmfoto schicken.
@@ -48,6 +48,6 @@ Das kann nur das Tablet zeigen, nicht der Container. Bitte kurz notieren:
 | Bilder je Sekunde über der Schulter | ab etwa 30, gleichmäßig | sonst „Feine Wände drinnen: aus“ als Rückfall, notfalls die Ansicht von oben |
 | Bildzeit 95 % | unter etwa 50 ms | sonst ruckelt das Drehen sichtbar |
 | Verzögerung der Eingabe | unter etwa 100 ms | sonst wirken die Pfeile träge |
-| Raus-Knopf bis draußen | unter 1000 ms (Plan) | sonst ist das ein Fehler, den wir vor dem Freischalten beheben |
+| Raus-Knopf bis draußen (mit Abblenden) | unter 1000 ms (Plan) | sonst ist das ein Fehler, den wir vor dem Freischalten beheben |
 
 Unter etwa 30 Bildern je Sekunde gibt es keine Ich-Sicht (Entscheidung vom 23.12.2026). Freigeschaltet wird erst, wenn du nach der Messung „ja“ sagst.

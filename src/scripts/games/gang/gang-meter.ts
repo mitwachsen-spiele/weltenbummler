@@ -150,6 +150,16 @@ export const SPOT_MS = 15_000;
 /** Eine Messung an einer Stelle des Spiels: Ort, Ansicht, Wände, Werte, dazu die Zeiten des Raus-Knopfs (ms) */
 export type SpotRow = { place: string; view: string; walls: 'fein' | 'einfach'; stats: GangStats; raus: number[] };
 
+/**
+ * Die Ansicht, wie das Spiel sie zeichnet: ohne 3D von oben; mit 3D über der Schulter, außer „Kamera bewegen: aus“ oder
+ * reduzierte Bewegung (`calm`), dann von oben
+ */
+export const viewLabel = (three: boolean, calm: boolean): string =>
+  three ? (calm ? '3D von oben' : '3D über der Schulter') : '2D von oben';
+
+/** Die Wände, wie das Spiel sie zeichnet: Elternschalter „Feine Wände drinnen: aus“ (`plain`) heißt einfach */
+export const wallsLabel = (plain: boolean): SpotRow['walls'] => (plain ? 'einfach' : 'fein');
+
 /** Eine Zeile einer Messung an einer Stelle */
 export const spotLine = (r: SpotRow): string =>
   `- ${r.place} · ${r.view} · Wände ${r.walls}: ${statsLine(r.stats)}` +
@@ -157,7 +167,8 @@ export const spotLine = (r: SpotRow): string =>
 
 /**
  * Text zum Kopieren nach der Messung in der echten Pyramide: Kopfzeile mit Gerät und Bildschirm, je Messung eine Zeile,
- * dazu alle Zeiten des Raus-Knopfs (vom Tippen bis zum ersten Bild draußen) und die längste
+ * dazu alle Zeiten des Raus-Knopfs (vom Tippen, bis die Figur draußen steht und das warme Abblenden vorbei ist) und
+ * die längste
  */
 export function spotText(
   rows: readonly SpotRow[],

@@ -383,7 +383,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/pyramide/mitwach
 | Käferwand gleitet zur Seite | Rauschen um 0,9 kHz (0,8 s, sehr leise) | nur beim Hineinlaufen, einmal je Geheimgang | P11 |
 | Durch den offenen Geheimgang | Pling G5 (gebaut, `pling`), kurzes Abblenden wie auf der Treppe | je Hindurchschlüpfen | P11 |
 | Skarabäus gibt eine Sonnenkugel | G5 C6 (Sinus, kurz), nach seinem Zirpen | nur beim Hineinlaufen, solange ein Spiegel dunkel ist und Jonas keine Kugel trägt | P11 |
-| Spiegel glänzt | E6 (Sinus, sehr kurz) | nur beim Hineinlaufen | P11 |
+| Spiegel glänzt | E6 (Sinus, sehr kurz) | nur beim Hineinlaufen, einmal je Annäherung (ein gehaltener Pfeil klingt nicht im Takt) | P11 |
 | Spiegel wird hell (ein Sonnenstück) | C5 E5 G5 A5 (Dreieck, leise) | einmal je Spiegel, mit der Sonnenkugel | P11 |
 | Die Sonne leuchtet wieder | C5 E5 G5 C6, dann E6 (leise), nach dem Gähnen des Pharaos | einmal, mit allen drei Sonnenstücken | P11 |
 | Lichtschacht: Glitzi trägt Jonas hinaus | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`), langes warmes Abblenden | je Schritt in den Schacht, wenn die Sonne leuchtet | P11 |
@@ -484,13 +484,14 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - [x] **Spiegel:** je Etage einer an der Wand am Ende eines langen Gangs, nah am Skarabäus der Etage (Halle: Westwand, der Strahl macht den Gang vor der Treppe in den Irrgarten hell; Irrgarten: unterer Gang unter dem blauen Flügel bis vor die Rampe; Grabkammer: oben links, der linke Weg hinab in die Vorkammer). Ohne Kugel glänzt er nur (E6). Mit Kugel leuchtet er auf (C5 E5 G5 A5), und ein warmes Lichtband liegt im Gang davor, mit Lichtinseln im Dunkel. Das ist ein Sonnenstück; der Gang bleibt hell.
 - [x] **Glitzi zeigt den Weg zum Spiegel**, solange Jonas eine Kugel trägt (Sehenswürdigkeit `innen:spiegel`, nur auf seiner Etage, die Regeln des Hinführens).
 - [x] **Die Sonne:** Sind alle drei Spiegel hell und läuft Jonas in den müden Pharao (er gähnt wie in P9), leuchtet die Sonnenscheibe auf seinem Sarkophag wieder (C5 E5 G5 C6 E6). Er lächelt und schläft ein.
-- [x] **Lichtschacht und Flug:** Neben dem Sarkophag liegt dann ein heller Fleck, darin steigen Lichtkörnchen auf. Tritt Jonas hinein, trägt Glitzi ihn hinaus vor die Tür: langes, warmes Abblenden (1,4 s), dann steht er im Tageslicht, wie mit dem Raus-Knopf. Die Sonne bleibt an.
+- [x] **Lichtschacht:** Neben dem Sarkophag liegt dann ein heller Fleck, darin steigen Lichtkörnchen auf. Tritt Jonas hinein, geht es hinaus vor die Tür: langes, warmes Abblenden (1,4 s), dann steht er im Tageslicht, wie mit dem Raus-Knopf. Die Sonne bleibt an.
+- [ ] **Flug mit Glitzi (vereinfacht, offen für den Vater):** Die Konzeptseite will „Glitzi trägt Jonas in einem kurzen, sanften Flug zur Tür, von oben gezeigt“. Gebaut ist nur das lange, warme Abblenden, ohne Flug und ohne dass Glitzi ihn trägt. Ob ein kurzer Moment von oben (Glitzi hebt Jonas im Schacht an, dann Abblenden) dazukommt, entscheidet der Vater.
 - [x] **Nichts geht verloren:** Helle Spiegel, die Sonne und offene Geheimgänge stehen im Spielstand des Pakets (`packs.pyramide.sonne`, `packs.pyramide.geheim`). Raus wirkt aus jedem dieser Zustände.
 
 **Messung auf dem Gerät:**
 
 - [x] **Anleitung für den Vater:** [pyramide-messen.md](pyramide-messen.md). Test-Gang wie in P0 und dazu die echte Pyramide mit `?entwickler=sand&innen=1&messen=1`.
-- [x] **Leiste „Messen“** (`gang/mitwachsen-gang-messen.ts`, nur mit Entwickler-Schalter und `&messen=1`, nachgeladen, nie vorab gespeichert): misst 15 s an der Stelle, an der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe mit `GangMeter` aus dem Test-Gang), dazu jedes Tippen auf den Raus-Knopf bis zum ersten Bild draußen. „Ergebnis kopieren“ legt alles als Text in die Zwischenablage.
+- [x] **Leiste „Messen“** (`gang/mitwachsen-gang-messen.ts`, nur mit Entwickler-Schalter und `&messen=1`, nachgeladen, nie vorab gespeichert): misst 15 s an der Stelle, an der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe mit `GangMeter` aus dem Test-Gang), dazu jedes Tippen auf den Raus-Knopf, bis Jonas draußen steht und das warme Abblenden (450 ms) vorbei ist. Ansicht und Wände benennt sie nach den Elternschaltern, wie das Spiel sie liest, auch wenn das Menü nicht offen war. „Ergebnis kopieren“ legt alles als Text in die Zwischenablage.
 - [x] **Messung im Container:** `node scripts/measure-pyramide.ts` nach dem Build (Halle, Irrgarten, Grabkammer, je im Stand und im Gehen; `WALLS=einfach`, `CALM=1`, `TWO_D=1`, `STORY=1`). Zahlen siehe unten.
 - [ ] **Messung auf Jonas' Tablet:** wartet auf den Vater.
 - [ ] **Freischalten** (`PYRAMIDE_LIVE` an, das Paket bei Stufe 4 holen): wartet auf den Vater, erst nach der Messung.
@@ -500,10 +501,11 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - **Ein Geheimgang, nicht mehrere:** Die Skizze des Irrgartens zeigt einen (Punkt 7). In der Grabkammer führen schon drei Wege hinab, ein Geheimgang spart dort kaum einen Schritt. Mehr Geheimgänge brauchen nur eine Zeile in `GEHEIMGAENGE`. Verallgemeinert für alle Geheimorte wird die Geheimwand mit #255 (K1).
 - **Hindurchschlüpfen statt eines echten Gangs im Mauerwerk:** Ein Gang, der erst nach dem Öffnen begehbar wird, hätte die Welt im Spiel umbauen müssen. Glitzi und die Wesen hätten dann durch eine geschlossene Wand führen können. Das kurze Abblenden ist dasselbe wie auf der Treppe, die Konzeptseite will Treppen ohnehin als kurzes Abblenden.
 - **Ein Spiegel je Etage, und jede Kugel passt in jeden Spiegel:** „Drei Sonnenstücke auf drei Etagen“. Die Kugel geht mit über die Treppe, so verliert Jonas nichts, wenn er die Etage wechselt.
-- **Der Strahl als Lichtband am Boden:** Ein Strahl in Brusthöhe quer durch den Gang sähe über der Schulter aus wie eine Schranke. Das Band am Boden mit Lichtinseln zeigt „der Gang ist hell“, ohne im Weg zu sein.
+- **Der Strahl als Lichtband am Boden:** Ein Strahl in Brusthöhe quer durch den Gang sähe über der Schulter aus wie eine Schranke. Das Band am Boden mit Lichtinseln zeigt „der Gang ist hell“, ohne im Weg zu sein. Nach dem Review in warmem Sand etwas dunkler (es wirkte über der Schulter grell) und je Reihe ein Körper: Als ein langer Körper lag es in 2D halb durchsichtig über der Figur.
+- **Die Sonne auch an der Vorderseite des Sarkophags (Review):** Über der Schulter liegt der Deckel vor dem Pharao über dem Bild, die Scheibe darin war nicht zu sehen. Dieselbe Sonne steht darum noch einmal aufrecht oben an der Vorderseite, über dem Kopf des Pharaos; aus matt, an warm mit Strahlen.
 - **Budget nach der Regel:** „Welt-Paket Pyramide“ gemessen 74,2 KB (76 014 Bytes, mit Geheimgang und Geschichte) über der Grenze 68,6 KB; jetzt gemessen + 10 % = 81,7 KB. Neue Zeile „Messung auf dem Gerät“ (Leiste und geteilte Messung) gemessen 4,6 KB, Grenze 5,1 KB.
 - **Die Sonnenkugel leuchtet in der Hand:** Über der Schulter lag sie im Schatten der Figur und sah braun aus. Darum zeichnet die Szene drinnen das Licht in der Hand ohne Schatten (`figureModel(…, light)`), ebenso was selbst leuchtet (`RideBody.shine`: helle Spiegel, Lichtband, Sonne, Schacht).
-- **Der Flug am Schluss als langes, warmes Abblenden:** Die Konzeptseite will ihn „von oben gezeigt, nie in Ich-Sicht“. Ein eigener Flug über die Etagen wäre eine Fahrt mit eigener Kamera. Das lange Abblenden mit dem Ton „raus ins Licht“ hält es ruhig. Glitzi steht danach wie immer neben Jonas.
+- **Der Flug am Schluss als langes, warmes Abblenden (vereinfacht, oben nicht abgehakt):** Die Konzeptseite will ihn „von oben gezeigt, nie in Ich-Sicht“. Ein eigener Flug über die Etagen wäre eine Fahrt mit eigener Kamera. Das lange Abblenden mit dem Ton „raus ins Licht“ hält es ruhig. Glitzi steht danach wie immer neben Jonas. Offener Punkt für den Vater.
 - **Wann die Sonne leuchtet:** wenn Jonas mit allen drei Sonnenstücken in den Pharao läuft. So bestimmt er auch diese Begegnung selbst, wie bei allen Wesen.
 
 ### Messung im Container (P11)
@@ -524,6 +526,7 @@ Im Container kosten die feinen Wände (mit den Platten am Boden) in 3D etwa die 
 ## Nächste Schritte
 
 - **Messung auf Jonas' Tablet** nach [pyramide-messen.md](pyramide-messen.md), dann entscheidet der Vater über das Freischalten.
+- **Flug mit Glitzi am Schluss:** bisher nur ein langes, warmes Abblenden; ob ein kurzer Moment von oben dazukommt, entscheidet der Vater.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)
 

@@ -3,14 +3,24 @@
 // mitwachsen-dev.ts) per import() nachgeladen, wie der Test-Gang nie vorab gespeichert und nie für das Kind; die Seite
 // speichert mit dem Entwickler-Schalter nichts. Eine kleine Leiste unten links: „Messen“ misst 15 s an der Stelle, an
 // der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe, mit `GangMeter` aus dem Test-Gang),
-// dazu jedes Tippen auf den Raus-Knopf bis zum ersten Bild draußen; „Kopieren“ legt das Ergebnis in die Zwischenablage.
+// dazu jedes Tippen auf den Raus-Knopf, bis die Figur draußen steht und das warme Abblenden (`.mw-fade`) vorbei ist, das
+// Bild also klar ist: so lange wartet das Kind; „Kopieren“ legt das Ergebnis in die Zwischenablage.
 // Anleitung für den Vater: docs/games/pyramide-messen.md.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Geheimgänge und die Geschichte des Pharaos (#234 P11)“)
 
-import { GangMeter, SPOT_MS, spotLine, spotText, type SpotRow } from './gang-meter';
+import { GangMeter, SPOT_MS, spotLine, spotText, viewLabel, wallsLabel, type SpotRow } from './gang-meter';
 
-/** Was die Leiste vom Spiel wissen muss: wo die Figur steht (Gegend, Feld) und ob gerade 3D zeichnet */
-export type MeterHooks = { place(): { realm: string; x: number; y: number }; three(): boolean };
+/**
+ * Was die Leiste vom Spiel wissen muss: wo die Figur steht (Gegend, Feld), ob gerade 3D zeichnet, und die
+ * Elternschalter so, wie das Spiel sie liest (an der Spielfläche, sonst aus dem Speicher; nicht erst, wenn das Menü
+ * offen war): „Kamera bewegen: aus“ (`calm`) und „Feine Wände drinnen: aus“ (`plain`)
+ */
+export type MeterHooks = {
+  place(): { realm: string; x: number; y: number };
+  three(): boolean;
+  calm(): boolean;
+  plain(): boolean;
+};
 
 const STYLE =
   'position:fixed;left:8px;bottom:8px;z-index:50;max-width:min(92vw,560px);padding:8px 10px;border-radius:10px;' +
@@ -46,19 +56,20 @@ export function openMeter(hooks: MeterHooks): void {
   const rows: SpotRow[] = [];
   const raus: number[] = [];
   let run: { until: number; raus: number[] } | null = null;
-  let tapped = 0; // Raus-Knopf getippt um diese Zeit, die Figur ist noch drinnen
+  let tapped = 0; // Raus-Knopf getippt um diese Zeit; die Messung endet, wenn die Figur draußen und das Bild klar ist
   let shown = 0;
 
-  const host = () => document.querySelector<HTMLElement>('.mw');
-  const view = () => {
-    const calm = host()?.dataset.calm === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return hooks.three() ? (calm ? '3D von oben' : '3D über der Schulter') : '2D von oben';
-  };
+  const view = () => viewLabel(hooks.three(), hooks.calm() || matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // läuft das warme Abblenden noch (fadeWarm in mitwachsen-raus-ui.ts, eine Animation im Browser)?
+  const fading = () =>
+    (document.querySelector<HTMLElement>('.mw-fade')?.getAnimations?.() ?? []).some(
+      (a) => a.playState === 'running' || a.pending,
+    );
   const place = () => {
     const p = hooks.place();
     return `${p.realm} (${p.x}, ${p.y})`;
   };
-  const walls = () => (host()?.dataset.walls === 'einfach' ? 'einfach' : 'fein');
+  const walls = () => wallsLabel(hooks.plain());
 
   const input = (e: Event) => meter.input(e.timeStamp || performance.now());
   document.addEventListener('keydown', input, true);
@@ -95,7 +106,7 @@ export function openMeter(hooks: MeterHooks): void {
   const frame = (now: number) => {
     meter.begin(now);
     meter.frame(now, true);
-    if (tapped && hooks.place().realm !== 'pyramide') {
+    if (tapped && hooks.place().realm !== 'pyramide' && !fading()) {
       const t = now - tapped;
       raus.push(t);
       run?.raus.push(t);

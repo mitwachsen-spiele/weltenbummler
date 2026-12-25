@@ -11,7 +11,7 @@ import { DIRS, type Dir } from '../../../../lib/games/front';
 import { carried, carryKey } from '../../mitwachsen-carry';
 import { stepsFrom } from '../../mitwachsen-inside';
 import type { PackEvent } from '../../mitwachsen-pack-types';
-import type { RideAt } from '../../mitwachsen-ride-view';
+import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { RAUSCHEN } from '../../sfx';
@@ -79,6 +79,7 @@ const inside = (events: readonly GameEvent[]) => events.flatMap((e) => (e.type =
 const plan = (id: string) => PYRAMIDE_PLANS.find((p) => p.id === id)!;
 const chAt = (floor: string, [c, r]: readonly [number, number]) => plan(floor).rows[r]![c]!;
 const BACK: Record<Dir, Dir> = { n: 's', s: 'n', e: 'w', w: 'e' };
+const RIDE: RideAt = { now: 1000, frac: 0, reduced: false, lit: true };
 const SEEDS = [1, 2, 28, 140];
 
 describe('Geheimgang im Plan (#234 P11)', () => {
@@ -179,6 +180,18 @@ describe('Geheimgang in den Regeln (#234 P11)', () => {
     expect(geheimOpen(r.s.packs)).toEqual({});
   });
 
+  it('offen bleibt offen, auch wenn der Takt nach dem Laden den gespeicherten Takt des Öffnens einholt', () => {
+    // geöffnet bei Takt 50 in einem früheren Besuch; nach dem Laden beginnt der Takt wieder bei 0
+    const s0 = at(g().from[0]!, g().into, 1, { pyramide: { geheim: { [g().id]: 50 } } });
+    let r = go(s0, ticks(55));
+    expect(r.s.tick).toBeGreaterThan(50);
+    const wall = sonneBodies(r.s, worldOf(1), RIDE).find((b) => b.id === 'innen:kaefer:wand')!.key;
+    expect(wall).toBe('innen:kaeferwand:20');
+    r = go(r.s, [move(g().into)]);
+    expect(inside(r.events)).toEqual(['geheim']);
+    expect([r.s.player.x, r.s.player.y]).toEqual(g().to[0]);
+  });
+
   it('Raus wirkt, während die Wand gleitet, und sie bleibt danach offen', () => {
     let r = go(at(g().from[0]!, g().into), [move(g().into), { type: 'raus' }]);
     expect(inside(r.events)).toEqual(['raus']);
@@ -239,7 +252,7 @@ describe('Die Geschichte des Pharaos in den Regeln (#234 P11)', () => {
   const scarab = (floor: string) =>
     wesenOf(w()).find((b) => b.kind === 'skarabaeus' && floorOf(w(), b.lane![0]!) === floor)!;
   /** Vor den Skarabäus stellen (westlich von ihm, er steht am Anfang seiner Bahn) und hineinlaufen */
-  const intoScarab = (floor: string, packs: Record<string, unknown> = {}) => {
+  const intoScarab = (floor: string, packs: Record<string, unknown> = {}, from?: State) => {
     const b = scarab(floor);
     const [x, y] = b.lane![0]!;
     const dirs = (['n', 's', 'e', 'w'] as const).filter((d) => {
@@ -247,7 +260,9 @@ describe('Die Geschichte des Pharaos in den Regeln (#234 P11)', () => {
       return !w().cell(...p).solid && !b.lane!.some((q) => q[0] === p[0] && q[1] === p[1]);
     });
     const d = dirs[0]!;
-    return go(at([x - DIRS[d][0], y - DIRS[d][1]], d, 1, packs), [move(d)]);
+    const p: Point = [x - DIRS[d][0], y - DIRS[d][1]];
+    const s = from ? { ...from, player: { x: p[0], y: p[1], dir: d } } : at(p, d, 1, packs);
+    return go(s, [move(d)]);
   };
   const mirror = (floor: string) => storyOf(w()).spiegel.find((m) => m.floor === floor)!;
   const intoMirror = (s: State, floor: string) => {
@@ -256,15 +271,31 @@ describe('Die Geschichte des Pharaos in den Regeln (#234 P11)', () => {
   };
 
   it('ein Skarabäus gibt Jonas eine Sonnenkugel in die Hand (er zirpt dazu), aber nur eine', () => {
-    let r = intoScarab('halle');
+    const r = intoScarab('halle');
     expect(said(r.events)).toEqual(['skarabaeus', 'kugel']);
     expect(r.s.lamp).toBe('pyramide');
-    r = go(r.s, [...ticks(40)]);
-    expect(r.s.lamp).toBe('pyramide');
-    const again = intoScarab('irrgarten');
-    expect(said(again.events)).toContain('kugel');
-    const carrying = go({ ...again.s }, []);
-    expect(carrying.s.lamp).toBe('pyramide');
+    expect(go(r.s, [...ticks(40)]).s.lamp).toBe('pyramide');
+    // mit der Kugel in der Hand in den Skarabäus der nächsten Etage: er zirpt, gibt aber keine zweite
+    const again = intoScarab('irrgarten', {}, r.s);
+    expect(said(again.events)).toEqual(['skarabaeus']);
+    expect(again.s.lamp).toBe('pyramide');
+    // ohne Kugel gibt auch der eine
+    expect(said(intoScarab('irrgarten').events)).toEqual(['skarabaeus', 'kugel']);
+  });
+
+  it('ein gehaltener Pfeil in den Spiegel klingt nicht im Takt: er antwortet einmal je Annäherung', () => {
+    const m = mirror('halle');
+    const held: Cmd = { type: 'move', dir: m.into };
+    let r = go({ ...at(m.from[0]!, m.into) }, [held, held, held]);
+    expect(said(r.events)).toEqual(['spiegel']);
+    expect([r.s.player.x, r.s.player.y]).toEqual(m.from[0]);
+    // weg vom Spiegel und wieder hinein: er antwortet neu
+    r = go(r.s, [move(BACK[m.into]), ...ticks(3), move(m.into), move(m.into), held, held]);
+    expect(said(r.events)).toEqual(['spiegel']);
+    // mit der Kugel wird er hell, auch wenn er eben schon geglänzt hat
+    r = intoScarab('halle', {}, r.s);
+    r = go({ ...r.s, player: { x: m.from[0]![0], y: m.from[0]![1], dir: m.into } }, [move(m.into)]);
+    expect(said(r.events)).toEqual(['spiegel', 'sonnenstueck']);
   });
 
   it('mit der Kugel in den Spiegel: er wird hell und bleibt hell, die Kugel ist fort; ohne Kugel glänzt er nur', () => {
@@ -347,7 +378,6 @@ describe('Die Geschichte des Pharaos in den Regeln (#234 P11)', () => {
 });
 
 describe('Bild der Geschichte (#234 P11)', () => {
-  const RIDE: RideAt = { now: 1000, frac: 0, reduced: false, lit: true };
   const w = () => worldOf(1);
 
   it('nur auf der Etage der Figur, nie draußen; Spiegel, Käferwand und Bild im Irrgarten', () => {
@@ -362,19 +392,54 @@ describe('Bild der Geschichte (#234 P11)', () => {
     expect(sonneBodies(out, w(), RIDE)).toEqual([]);
   });
 
+  it('Lichtband und Lichtschacht liegen flach am Boden, je Reihe ein Körper (in 2D nie unter dem Boden, nie über der Figur)', () => {
+    /** Die Felder, die die Körper bedecken (breiteste Lage), und ob jeder in seiner eigenen Reihe bleibt */
+    const covered = (bodies: readonly RideBody[]) => {
+      const cells = new Set<string>();
+      for (const b of bodies) {
+        expect(b.flat).toBe(true);
+        expect(b.dir).toBe('e'); // vorn Osten, rechts Süden
+        const [f, r, , lf, wr] = b.parts[0]!;
+        const [x0, y0] = [b.x + 0.5 + f, b.y + 0.5 + r];
+        expect(Math.floor(y0 + 1e-6)).toBe(b.y); // in der Reihe des Körpers
+        expect(y0 + wr).toBeLessThanOrEqual(b.y + 1 + 1e-6);
+        for (let x = Math.floor(x0 + 1e-6); x < x0 + lf - 1e-6; x++) cells.add(`${x},${b.y}`);
+      }
+      return cells;
+    };
+    for (const seed of [1, 2]) {
+      const world = worldOf(seed);
+      const hell = { pyramide: { sonne: { hell: ['halle', 'irrgarten', 'grabkammer'], sonne: 3 } } };
+      for (const m of storyOf(world).spiegel) {
+        const s = at(m.from[0]!, 's', seed, hell);
+        const band = sonneBodies(s, world, RIDE).filter((b) => b.id.startsWith(`innen:band:${m.floor}`));
+        const rows = new Set(m.beam.flat().map((p) => p[1]));
+        expect(band).toHaveLength(rows.size);
+        expect([...covered(band)].sort()).toEqual([...new Set(m.beam.flat().map(k))].sort());
+      }
+      const sun = storyOf(world).sonne!;
+      const s = at(sun.shaft[0]!, 's', seed, hell);
+      const schacht = sonneBodies(s, world, RIDE).filter(
+        (b) => b.id === 'innen:schacht' || b.id === 'innen:schacht:reihe1',
+      );
+      expect(schacht).toHaveLength(2);
+      expect([...covered(schacht)].sort()).toEqual(sun.shaft.map(k).sort());
+    }
+  });
+
   it('ein heller Spiegel leuchtet, die Flecken seines Strahls glimmen; die Sonne mit Lichtschacht und Körnchen', () => {
     const m = storyOf(w()).spiegel.find((x) => x.floor === 'grabkammer')!;
     const s = at(m.from[0]!, 's', 1, { pyramide: { sonne: { hell: ['grabkammer'], sonne: 3 } } });
     const all = sonneBodies(s, w(), RIDE);
     expect(all.find((b) => b.id === 'innen:spiegel:grabkammer')!.beacon).toBe(true);
-    expect(all.filter((b) => b.key.startsWith('innen:strahl'))).toHaveLength(1);
+    expect(all.filter((b) => b.id.startsWith('innen:band:grabkammer')).length).toBeGreaterThan(1);
     expect(all.filter((b) => b.key === 'innen:glimmen' && b.beacon).length).toBeGreaterThan(5);
     expect(all.find((b) => b.id === 'innen:sonne')!.key).toBe('innen:sonne:1');
     expect(all.find((b) => b.id === 'innen:schacht')!.beacon).toBe(true);
     expect(all.filter((b) => b.key === 'innen:korn')).toHaveLength(6);
     const dark = sonneBodies(at(m.from[0]!, 's'), w(), RIDE);
     expect(dark.find((b) => b.id === 'innen:sonne')!.key).toBe('innen:sonne:0');
-    expect(dark.some((b) => b.id === 'innen:schacht' || b.key.startsWith('innen:strahl'))).toBe(false);
+    expect(dark.some((b) => b.id.startsWith('innen:schacht') || b.id.startsWith('innen:band'))).toBe(false);
   });
 
   it('die Käferwand gleitet in gut einer Sekunde zur Seite; bei stillem Bild gleich offen', () => {

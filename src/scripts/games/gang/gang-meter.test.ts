@@ -12,6 +12,8 @@ import {
   spotText,
   statsLine,
   sweep,
+  viewLabel,
+  wallsLabel,
 } from './gang-meter';
 
 describe('Test-Gang: Messung', () => {
@@ -141,5 +143,14 @@ describe('Messung auf dem Gerät in der echten Pyramide (#234 P11)', () => {
     expect(lines).toHaveLength(3);
     expect(lines[2]).toBe('Raus-Knopf bis draußen: 300, 641 ms (längste 641 ms, Ziel unter 1000)');
     expect(spotText([], [], dev).split('\n')[1]).toBe('Raus-Knopf: nicht gemessen');
+  });
+
+  it('Messung in der Pyramide: Ansicht und Wände so benannt, wie das Spiel sie zeichnet', () => {
+    expect(viewLabel(true, false)).toBe('3D über der Schulter');
+    expect(viewLabel(true, true)).toBe('3D von oben');
+    expect(viewLabel(false, false)).toBe('2D von oben');
+    expect(viewLabel(false, true)).toBe('2D von oben');
+    expect(wallsLabel(true)).toBe('einfach');
+    expect(wallsLabel(false)).toBe('fein');
   });
 });

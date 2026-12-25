@@ -384,10 +384,11 @@ export class Renderer {
 
   /**
    * Drinnen von oben (#234 P9): die Wesen noch einmal halb durchsichtig obenauf, wie die Figur; sonst verbirgt die Wand
-   * vor einer Nische die Mumie darin („schon von weitem zu sehen“). Draußen nichts
+   * vor einer Nische die Mumie darin („schon von weitem zu sehen“). Was flach am Boden liegt (`flat`, P11), nicht: Es
+   * verdeckt nichts und läge sonst über der Figur. Draußen nichts
    */
   private seeInside(P: Projection, shown: readonly RideBody[]) {
-    if (this.inner) for (const r of shown) drawRide(this.ctx, P, r, INSIDE_SEE);
+    if (this.inner) for (const r of shown) if (!r.flat) drawRide(this.ctx, P, r, INSIDE_SEE);
   }
 
   /**
