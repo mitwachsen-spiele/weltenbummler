@@ -17,8 +17,11 @@ import {
   seedsFor,
 } from './test-worlds';
 
-/** Seeds: im tiefen Lauf 1–900 in Abschnitten, sonst die Regressions-Seeds und 96 (am nächsten an der Stelle) */
-const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [96]), 100);
+/**
+ * Seeds: im tiefen Lauf 1–900 in Abschnitten, sonst die Regressions-Seeds und 96 (am nächsten an der Stelle). Abschnitte
+ * zu 50, seit die Wüste an ist (#217 Aufgabe 14): Damit brauchten 100 Seeds auf dem Runner bis 65 s, über der Frist
+ */
+const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [96]), 50);
 
 describe(`ohne Wüste kommt keine Welt der Stelle weit weg näher als ${FAR_CLEAR} Felder`, () => {
   it.each(CHUNKS)('Seeds $label: Gletschertal, Wolkenwelt, Lava-Welt, Wald-Welt und Grotte', ({ seeds }) => {

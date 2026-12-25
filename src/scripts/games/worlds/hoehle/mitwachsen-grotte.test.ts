@@ -482,8 +482,8 @@ describe('Kristallgrotte: Lage', () => {
   // nur die Lagen (schnell): viele Seeds, auch ohne den tiefen Lauf genug, um beide Arten (gerade, um die Ecke) zu sehen
   const PLACES = seedsFor(seedRange(1, 300), seedRange(1, 60));
   // Länge des Wegs bis an die Klippen je Seed, gemerkt in den Abschnitten unten: Die Quote über alle Seeds baut so
-  // nicht jede Lage noch einmal. In Abschnitten zu 50 Seeds, seit die Wüste an ist (#217 Aufgabe 14): am Stück
-  // brauchten die 300 Lagen im tiefen Lauf auf dem Runner über die Frist von 60 s
+  // nicht jede Lage noch einmal. In Abschnitten zu 25 Seeds, seit die Wüste an ist (#217 Aufgabe 14): am Stück
+  // brauchten die Lagen auf dem Runner über die Frist von 60 s (tiefer Lauf 94 s, mit Abdeckung 50 Seeds 48 s)
   const floorOf = new Map<number, number>();
   const floorLength = (seed: number): number => {
     const known = floorOf.get(seed);
@@ -492,7 +492,7 @@ describe('Kristallgrotte: Lage', () => {
     floorOf.set(seed, length);
     return length;
   };
-  it.each(seedChunks(PLACES, 50))(
+  it.each(seedChunks(PLACES, 25))(
     'Seeds $label: liegt ganz hinter dem Felsring, nie in der Eis-Welt; der Weg dorthin auch nicht (gerade oder um eine Ecke)',
     ({ seeds }) => {
       const bad: string[] = [];
@@ -562,12 +562,19 @@ describe('Kristallgrotte: Lage', () => {
     const long = [...TWO_CORNERS, ...FAR_OUT];
     const lengths = PLACES.filter((seed) => !long.includes(seed)).map(floorLength);
     expect(Math.max(...lengths)).toBeLessThan(100);
-    for (const seed of long) expect(floorLength(seed), `Seed ${seed}`).toBeLessThan(FAR_MAX.get(seed) ?? 220);
     // ganz kurz (gerade dahinter): seit der Lava-Welt weniger oft, gemessen bei Seeds 1–60 28 von 60, 1–300 161 von
     // 299, 1–900 514 von 899 (vorher 37, 206 und 638); darum mindestens 45 % statt mehr als die Hälfte. Seit der
     // Wald-Welt (Aufgabe 12 von #147) 509 von 900, ohne sie 514 (die Grotte rückt in fünf kurzen Seeds zur Seite)
     expect(lengths.filter((l) => l <= 10).length).toBeGreaterThanOrEqual(lengths.length * 0.45);
   });
+
+  // je Seed ein Test, seit die Wüste an ist (#217 Aufgabe 14): Die weit draußen brauchen am längsten (Seed 96)
+  it.each([...TWO_CORNERS, ...FAR_OUT])(
+    'Seed %i: der Weg um zwei Ecken oder weit hinaus bleibt unter seiner Grenze',
+    (seed) => {
+      expect(floorLength(seed)).toBeLessThan(FAR_MAX.get(seed) ?? 220);
+    },
+  );
 });
 
 describe('Kristallgrotte: Gelände', () => {
