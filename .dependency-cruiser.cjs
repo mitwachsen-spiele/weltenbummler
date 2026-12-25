@@ -117,13 +117,13 @@ module.exports = {
       name: 'bay-is-for-packs',
       severity: 'error',
       comment:
-        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten), der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses), die Plätze neben einem Bett (mitwachsen-bedside.ts: wo ein Fahrzeug der Öffnung morgens wartet, an welchen Betten) und der Sonderfall Wolkenbett (mitwachsen-foot.ts: Glitzi fliegt zum Fuß der Treppe, dort wartet es) gelten für jedes Tor und jede Welt gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug; dazu mitwachsen-ride-sled.ts, der Schlitten auf der Lichtung, den auch der Traktor kennt): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
+        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten), der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses), die Plätze neben einem Bett (mitwachsen-bedside.ts: wo ein Fahrzeug der Öffnung morgens wartet, an welchen Betten) und der Sonderfall Wolkenbett (mitwachsen-foot.ts: Glitzi fliegt zum Fuß der Treppe, dort wartet es) gelten für jedes Tor und jede Welt gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug; dazu mitwachsen-ride-sled.ts, der Schlitten auf der Lichtung, den auch der Traktor kennt, und mitwachsen-ride-tor.ts, die Fahrt der Öffnung eines Bodenfahrzeugs von jedem Bett): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
           '^src/scripts/games/mitwachsen-(way-out|bedside|foot)\\.ts$',
-          '^src/scripts/games/mitwachsen-ride-sled\\.ts$',
+          '^src/scripts/games/mitwachsen-ride-(sled|tor)\\.ts$',
         ],
       },
       to: { path: '^src/scripts/games/mitwachsen-(bay|way-out|bedside|foot)\\.ts$' },
@@ -203,16 +203,16 @@ module.exports = {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:
-        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest; mitwachsen-ride-stand.ts: Stellplätze am Portalstein, Glutballon und Traktor; mitwachsen-ride-sled.ts: wo der Schlitten auf der Lichtung fährt, hält und wartet, für den Traktor) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
+        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest; mitwachsen-ride-stand.ts: Stellplätze am Portalstein, Glutballon und Traktor; mitwachsen-ride-sled.ts: wo der Schlitten auf der Lichtung fährt, hält und wartet, für den Traktor; seit #235 W10a mitwachsen-ride-ground.ts: der Weg eines Bodenfahrzeugs einer Welt, `groundOf`, und mitwachsen-ride-tor.ts: seine Fahrt der Öffnung von jedem Bett, `torOf`, aus dem Sandsegler gezogen, damit das Muschelboot der Wasserwelt sie ohne Kopie nutzt) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
-          '^src/scripts/games/mitwachsen-ride-(kit|toots|stand|sled)\\.ts$',
+          '^src/scripts/games/mitwachsen-ride-(kit|toots|stand|sled|ground|tor)\\.ts$',
           '^src/scripts/games/test-bogen-guard\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand|sled)\\.ts$' },
+      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand|sled|ground|tor)\\.ts$' },
     },
     {
       name: 'turn-lives-in-3d',

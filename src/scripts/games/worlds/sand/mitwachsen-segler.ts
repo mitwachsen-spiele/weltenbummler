@@ -7,7 +7,8 @@
 // Basaltkreis des Glutballons, von Strecke, Halt und Warteplätzen des Schlittens und vom Halt des Traktors, `fleetOf`).
 // Er fährt auf dem Boden (nicht `air`): vom Halt in der Oase über die Sandspur und durch den Gang, gerade durch den
 // Sandsteinbogen neben der Torplatte vorbei (`lanesOf`; über die Platte nie) und den Weltpfad entlang; wie er den Weg über
-// die Felder findet, glättet und wo er langsamer fährt, steht in mitwachsen-segler-weg.ts. So fährt er in weiten Bögen
+// die Felder findet, glättet und wo er langsamer fährt, steht in mitwachsen-segler-weg.ts (die Regel im gemeinsamen
+// Weg mitwachsen-ride-ground.ts, #235 W10a). So fährt er in weiten Bögen
 // wie der Traktor, sanft an- und abfahrend (`RideRoute.ease`), gleichmäßig in den Halt bremsend (`RideRoute.even`), so
 // schnell wie Schlitten und Zug (`pace` 0,8 in `RIDES`), in engen Kurven langsamer, hin wie zurück (`RideRoute.both`),
 // ohne feste Dauer. Vom ersten Besuch an steht er an beiden Halten (`RideSpec.always`), sobald das Sandtor offen ist;
@@ -18,14 +19,14 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
 
 import { settleBoth } from '../../../../lib/games/bend-settle';
-import { AROUND, boxOf, rememberBend, tightest } from '../../../../lib/games/bend';
-import type { Curve } from '../../../../lib/games/curve';
+import { boxOf, rememberBend, tightest } from '../../../../lib/games/bend';
 import { speedFrom } from '../../../../lib/games/ramp';
 import type { GateId, Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { BESIDE } from '../../mitwachsen-bay';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { platformCells } from '../../mitwachsen-portal';
+import { gateAt, type Bent } from '../../mitwachsen-ride-ground';
 import { key } from '../../mitwachsen-ride-kit';
 import { sledOnLichtung } from '../../mitwachsen-ride-sled';
 import { CIRCLE, STANDS, STOP_REACH, portalStand } from '../../mitwachsen-ride-stand';
@@ -35,6 +36,7 @@ import { line } from '../../mitwachsen-worldpath';
 import {
   BOX,
   GATE,
+  GROUND,
   bendOf,
   lichtungRoad,
   padOf,
@@ -46,6 +48,8 @@ import {
   treeFrom,
   type Road,
 } from './mitwachsen-segler-weg';
+
+export { STUB, gateAt } from '../../mitwachsen-ride-ground';
 
 /**
  * Über so viele Felder vor und nach einer engen Stelle wird er weich langsamer und wieder schneller (`RideRoute.slow`,
@@ -326,12 +330,6 @@ export const LANE_IN = 40;
 /** So viele Reihen vor der Torplatte endet sie (höchstens, auf der Lichtung) */
 export const LANE_OUT = 2;
 
-/** Feld des Tors `g` bei Reihe `t` (0: Tür, positiv in den Gang, negativ zur Lichtung) und quer `u` (wie `plateRow`) */
-export const gateAt = (g: Pick<GatePlace, 'mid' | 'out'>, t: number, u: number): Point => [
-  g.mid[0] + g.out[0] * t - g.out[1] * u,
-  g.mid[1] + g.out[1] * t + g.out[0] * u,
-];
-
 /**
  * Seine Spuren durch den Sandsteinbogen, vom Gang zur Lichtung, je Seite der Torplatte eine: gerade neben ihr vorbei
  * (quer `BESIDE`, wie Glutballon, Schlitten und Traktor; über die Torplatte fährt er nie), vom Ende des Gangs (`LANE_IN`)
@@ -356,35 +354,14 @@ export function lanesOf(world: World, g: GatePlace, road: Road = roadOf(world)):
   return out;
 }
 
-/** So viele Felder fährt er an jedem Halt gerade an und ab */
-export const STUB = 3;
 /** Richtung des geraden Stücks: zu dem Feld so weit den Weg entlang */
 const AIM = 6;
 
 /**
  * Gerades Stück am Halt `at`, vom Halt weg (der Halt zuerst): in der der Richtung zu `toward` nächsten der acht
- * Richtungen, in der `STUB` Felder befahrbar sind; sonst nur der Halt
+ * Richtungen, in der `STUB` Felder befahrbar sind; sonst nur der Halt (`stubOf` im gemeinsamen Weg, mitwachsen-ride-ground.ts)
  */
-export function stubOf(world: World, at: Point, toward: Point, road = roadOf(world)): Point[] {
-  const aim = Math.atan2(toward[1] - at[1], toward[0] - at[0]);
-  const turn = ([dx, dy]: readonly [number, number]) =>
-    Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - aim), Math.cos(Math.atan2(dy, dx) - aim)));
-  for (const d of [...AROUND].sort((a, b) => turn(a) - turn(b))) {
-    const cells: Point[] = [at];
-    for (let i = 1; i <= STUB; i++) cells.push([at[0] + d[0] * i, at[1] + d[1] * i]);
-    const ok = cells.every(
-      (p, i) =>
-        !i ||
-        (steps(world, cells[i - 1]!, p, road) &&
-          (!d[0] ||
-            !d[1] ||
-            (steps(world, cells[i - 1]!, [p[0], cells[i - 1]![1]], road) &&
-              steps(world, cells[i - 1]!, [cells[i - 1]![0], p[1]], road)))),
-    );
-    if (ok) return cells;
-  }
-  return [at];
-}
+export const stubOf = GROUND.stubOf;
 
 const routes = new WeakMap<World, RideRoute | null>();
 
@@ -402,8 +379,6 @@ export function seglerRoute(world: World): RideRoute | undefined {
 const TRIES = 6;
 
 type Try = { r: RideRoute; radius: number; cost: number };
-/** Ein Bogen über Feldern (`bendOf`) */
-type Bent = { curve: Curve; path: Point[]; arcs: number[] };
 
 /**
  * Die beste Strecke unter den Versuchen: unter denen mit weiten Kurven (`WIDE_BEND`) die kürzeste, sonst die mit den
