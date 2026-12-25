@@ -31,6 +31,9 @@
 // sanften Sandwind und das Licht im Zelt (`bodies`), das Abendrot in Orange und Rosa (`dusk`, `duskLow`), der klare
 // Sternenhimmel mit der Sternschnuppe (`stars`, gezeichnet vom Kern) und die gute Nacht im Zeltbett (`goodNight`: ein
 // Windhauch in den Palmwedeln; am Lichtungsbett weiter das Glöckchen des Seglers).
+// Review B (#217, Hub-Seite „Wüste im Review“, Vorschlag 3): die weichen Dünen im Inneren als glatter Hang in der Bauart
+// des Rands (`swell`, mitwachsen-sand-duene-look.ts), der helle Pfad mit Kamel-Hufen (`ground`, mitwachsen-sand-pfad.ts)
+// und der Sandsteinfelsen rund und geschichtet (mitwachsen-sand-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -54,6 +57,8 @@ import { entranceOf, sandFronts } from './mitwachsen-sand-eingang-look';
 import { katzenBodies } from './mitwachsen-sand-katzen-look';
 import { eingangCard } from './mitwachsen-sand-eingang-karte';
 import { DUSK, DUSK_LOW, SAND_STARS, sandNight, wetterBodies } from './mitwachsen-sand-wetter-look';
+import { swellBoxes } from './mitwachsen-sand-duene-look';
+import { hufBox } from './mitwachsen-sand-pfad';
 import {
   BUDDEL_DECOS,
   buddelBodies,
@@ -77,7 +82,8 @@ export const view: View2D = {
     ...Object.fromEntries(DUENEN_DECOS.map((d) => [d, duenenDeco])), // Dünenrutsche (Aufgabe 6)
     ...Object.fromEntries(BUDDEL_DECOS.map((d) => [d, buddelDeco])), // Buddelstellen (Aufgabe 11b): als Körper
   },
-  ground: () => null,
+  ground: (c, x, y) => hufBox(c, x, y), // ein Kamel-Huf auf dem hellen Pfad (#217 Review B)
+  swell: (world, c, x, y) => swellBoxes(world, c, x, y), // die weichen Dünen im Inneren (#217 Review B)
   foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true,

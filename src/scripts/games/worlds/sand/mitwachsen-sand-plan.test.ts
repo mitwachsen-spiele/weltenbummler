@@ -17,7 +17,17 @@ import {
   type SandPlace,
   type Spot,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand';
-import { bowlSpots, doorSpots, duneAt, inShape, sandPlan, walkable, type PlanCell } from './mitwachsen-sand';
+import {
+  DUNE_NOTE,
+  bowlSpots,
+  crestAt,
+  doorSpots,
+  duneAt,
+  inShape,
+  sandPlan,
+  walkable,
+  type PlanCell,
+} from './mitwachsen-sand';
 import { slideSpots } from './mitwachsen-sand-rutsche-place';
 
 const key = (u: number, v: number) => `${u},${v}`;
@@ -119,7 +129,7 @@ describe('Wüstenwelt, Grundriss: Platz, Größe und Wege', () => {
     expect(bad).toEqual([]);
   });
 
-  it('Stufen höchstens eins: Dünen eine Stufe über dem Sand (die große Düne ein runder Hügel bis drei), das Wasserloch eine darunter', () => {
+  it('Stufen höchstens eins: Dünen eine Stufe über dem Sand mit einem Grat eine darüber (die große Düne ein runder Hügel bis drei), das Wasserloch eine darunter', () => {
     const heights = new Set(cells.filter(walkable).map((c) => c.h));
     expect([...heights].sort()).toEqual([SAND.floor, SAND.floor + 1, SAND.floor + 2, SAND.floor + 3]);
     for (const c of cells.filter(walkable))
@@ -127,10 +137,20 @@ describe('Wüstenwelt, Grundriss: Platz, Größe und Wege', () => {
         const n = at(c.u + du, c.v + dv);
         if (walkable(n)) expect(Math.abs(n.h - c.h), `${c.u},${c.v}`).toBeLessThanOrEqual(1);
       }
-    // nur die große Düne ist höher (Aufgabe 6: der Hügel der Dünenrutsche), je Ring eine Stufe, der Gipfel oben
+    // die große Düne ist ein Hügel (Aufgabe 6: der Hügel der Dünenrutsche), je Ring eine Stufe, der Gipfel oben; die
+    // anderen Dünen eine Stufe hoch, innen ein Grat eine Stufe darüber (#217 Review B: Dünen mit Kamm, keine Terrasse)
     const big = SAND.dunes[0];
     const onBig = (c: PlanCell) => Math.hypot((c.u - big.at[0]) / big.rx, (c.v - big.at[1]) / big.ry) < 1;
-    expect(cells.filter((c) => c.kind === 'dune' && !onBig(c)).every((c) => c.h === SAND.floor + 1)).toBe(true);
+    const small = cells.filter((c) => c.kind === 'dune' && !onBig(c));
+    for (const c of small) expect(c.h, `${c.u},${c.v}`).toBe(SAND.floor + 1 + crestAt(c.u, c.v));
+    const crest = small.filter((c) => c.h === SAND.floor + 2);
+    expect(crest.length).toBeGreaterThanOrEqual(20);
+    // jede kleine Düne und die singende Düne tragen einen Grat, und er liegt ganz innen (ringsum Düne)
+    for (const d of SAND.dunes.slice(1))
+      expect(crest.some((c) => Math.hypot(c.u - d.at[0], c.v - d.at[1]) < 1.5)).toBe(true);
+    expect(crest.filter((c) => c.note === DUNE_NOTE.kamm).length).toBeGreaterThanOrEqual(10);
+    for (const c of crest)
+      for (const [du, dv] of FOUR) expect(at(c.u + du, c.v + dv)?.kind, `${c.u + du},${c.v + dv}`).toBe('dune');
     expect(at(...big.at)?.h).toBe(SAND.floor + 3);
     expect(cells.filter((c) => c.kind === 'dune' && c.h === SAND.floor + 3).length).toBeGreaterThanOrEqual(12);
     expect(cells.filter((c) => c.kind === 'water').every((c) => c.h === 0)).toBe(true);
@@ -226,7 +246,7 @@ describe('Wüstenwelt, Grundriss: Oase, Ringweg, Dünen und Orte', () => {
     expect(cells.filter((c) => c.kind === 'path').length).toBeGreaterThan(300);
   });
 
-  it('Dünen: eine Stufe hoch, begehbar, nie auf Weg, Wasser oder Zuhause; die große Düne trägt die Rutsche', () => {
+  it('Dünen: begehbar, nie auf Weg, Wasser oder Zuhause; die große Düne trägt die Rutsche', () => {
     const dunes = cells.filter((c) => c.kind === 'dune');
     expect(dunes.length).toBeGreaterThan(100);
     expect(dunes.every((c) => duneAt(c.u, c.v))).toBe(true);

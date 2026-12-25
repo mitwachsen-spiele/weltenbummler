@@ -52,6 +52,7 @@ import {
   slideZ,
   slideZAt,
 } from './mitwachsen-sand-rutsche';
+import { swellAt } from './mitwachsen-sand-duene-hang';
 
 /** Kennung des Körpers mit der Schale (`ride:` trifft das Antippen) */
 export const SCHALE_ID = `ride:${DUENENRUTSCHE}`;
@@ -222,16 +223,48 @@ function cushionBoxes(c: Cell, x: number, y: number): Box[] {
 
 /**
  * Platte der Treppe auf der Rückseite der großen Düne: zwei flache Sandsteinplatten nebeneinander, dazwischen eine Fuge
- * aus Sand (begehbar, man steigt darüber zum Startplatz)
+ * aus Sand (begehbar, man steigt darüber zum Startplatz); seit #217 Review B liegt sie auf dem weichen Hang (`swell`)
+ * und folgt ihm wie ein Trittstein, statt als Stufe aus Blöcken
  */
-function stairBoxes(c: Cell, x: number, y: number): Box[] {
+function stairBoxes(world: World, c: Cell, x: number, y: number): Box[] {
   const h = c.h;
   const stone: Fine = {};
-  return [
-    [x + 0.08, y + 0.1, h, 0.4, 0.8, 0.05, C.slab[0], C.slab[1], undefined, stone],
-    [x + 0.52, y + 0.1, h, 0.4, 0.8, 0.05, C.slab[0], C.slab[1], undefined, stone],
+  const plates: [number, number, number, number][] = [
+    [0.08, 0.1, 0.4, 0.8],
+    [0.52, 0.1, 0.4, 0.8],
   ];
+  if (c.swell === undefined)
+    return plates.map(([u, v, w, d]): Box => [
+      x + u,
+      y + v,
+      h,
+      w,
+      d,
+      STAIR_THIN,
+      C.slab[0],
+      C.slab[1],
+      undefined,
+      stone,
+    ]);
+  // auf dem weichen Hang (#217 Review B): jede Platte liegt flach auf dem Hang, wie Trittsteine den Hügel hinauf
+  return plates.map(([u, v, w, d]): Box => {
+    // Ecken hinten links, hinten rechts, vorn links, vorn rechts, je knapp über dem Hang
+    const z = (
+      [
+        [u, v],
+        [u + w, v],
+        [u, v + d],
+        [u + w, v + d],
+      ] as const
+    ).map(([a, b]) => swellAt(world, x, y, a, b) + STAIR_THIN);
+    const z0 = Math.min(...z);
+    const pts = [0, 0, z[0]! - z0, w, 0, z[1]! - z0, 0, d, z[2]! - z0, w, d, z[3]! - z0];
+    const lift = Math.max(...z) - z0 + STAIR_THIN;
+    return [x + u, y + v, z0 - STAIR_THIN, w, d, lift, C.slab[0], C.slab[1], undefined, stone, { pts, h: STAIR_THIN }];
+  });
 }
+/** So dick ist eine Platte der Treppe */
+const STAIR_THIN = 0.05;
 
 const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();
 /**
@@ -239,7 +272,7 @@ const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();
  * Startplatz, Rinne oder Sandkissen; sonst null
  */
 export function duenenBoxes(world: World, c: Cell, x: number, y: number): readonly Box[] | null {
-  if (c.deco === 'duenenstufe') return stairBoxes(c, x, y);
+  if (c.deco === 'duenenstufe') return stairBoxes(world, c, x, y);
   if (c.deco !== 'duenenrutsche' && c.deco !== 'duenenkissen') return null;
   let seen = cache.get(world);
   if (!seen) cache.set(world, (seen = new Map<string, readonly Box[] | null>()));

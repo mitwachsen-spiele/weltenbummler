@@ -788,6 +788,8 @@ export class World3D {
       for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
         const c = grown(world.seed, this.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
         this.terrain(solid, water, lava, world, c, x, y, fine);
+        // glatter Hang über der Säule (`Cell.swell`, weiche Dünen der Wüste) aus dem 3D-Teil der Welt
+        if (c.swell !== undefined) fineBoxes(fine, this.views.swell(world, c, x, y, this.at) ?? []);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
         const rails = railed(c) ? this.views.rails(c, x, y, this.at, world) : null; // auch der Schleier einer blassen Regenbogenbrücke
         if (rails) fineBoxes(fine, rails);
@@ -827,8 +829,10 @@ export class World3D {
   }
 
   private terrain(g: Geo, water: Geo, lava: Geo, world: World, c: Cell, x: number, y: number, fine?: FineSinks) {
-    // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben
-    const heightOf = (n: Cell) => (n.ground === 'sky' ? -4 : n.ground === 'water' || n.ground === 'lava' ? 0 : n.h);
+    // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben; unter einem
+    // glatten Hang (`Cell.swell`) reicht die Säule nur bis zu dessen Fuß
+    const heightOf = (n: Cell) =>
+      n.ground === 'sky' ? -4 : n.ground === 'water' || n.ground === 'lava' ? 0 : (n.swell ?? n.h);
     if (c.ground === 'sky') return;
     if (c.ground === 'lava') return this.lavaAt(g, lava, world, x, y);
     if (c.ground === 'water') {
@@ -846,7 +850,7 @@ export class World3D {
       );
       return;
     }
-    const h = c.h;
+    const h = c.swell ?? c.h; // unter einem glatten Hang nur bis zu seinem Fuß, den Hang baut das Paket
     const stone = c.ground === 'stone';
     const own = this.views.ground(c, this.opened, x, y); // Boden einer Welt hinter einem Tor (Eis-Welt: Schnee und Eis, Rutschspur)
     const ring = isRing(c); // Rand der Lichtung: dunkler Schiefer, innen Hecke (mitwachsen-rim-look.ts)

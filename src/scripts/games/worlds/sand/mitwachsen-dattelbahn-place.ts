@@ -17,6 +17,18 @@ import type { Cell } from '../../mitwachsen-cell';
 export const DATTELBAHN = 'dattelbahn';
 
 const key = (x: number, y: number) => `${x},${y}`;
+/** So viele Stufen liegt eine Düne gleich neben dem Gleis höchstens über dem Sand (Böschung am Durchstich) */
+export const BANK = 1;
+const AROUND = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+] as const;
 
 /**
  * Die Runde auf dem Bogen in Feldern der Welt (`at`: Lage [quer, nach Norden] → Feld): der Weg durch die Wegpunkte
@@ -44,7 +56,10 @@ export const BAHN_LAY = { on: true };
 
 /**
  * Das Gleis setzen (aus `buildSand`, vor der Suche, was man erreicht: Dort wohnt niemand): jedes Feld der Runde bekommt
- * die Strecke (`Cell.ride`), sonst bleibt es, wie es ist; nur, wenn alle Felder frei sind (sonst gibt es keine Bahn)
+ * die Strecke (`Cell.ride`), sonst bleibt es, wie es ist; nur, wenn alle Felder frei sind (sonst gibt es keine Bahn).
+ * Quer durch eine Düne liegt es seit #217 Review B im Sand (ein Durchstich, `h` = Boden der Wüste): Das Gleis liegt
+ * überall eben, und die weiche Düne fällt zu beiden Seiten bis an die Bohlen ab (kein Damm aus Blöcken); gleich neben
+ * dem Gleis ist sie höchstens eine Stufe hoch (`BANK`, kein Grat an den Bohlen: so fällt ihr Hang nie steiler ab)
  */
 export function placeBahn(
   at: (u: number, v: number) => Point,
@@ -54,5 +69,15 @@ export function placeBahn(
   if (!BAHN_LAY.on) return;
   const { path } = bahnLaid(at);
   if (!path.every((p) => free(map.get(key(...p))))) return;
-  for (const p of path.slice(0, -1)) put(p, { ...map.get(key(...p))!, ride: DATTELBAHN });
+  const track = path.slice(0, -1);
+  for (const p of track) {
+    const c = map.get(key(...p))!;
+    put(p, { ...c, ride: DATTELBAHN, h: Math.min(c.h, SAND.floor) });
+  }
+  for (const [x, y] of track)
+    for (const [dx, dy] of AROUND) {
+      const c = map.get(key(x + dx, y + dy));
+      if (c && !c.ride && c.region === 'sand' && c.ground === 'sand' && !c.deco && c.h > SAND.floor + BANK)
+        put([x + dx, y + dy], { ...c, h: SAND.floor + BANK });
+    }
 }

@@ -352,6 +352,11 @@ export type View2D = {
    * liefert undefined, beginnt es wie überall fest über dem Boden (`edgeParticles` in mitwachsen-glyphs.ts)
    */
   edgeTop?(world: World, x: number, y: number, u: number, v: number): number | undefined;
+  /**
+   * Glatter Hang über einem Feld mit `Cell.swell` (Wüstenwelt: weiche Dünen, #217 Review B): Quader, die wie Dinge in der
+   * Reihe ihrer Vorderkante drankommen, auch auf Feldern ohne Deko; null: nichts darüber
+   */
+  swell?: DrawDeco;
   /** Klang der Torplatte vor dem Tor dieser Welt statt des Klonks (Eis-Welt: Klirren; `plateTones` in sfx.ts) */
   clink?: readonly Scored[];
   /** Schmuck der Torplatte vor dem Tor dieser Welt (Eis-Welt: Scholle mit Schneeflocke; wie `GateLook.plate` in 3D) */

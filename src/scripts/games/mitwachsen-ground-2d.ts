@@ -49,8 +49,20 @@ export const TRAIL = { side: '#5e4c40', top: '#8c7766' } as const;
  * nie Rot. In 2D, 3D und auf der Karte gleich. Geprüft in worlds/wald/mitwachsen-wald-rand.test.ts
  */
 export const WALD_RING = { side: '#9c7f52', top: '#e8d6a2', leaf: ['#e8b04c', '#d49a3e'] } as const;
-/** Platte eines Rundwegs: Ringweg der Wald-Welt (Laub und Sand) oder Rundweg der Lava-Welt (helle Basaltplatten) */
-export const trailOf = (c: Pick<Cell, 'biome'>) => (c.biome === 'wald' ? WALD_RING : TRAIL);
+/**
+ * Wege der Wüstenwelt (`Cell.trail` in der Gegend `sand`: Sandspur von der Mündung, Ringweg; #217 Review B, „Spur als
+ * heller Pfad“): ein zusammenhängender, heller, festgetretener Pfad aus Creme-Sand, heller als der lockere Sand ringsum
+ * (statt der erdigen Flecken des Wegs aus dem Atlas); auf gut jedem dritten Feld ein Kamel-Huf in warmem Sand (`huf`,
+ * `hufDot` in worlds/sand/mitwachsen-sand-pfad.ts), nie Gold. In 2D, 3D und auf der Karte gleich. Geprüft in
+ * worlds/sand/mitwachsen-sand-duene.test.ts
+ */
+export const SAND_TRAIL = { side: '#d4bb83', top: '#f1e2b8', huf: '#d8be88' } as const;
+/**
+ * Platte eines Rundwegs: Ringweg der Wald-Welt (Laub und Sand), Weg der Wüste (heller Pfad) oder Rundweg der Lava-Welt
+ * (helle Basaltplatten)
+ */
+export const trailOf = (c: Pick<Cell, 'biome'>) =>
+  c.biome === 'wald' ? WALD_RING : c.biome === 'sand' ? SAND_TRAIL : TRAIL;
 /** Dampfbank ganz außen am Rand der Lava-Welt auf der Karte (warmweiß wie der Dampf, #125 Aufgabe 2) */
 export const BANK_MAP = '#f4ede2';
 const FLAT: Partial<Record<Cell['ground'], Colors>> = {

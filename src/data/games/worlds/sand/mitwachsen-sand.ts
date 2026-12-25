@@ -97,8 +97,17 @@ export const SAND = {
     { at: [14, -79] as Spot, rx: 3, ry: 2 },
     { at: [-21, -76] as Spot, rx: 3, ry: 2 },
   ],
-  /** Die singende Düne: ein langer, flacher Kamm von `from` bis `to`, `half` Felder zu jeder Seite, eine Stufe hoch */
-  ridge: { from: [-26, -48] as Spot, to: [-17, -32] as Spot, half: 1.5 },
+  /**
+   * Die singende Düne: ein langer Kamm von `from` bis `to`, `half` Felder zu jeder Seite, eine Stufe hoch; seit #217
+   * Review B trägt er in der Mitte (bis `crest` Felder neben der Linie) einen Grat eine Stufe höher (eine Düne mit Kamm
+   * statt einer flachen Stufe)
+   */
+  ridge: { from: [-26, -48] as Spot, to: [-17, -32] as Spot, half: 1.5, crest: 0.5 },
+  /**
+   * Die kleinen Dünen (alle außer der großen) tragen seit #217 Review B innen (Halbmesser ihrer Ellipse unter `duneCrest`)
+   * einen Buckel eine Stufe höher: rund wie eine Düne, keine flache Terrasse
+   */
+  duneCrest: 0.5,
   /**
    * Türnische der Pyramide (frei und begehbar, Stufe 1: die schlafende Tür, später der Port ins Innere): in der Mitte
    * ihrer Südseite, Felder quer `x0` … `x1`, `depth` Reihen tief in die Pyramide
@@ -383,7 +392,20 @@ export const SAND_COLORS = {
   /** Wasserbecken aus Ton und sein Fuß */
   ton: ['#c99a62', '#dcb47e'] as const,
   bowl: ['#665849', '#7a6a5c'] as const,
+  /**
+   * Der Sandsteinfelsen (seit #217 Review B rund und geschichtet statt aus Kisten): Seiten der Schichten im Wechsel
+   * dunkel und hell (so liest man die Schichten), oben der helle Ton
+   */
   rock: ['#93603d', '#a8714a'] as const,
+  /** Helles Band zwischen den Schichten des Sandsteinfelsens (Seite, oben) */
+  rockBand: ['#b9844f', '#c8935c'] as const,
+  /**
+   * Weiche Dünen im Inneren (#217 Review B, in der Bauart des Rands, mitwachsen-sand-duene-look.ts): oben je Viertel vom
+   * Schatten zum Licht nach der Neigung zur Sonne (`hangTone`, dieselbe Stelle wie am Rand); der mittlere Ton (Stelle 3,
+   * ein ebenes Viertel) ist der Sand, auf dem man steht (`PAL_SAND` im Mittel), so geht die Düne ohne Kante in den Sand
+   * über; die Seiten im Ton des Sands im Schatten
+   */
+  duene: ['#cdb57c', '#d5be85', '#dbc58b', '#e1cc92', '#e8d59f', '#eedcab'] as const,
   // ——— Orte, die antworten (Aufgabe 5) ———
   /**
    * Klangkrüge aus Ton, je in einem Farbton des Chamäleons (Salbeigrün, Blattgrün, Gelbgrün, Sandgelb, helles Apricot:

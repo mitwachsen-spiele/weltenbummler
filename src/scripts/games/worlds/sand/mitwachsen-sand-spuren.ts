@@ -20,8 +20,11 @@ import type { Cell } from '../../mitwachsen-world';
 export const SPUR_RGB = [1, 3, 5].map((i) => parseInt(SAND_COLORS.spur.slice(i, i + 2), 16)).join(',');
 const ALPHA = 0.55; // ein frischer Abdruck in 2D (etwas deutlicher als im Schnee: der helle Sand schluckt ihn sonst)
 
-/** Nimmt dieses Feld Abdrücke? Sand der Wüste (auch Dünen), nicht Weg, Pflaster, Wasser, Sandberge, feste Dinge */
-export const soft = (c: Cell) => c.region === 'sand' && c.ground === 'sand' && !c.solid;
+/**
+ * Nimmt dieses Feld Abdrücke? Sand der Wüste, nicht Weg, Pflaster, Wasser, Sandberge, feste Dinge; seit #217 Review B
+ * nicht auf dem weichen Hang der Dünen (`Cell.swell`): Dort läge ein flacher Abdruck halb im Hang
+ */
+export const soft = (c: Cell) => c.region === 'sand' && c.ground === 'sand' && !c.solid && c.swell === undefined;
 
 /**
  * Abdrücke der acht Arten der Wüste: Kamel und Oryx Hufe (das Kamel wiegt sich zwar beim Gehen, tritt aber breit auf),
