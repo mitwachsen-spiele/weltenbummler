@@ -5,8 +5,9 @@
 //   24.12.2026, Punkt 5: „Flügelschlag wie draußen, etwas größer, ein eigener warmer Lichtschein, Glitzi fliegt vor der
 //   Figur im Bild“). Über der Schulter fliegt er ein Stück vor ihr (`companionSpot`), vor einer Wand dicht vor ihr,
 //   etwas über Kopfhöhe, mit dem Flügelschlag seines Pakets (`Species.flaps`); führt er (`aloft`: Hinführen, er fliegt
-//   eine Abzweigung voraus und wartet, mitwachsen-sight.ts), zeichnet ihn sein Paket dort, und Schein und Licht folgen
-//   ihm. Schläft die Figur, liegt er neben dem Bett.
+//   eine Abzweigung voraus und wartet, mitwachsen-sight.ts), fliegt er dort, in derselben Größe und Höhe (`palTarget`),
+//   und Schein und Licht folgen ihm. Von oben (2D und 3D gleich) steht er an seinem Feld der Regeln. Schläft die Figur,
+//   liegt er neben dem Bett.
 // - Der Morgen (Konzeptseite: „Aufwachen: am Morgen in der Bettkammer, ein Sonnenstrahl fällt durch die Tür, Glitzi ist
 //   da“): Nach dem Aufwachen fällt `MORNING` Takte lang ein warmer Strahl durch die Tür drinnen (`morningOf`), der
 //   langsam vergeht; wo er liegt, sagt `beamCells`.
@@ -14,7 +15,7 @@
 
 import type { RegionId, SpeciesId } from '../../data/games/mitwachsen';
 import type { Dir } from '../../lib/games/front';
-import { forward, type InsidePose } from './mitwachsen-inside-camera';
+import { forward, type InsidePose, type V3 } from './mitwachsen-inside-camera';
 import { STEP, type LookGrid } from './mitwachsen-inside-look';
 import { CLOCK } from './mitwachsen-inside-turn';
 import type { InsideWay } from './mitwachsen-pack-types';
@@ -121,4 +122,25 @@ export function companionSpot(
   const floor = ground.wall ? pose.z : Math.max(pose.z, ground.h);
   const bob = still ? 0 : Math.sin(now / 420) * COMPANION.bob;
   return [x, floor + COMPANION.up + bob, y];
+}
+
+/**
+ * Wohin der Begleiter in diesem Bild fliegt (Felder: x, Höhe, y; die Mitte eines Felds bei +0,5). Schläft er oder die
+ * Figur (`asleep`): auf seinem Feld am Boden. Führt er (`lead`): über seinem Wartefeld der Regeln, so hoch wie sonst
+ * (`COMPANION.up`), in jeder Ansicht. Von oben (`kind` 'oben'): über seinem Feld der Regeln, wie 2D ihn
+ * dort zeichnet (eine Regel für 2D und 3D von oben). Über der Schulter: vor der Figur (`companionSpot`)
+ */
+export function palTarget(
+  cell: LookGrid['cell'],
+  c: Pick<Companion, 'x' | 'y' | 'lead' | 'nap'>,
+  asleep: boolean,
+  pose: InsidePose,
+  kind: 'schulter' | 'oben',
+  now: number,
+  still: boolean,
+): V3 {
+  const floor = cell(c.x, c.y).h;
+  if (asleep || c.nap) return [c.x + 0.5, floor, c.y + 0.5];
+  if (c.lead || kind === 'oben') return [c.x + 0.5, floor + COMPANION.up, c.y + 0.5];
+  return companionSpot(cell, pose, now, still);
 }

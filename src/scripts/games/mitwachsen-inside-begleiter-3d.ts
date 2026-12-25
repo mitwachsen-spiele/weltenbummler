@@ -2,8 +2,10 @@
 // (mitwachsen-inside-3d.ts, Architektur-Regel `inside-body-is-for-inside-views`), neutral für Welt-Pakete:
 // - der Begleiter (Glitzi nach dem Glitzerfeuer): fliegt vor der Figur her (`companionSpot`) mit dem Flügelschlag seines
 //   Pakets (`Species.flaps`), größer als im Test-Gang, mit eigenem warmem Schein, sanft hinterher; führt er (in der Luft
-//   voraus, mitwachsen-sight.ts), zeichnet ihn sein Paket, und Schein und Licht gleiten zu ihm; schläft er oder die Figur,
-//   liegt er still auf seinem Feld;
+//   voraus, mitwachsen-sight.ts), gleitet er in derselben Größe und Höhe zu seinem Wartefeld (der Körper seines Pakets,
+//   `RideBody.pal`, fällt drinnen weg: der wäre fast doppelt so groß und flöge höher), Schein und Licht mit ihm; von
+//   oben steht er an seinem Feld der Regeln wie in 2D (`palTarget`); schläft er oder die Figur, liegt er still auf
+//   seinem Feld;
 // - die schlafende Figur im Bett (`sleeperBoxes`, wie in jedem Bett);
 // - der Sonnenstrahl am Morgen: eine schräge, weiche Fläche durch die Tür und helle Flecken am Boden (`beamCells`).
 // Die reinen Teile (wo er fliegt, wie stark der Morgen ist) liegen in mitwachsen-inside-begleiter.ts.
@@ -27,7 +29,7 @@ import {
 import { SPECIES, type Look, type RegionId, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Part } from '../../lib/games/front';
 import { YAW, modelGeometry } from './mitwachsen-3d';
-import { BEAM_REACH, COMPANION, beamCells, companionIn, companionSpot, morningOf } from './mitwachsen-inside-begleiter';
+import { BEAM_REACH, COMPANION, beamCells, companionIn, morningOf, palTarget } from './mitwachsen-inside-begleiter';
 import { quarterYaw, softDisc } from './mitwachsen-inside-body-3d';
 import type { InsidePose, V3 } from './mitwachsen-inside-camera';
 import { STEP, type LookGrid } from './mitwachsen-inside-look';
@@ -216,6 +218,7 @@ export class Companion3D {
     sc: { now: number; reduced: boolean },
     dt: number,
     fresh: boolean,
+    kind: 'schulter' | 'oben',
   ): V3 | null {
     const c = companionIn(state, world, realm);
     const pal = c && this.palOf(c.species);
@@ -224,18 +227,14 @@ export class Companion3D {
       return null;
     }
     const rest = state.sleeping || c.nap;
-    const floor = grid.cell(c.x, c.y).h;
-    const to: V3 = rest
-      ? [c.x + 0.5, floor, c.y + 0.5]
-      : c.lead
-        ? [c.x + 0.5, floor + COMPANION.up, c.y + 0.5]
-        : companionSpot(grid.cell, pose, sc.now, sc.reduced);
+    const to = palTarget(grid.cell, c, state.sleeping, pose, kind, sc.now, sc.reduced);
     const k = fresh || rest || !pal.at ? 1 : 1 - Math.exp(-dt / 0.22);
     const g = (pal.at ??= [...to]);
     for (const i of [0, 1, 2] as const) g[i] += (to[i] - g[i]) * k;
-    pal.mesh.visible = !c.lead; // führt er, zeichnet ihn sein Paket (ein Körper in der Luft)
+    pal.mesh.visible = true; // auch wenn er führt: dieselbe Größe und Höhe, der Körper seines Pakets fällt drinnen weg
     pal.mesh.position.set(...g);
-    pal.mesh.rotation.y = rest ? YAW[c.dir] : quarterYaw(pose.quarter);
+    // vor der Figur mit ihrem Blick; führt er, von oben und im Schlaf, wie die Regeln ihn drehen (zum Ziel, zum Bett)
+    pal.mesh.rotation.y = rest || c.lead || kind === 'oben' ? YAW[c.dir] : quarterYaw(pose.quarter);
     const beat = sc.reduced ? 0 : Math.floor(sc.now / FLAP_MS) % pal.flaps.length;
     pal.mesh.geometry = rest ? pal.rest : pal.flaps[beat]!;
     pal.mesh.scale.setScalar(rest ? 1 : COMPANION.scale);

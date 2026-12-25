@@ -144,8 +144,8 @@ export function flightBodies(state: State, world: World, at: RideAt): readonly R
 /** Bild des Flügelschlags zur Zeit `now` (ms) */
 const flapOf = (now: number) => FLAP[Math.floor(now / BEAT) % FLAP.length]!;
 
-/** Glitzerspur hinter ihm im Flug: Funken in Pastell, nach hinten kleiner, sie funkeln */
-function trail(at: Spot, now: number): RideBody[] {
+/** Glitzerspur hinter ihm im Flug: Funken in Pastell, nach hinten kleiner, sie funkeln; `pal`: hinter dem Begleiter */
+function trail(at: Spot, now: number, pal = false): RideBody[] {
   const [dx, dy] = at.yaw === undefined ? STEP[at.dir] : [Math.cos(at.yaw), Math.sin(at.yaw)];
   return Array.from({ length: TRAIL }, (_, i): RideBody => {
     const k = i + 1;
@@ -162,6 +162,7 @@ function trail(at: Spot, now: number): RideBody[] {
       parts: model(key, () => sparkParts(color, size)),
       foot: 0,
       aloft: true,
+      ...(pal && { pal: true as const }),
     };
   });
 }
@@ -227,8 +228,9 @@ function aloft(state: State, at: RideAt, h: H): RideBody[] {
     parts: model(key, () => dracheFly(wing)),
     foot: 0,
     aloft: true,
+    pal: true, // drinnen zeichnet ihn die Szene in 3D als Begleiter (#234 P10)
   };
-  return [body, ...(at.reduced ? [] : trail(spot, at.now))];
+  return [body, ...(at.reduced ? [] : trail(spot, at.now, true))];
 }
 
 /**

@@ -548,7 +548,7 @@ class LarmicMitwachsen extends HTMLElement {
     const { state, events } = step(this.state, this.world, cmd, this.seen, this.guide, this.packs.loaded);
     this.state = state;
     this.rausBtn.hidden = !rausShown(this.world, state); // drinnen und wach: der Raus-Knopf (#234 P5)
-    this.mondBtn.hidden = !mondShown(this.world, state); // drinnen und spät: der Mond-Knopf in der Bett-Blase (#234 P10)
+    this.mondBtn.hidden = !mondShown(this.world, state, this.bubble.dataset.kind); // Mond-Knopf (#234 P10)
     this.packs.release(); // angekommene Pakete erst nach der Fahrt einbauen (`Packs.hold`, #210 J1)
     // Ist die Leiste der Lichtung voll, gelten die Regeln des Pinguins aus dem Paket der Eis-Welt (bis er im Kessel wohnt)
     if (!this.guide && pending(state)) this.guide = this.packs.at(GUIDE_GATE)?.lead;
@@ -593,7 +593,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.sitUntil = performance.now() + SIT_MS;
     this.sfx.yawn();
     this.bubble.dataset.kind = kind;
-    this.mondBtn.hidden = kind !== 'bed' || !mondShown(this.world, this.state); // drinnen am Abend (#234 P10)
+    this.mondBtn.hidden = !mondShown(this.world, this.state, kind); // drinnen am Abend in der Bett-Blase (#234 P10)
     this.bubble.querySelector('.mw-bubble-text')!.textContent = TIRED_TALK[kind];
     this.bubble.hidden = false;
     clearTimeout(this.bubbleTimer);

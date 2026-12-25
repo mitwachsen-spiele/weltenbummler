@@ -50,9 +50,11 @@ export const AHEAD = 3;
 export const NEAR = 2;
 /**
  * Drinnen (#234 P10, Plan: „Er fliegt eine Abzweigung voraus und wartet“): so weit voraus höchstens, und nur so weit,
- * wie die Figur ihn in gerader Linie sieht (bis zur nächsten Biegung des Wegs)
+ * wie die Figur ihn in gerader Linie sieht (bis zur nächsten Biegung des Wegs). 3 wie draußen (`AHEAD`; Review P10,
+ * vorher 6): Von oben zeigt das Bild in 3D nach Norden nur gut 3 Felder vor der Figur, weiter voraus war er dort am Rand
+ * oder aus dem Bild
  */
-export const AHEAD_INSIDE = 6;
+export const AHEAD_INSIDE = 3;
 /** Kommt die Figur so viele Takte nicht näher (15 s), gibt der Freund auf: ein Versuch */
 export const GIVE_UP = 150;
 /** Versuche je Ziel und Spieltag; Ruhe nach einem Versuch (30 s) und nach dem Finden (1 min), in Takten */

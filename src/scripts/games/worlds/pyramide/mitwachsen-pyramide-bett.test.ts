@@ -15,7 +15,10 @@ import {
   companionIn,
   companionSpot,
   morningOf,
+  palTarget,
 } from '../../mitwachsen-inside-begleiter';
+import { TALL, tallCells, thingsCut } from '../../mitwachsen-inside-camera';
+import { lightsOf } from '../../mitwachsen-inside-2d';
 import { INSIDE_FADE, INSIDE_RULES, insideMond } from '../../mitwachsen-inside-rules';
 import { insideGrid } from '../../mitwachsen-inside-look';
 import { withBeings } from '../../mitwachsen-inside-wesen';
@@ -91,10 +94,12 @@ describe('Mond-Knopf (P10): nur drinnen am Abend, dann ins Himmelbett', () => {
 
   it('der Knopf erscheint in der Bett-Blase nur, wo die Regeln ihn erlauben; er ist still (das Schlaflied folgt)', () => {
     const w = world();
-    expect(mondShown(w, at(deep(), true))).toBe(true);
-    expect(mondShown(w, at(deep(), false))).toBe(false);
-    expect(mondShown(w, at(way().porch[0]!, true))).toBe(false);
-    expect(mondShown(w, { ...at(deep(), true), sleeping: true })).toBe(false);
+    expect(mondShown(w, at(deep(), true), 'bed')).toBe(true);
+    expect(mondShown(w, at(deep(), false), 'bed')).toBe(false);
+    expect(mondShown(w, at(way().porch[0]!, true), 'bed')).toBe(false);
+    expect(mondShown(w, { ...at(deep(), true), sleeping: true }, 'bed')).toBe(false);
+    // nur in der Blase „ins Bett“: eine andere Blase am Abend zeigt ihn nicht (eine Regel für Blase und Befehl)
+    for (const kind of ['yawn', undefined]) expect(mondShown(w, at(deep(), true), kind)).toBe(false);
     const heard: string[] = [];
     const sfx = { bell: () => heard.push('bell'), pling: () => heard.push('pling'), wake: () => heard.push('wake') };
     insideSound(sfx, { type: 'inside', what: 'mond', region: 'pyramide', fade: 500 });
@@ -190,6 +195,40 @@ describe('Glitzi als Licht (P10)', () => {
     expect(open).toBeGreaterThan(wall);
   });
 
+  it('führt er, fliegt er in jeder Ansicht über seinem Wartefeld, so hoch wie sonst; von oben an seinem Feld wie in 2D', () => {
+    const w = world();
+    const grid = insideGrid(w, way());
+    const [x, y] = deep();
+    const pose = { x, y, z: grid.cell(x, y).h, quarter: 0 };
+    const [gx, gy] = [x + 1, y];
+    const floor = grid.cell(gx, gy).h;
+    const lead = { x: gx, y: gy, lead: true, nap: false };
+    for (const kind of ['schulter', 'oben'] as const)
+      expect(palTarget(grid.cell, lead, false, pose, kind, 0, true)).toEqual([
+        gx + 0.5,
+        floor + COMPANION.up,
+        gy + 0.5,
+      ]);
+    // nicht führend: über der Schulter vor der Figur, von oben an seinem Feld der Regeln
+    const walk = { ...lead, lead: false };
+    expect(palTarget(grid.cell, walk, false, pose, 'schulter', 0, true)).toEqual(
+      companionSpot(grid.cell, pose, 0, true),
+    );
+    const top = palTarget(grid.cell, walk, false, pose, 'oben', 0, true);
+    expect(top).toEqual([gx + 0.5, floor + COMPANION.up, gy + 0.5]);
+    // 2D von oben: sein Licht liegt am selben Feld wie in 3D von oben (eine Regel für beide)
+    const s = { ...at(deep()), animals: [glitzi([gx, gy])] as unknown as State['animals'] };
+    const dark = { hole: 2, door: 2, most: 8, companion: 2.5 } as unknown as Parameters<typeof lightsOf>[2];
+    const hole = lightsOf(grid, way(), dark, s, w, 'pyramide')[0]!;
+    expect([hole.x, hole.y]).toEqual([top[0], top[2]]);
+    // schlafend: am Boden auf seinem Feld
+    expect(palTarget(grid.cell, { ...walk, nap: true }, false, pose, 'schulter', 0, true)).toEqual([
+      gx + 0.5,
+      floor,
+      gy + 0.5,
+    ]);
+  });
+
   it('er fliegt mit dem Flügelschlag seines Pakets, sobald es da ist (sonst still)', () => {
     expect(SPECIES.drache.flaps === undefined || SPECIES.drache.flaps.length > 1).toBe(true);
   });
@@ -276,6 +315,20 @@ describe('Spieluhr und Himmelbett (P10)', () => {
     const plan = bedtime([{ score: SPIELUHR }]);
     expect(plan.tones).toHaveLength(SPIELUHR.length);
     expect(plan.off).toEqual({});
+  });
+
+  it('das Himmelbett zählt als hohes Ding: steht es zwischen Auge und Figur, fällt es weg (nicht ihr eigenes Feld)', () => {
+    const tall = tallCells(bedParts(10, 20, 1));
+    expect([...tall.keys()]).toEqual(['10,20']);
+    expect(tall.get('10,20')! - 1).toBeGreaterThan(TALL);
+    // ein Krug (niedrig) zählt nicht
+    expect(tallCells([[3, 3, 1, 0.4, 0.4, 0.6]]).size).toBe(0);
+    // Auge hinter dem Bett, Figur davor: das Bett dazwischen fällt weg
+    const pose = { x: 10, y: 22, z: 1, quarter: 0 };
+    expect(thingsCut(tall, pose, [10.5, 2.6, 18.5])).toEqual([[10, 20]]);
+    // hoch darüber (von oben) oder die Figur liegt selbst im Bett: nichts
+    expect(thingsCut(tall, pose, [10.5, 30, 18.5])).toEqual([]);
+    expect(thingsCut(tall, { ...pose, y: 20 }, [10.5, 2.6, 17.5])).toEqual([]);
   });
 
   it('das Himmelbett bleibt in seinem Feld, das Kopfende im Norden, offen nach oben, kein Gold', () => {

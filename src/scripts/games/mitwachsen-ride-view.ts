@@ -45,6 +45,12 @@ export type RideBody = {
   spare?: Spare;
   /** Ein Mitfahrer (Glitzi im Zug, #74): nur sein Modell zählt, er sitzt im Körper mit `spare`, ohne ihn fällt er weg */
   pillion?: true;
+  /**
+   * Der Begleiter in der Luft und was zu ihm gehört (Glitzi voraus und seine Glitzerspur, #234 P10): Drinnen zeichnet
+   * ihn die Szene in 3D selbst, in Größe und Höhe des Begleiters (mitwachsen-inside-begleiter-3d.ts);
+   * sie lässt diesen Körper weg. 2D und draußen zeichnen ihn wie bisher
+   */
+  pal?: true;
 };
 
 /**

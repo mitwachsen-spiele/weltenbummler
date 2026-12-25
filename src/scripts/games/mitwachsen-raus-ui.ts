@@ -18,13 +18,15 @@ export const rausShown = (
 ): boolean => !s.sleeping && !!world.insides?.has(world.realm(s.player.x, s.player.y));
 
 /**
- * Zeigt die Bett-Blase drinnen den goldenen Mond-Knopf (#234 P10)? Nur drinnen, wach, nicht im Fahrzeug und am Abend
- * (`late`: die gewohnte Medienzeit, keine eigene Uhr); die Regeln prüfen dasselbe (`InsideRules.mond`)
+ * Zeigt die Blase drinnen den goldenen Mond-Knopf (#234 P10)? Nur in der Blase „ins Bett“ (`kind` 'bed', wie sie gerade
+ * ist), drinnen, wach, nicht im Fahrzeug und am Abend (`late`: die gewohnte Medienzeit, keine eigene Uhr); die Regeln
+ * prüfen dasselbe (`InsideRules.mond`). Eine Stelle für beide Wege der Spielseite (Blase zeigen, jeder Befehl)
  */
 export const mondShown = (
   world: Pick<InsideWorld, 'insides' | 'realm'>,
   s: { sleeping: boolean; late: boolean; ride?: unknown; player: { x: number; y: number; dir: Dir } },
-): boolean => s.late && !s.ride && rausShown(world, s);
+  kind: string | undefined,
+): boolean => kind === 'bed' && s.late && !s.ride && rausShown(world, s);
 
 /** Der Mond-Knopf wirkt schon beim Berühren wie der Raus-Knopf (Tastatur: Enter, Leertaste) */
 export function listenMond(btn: HTMLButtonElement, signal: AbortSignal, bed: () => void) {
