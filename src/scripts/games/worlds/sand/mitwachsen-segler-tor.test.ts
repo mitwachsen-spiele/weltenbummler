@@ -13,7 +13,7 @@ import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { BED_ORDER } from '../../mitwachsen-bedside';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { standHeight, type World } from '../../mitwachsen-world';
-import { projection } from '../../../../lib/games/front';
+import { frameProjection, zoomFor } from '../../../../lib/games/front';
 import {
   BAHN_PACK,
   BUILT,
@@ -61,12 +61,13 @@ const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), SAMPLE_SEEDS), ...INHER
  * Gemessene Länge der Fahrt aus der Grotte in Seed 233 (Felder; vorher, mit dem Traktor, 73,2 s): Weicht sie ab, ist
  * neu zu messen und hier einzutragen
  */
-const GROTTE_233 = 158;
+const GROTTE_233 = 158; // #217 Aufgabe 10: sein Platz rückte ans Grottenbett (vorher 162)
 
 /**
- * Bildgrößen für „im Bildausschnitt“ (Tablet quer und hoch, Handy hoch und quer) und der Rand, den Bild-Ecken,
- * Steuerkreuz und Tierleiste unten brauchen (das Steuerkreuz ist 3 × 56 px groß und steht unten links, darunter die
- * Leiste in bis zu zwei Reihen)
+ * Bildgrößen für „im Bild“ (Tablet quer und hoch, Handy hoch und quer) und der Rand zu den Bildkanten, unten mit Platz
+ * für das Steuerkreuz. Ob Mulde und Kamel auch über der Tierleiste liegen (auf dem Handy hoch bricht sie in zwei Reihen
+ * um und rückt über das Steuerkreuz, ihre Lage misst erst die Seite), prüft der Browser-Test (e2e/smoke.spec.ts, „Öffnung
+ * der Wüste vom Bett …“) an der gezeichneten Leiste
  */
 const FRAMES: readonly (readonly [string, readonly [number, number]])[] = [
   ['Tablet quer', [1024, 768]],
@@ -74,20 +75,28 @@ const FRAMES: readonly (readonly [string, readonly [number, number]])[] = [
   ['Handy hoch', [390, 844]],
   ['Handy quer', [844, 390]],
 ];
+/**
+ * Wo das Kamel zur Not schräg hinter der Mulde steht (Seed → Betten): Gerade daneben hat es an keiner Lage der Mulde
+ * Platz (Strecke, Torplatte, Höhe). Kommt einer dazu, ansehen, ob sein Kopf noch über der Mulde liegt
+ */
+const ASKEW: Readonly<Record<number, readonly string[]>> = {
+  // der gemeinsame Halt der fünf Betten außer der Lichtung: rechts liegt der Sand zwei Stufen tiefer, links neben der
+  // Mulde ein Baum, hinter ihr Blumen. Das Kamel steht schräg dahinter (in 3D zu ihr gedreht, in 2D trinkt es knapp daneben)
+  3714646503: ['eis', 'hoehle', 'lava', 'wolken', 'wald'],
+};
 const EDGE = 24;
 const BOTTOM = 120;
 /**
  * Liegt Feld `c` (Höhe `up` über seinem Boden) in 2D im Bild, wenn die Kamera auf `cam` schaut (die Figur, die gießt)?
- * Dieselbe Projektion wie die Spielseite (`projection`, Zoom aus der Breite wie in larmic-mitwachsen.ts)
+ * Dieselbe Projektion und derselbe Zoom wie die Spielseite (`frameProjection`, `zoomFor`)
  */
 function inFrame2d(w: World, cam: Point, c: Point, up: number, width: number, height: number): boolean {
-  const zoom = Math.min(1.25, Math.max(0.5, width / (18 * 64)));
-  const P = projection(cam[0] + 0.5, cam[1] + 0.5, width / 2, height / 2 + 30 * zoom, zoom);
+  const P = frameProjection(cam[0], cam[1], width, height, zoomFor(width));
   const z = w.cell(...c).h + up;
   return [P(c[0] + 0.5, c[1] + 0.5, z), P(c[0] + 0.5, c[1] + 0.5, w.cell(...c).h)].every(
     ([x, y]) => x > EDGE && x < width - EDGE && y > EDGE && y < height - BOTTOM,
   );
-} // #217 Aufgabe 10: sein Platz rückte ans Grottenbett (vorher 162)
+}
 
 describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 9)', () => {
   afterEach(() => forgetWorlds(1));
@@ -111,6 +120,7 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
       expect(halt).toBeDefined();
       const g = w.gates.get('sand')!;
       const missing: string[] = [];
+      const askew: string[] = [];
       for (const bett of BEDS) {
         const r = seglerTor(w, bett, halt);
         if (!r) {
@@ -175,6 +185,9 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
         // das Kamel steht auf der Höhe der Mulde (es trinkt aus ihr), die Mulde höchstens eine Stufe neben dem Halt
         const hh = (c: Point) => standHeight(w, [], ...c)!;
         expect(hh(cells.camel), bett).toBe(hh(cells.mulde));
+        // gleich neben der Mulde (in 2D schaut es nur in vier Richtungen: der Kopf liegt über der Mulde), schräg nur zur Not
+        expect(cheb(cells.camel, cells.mulde), bett).toBe(1);
+        if (cells.camel[0] !== cells.mulde[0] && cells.camel[1] !== cells.mulde[1]) askew.push(bett);
         expect(Math.abs(hh(cells.mulde) - hh(at)), bett).toBeLessThanOrEqual(1);
         for (const c of [cells.mulde, cells.camel]) {
           expect(holeFree(w, r, c), `${bett} ${key(c)}`).toBe(true);
@@ -196,10 +209,11 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
         }
       }
       expect(missing).toEqual([]);
+      expect(askew).toEqual(ASKEW[seed] ?? []);
     },
   );
 
-  it('im Bildausschnitt: Die Stichprobe hat das Sandtor in allen vier Lagen (Mulde und Kamel prüft jeder Seed oben)', () => {
+  it('im Bild: Die Stichprobe hat das Sandtor in allen vier Lagen (Mulde und Kamel prüft jeder Seed oben)', () => {
     const outs = new Set(SEEDS.map((seed) => key(worldFor(seed).gates.get('sand')!.out)));
     expect([...outs].sort()).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
   });

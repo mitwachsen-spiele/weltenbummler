@@ -14,7 +14,7 @@ import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../..
 import { SAND_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
 import { SAND_SPECIES } from '../../data/games/mitwachsen-sand';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
-import { DIRS, type Dir } from '../../lib/games/front';
+import { DIRS, RIGHT, type Dir } from '../../lib/games/front';
 import { OPENING, unmet } from './mitwachsen-guide';
 import { sandWanted } from './mitwachsen-pack';
 import { parked } from './mitwachsen-ride-kit';
@@ -643,55 +643,85 @@ const spanOf = (parts: readonly Part[]) =>
     Math.max(...parts.map((p) => p[1] + p[4])) - Math.min(...parts.map((p) => p[1])),
   );
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+/**
+ * Mitten der Teile des Kopfs (samt Maul und unterem Hals: alles, was mindestens `from` Felder vor der Mitte des Körpers
+ * beginnt) eines Körpers `b` in Feldern der Welt, gedreht wie `drawModel` (vorn `DIRS`, rechts `RIGHT`)
+ */
+const headOf = (b: { x: number; y: number; dir: Dir; parts: readonly Part[] }, from: number) => {
+  const [fx, fy] = DIRS[b.dir];
+  const [rx, ry] = RIGHT[b.dir];
+  return b.parts
+    .filter((p) => p[0] >= from)
+    .map(([f, r, , l, wd]) => {
+      const [cf, cr] = [f + l / 2, r + wd / 2];
+      return [b.x + fx * cf + rx * cr, b.y + fy * cf + ry * cr] as const;
+    });
+};
+/**
+ * Review C: Trinkt das Kamel, tut es das sichtbar aus der Mulde, sein Kopf liegt über ihr, höchstens 0,3 Felder von
+ * ihrer Mitte (vorher ein Feld daneben über dem Sand)
+ */
+const headOverMulde = (camel: Parameters<typeof headOf>[0] & { key: string }, mulde: readonly [number, number]) => {
+  if (camel.key !== 'sand:kamel:trinkt') return;
+  const head = headOf(camel, 0.34);
+  expect(head.length).toBeGreaterThan(5);
+  for (const [hx, hy] of head)
+    expect(Math.hypot(hx - mulde[0], hy - mulde[1]), `${hx}, ${hy} zur Mulde ${mulde.join(',')}`).toBeLessThan(0.3);
+};
 
 describe('Review nach Aufgabe 10: Gieß-Ritual im Bild, Erdmännchen-Morgen, Sandrose', () => {
   afterEach(() => forgetWorlds(1));
 
-  it('am Halt: Mulde und Kamel daneben, das Kind steigt mit der großen gelben Kanne aus, die Mulde füllt sich, das Kamel trinkt, danach sitzt es wieder', () => {
-    const w = worldFor(7);
-    const s = due(w, 'lichtung').s;
-    const seat = seglerAt(s, w)!;
-    const muldes: string[] = [];
-    const camels = new Set<string>();
-    let stoodAt: string | undefined;
-    let seatedBefore = false;
-    let seatedAfter = false;
-    let canSeen = false;
-    ride(s, w, seat, (cur) => {
-      const sailer = () => seglerBodies(cur, w, AT).find((b) => b.id === SEGLER_ID);
-      if (cur.heave?.gate !== 'sand') {
-        if (cur.ride?.id === 'segler' && cur.openGates.includes('sand')) seatedAfter ||= !!sailer()?.seat;
-        if (cur.ride?.id === 'segler' && !cur.openGates.includes('sand')) seatedBefore ||= !!sailer()?.seat;
-        return;
-      }
-      const r = segler.route(w, cur)!;
-      const c = ritualCells(w, r)!;
-      const b = erdBodies(cur, w, AT);
-      const kind = b.find((x) => x.id === KIND_ID);
-      const mulde = b.find((x) => x.id === 'sand:mulde')!;
-      expect(key([mulde.x, mulde.y] as const)).toBe(key(c.mulde));
-      if (muldes.at(-1) !== mulde.key) muldes.push(mulde.key);
-      camels.add(b.find((x) => x.id === 'sand:kamel')!.key);
-      if (kind) {
-        // draußen trägt die Figur den Sitz, der Segler fährt leer (sein Modell ohne Figur: drittes Zeichen der Schalter)
-        expect(kind.seat).toBe(true);
-        expect(sailer()?.seat).toBeUndefined();
-        expect(sailer()!.key.slice(-2, -1)).toBe('0');
-        if (cur.heave.n > 0 && cur.heave.n < POURS) {
-          stoodAt = key([kind.x, kind.y] as const);
-          canSeen ||= b.some((x) => x.id === 'sand:kanne');
+  it.each([7, 1, 2])(
+    'Seed %i, am Halt: Mulde und Kamel daneben, das Kind steigt mit der großen gelben Kanne aus, die Mulde füllt sich, das Kamel trinkt mit dem Kopf über der Mulde, danach sitzt es wieder',
+    (seed) => {
+      const w = worldFor(seed);
+      const s = due(w, 'lichtung').s;
+      const seat = seglerAt(s, w)!;
+      const muldes: string[] = [];
+      const camels = new Set<string>();
+      let stoodAt: string | undefined;
+      let seatedBefore = false;
+      let seatedAfter = false;
+      let canSeen = false;
+      ride(s, w, seat, (cur) => {
+        const sailer = () => seglerBodies(cur, w, AT).find((b) => b.id === SEGLER_ID);
+        if (cur.heave?.gate !== 'sand') {
+          if (cur.ride?.id === 'segler' && cur.openGates.includes('sand')) seatedAfter ||= !!sailer()?.seat;
+          if (cur.ride?.id === 'segler' && !cur.openGates.includes('sand')) seatedBefore ||= !!sailer()?.seat;
+          return;
         }
-      } else expect(sailer()?.seat).toBe(true);
-    });
-    expect(seatedBefore).toBe(true);
-    expect(seatedAfter).toBe(true); // nach dem Ritual sitzt es wieder im Segler
-    expect(canSeen).toBe(true);
-    const r = segler.route(w, s)!;
-    expect(stoodAt).toBe(key(ritualCells(w, r)!.stand));
-    // die Mulde füllt sich Guss für Guss, offen ist sie voll
-    expect(muldes).toEqual(['sand:mulde:0', 'sand:mulde:1', 'sand:mulde:2', 'sand:mulde:3']);
-    expect([...camels]).toEqual(['sand:kamel:steht', 'sand:kamel:trinkt']);
-  });
+        const r = segler.route(w, cur)!;
+        const c = ritualCells(w, r)!;
+        const b = erdBodies(cur, w, AT);
+        const kind = b.find((x) => x.id === KIND_ID);
+        const mulde = b.find((x) => x.id === 'sand:mulde')!;
+        expect(key([mulde.x, mulde.y] as const)).toBe(key(c.mulde));
+        if (muldes.at(-1) !== mulde.key) muldes.push(mulde.key);
+        const camel = b.find((x) => x.id === 'sand:kamel')!;
+        camels.add(camel.key);
+        headOverMulde(camel, c.mulde);
+        if (kind) {
+          // draußen trägt die Figur den Sitz, der Segler fährt leer (sein Modell ohne Figur: drittes Zeichen der Schalter)
+          expect(kind.seat).toBe(true);
+          expect(sailer()?.seat).toBeUndefined();
+          expect(sailer()!.key.slice(-2, -1)).toBe('0');
+          if (cur.heave.n > 0 && cur.heave.n < POURS) {
+            stoodAt = key([kind.x, kind.y] as const);
+            canSeen ||= b.some((x) => x.id === 'sand:kanne');
+          }
+        } else expect(sailer()?.seat).toBe(true);
+      });
+      expect(seatedBefore).toBe(true);
+      expect(seatedAfter).toBe(true); // nach dem Ritual sitzt es wieder im Segler
+      expect(canSeen).toBe(true);
+      const r = segler.route(w, s)!;
+      expect(stoodAt).toBe(key(ritualCells(w, r)!.stand));
+      // die Mulde füllt sich Guss für Guss, offen ist sie voll
+      expect(muldes).toEqual(['sand:mulde:0', 'sand:mulde:1', 'sand:mulde:2', 'sand:mulde:3']);
+      expect([...camels]).toEqual(['sand:kamel:steht', 'sand:kamel:trinkt']);
+    },
+  );
 
   it('die Kanne ist groß und leuchtend gelb, golden nur am Rand und Bügel (Aktion); kein Rot', () => {
     expect(spanOf(KANNE)).toBeGreaterThan(0.5); // vorher 0,35 im Modell und 1,6-fach im Bild, jetzt größer als ein halbes Feld

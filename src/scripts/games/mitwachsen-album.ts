@@ -159,6 +159,11 @@ function modelId(parts: readonly Part[]) {
 export class Album {
   private turn: Turn = {}; // Umklappen beim Wechsel der Gegend
   private icons = new Sprites(96); // die Tiere der Plätze als Bild je Art, Modell, gefunden/verloren und Größe
+  /**
+   * Wo die Leiste zuletzt stand (CSS-px im Bild, mit Rahmen, samt Funden): Der Browser-Test „im Bildausschnitt“
+   * der Öffnung der Wüste misst daran, ob Mulde und Kamel darüber liegen (Review C, #217: auf dem Handy hoch zwei Reihen)
+   */
+  drawn?: { top: number; bottom: number; left: number; right: number };
 
   /**
    * Ein Platz je Art der Gegend `realm` (eine Art gilt als gefunden, sobald eines ihrer Tiere gefunden ist), auf der
@@ -181,12 +186,15 @@ export class Album {
     // Zwei Gegenden gibt es erst, wenn das Eistor offen ist: erst dann steht das Zeichen der Gegend davor
     const signed = !!signs && REGIONS.some((r) => r.behind && state.openGates.includes(r.behind));
     const [shown, fold] = signed ? signs.turnAlbum(this.turn, realm, sc.now, sc.reduced) : [realm, 1];
+    this.drawn = undefined;
     if (fold <= 0) return;
     this.icons.begin(ctx, null);
     const groups = slots(state, shown);
     const found = shown === realm ? (finds ?? []) : []; // Funde nur zur Gegend, in der die Figur steht
     const sizes = [...(signed ? [1] : []), ...groups.map((g) => g.length)];
-    const { size, small, at, y, top, findsAt, findsX } = albumLayout(sc, sizes, found.length);
+    const layout = albumLayout(sc, sizes, found.length);
+    const { size, small, at, y, top, findsAt, findsX } = layout;
+    this.drawn = boxOf(layout, found.length);
     const mid = (top + y + size) / 2; // beim Umklappen um die Mitte aller Reihen (eine Reihe: ihre Mitte)
     ctx.save();
     ctx.translate(0, mid);
@@ -211,6 +219,19 @@ export class Album {
     }
     ctx.restore();
   }
+}
+
+/** Wo eine Leiste mit `finds` Funden steht (CSS-px, mit Rahmen, samt Funden): für `Album.drawn` */
+function boxOf(l: AlbumLayout, finds: number): NonNullable<Album['drawn']> {
+  const xs = l.at.map(([ax]) => ax);
+  const fx = l.findsAt?.x ?? l.findsX;
+  const fw = finds ? finds * (l.small + GAP) - GAP : 0;
+  return {
+    top: Math.min(l.top, l.findsAt?.y ?? l.top) - 3,
+    bottom: l.y + l.size + 3,
+    left: Math.min(...xs, ...(fw ? [fx] : [])) - 3,
+    right: Math.max(...xs.map((ax) => ax + l.size), ...(fw ? [fx + fw] : [])) + 3,
+  };
 }
 
 /** Ein Platz für einen Fund: wie der einer Art, kleiner; gefunden in Farbe, sonst Umriss mit Fragezeichen */

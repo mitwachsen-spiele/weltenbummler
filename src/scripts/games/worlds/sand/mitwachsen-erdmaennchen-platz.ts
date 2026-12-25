@@ -3,8 +3,8 @@
 // (zwei Reihen vor der Torplatte, das Kind sitzt darin, die Kamera folgt ihm): Vorher lagen Mulde und Kamel 3,3 und 4,6
 // Felder seitlich am linken Pfeiler, im Fahrzeug dreht die Kamera nie, und so lagen sie unten aus dem Bild oder unter
 // Tierleiste und Steuerkreuz. Jetzt: ein Feld neben dem Segler steht das Kind (es steigt zum Gießen aus,
-// `ritualCells().stand`), dahinter die trockene Mulde zwei Felder vom Halt, am liebsten auf seiner Höhe seitlich (dort
-// liegt sie mitten im Bild, über Leiste und Steuerkreuz), das Kamel gleich hinter ihr (zur Lichtung hin verdeckte es
+// `ritualCells().stand`), daneben die trockene Mulde zwei Felder vom Halt, am liebsten seitlich eine Reihe dahinter
+// (dort liegt sie im Bild über Leiste und Steuerkreuz, auch auf dem Handy quer), das Kamel gleich hinter ihr (zur Lichtung hin verdeckte es
 // sie) oder weiter außen, und die drei Sandlöcher der Erdmännchen auf freien Feldern nahe dem Weg vom Halt zum Kamel.
 // Nichts davon auf einem Ding, der Torplatte, dem Tor oder der Strecke des Seglers (das Kamel trottet ihm danach nach).
 // Die Kamera bleibt, wie sie ist: Im Fahrzeug folgt sie nur (gleich für alle Fahrten, 2D und 3D, Tablet und Handy).
@@ -18,15 +18,17 @@ import { holdOf } from './mitwachsen-segler-tor';
 
 /**
  * Mögliche Lagen der Mulde vom Halt aus ([quer, nach Süden] in Feldern der Welt, Süden ist zur Kamera hin), in dieser
- * Reihenfolge, je beide Seiten: zwei Felder seitlich auf der Höhe des Halts (mitten im Bild), eine Reihe dahinter oder
- * davor, dann zwei Reihen davor oder dahinter (liegt die Strecke quer im Bild, ist seitlich alles Strecke). Nie gleich
- * neben dem Wagen (dort stünde sie unter Segel und Rädern)
+ * Reihenfolge, je beide Seiten: zwei Felder seitlich eine Reihe dahinter (Review C: Die Kamera folgt dem Kind, das neben
+ * dem Halt auf dessen Reihe steht; auf dem Handy quer steht die Tierleiste über dem Steuerkreuz gleich unter der Mitte
+ * des Bilds, auf der Reihe des Kinds lag die Mulde in 3D an ihrem Rand), dann auf der Höhe des Halts, eine Reihe davor,
+ * dann zwei Reihen davor oder dahinter (liegt die Strecke quer im Bild, ist seitlich alles Strecke). Nie gleich neben
+ * dem Wagen (dort stünde sie unter Segel und Rädern)
  */
 export const MULDE_AT: readonly Point[] = [
-  [2, 0],
-  [-2, 0],
   [2, -1],
   [-2, -1],
+  [2, 0],
+  [-2, 0],
   [2, 1],
   [-2, 1],
   [1, 2],
@@ -37,13 +39,33 @@ export const MULDE_AT: readonly Point[] = [
 ];
 /**
  * Das Kamel zur Mulde ([quer, nach Süden], Felder): am liebsten gleich hinter ihr (es schaut zur Kamera hin hinein, sie
- * bleibt frei zu sehen), sonst außen daneben (weg vom Segler), nie davor
+ * bleibt frei zu sehen), sonst außen daneben (weg vom Segler), nie davor. Schräg dahinter (`CAMEL_ASKEW`) nur, wenn es
+ * an keiner Lage der Mulde gerade daneben Platz hat (seit dem Review C: In 2D schaut es nur in vier Richtungen, schräg
+ * liegt sein Kopf dort knapp neben der Mulde; in 3D dreht es sich stufenlos zu ihr, `camelSpot`)
  */
 const CAMEL_AT = (side: number): readonly Point[] => [
   [0, -1],
   [side, 0],
-  [side, -1],
 ];
+const CAMEL_ASKEW = (side: number): readonly Point[] => [[side, -1]];
+/**
+ * So weit (Felder) von der Mitte der Mulde steht das Kamel im Bild, zu seinem Feld hin (Review C, „das Kamel trinkt
+ * sichtbar“: auf der Mitte seines Felds, ein ganzes Feld weit, trank es mit dem gesenkten Kopf neben die Mulde). Sein
+ * Feld bleibt für die Prüfungen (frei, gleiche Höhe), gezeichnet wird es hier, der Kopf liegt dann über dem Wasser
+ */
+export const CAMEL_REACH = 0.55;
+/**
+ * Wo das Kamel im Bild steht: `CAMEL_REACH` Felder von der Mulde zu seinem Feld `camel` hin, und sein Kurs zur Mulde
+ * (`yaw`, in 3D; nur schräg nötig, gerade daneben ist er die Richtung, in die es in 2D schaut)
+ */
+export const camelSpot = (mulde: Point, camel: Point): { at: Point; yaw: number } => {
+  const [dx, dy] = [camel[0] - mulde[0], camel[1] - mulde[1]];
+  const len = Math.hypot(dx, dy) || 1;
+  return {
+    at: [mulde[0] + (dx / len) * CAMEL_REACH, mulde[1] + (dy / len) * CAMEL_REACH],
+    yaw: Math.atan2(-dy, -dx),
+  };
+};
 /** Die Sandlöcher liegen auf dem Weg vom Segler zum Kamel, so weit (Anteil); jedes auf dem nächsten freien Feld */
 const HOLES = [0.35, 0.55, 0.75] as const;
 /** So weit (Felder, Schachbrett) sucht ein Sandloch um seinen Punkt auf dem Weg ein freies Feld */
@@ -57,6 +79,13 @@ const holdAt = (r: RideRoute): { r: RideRoute; at: Point; hold: number } | undef
   const hold = holdOf(r);
   return hold === undefined ? undefined : { r, at: r.path[Math.round(hold)] as Point, hold };
 };
+
+/**
+ * Der Platz des Kinds zur Lage `d` der Mulde: ein Feld vom Halt zu ihr hin; liegt sie zwei Felder seitlich, auf der
+ * Reihe des Halts (die Mulde liegt dann gleich neben ihm oder schräg davor, nie hinter dem Kind)
+ */
+const standOf = (hold: Point, [dx, dy]: Point): Point =>
+  at(hold, [Math.sign(dx), Math.abs(dx) === 2 ? 0 : Math.sign(dy)]);
 
 /** Mulde, Kamel und der Platz des Kinds neben dem Halt `hold` (je Strecke einmal); undefined, wenn nichts frei ist */
 export type Beside = { mulde: Point; camel: Point; stand: Point };
@@ -73,23 +102,23 @@ export function besideHold(world: World, r: RideRoute, hold: Point): Beside | nu
   if (known !== undefined) return known;
   const h = ([x, y]: Point) => standHeight(world, [], x, y);
   const level = h(hold);
-  /** Die erste Lage, deren Mulde und Platz des Kinds höchstens `step` Stufen vom Halt liegen */
-  const pick = (step: number): Beside | null => {
+  /** Die erste Lage, deren Mulde und Platz des Kinds höchstens `step` Stufen vom Halt liegen, das Kamel aus `camels` */
+  const pick = (step: number, camels: (side: number) => readonly Point[]): Beside | null => {
     for (const d of MULDE_AT) {
       const mulde = at(hold, d);
-      const stand = at(hold, [Math.sign(d[0]), Math.sign(d[1])]);
+      const stand = standOf(hold, d);
       if (level === null || !holeFree(world, r, mulde) || !standFree(world, stand)) continue;
       const [hm, hs] = [h(mulde), h(stand)];
       if (hm === null || hs === null || Math.abs(hm - level) > step || Math.abs(hs - level) > step) continue;
       const side = Math.sign(d[0]) || 1;
-      const camel = CAMEL_AT(side)
+      const camel = camels(side)
         .map((c) => at(mulde, c))
         .find((c) => key(c) !== key(stand) && key(c) !== key(hold) && holeFree(world, r, c) && h(c) === hm);
       if (camel) return { mulde, camel, stand };
     }
     return null;
   };
-  const found = pick(0) ?? pick(1);
+  const found = pick(0, CAMEL_AT) ?? pick(1, CAMEL_AT) ?? pick(0, CAMEL_ASKEW) ?? pick(1, CAMEL_ASKEW);
   besideOf.set(r, found);
   return found;
 }

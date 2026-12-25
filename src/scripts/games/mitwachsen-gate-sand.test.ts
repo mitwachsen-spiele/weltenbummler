@@ -60,13 +60,13 @@ describe('Zugang zur Sandwelt (Sandsteinbogen)', () => {
     }
   });
 
-  it('die Sandfäden reißen beim Öffnen ab, die Mulde füllt sich mit Wasser', () => {
+  it('die Sandfäden reißen beim Öffnen ab; die Mulde im Pfeiler bleibt trocken (gegossen wird in die neben dem Halt)', () => {
     const bright = (open: number) => geometry(open, [0, 1]).filter((c) => c.part === 'bright' && c.p[1]! < 5);
     expect(bright(0).length).toBeGreaterThan(0);
     expect(bright(0.3)).toEqual([]);
     const water = (open: number) => sandGate(ctx(open)).has(-25, 1, 1);
     expect(water(0)).toBe(false);
-    expect(water(1)).toBe(true);
+    expect(water(1)).toBe(false); // Review C der Wüste (#217): nur eine Mulde füllt sich, die des Rituals
   });
 });
 

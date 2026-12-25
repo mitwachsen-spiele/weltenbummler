@@ -1,7 +1,8 @@
 // Zugang zur Sandwelt in 3D (Entwurf „Welten-Zugänge“, Idee a): ein vom Wind geschliffener Bogen aus gestreiftem
 // Sandstein. Zu füllt eine Düne den Durchgang, aus dem Bogen rieseln Sandfäden wie in der Sanduhr. Beim Öffnen reißen
-// die Fäden ab, die Düne rinnt von der Mitte her in den Boden, darunter liegen helle Platten, und die trockene Mulde im
-// linken Pfeiler füllt sich mit Wasser. Offen hängen Tonglöckchen unter dem Bogen. Zwei hohe Palmen der Oase ragen
+// die Fäden ab, die Düne rinnt von der Mitte her in den Boden, darunter liegen helle Platten. Die trockene Mulde im
+// linken Pfeiler bleibt Zierde und trocken (seit dem Review C der Wüste, #217: Das Kind gießt in die Mulde neben dem
+// Halt des Seglers, und nur die füllt sich; zwei Mulden, die sich füllen, verwirrten). Offen hängen Tonglöckchen unter dem Bogen. Zwei hohe Palmen der Oase ragen
 // hinter den Pfeilern über den Fels (feine Modelle: mitwachsen-gate-flora.ts), oben auf dem Bogen sitzt die Sonnenscheibe mit Pyramide und schaut zur Kamera.
 // Gehört zur 3D-Ansicht und wird nur mit ihr nachgeladen (Three.js).
 
@@ -15,7 +16,6 @@ const DUNE = { top: '#efdeaa', side: '#ecd9a2' };
 const FADEN = '#fff1c4'; // Sandfäden leuchten im Gegenlicht
 const PLATE = { top: SST[2], side: SST[1] };
 const MULDE = { dry: '#b48d58', crack: '#8f6a3e' };
-const WATER = { c: '#7fc8ff', glint: '#b8e2ff' };
 const TON = { c: '#c96f4a', top: '#d98a62', dark: '#8a4a2a', cord: '#a0764a' };
 
 // Maße in Voxeln (1/8 Feld): Pfeiler |i| 20 … 32 (x 2,5 … 4), Tiefe k −6 … 4 (z −0,75 … 0,5), Brücke ab j 32 (y 4)
@@ -86,8 +86,8 @@ function arch(v: Vox, cam: GateCtx['cam'], all?: boolean) {
       }
 }
 
-/** Mulde im linken Pfeiler: Steinrand, rissiger Boden, Wasser je nach Öffnung (0 trocken … 3 voll und glitzernd) */
-function mulde(v: Vox, level: number) {
+/** Mulde im linken Pfeiler: Steinrand, rissiger Boden, immer trocken (Zierde, s. o.) */
+function mulde(v: Vox) {
   const RISSE = new Set(['1,1', '2,2', '2,3', '3,2', '4,1', '5,2', '6,1', '3,0', '1,2']);
   for (let k = 0; k < 4; k++)
     for (let a = 23; a < 30; a++) {
@@ -98,12 +98,7 @@ function mulde(v: Vox, level: number) {
         for (let j = 0; j < h; j++) v.set(i, j, k, hash3(a, j, k) < 0.3 ? SST[0] : SST[1]);
         continue;
       }
-      const dry = level === 0 && RISSE.has(`${a - 24},${k}`);
-      v.set(i, 0, k, dry ? MULDE.crack : MULDE.dry);
-      for (let j = 1; j <= Math.min(level, 2); j++) {
-        const glint = j === 2 && level >= 3 && hash3(a, k, 31) < 0.25;
-        v.set(i, j, k, glint ? WATER.glint : WATER.c);
-      }
+      v.set(i, 0, k, RISSE.has(`${a - 24},${k}`) ? MULDE.crack : MULDE.dry);
     }
 }
 
@@ -207,14 +202,11 @@ const SIGN = [
 ];
 const SIGN_PAL = { f: SST[0], b: '#3f86cf', y: '#ffd34d', a: '#efdeaa', A: '#d1b273', s: '#e3cf95' };
 
-/** Wasser in der Mulde je nach Öffnung: trocken, bis es nach dem Versickern gluckert und voll wird */
-const waterLevel = (open: number) => (open >= 1 ? 3 : open >= 0.8 ? 2 : open >= 0.6 ? 1 : 0);
-
 /** Das Voxel-Raster des Zugangs in einem Zustand (auch für Tests) */
 export function sandGate(g: GateCtx): Vox {
   const v = new Vox();
   arch(v, g.cam, g.all);
-  mulde(v, waterLevel(g.open));
+  mulde(v);
   const u = 1.1 * ease(seg(g.open, 0.2, 0.73)); // die Düne versickert, nachdem die Fäden abgerissen sind
   if (g.open >= 0.5) plates(v);
   dune(v, u, g.open >= 0.5 ? 1 : 0);

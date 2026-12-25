@@ -54,7 +54,7 @@ import { POPS, POUR_FROM, phaseOf } from './mitwachsen-sand-ritual';
 import { STEP, kindBodies, levelOf } from './mitwachsen-sand-giessen-look';
 import { SEGLER } from './mitwachsen-segler';
 import { segler, torOn } from './mitwachsen-segler-fahrt';
-import { ritualCells } from './mitwachsen-erdmaennchen-platz';
+import { camelSpot, ritualCells } from './mitwachsen-erdmaennchen-platz';
 
 /** So viele Takte (1 s) nach dem Einschlafen senkt sich die Sandrose, in `ROSE_TICKS` Takten (2 s) auf die Decke */
 export const ROSE_WAIT = 10;
@@ -271,13 +271,17 @@ function morningBodies(state: State, world: World, at: RideAt, h: H): RideBody[]
   return out;
 }
 
-/** Lagen am Sandtor in Feldern der Welt: Mulde, Kamel, die drei Löcher; undefined ohne Tor oder Halt */
+/**
+ * Lagen am Sandtor in Feldern der Welt: Mulde, Kamel (sein Feld `camel`, gezeichnet an `camelAt` gleich an der Mulde,
+ * `camelSpot`), die drei Löcher; undefined ohne Tor oder Halt
+ */
 function ritualSpots(state: State, world: World) {
   const r = segler.route(world, state);
   const c = r && ritualCells(world, r);
   if (!c) return undefined;
   const face: Dir = dirTo(c.mulde[0] - c.camel[0], c.mulde[1] - c.camel[1]); // zur Mulde hin
-  return { ...c, face };
+  const { at: camelAt, yaw } = camelSpot(c.mulde, c.camel);
+  return { ...c, face, camelAt, camelYaw: yaw };
 }
 
 type Spots = NonNullable<ReturnType<typeof ritualSpots>>;
@@ -324,8 +328,10 @@ function ritualBodies(state: State, world: World, at: RideAt, h: H): RideBody[] 
   const level = levelOf(p, at);
   const out = [
     open
-      ? body('sand:kamel', 'sand:kamel:trinkt', s.camel, h(...s.camel) - sip, s.face, CAMEL_DRINK)
-      : body('sand:kamel', 'sand:kamel:steht', s.camel, h(...s.camel), s.face, CAMEL_UP),
+      ? body('sand:kamel', 'sand:kamel:trinkt', s.camelAt, h(...s.camel) - sip, s.face, CAMEL_DRINK, {
+          yaw: s.camelYaw,
+        })
+      : body('sand:kamel', 'sand:kamel:steht', s.camelAt, h(...s.camel), s.face, CAMEL_UP, { yaw: s.camelYaw }),
     body('sand:mulde', `sand:mulde:${level}`, s.mulde, h(...s.mulde), 's', MULDE[level]!, { foot: 0 }),
   ];
   for (let i = 0; i < 3; i++) {
@@ -358,8 +364,8 @@ function trailing(state: State, world: World, ride: Ride, at: RideAt, h: H): Rid
   const pt = s && pointOn(s.r, Math.max(s.hold, pos - TRAIL));
   if (!s || !pt) return [];
   const q = ease(Math.max(0, Math.min(1, (pos - s.hold) / 5)));
-  const spot = lerp(s.camel, [pt.x, pt.y], q);
-  const yaw = q < 1 ? Math.atan2(pt.y - s.camel[1], pt.x - s.camel[0]) : pt.yaw;
+  const spot = lerp(s.camelAt, [pt.x, pt.y], q);
+  const yaw = q < 1 ? Math.atan2(pt.y - s.camelAt[1], pt.x - s.camelAt[0]) : pt.yaw;
   return [walking(spot, h(...spot) + 0.03 * Math.abs(Math.sin(pos * 2.2)), yaw)];
 }
 

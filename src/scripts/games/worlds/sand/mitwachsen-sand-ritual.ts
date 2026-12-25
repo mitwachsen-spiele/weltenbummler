@@ -9,8 +9,8 @@
 // Gießkanne (schon gefüllt) aus dem Segler neben die Mulde und gießt: jeder Pfeil und jedes
 // Antippen ein Guss (`pour`), ohne Zutun kommt der nächste nach `POUR_ALONE` Takten von selbst; drei Güsse, ein
 // Fehlschlag ist nicht möglich; die Mulde füllt sich Guss für Guss. Danach läuft die Öffnung, wie sie gebaut ist
-// (mitwachsen-gate-sand.ts, über `sandAjar`: Die Sandfäden reißen ab, die Düne rinnt weg, helle Platten, die Mulde im
-// Pfeiler füllt sich, die Tonglöckchen), in `OPEN` Takten;
+// (mitwachsen-gate-sand.ts, über `sandAjar`: Die Sandfäden reißen ab, die Düne rinnt weg, helle Platten, die
+// Tonglöckchen; die Mulde im Pfeiler bleibt seit dem Review C trocken, es gibt nur eine, in die gegossen wird), in `OPEN` Takten;
 // dann ist das Tor offen (Ereignis `gate`, sofort gespeichert), das Kamel trinkt, das Kind hüpft zurück in den Segler,
 // und einmal spielt die Melodie der
 // Tor-Geschichte „schaukelnd wie ein Kamel“ (`song`). Noch `HEAVE_END` Takte (3 s), dann fährt der Segler weiter, durch
@@ -122,7 +122,7 @@ export function ritualMeet(s: Heralded, _world: World, _cmd: unknown, events: Ev
 
 /**
  * Wie weit das Sandtor im Ritual offen ist (`View2D.ajar`, 2D, 3D und Postkarte): zu, solange gegossen wird; dann in
- * `OPEN` Takten gleichmäßig bis 1 (die gebaute Öffnung: Fäden, Düne, Platten, Mulde, Glöckchen); bei reduzierter
+ * `OPEN` Takten gleichmäßig bis 1 (die gebaute Öffnung: Fäden, Düne, Platten, Glöckchen); bei reduzierter
  * Bewegung springt es beim Öffnen. Ohne Ritual null
  */
 export function sandAjar(s: { tick: number; heave?: Heave }, reduced: boolean): readonly ['sand', number] | null {

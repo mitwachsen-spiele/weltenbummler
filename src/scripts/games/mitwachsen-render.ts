@@ -10,7 +10,7 @@ import {
   drawModel,
   frontBlock,
   paintWith,
-  projection,
+  frameProjection,
   type Dir,
   type Part,
   type Projection,
@@ -293,7 +293,7 @@ export class Renderer {
   draw(world: World, state: State, sc: Scene) {
     const { ctx } = this;
     const z = sc.zoom;
-    const P = projection(sc.cam.x + 0.5, sc.cam.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
+    const P = frameProjection(sc.cam.x, sc.cam.y, sc.width, sc.height, z);
     this.eye = { x: sc.cam.x, y: sc.cam.y, zoom: z };
     this.dpr = ctx.getTransform().a || 1;
     // drinnen von oben (#234 P8): Felder aus den Quadern des Innenraums, nichts außerhalb, nichts von draußen, sein Dunkel

@@ -18,6 +18,16 @@ export const projection =
   (camX: number, camY: number, originX: number, originY: number, scale = 1): Projection =>
   (x, y, z) => [originX + (x - camX) * TILE_W * scale, originY + ((y - camY) * TILE_D - z * LEVEL_H) * scale];
 
+/** Zoom des Spielbilds zur Breite `width` (CSS-px): etwa 18 Felder breit, auf großen Schirmen nicht riesig, auf kleinen nicht winzig */
+export const zoomFor = (width: number) => Math.min(1.25, Math.max(0.5, width / (18 * TILE_W)));
+
+/**
+ * Projektion des Spielbilds (2D) mit der Kamera auf Feld (`camX`, `camY`) in einem Bild `width` × `height` (CSS-px) beim
+ * Zoom `zoom`: die Mitte des Felds etwas unter der Bildmitte. Eine Quelle für Seite, Zeichnen und Tests
+ */
+export const frameProjection = (camX: number, camY: number, width: number, height: number, zoom: number): Projection =>
+  projection(camX + 0.5, camY + 0.5, width / 2, height / 2 + 30 * zoom, zoom);
+
 /** Feld unter einem Bildschirmpunkt auf Höhe z (Umkehrung der Projektion) */
 export const cellAt = (
   sx: number,
@@ -86,7 +96,7 @@ export function frontBlock(top: Grid, front: Grid, pal: Palette, res = 2, streng
 export type Dir = 'n' | 's' | 'e' | 'w';
 export const DIRS: Record<Dir, [number, number]> = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] };
 // Rechte Hand der Figur, wenn sie in Richtung d schaut
-const RIGHT: Record<Dir, [number, number]> = { e: [0, 1], w: [0, -1], s: [-1, 0], n: [1, 0] };
+export const RIGHT: Record<Dir, [number, number]> = { e: [0, 1], w: [0, -1], s: [-1, 0], n: [1, 0] };
 
 /**
  * Feinheit eines Teils (Entwurf „Feine Grafik“): Muster der Oberfläche (`skin`) und ob es als kompaktes Teil leuchtet

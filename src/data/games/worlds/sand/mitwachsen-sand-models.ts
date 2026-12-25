@@ -378,11 +378,13 @@ export const KAMEL_LIES: readonly Part[] = (() => {
 
 /**
  * Das Kamel trinkt (Review nach Aufgabe 10: „das Kamel trinkt mit gesenktem Kopf“): dieselbe Grundform, der Hals
- * reicht nach vorn hinab, der Kopf liegt tief über der Mulde vor ihm; fein wie `SAND_FINE_MODELS.kamel`
+ * reicht nach vorn hinab, der Kopf liegt tief über der Mulde vor ihm; fein wie `SAND_FINE_MODELS.kamel`. Der Kopf
+ * bleibt so weit vorn wie im Stehen (Mitte rund 0,36 vor der Mitte des Körpers, im Bild 1,6-fach: gut ein halbes Feld,
+ * `CAMEL_REACH` in mitwachsen-erdmaennchen-platz.ts), nur tief unten, das Maul knapp über dem Wasser
  */
 export const KAMEL_TRINKT: readonly Part[] = (() => {
   const NECK = 16; // die Teile davor: Beine, Füße, Körper, Bauch, Höcker, Schwanz; danach Hals und Kopf
-  const [DF, DZ] = [0.1, -0.44]; // so weit rückt der Kopf nach vorn und hinab
+  const [DF, DZ] = [0, -0.5]; // so weit rückt der Kopf nach vorn und hinab (Review C: vorher 0,1 nach vorn, 0,44 hinab)
   const head = [...SAND_MODELS.kamel.slice(NECK + 1), ...SAND_ANIMAL_FINE.kamel.extra].map(
     ([f, r, z, ...rest]): Part => [f + DF, r, z + DZ, ...rest],
   );

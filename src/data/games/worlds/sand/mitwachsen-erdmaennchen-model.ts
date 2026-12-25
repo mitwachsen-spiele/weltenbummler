@@ -41,7 +41,7 @@ export const ERD_COLORS = {
   pinkTop: '#f8cddb',
   pinkDeep: '#d98fac',
   pinkShine: '#fff0f5', // … mit hellem Glanz in der Mitte
-  pinkGlow: '#ffc8dc', // die Knospe leuchtet sanft rosa (so sieht man sie nachts rosa, nicht grau)
+  pinkGlow: '#ffc8dc', // die Knospe: hell rosa (so sieht man sie nachts rosa, nicht grau)
   can: '#f6cb3c', // die große Gießkanne: leuchtend gelb (Aktion), der Rand golden
   canTop: '#ffe27a',
   canDeep: '#d9a91e',
@@ -283,11 +283,8 @@ export const SANDROSE_NACHT: readonly Part[] = [
   [-0.09, -0.08, 0.03, 0.04, 0.16, 0.16, C.pink, C.pinkTop],
   [-0.06, 0.05, 0.03, 0.12, 0.04, 0.16, C.pink, C.pinkTop],
   [-0.06, -0.09, 0.03, 0.12, 0.04, 0.16, C.pink, C.pinkTop],
-  ...dress(
-    [
-      [-0.045, -0.045, 0.03, 0.09, 0.09, 0.19, C.pinkGlow, C.pinkGlow], // Knospe, sanft leuchtend …
-      [-0.025, -0.025, 0.22, 0.05, 0.05, 0.03, C.pinkShine, C.pinkShine], // … mit Glanz
-    ],
-    { [C.pinkGlow]: { halo: true }, [C.pinkShine]: { halo: true } },
-  ),
+  [-0.045, -0.045, 0.03, 0.09, 0.09, 0.19, C.pinkGlow, C.pinkGlow], // Knospe, hell rosa …
+  // … nur ihr kleiner Glanz oben schimmert (`halo`): Seit dem Review C leuchtet nicht mehr die ganze Knospe, ihr Schein
+  // lag sonst nachts über allen drei Kränzen, und man sah ein rosa Licht statt einer Sandrose
+  ...dress([[-0.02, -0.02, 0.22, 0.04, 0.04, 0.025, C.pinkShine, C.pinkShine]], { [C.pinkShine]: { halo: true } }),
 ];
