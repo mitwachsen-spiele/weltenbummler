@@ -67,8 +67,11 @@ function go(s: State, cmds: readonly Cmd[], seed = 1): { s: State; events: GameE
 const TICK: Cmd = { type: 'tick' };
 const ticks = (n: number): Cmd[] => Array.from({ length: n }, () => TICK);
 const move = (dir: Dir): Cmd => ({ type: 'move', dir });
+/** Ereignisse der Wesen (ohne die der Geschichte aus P11: Sonnenkugel, Spiegel, Sonne, Käferwand) */
 const answers = (events: readonly GameEvent[]) =>
-  events.filter((e): e is Extract<PackEvent, { type: 'innenwesen' }> => e.type === 'innenwesen');
+  events.filter(
+    (e): e is Extract<PackEvent, { type: 'innenwesen' }> => e.type === 'innenwesen' && e.who in WESEN_ARTEN,
+  );
 const being = (id: string, seed = 1): BeingPlan => wesenOf(worldOf(seed)).find((b) => b.id === id)!;
 /** Das Feld vor einem stehenden Wesen (in seiner Blickrichtung) */
 const before = (b: BeingPlan): Point => [b.cells[0]![0] + DIRS[b.dir][0], b.cells[0]![1] + DIRS[b.dir][1]];
@@ -277,7 +280,7 @@ describe('Pyramide: wie die Wesen aussehen und klingen (#234 P9)', () => {
     expect(WESEN.filter((b) => !bodies.some((x) => x.id === `innen:${b.id}`))).toEqual([]);
     expect(bodies.every((b) => b.id.startsWith('innen:') && b.landmark)).toBe(true);
     expect(new Set(bodies.map((b) => b.id)).size).toBe(bodies.length);
-    expect(view.bodies?.(inside, w, AT)).toEqual(bodies);
+    expect(view.bodies?.(inside, w, AT).slice(0, bodies.length)).toEqual(bodies); // dahinter die der Geschichte (P11)
   });
 
   it('bei reduzierter Bewegung steht jedes Bild still (gleiche Formen zu jeder Zeit, keine „z“)', () => {

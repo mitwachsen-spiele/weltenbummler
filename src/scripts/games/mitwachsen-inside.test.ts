@@ -309,7 +309,12 @@ describe('Drehen drinnen (P5): Vierteldrehungen vor den Regeln', () => {
   it('Abblenden: hinein und hinaus kurz, die Treppe kürzer, Raus unter einer Sekunde', () => {
     expect(INSIDE_FADE.stair).toBeLessThan(INSIDE_FADE.in);
     expect(INSIDE_FADE.raus).toBeLessThan(1000);
-    expect(Math.max(...Object.values(INSIDE_FADE))).toBeLessThanOrEqual(600); // Plan: Hineingehen etwa 600 ms
+    // Plan: Hineingehen etwa 600 ms; nur der Flug am Schluss (P11, eine Belohnung, kein Weg hinaus) blendet länger
+    const { flug, ...quick } = INSIDE_FADE;
+    expect(Math.max(...Object.values(quick))).toBeLessThanOrEqual(600);
+    expect(INSIDE_FADE.geheim).toBe(INSIDE_FADE.stair);
+    expect(flug).toBeGreaterThan(INSIDE_FADE.out);
+    expect(flug).toBeLessThan(2000);
   });
 });
 

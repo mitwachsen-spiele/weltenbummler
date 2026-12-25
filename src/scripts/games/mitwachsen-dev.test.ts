@@ -15,6 +15,7 @@ import {
   devGates,
   devProgress,
   gangIn,
+  messenIn,
   glimpse,
   insidesIn,
   livesIn,
@@ -503,5 +504,14 @@ describe('Innenraum ansehen (#234 P3b, `&innen=1`)', () => {
     expect(glimpse('?entwickler=pyramide', PACK_IDS)).toEqual({ packs: [], home: null }); // kein Paket, nur der Gang
     expect(glimpse('?entwickler=sand,pyramide', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
     expect(PACK_IDS).toContain('pyramide'); // das Paket gibt es, nur der Name im Schalter gehört dem Gang
+  });
+});
+
+describe('Messen auf dem Gerät (`&messen=1`, #234 P11)', () => {
+  it('nur zusammen mit einem Entwickler-Schalter, nie für das Kind', () => {
+    expect(messenIn('?entwickler=sand&innen=1&messen=1')).toBe(true);
+    expect(messenIn('?messen=1')).toBe(false);
+    expect(messenIn('?entwickler=sand&innen=1')).toBe(false);
+    expect(messenIn('?entwickler=sand&messen=0')).toBe(false);
   });
 });

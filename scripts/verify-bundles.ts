@@ -238,9 +238,9 @@ export const RULES: Rule[] = [
       // 3D-Ansicht und dem Paket
       { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 62,4 KB (25.12.2026, #234 P10: dazu Bettkammer, Glitzi als Licht und Wegweiser, Sonnenstrahl):
+    // Gemessen 74,2 KB (76 014 Bytes, 25.12.2026, #234 P11: dazu Geheimgang und die Geschichte des Pharaos):
     // gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis 100 KB)
-    budget: 68.6 * 1024,
+    budget: 81.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -317,6 +317,16 @@ export const RULES: Rule[] = [
     // auch der Figur, die er mit der Ansicht der Pyramide teilt und ganz mitlädt), unter 3 % Luft zur Grenze 32,7 KB,
     // darum gemessen + 10 %
     budget: 35.2 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
+    name: 'Messung auf dem Gerät',
+    pages: /^index\.html$/,
+    // #234 P11: die Leiste „Messen“ (`&messen=1`, nur mit Entwickler-Schalter), dazu die Messung, die sie mit dem
+    // Test-Gang teilt; nie für das Kind, nie vorab gespeichert
+    parts: [{ chunks: /\/(mitwachsen-gang-messen|gang-meter)\.[\w-]+\.js$/ }],
+    // Gemessen 4 731 Bytes (4,6 KB, 25.12.2026, #234 P11): gemessen + 10 %
+    budget: 5.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

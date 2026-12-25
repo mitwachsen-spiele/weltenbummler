@@ -140,12 +140,13 @@ export type InsideWorld = {
 /**
  * Ereignis eines Innenraums (#234 P5): hineingegangen (`in`), zu Fuß durch die Tür hinaus (`out`), über eine Treppe in
  * die andere Etage (`stair`), mit dem Raus-Knopf oder Escape hinaus (`raus`), seit P10 mit dem Mond-Knopf ins Bett der
- * Bettkammer (`mond`, danach schläft die Figur). `region`: die Gegend des Innenraums; `fade`: so lange (ms) blendet das
+ * Bettkammer (`mond`, danach schläft die Figur), seit P11 durch einen offenen Geheimgang (`geheim`) und der Flug am
+ * Schluss vor die Tür (`flug`). `region`: die Gegend des Innenraums; `fade`: so lange (ms) blendet das
  * Bild warm ab (bei reduzierter Bewegung ein harter Schnitt)
  */
 export type InsideEvent = {
   type: 'inside';
-  what: 'in' | 'out' | 'stair' | 'raus' | 'mond';
+  what: 'in' | 'out' | 'stair' | 'raus' | 'mond' | 'geheim' | 'flug';
   region: RegionId;
   fade: number;
 };

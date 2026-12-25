@@ -26,6 +26,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
+import { sunLit } from './mitwachsen-pyramide-sonne';
 import { PYRAMIDE_WESEN, WESEN_ARTEN, type WesenArt } from './mitwachsen-pyramide-wesen';
 
 /** Farben der Wesen: warm und hell, kein Rot, kein Gold */
@@ -162,12 +163,15 @@ function scarab(roll: number, hop: number): Part[] {
   ];
 }
 
-/** Der müde Kind-Pharao im Sitzen: `nod` 0 oder 1 (nickt ein), `yawn` reckt die Arme und gähnt */
-export function pharaoParts(nod: number, yawn: boolean): Part[] {
-  return grow(pharao0(nod, yawn), WESEN_SIZE.pharao);
+/**
+ * Der müde Kind-Pharao im Sitzen: `nod` 0 oder 1 (nickt ein), `yawn` reckt die Arme und gähnt; `smile` (#234 P11: seine
+ * Sonne leuchtet wieder) lächelt er im Schlaf
+ */
+export function pharaoParts(nod: number, yawn: boolean, smile = false): Part[] {
+  return grow(pharao0(nod, yawn, smile), WESEN_SIZE.pharao);
 }
 
-function pharao0(nod: number, yawn: boolean): Part[] {
+function pharao0(nod: number, yawn: boolean, smile: boolean): Part[] {
   const hz = 0.42 - nod * 0.03;
   const arms: Part[] = yawn
     ? [-1, 1].map((s) => bx(-0.03, s * 0.2 - 0.035, 0.42, 0.07, 0.07, 0.3, C.skin))
@@ -185,9 +189,14 @@ function pharao0(nod: number, yawn: boolean): Part[] {
     bx(-0.141, -0.161, hz + 0.2, 0.282, 0.322, 0.025, C.stripe),
     ...[-1, 1].map((s) => bx(-0.1, s * 0.15 - 0.03, hz - 0.08, 0.12, 0.06, 0.26, C.nemes, C.stripe)),
     ...eyes(0.11, hz + 0.1, 0.06, false),
-    yawn
-      ? bx(0.11, -0.035, hz + 0.02, 0.012, 0.07, 0.06, C.mouth, null, 'f')
-      : bx(0.11, -0.02, hz + 0.04, 0.012, 0.04, 0.012, C.mouth, null, 'f'),
+    ...(yawn
+      ? [bx(0.11, -0.035, hz + 0.02, 0.012, 0.07, 0.06, C.mouth, null, 'f')]
+      : smile
+        ? [
+            bx(0.11, -0.035, hz + 0.035, 0.012, 0.07, 0.012, C.mouth, null, 'f'),
+            ...[-1, 1].map((k) => bx(0.11, k * 0.04 - 0.006, hz + 0.045, 0.012, 0.012, 0.014, C.mouth, null, 'f')),
+          ]
+        : [bx(0.11, -0.02, hz + 0.04, 0.012, 0.04, 0.012, C.mouth, null, 'f')]),
   ];
 }
 
@@ -375,14 +384,17 @@ function skarabaeus(b: BeingShown, world: World, state: State, at: RideAt): Ride
   ];
 }
 
-/** Der Pharao: nickt ein (langsam, nicht im Takt der Regeln), „z“; Antwort: gähnen */
+/**
+ * Der Pharao: nickt ein (langsam, nicht im Takt der Regeln), „z“; Antwort: gähnen. Leuchtet seine Sonne wieder (P11),
+ * schläft er mit gesenktem Kopf und lächelt
+ */
 function pharao(b: BeingShown, z: number, state: State, at: RideAt): RideBody[] {
   const p = answerOf(b, 'pharao', state, at);
   const yawn = p !== undefined && p < 0.7;
-  const nod = !yawn && !still(at) && Math.sin(at.now / 1700) > 0.5 ? 1 : 0;
-  const out = [
-    body(b.plan.id, `pharao:${nod}:${yawn ? 1 : 0}`, b.x, b.y, z, b.plan.dir, pharaoParts(nod, yawn), 0.3, true),
-  ];
+  const smile = !yawn && sunLit(state.packs);
+  const nod = smile || (!yawn && !still(at) && Math.sin(at.now / 1700) > 0.5) ? 1 : 0;
+  const key = `pharao:${nod}:${yawn ? 1 : 0}${smile ? ':s' : ''}`;
+  const out = [body(b.plan.id, key, b.x, b.y, z, b.plan.dir, pharaoParts(nod, yawn, smile), 0.3, true)];
   if (p === undefined) out.push(...zs(b, z, 0.95, at, 3400));
   return out;
 }

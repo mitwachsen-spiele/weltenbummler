@@ -8,7 +8,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Regeln drinnen (#234 P5)“)
 
 import type { Point } from '../../data/games/mitwachsen';
-import { DIRS } from '../../lib/games/front';
+import { DIRS, type Dir } from '../../lib/games/front';
 import { rejoin } from './mitwachsen-border';
 import { dirTo, freeNear } from './mitwachsen-free';
 import type { InsideWay } from './mitwachsen-pack-types';
@@ -43,9 +43,10 @@ export {
 
 /**
  * So lange blendet das Bild warm ab (ms): hinein, zu Fuß hinaus, Treppe, Raus-Knopf (unter 1 s, Plan „Raus“), Mond-Knopf
- * (P10: „Glitzi bringt Jonas mit kurzem Abblenden ins Bett“)
+ * (P10: „Glitzi bringt Jonas mit kurzem Abblenden ins Bett“), seit P11 durch einen offenen Geheimgang (kurz wie eine
+ * Treppe) und der Flug am Schluss (Plan: „Glitzi trägt Jonas in einem kurzen, sanften Flug zur Tür“, länger und weich)
  */
-export const INSIDE_FADE = { in: 600, out: 600, stair: 300, raus: 450, mond: 500 } as const;
+export const INSIDE_FADE = { in: 600, out: 600, stair: 300, raus: 450, mond: 500, geheim: 300, flug: 1400 } as const;
 
 /** Index des Felds (x, y) in `list`, sonst -1 */
 const indexAt = (list: readonly Point[], x: number, y: number) => list.findIndex(([a, b]) => a === x && b === y);
@@ -115,7 +116,7 @@ function back(s: State, way: InsideWay, events: GameEvent[]) {
  * wie überall die Wartenden der äußeren Gegend. Was drinnen geschafft ist, bleibt (es steht im Spielstand der Pakete,
  * nichts wird zurückgesetzt)
  */
-function leave(s: State, world: World, way: InsideWay, i: number, what: 'out' | 'raus', events: GameEvent[]) {
+function leave(s: State, world: World, way: InsideWay, i: number, what: 'out' | 'raus' | 'flug', events: GameEvent[]) {
   const want = way.porch[Math.min(i, way.porch.length - 1)]!;
   const outer = world.realm(...want);
   const [x, y] = freeNear(s, world, want, (u, v) => world.realm(u, v) === outer) ?? want;
@@ -177,6 +178,31 @@ export function insideMond(s: State, world: World, events: GameEvent[]): boolean
   const way = !s.sleeping && !s.ride && s.late && wayAt(world, s.player.x, s.player.y);
   if (!way) return false;
   events.push({ type: 'inside', what: 'mond', region: way.region, fade: INSIDE_FADE.mond });
+  return true;
+}
+
+/**
+ * Der Flug am Schluss (#234 P11, Plan „Ich will hier raus“: „Am Ende des Abenteuers geht es durch den Lichtschacht oben
+ * hinaus: Glitzi trägt Jonas in einem kurzen, sanften Flug zur Tür“): wie der Raus-Knopf vor die Tür, nur mit eigenem,
+ * längerem Abblenden (`flug`). Wann, entscheidet das Paket (Pyramide: in den Lichtschacht, wenn die Sonne wieder
+ * leuchtet). Draußen und im Schlaf nichts. true: Die Figur steht draußen
+ */
+export function insideFly(s: State, world: World, events: GameEvent[]): boolean {
+  const way = !s.sleeping && !s.ride && wayAt(world, s.player.x, s.player.y);
+  return !!way && leave(s, world, way, 0, 'flug', events);
+}
+
+/**
+ * Durch einen Geheimgang (#234 P11): Die Figur steht danach auf `to` und schaut nach `dir`, mit kurzem Abblenden wie auf
+ * einer Treppe (`geheim`). Wo es einen gibt und wann er offen ist, entscheidet das Paket. true: erledigt
+ */
+export function insideSlip(s: State, world: World, to: Point, dir: Dir, events: GameEvent[]): boolean {
+  const way = !s.sleeping && !s.ride && wayAt(world, s.player.x, s.player.y);
+  if (!way) return false;
+  Object.assign(s.player, { x: to[0], y: to[1], dir });
+  s.arrived = null;
+  bring(s, world, to);
+  events.push({ type: 'inside', what: 'geheim', region: way.region, fade: INSIDE_FADE.geheim });
   return true;
 }
 

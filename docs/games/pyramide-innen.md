@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen), P8 (die Ansicht von oben mit dem Dunkel der Höhle), P9 (Wesen und Töne) und P10 (Bettkammer, Mond-Knopf, Aufwachen, Glitzi als Licht und Wegweiser). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen), P8 (die Ansicht von oben mit dem Dunkel der Höhle), P9 (Wesen und Töne), P10 (Bettkammer, Mond-Knopf, Aufwachen, Glitzi als Licht und Wegweiser) und von P11 Geheimgang, Geschichte des Pharaos, Doku, Spec und das Werkzeug für die Messung auf dem Gerät. Offen bleiben die Messung auf Jonas' Tablet und das Freischalten: Beides wartet auf den Vater. Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
 
 ## Entschieden
 
@@ -380,8 +380,15 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/pyramide/mitwach
 | Mond-Knopf | still, gleich danach das Schlaflied des Kerns G5 E5 D5 C5 G4 (gebaut, `lullaby`) | je Tippen am Abend | P10 |
 | Spieluhr am Bett der Bettkammer | E5 G5 A5 G5 E5 D5 C5 (Dreieck, sehr leise, gut 2 s) | einmal je Einschlafen im Himmelbett, nach dem Schlaflied; jede Taste beendet sie | P10 |
 | Glitzi zeigt den Weg | Ruf: die Antwort des Wesens, leiser und kürzer (`hush`, wie beim Hinführen draußen); Glitzi trillert beim Losfliegen (gebaut, Ton der Art) | höchstens zweimal je Art und Spieltag, nur solange Jonas läuft, mit dem Elternschalter „Hinweis-Rufe“ | P10 |
+| Käferwand gleitet zur Seite | Rauschen um 0,9 kHz (0,8 s, sehr leise) | nur beim Hineinlaufen, einmal je Geheimgang | P11 |
+| Durch den offenen Geheimgang | Pling G5 (gebaut, `pling`), kurzes Abblenden wie auf der Treppe | je Hindurchschlüpfen | P11 |
+| Skarabäus gibt eine Sonnenkugel | G5 C6 (Sinus, kurz), nach seinem Zirpen | nur beim Hineinlaufen, solange ein Spiegel dunkel ist und Jonas keine Kugel trägt | P11 |
+| Spiegel glänzt | E6 (Sinus, sehr kurz) | nur beim Hineinlaufen, einmal je Annäherung (ein gehaltener Pfeil klingt nicht im Takt) | P11 |
+| Spiegel wird hell (ein Sonnenstück) | C5 E5 G5 A5 (Dreieck, leise) | einmal je Spiegel, mit der Sonnenkugel | P11 |
+| Die Sonne leuchtet wieder | C5 E5 G5 C6, dann E6 (leise), nach dem Gähnen des Pharaos | einmal, mit allen drei Sonnenstücken | P11 |
+| Lichtschacht: Glitzi trägt Jonas hinaus | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`), langes warmes Abblenden | je Schritt in den Schacht, wenn die Sonne leuchtet | P11 |
 
-**Immer stumm:** Dösen, Atmen und „z“ der Mumien und des Pharaos, sein Einnicken, das Rollen der Skarabäen, das Melden von Pharao, Krug und Skarabäus, Laternen, Dunkel, Wegweiser.
+**Immer stumm:** Dösen, Atmen und „z“ der Mumien und des Pharaos, sein Einnicken und sein Schlaf mit der Sonne, der Strahl, die Lichtkörnchen im Schacht, die Kugel in der Hand, das Rollen der Skarabäen, das Melden von Pharao, Krug und Skarabäus, Laternen, Dunkel, Wegweiser.
 
 **Wo der Plan offen war, nächstliegend gewählt:**
 
@@ -459,9 +466,67 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 - P9: `mitwachsen-inside-wesen.test.ts` (nie näher, nie dahinter, wartet, wenn Jonas nah ist, nie im Takt, Antwort einmal je Annäherung, Melden einmal je Besuch, Spielstand), `worlds/pyramide/mitwachsen-pyramide-wesen.test.ts` (Lage in vier Seeds, nie im Weg, Antworten, Krug nur als Antwort, Rieseln je Besuch, Skarabäen mit umherlaufendem Jonas, Raus mitten im Kichern, Formen und Farben, Töne), `worlds/pyramide/mitwachsen-pyramide-toene.test.ts` (Liste „Alle Töne drinnen“, zehn Minuten Stillstand).
 - P6: `mitwachsen-inside-ansicht.test.ts` (Kamera an kleinen Plänen und an der gebauten Pyramide: an jeder Ecke und jedem Treppenabsatz in Blickrichtung, die Figur frei zu sehen, auch beim Drehen, überall in alle Richtungen; Drehen im Bild, Pfeile drinnen, Gitter, Teile ohne Decke, Laternen), `worlds/pyramide/mitwachsen-pyramide-ansicht.test.ts` (3D-Teil, Farben, Bett und Sarkophag), `gang/gang-camera.test.ts`; Browser-Test „Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor“ (@3d); Architektur-Regel `inside-view-lives-in-packs`.
 
+## P11: Geheimgang, die Geschichte des Pharaos, Messung auf dem Gerät
+
+Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; für Jonas ändert sich nichts, das Paket der Pyramide wird nie geholt. **Freigeschaltet wird nicht:** Das wartet auf die Messung auf dem Tablet und das „ja“ des Vaters. Ansehen: `?entwickler=sand&innen=1`, mit Glitzi `?entwickler=wolken,sand&innen=1&tor=1`. Regeln und Tests: Spec, Abschnitt „Geheimgänge und die Geschichte des Pharaos (#234 P11)“.
+
+**Geheimgang** (Konzeptseite: „Eine Wand mit Käferbild gleitet zur Seite, wenn Jonas hineinläuft … Keiner führt tiefer hinein. Nötig ist keiner“; Skizze 5, Punkt 7):
+
+- [x] **Wo:** im Irrgarten, vom blauen Flügel (Zeile 13 und 14, Spalte 9) durch das Mauerwerk in den Mittelgang (Spalte 16), den Jonas von der Treppe aus der Halle kennt. Drüben ist es gut zehn Schritte näher an der Treppe hinab Richtung Halle (Test über `stepsFrom`). Zu Fuß sind beide Seiten auch so verbunden.
+- [x] **Käferwand:** eine helle Steinplatte mit einem gemalten blaugrünen Käfer, der eine Sonnenkugel hält, davor eine Platte im Boden mit demselben Käfer (von oben zu sehen, wie die Wegweiser aus P8). Läuft Jonas hinein, gleitet sie in 1,2 s zur Seite (leises Rauschen) und gibt eine warme, dunkle Öffnung frei. Sie bleibt offen (`packs.pyramide.geheim`).
+- [x] **Hindurch:** Läuft er danach hinein, schlüpft er mit kurzem Abblenden wie auf einer Treppe hindurch (Pling) und steht im Mittelgang, den Blick hinab zur Treppe. Erst wenn die Wand ganz offen ist, geht es durch; ein gehaltener Pfeil öffnet also erst, dann sieht man das Gleiten.
+- [x] **Keiner führt tiefer hinein:** Drüben hängt dasselbe Käferbild, es öffnet sich nie.
+- [x] **Die Welt bleibt, wie sie ist:** Das Mauerwerk dazwischen bleibt Mauerwerk. Kein Feld ändert sich, und keine Wegsuche (Glitzi, Wesen) läuft hindurch.
+
+**Die Geschichte des Pharaos** (Konzeptseite „Kurz für dich“):
+
+- [x] **Sonnenkugel:** Läuft Jonas in einen Skarabäus (er zirpt), gibt der ihm eine Sonnenkugel, solange noch ein Spiegel dunkel ist und Jonas keine trägt (G5 C6). Er trägt sie links vor sich, wo in der Grotte die Kristall-Laterne hängt (`State.lamp`, Teile `SUNBALL_PARTS`), in 2D und 3D. Sie bleibt in der Pyramide; draußen und über Nacht ist sie wieder beim Skarabäus.
+- [x] **Spiegel:** je Etage einer an der Wand am Ende eines langen Gangs, nah am Skarabäus der Etage (Halle: Westwand, der Strahl macht den Gang vor der Treppe in den Irrgarten hell; Irrgarten: unterer Gang unter dem blauen Flügel bis vor die Rampe; Grabkammer: oben links, der linke Weg hinab in die Vorkammer). Ohne Kugel glänzt er nur (E6). Mit Kugel leuchtet er auf (C5 E5 G5 A5), und ein warmes Lichtband liegt im Gang davor, mit Lichtinseln im Dunkel. Das ist ein Sonnenstück; der Gang bleibt hell.
+- [x] **Glitzi zeigt den Weg zum Spiegel**, solange Jonas eine Kugel trägt (Sehenswürdigkeit `innen:spiegel`, nur auf seiner Etage, die Regeln des Hinführens).
+- [x] **Die Sonne:** Sind alle drei Spiegel hell und läuft Jonas in den müden Pharao (er gähnt wie in P9), leuchtet die Sonnenscheibe auf seinem Sarkophag wieder (C5 E5 G5 C6 E6). Er lächelt und schläft ein.
+- [x] **Lichtschacht:** Neben dem Sarkophag liegt dann ein heller Fleck, darin steigen Lichtkörnchen auf. Tritt Jonas hinein, geht es hinaus vor die Tür: langes, warmes Abblenden (1,4 s), dann steht er im Tageslicht, wie mit dem Raus-Knopf. Die Sonne bleibt an.
+- [ ] **Flug mit Glitzi (vereinfacht, offen für den Vater):** Die Konzeptseite will „Glitzi trägt Jonas in einem kurzen, sanften Flug zur Tür, von oben gezeigt“. Gebaut ist nur das lange, warme Abblenden, ohne Flug und ohne dass Glitzi ihn trägt. Ob ein kurzer Moment von oben (Glitzi hebt Jonas im Schacht an, dann Abblenden) dazukommt, entscheidet der Vater.
+- [x] **Nichts geht verloren:** Helle Spiegel, die Sonne und offene Geheimgänge stehen im Spielstand des Pakets (`packs.pyramide.sonne`, `packs.pyramide.geheim`). Raus wirkt aus jedem dieser Zustände.
+
+**Messung auf dem Gerät:**
+
+- [x] **Anleitung für den Vater:** [pyramide-messen.md](pyramide-messen.md). Test-Gang wie in P0 und dazu die echte Pyramide mit `?entwickler=sand&innen=1&messen=1`.
+- [x] **Leiste „Messen“** (`gang/mitwachsen-gang-messen.ts`, nur mit Entwickler-Schalter und `&messen=1`, nachgeladen, nie vorab gespeichert): misst 15 s an der Stelle, an der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe mit `GangMeter` aus dem Test-Gang), dazu jedes Tippen auf den Raus-Knopf, bis Jonas draußen steht und das warme Abblenden (450 ms) vorbei ist. Ansicht und Wände benennt sie nach den Elternschaltern, wie das Spiel sie liest, auch wenn das Menü nicht offen war. „Ergebnis kopieren“ legt alles als Text in die Zwischenablage.
+- [x] **Messung im Container:** `node scripts/measure-pyramide.ts` nach dem Build (Halle, Irrgarten, Grabkammer, je im Stand und im Gehen; `WALLS=einfach`, `CALM=1`, `TWO_D=1`, `STORY=1`). Zahlen siehe unten.
+- [ ] **Messung auf Jonas' Tablet:** wartet auf den Vater.
+- [ ] **Freischalten** (`PYRAMIDE_LIVE` an, das Paket bei Stufe 4 holen): wartet auf den Vater, erst nach der Messung.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Ein Geheimgang, nicht mehrere:** Die Skizze des Irrgartens zeigt einen (Punkt 7). In der Grabkammer führen schon drei Wege hinab, ein Geheimgang spart dort kaum einen Schritt. Mehr Geheimgänge brauchen nur eine Zeile in `GEHEIMGAENGE`. Verallgemeinert für alle Geheimorte wird die Geheimwand mit #255 (K1).
+- **Hindurchschlüpfen statt eines echten Gangs im Mauerwerk:** Ein Gang, der erst nach dem Öffnen begehbar wird, hätte die Welt im Spiel umbauen müssen. Glitzi und die Wesen hätten dann durch eine geschlossene Wand führen können. Das kurze Abblenden ist dasselbe wie auf der Treppe, die Konzeptseite will Treppen ohnehin als kurzes Abblenden.
+- **Ein Spiegel je Etage, und jede Kugel passt in jeden Spiegel:** „Drei Sonnenstücke auf drei Etagen“. Die Kugel geht mit über die Treppe, so verliert Jonas nichts, wenn er die Etage wechselt.
+- **Der Strahl als Lichtband am Boden:** Ein Strahl in Brusthöhe quer durch den Gang sähe über der Schulter aus wie eine Schranke. Das Band am Boden mit Lichtinseln zeigt „der Gang ist hell“, ohne im Weg zu sein. Nach dem Review in warmem Sand etwas dunkler (es wirkte über der Schulter grell) und je Reihe ein Körper: Als ein langer Körper lag es in 2D halb durchsichtig über der Figur.
+- **Die Sonne auch an der Vorderseite des Sarkophags (Review):** Über der Schulter liegt der Deckel vor dem Pharao über dem Bild, die Scheibe darin war nicht zu sehen. Dieselbe Sonne steht darum noch einmal aufrecht oben an der Vorderseite, über dem Kopf des Pharaos; aus matt, an warm mit Strahlen.
+- **Budget nach der Regel:** „Welt-Paket Pyramide“ gemessen 74,2 KB (76 014 Bytes, mit Geheimgang und Geschichte) über der Grenze 68,6 KB; jetzt gemessen + 10 % = 81,7 KB. Neue Zeile „Messung auf dem Gerät“ (Leiste und geteilte Messung) gemessen 4,6 KB, Grenze 5,1 KB.
+- **Die Sonnenkugel leuchtet in der Hand:** Über der Schulter lag sie im Schatten der Figur und sah braun aus. Darum zeichnet die Szene drinnen das Licht in der Hand ohne Schatten (`figureModel(…, light)`), ebenso was selbst leuchtet (`RideBody.shine`: helle Spiegel, Lichtband, Sonne, Schacht).
+- **Der Flug am Schluss als langes, warmes Abblenden (vereinfacht, oben nicht abgehakt):** Die Konzeptseite will ihn „von oben gezeigt, nie in Ich-Sicht“. Ein eigener Flug über die Etagen wäre eine Fahrt mit eigener Kamera. Das lange Abblenden mit dem Ton „raus ins Licht“ hält es ruhig. Glitzi steht danach wie immer neben Jonas. Offener Punkt für den Vater.
+- **Wann die Sonne leuchtet:** wenn Jonas mit allen drei Sonnenstücken in den Pharao läuft. So bestimmt er auch diese Begegnung selbst, wie bei allen Wesen.
+
+### Messung im Container (P11)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`. Die echten Zahlen kommen vom Tablet.
+
+Bilder je Sekunde, je 10 s im Stand und im Gehen; `STORY=1` (alles der Geschichte im Bild: Lichtbänder, Sonne, Schacht) misst gleich wie ohne.
+
+| Ansicht | Wände | Halle Stand / Gehen | Irrgarten Stand / Gehen | Grabkammer Stand / Gehen |
+| --- | --- | ---: | ---: | ---: |
+| 3D über der Schulter | fein | 16,7 / 10,0 | 5,6 / 7,6 | 9,2 / 10,5 |
+| 3D über der Schulter | einfach | 39,0 / 22,7 | 14,8 / 18,4 | 25,2 / 28,2 |
+| 3D über der Schulter, Geschichte geschafft | fein | 16,7 / 10,0 | 5,6 / 7,4 | 9,1 / 10,7 |
+| 2D von oben | fein | 59,8 / 59,9 (1,1 ms je Bild) | 59,8 / 59,9 (1,2 ms) | 59,9 / 60,0 (1,6 ms) |
+
+Im Container kosten die feinen Wände (mit den Platten am Boden) in 3D etwa die Hälfte bis zwei Drittel der Bildrate, wie in P7; „Feine Wände drinnen: aus“ ist der Rückfall. Software-WebGL auf 2 Kernen sagt über das Tablet wenig: Entschieden wird nach der Messung auf dem Gerät.
+
 ## Nächste Schritte
 
-- **P10:** Glitzi drinnen (größer, leuchtend, mit Flügelschlag vor der Figur), Bettkammer und Aufwachen.
+- **Messung auf Jonas' Tablet** nach [pyramide-messen.md](pyramide-messen.md), dann entscheidet der Vater über das Freischalten.
+- **Flug mit Glitzi am Schluss:** bisher nur ein langes, warmes Abblenden; ob ein kurzer Moment von oben dazukommt, entscheidet der Vater.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)
 

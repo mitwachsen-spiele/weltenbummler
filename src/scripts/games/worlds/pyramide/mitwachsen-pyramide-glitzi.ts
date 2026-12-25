@@ -13,6 +13,7 @@ import { innenSight, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { PYRAMIDE_PLANS } from './mitwachsen-pyramide';
 import { planToMap } from './mitwachsen-pyramide-wegweiser';
+import { sonneOf, storyOf } from './mitwachsen-pyramide-sonne';
 import { wesenOf, type WesenArt } from './mitwachsen-pyramide-wesen';
 
 /**
@@ -56,19 +57,47 @@ function cellsOfKind(world: World, kind: WesenArt, floor?: string): Point[] {
     .filter((p) => floor === undefined || floorOf(world, p) === floor);
 }
 
-/** Die Sehenswürdigkeiten drinnen, je Art eines Wesens eine; sie locken nur auf der Etage der Figur */
-export const PYRAMIDE_SIGHTS: readonly Sight[] = (Object.keys(GLITZI_ZIELE) as WesenArt[]).map((kind): Sight => ({
-  id: innenSight(kind),
+/** Farbe des Spiegels auf der Karte, sobald gefunden (helles Metall, gedämpft) */
+export const SPIEGEL_ZIEL = '#9fb7c9';
+
+/**
+ * Der Spiegel als Sehenswürdigkeit (#234 P11): Trägt Jonas eine Sonnenkugel, führt Glitzi zum dunklen Spiegel seiner
+ * Etage (Konzeptseite: „bringt sie in einen Spiegelraum“); gefunden, sobald ein Spiegel antwortet
+ */
+export const SPIEGEL_SIGHT: Sight = {
+  id: innenSight('spiegel'),
+  ready: (s) => s.lamp === 'pyramide',
   cells: (world, s) => {
     const floor = floorOf(world, [s.player.x, s.player.y]);
-    return floor ? cellsOfKind(world, kind, floor) : [];
+    const hell = sonneOf(s.packs).hell;
+    return storyOf(world)
+      .spiegel.filter((m) => m.floor === floor && !hell.includes(m.floor))
+      .flatMap((m) => [...m.from]);
   },
-  call: (_world, [x, y]) => ({ type: 'innenwesen', x, y, who: kind, act: 'antwort' }),
-  color: GLITZI_ZIELE[kind],
-  marks: (world, s) =>
-    s.found.includes(innenSight(kind))
-      ? wesenOf(world)
-          .filter((b) => b.kind === kind)
-          .map((b) => b.cells[0]!)
-      : [],
-}));
+  call: (_world, [x, y]) => ({ type: 'innenwesen', x, y, who: 'spiegel', act: 'antwort' }),
+  color: SPIEGEL_ZIEL,
+  marks: (world, s) => (s.found.includes(innenSight('spiegel')) ? storyOf(world).spiegel.map((m) => m.from[0]!) : []),
+};
+
+/**
+ * Die Sehenswürdigkeiten drinnen, je Art eines Wesens eine, seit P11 dazu der Spiegel; sie locken nur auf der Etage der
+ * Figur
+ */
+export const PYRAMIDE_SIGHTS: readonly Sight[] = [
+  ...(Object.keys(GLITZI_ZIELE) as WesenArt[]).map((kind): Sight => ({
+    id: innenSight(kind),
+    cells: (world, s) => {
+      const floor = floorOf(world, [s.player.x, s.player.y]);
+      return floor ? cellsOfKind(world, kind, floor) : [];
+    },
+    call: (_world, [x, y]) => ({ type: 'innenwesen', x, y, who: kind, act: 'antwort' }),
+    color: GLITZI_ZIELE[kind],
+    marks: (world, s) =>
+      s.found.includes(innenSight(kind))
+        ? wesenOf(world)
+            .filter((b) => b.kind === kind)
+            .map((b) => b.cells[0]!)
+        : [],
+  })),
+  SPIEGEL_SIGHT,
+];
