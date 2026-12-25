@@ -2,7 +2,7 @@
 
 Tracking #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“), K2 gebaut (Tür-Kette: eine Tür je Nacht, Morgen-Ruf mit Glitzi). Kein Geheimort ist gebaut, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen K3 (Wegweiser) und die Orte X1 bis X6.
+**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“), K2 gebaut (Tür-Kette: eine Tür je Nacht, Morgen-Ruf mit Glitzi), K3 gebaut (Wegweiser auf der Lichtung und drinnen am Geheimweg, hinter `WEGWEISER_LIVE`). Kein Geheimort ist gebaut, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen die Orte X1 bis X6.
 
 ## Entschieden (24.12.2026)
 
@@ -104,6 +104,25 @@ Entschieden am 24.12.2026 (Frage 20, „ja“): nicht sechs Türen auf einmal, j
 - **Ohne Glitzi als Begleiter** (das Wolkentor noch zu): Das Abblenden bringt Jonas trotzdem hin. Bei der Pyramide kommt das nicht vor (die Wüste kommt nach der Wolkenwelt), bei Garten oben und Eisgrotte nur, wenn die Pyramide aus ist und Stufe 4 sehr früh gestellt wird.
 - **Der Ruf gilt einmal:** Nach dem Bringen oder dem ersten Betreten ist er erledigt. Ist die Tür beim Aufwachen nicht wach (Stufe heruntergestellt, Schalter aus) oder ihr Paket noch nicht da, wartet er auf den nächsten Morgen.
 - **Stufe herunter und wieder hoch:** Was betreten ist, bleibt; die Türen wachen wieder eine je Nacht auf, die Pyramide zuerst. Gerufen wird dabei nicht: Glitzi bringt Jonas nur vor eine Tür, deren Ort er noch nie betreten hat, sonst wacht er im Bett auf.
+
+## K3: Wegweiser auf der Lichtung und drinnen
+
+Entschieden am 24.12.2026 (Fragen 10 und 18; Hub-Seite, Skizze 2b). Spec: Abschnitt „Wegweiser (#255 K3)“. Regeln rein in `mitwachsen-wegweiser.ts`, Bild in `mitwachsen-wegweiser-look.ts` (ein Körper für 2D und 3D), drinnen neutral `wayBackSign` (mitwachsen-inside-geheim.ts); ein kleiner Haken im Bau der Lichtung (`placeSignpost` in `buildStart`) und in der Liste der Körper (larmic-mitwachsen.ts).
+
+| Punkt aus #255 | Wie gebaut |
+| --- | --- |
+| Ein Wegweiser auf der Lichtung mit einem Schild je Geheimort, mit Bild statt Schrift | Ein Pfosten aus Holz fest auf der Wiese links neben dem Bett, zwei Felder weiter als der Klangstein, eine Reihe dahinter (`WEGWEISER_AT` [−5, −1], Deko `wegweiser`, dort ist in jedem Seed freie Wiese, davor 3 × 2 Felder ohne Festes, `SIGN_FRONT`; Review K3: bei [−3, −1] verdeckte der Klangstein die unteren Tafeln). Je freigeschaltetem Ort ein Arm mit einer Tafel, jede so tief wie möglich, ohne dass im Bild von Süden etwas vor einem Bild liegt (`signRows`, 2D und 3D): unten die nach Süden, oben die nach Norden (eine Tafel weiter nördlich steht im Bild von selbst höher), in dieselbe Richtung die nächste am längeren Arm weiter draußen; so bleibt der Stapel niedrig, und die oberste Tafel verschwindet in 3D nicht hinter der Leiste mit dem Namen (Review K3); die Bilder der Hub-Seite: Pyramide, Blume, Muschel, Eiskristall, Kochtopf, Turm, Biber. Ein Ort ohne Schalter hat keins |
+| Zeigt in die Richtung des Tors der Welt, in der der Ort liegt | Der Arm zeigt in eine der acht Richtungen, die der Richtung zur Mitte des Tors am nächsten ist (höchstens 22,5° daneben), schräg in Stufen aus Klötzchen; die Tafel am Ende des Arms schaut nach Süden zur Kamera, so ist jedes Bild in 2D und 3D lesbar |
+| Das Schild leuchtet nur, wenn die Tür seines Orts wach ist. Weiß, nicht Gold | `doorAwake`: Tafel und Rahmen weiß wie der Wach-Stern, mit weichem Schein; schlafend matt wie helles Holz. Am Morgen nach der Nacht, in der eine Tür aufwacht, leuchtet ihr Schild |
+| Dasselbe Wegweiser-Bild drinnen am Geheimweg, als Zeichen für den Weg zurück | Derselbe Pfosten mit einem Schild, dem Bett (dasselbe Bild wie am Wegweiser der Bettkammer der Pyramide), gleich neben der Reihe vor der Geheimwand, am Rand zur Wand; der Arm zeigt an der Wand entlang zur Geheimwand, die Tafel zu Jonas, dazu dasselbe Bild als Platte im Boden für den Blick von oben (0,68 Felder wie bei der Pyramide, neben dem Pfosten zu Jonas hin; in 2D steht die Tafel nach Westen oder Osten hochkant, dort zeigt die Platte das Bild, in 3D die Tafel). In der Pyramide an der Käferwand; die übrigen Orte bekommen ihn mit ihrem Geheimweg (Schritt e) |
+| Tests: leuchtet nur bei wacher Tür, zeigt in allen Lagen der Welten in die richtige Richtung, in 2D und 3D gleich, Abdruck der Lichtung ohne Schalter unverändert | `mitwachsen-wegweiser.test.ts` |
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Eigener Schalter `WEGWEISER_LIVE` (aus):** Jedes neue sichtbare Stück steht hinter einem eigenen Schalter. Der Wegweiser steht nur, wenn er an ist und mindestens ein Ort freigeschaltet ist; so ändert auch das spätere Anschalten der Pyramide (`PYRAMIDE_LIVE`) die Lichtung erst, wenn der Vater die Wegweiser dazu anschaltet.
+- **Acht Richtungen statt stufenlos:** Ein Arm aus Quadern zeigt in 2D und 3D gleich, und die acht Tore liegen rund um die Lichtung; die nächste der acht Richtungen liegt höchstens 22,5° neben dem Tor.
+- **Fest, nicht begehbar:** Der Wegweiser ist ein festes Feld wie Klangstein und Tröge, so läuft niemand durch den Pfosten. Drinnen steht er am Rand des Felds zur Wand und versperrt nichts (die Pläne der Orte bleiben, wie sie sind).
+- **Das Schild drinnen leuchtet nie:** Leuchten heißt auf der Lichtung „diese Tür ist wach“; am Geheimweg gibt es keine Tür, die aufwacht.
 
 ## Neue Welten
 

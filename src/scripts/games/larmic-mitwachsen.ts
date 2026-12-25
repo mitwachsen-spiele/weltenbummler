@@ -22,7 +22,7 @@ import {
   type Point,
 } from '../../data/games/mitwachsen';
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
-import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { tryInside, tryLive, tryWegweiser } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
 import { SPARKS, choreSparks, edgeParticles, isApple, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
 import { Sfx } from './sfx';
@@ -75,7 +75,9 @@ import {
   insidesIn,
   livesIn,
   sandbox,
+  signpostIn,
 } from './mitwachsen-dev';
+import { wegweiserBodies } from './mitwachsen-wegweiser-look';
 import { randomId, randomSeed, savedOrNew, showName } from './mitwachsen-world-list';
 import { platformLift, portalColor } from './mitwachsen-portal';
 import { isRazed } from './mitwachsen-abbau';
@@ -332,6 +334,10 @@ class LarmicMitwachsen extends HTMLElement {
     this.packs.extra = this.glimpse.packs; // seine Pakete holen, auch ohne Bedarf
     for (const id of livesIn(location.search)) tryLive(id); // Blick hinein: die Welt ist an (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`)
     for (const id of insidesIn(location.search)) tryInside(id); // `&innen=1`: der Innenraum ist an (`PYRAMIDE_LIVE`, #234 P3b)
+    // `&wegweiser=1`: die Wegweiser sind an (`WEGWEISER_LIVE`, #255 K3), mit `alle` auch jeder Ort; nur im Blick hinein
+    const signs = this.dev ? signpostIn(location.search) : null;
+    if (signs) tryWegweiser();
+    for (const id of signs ?? []) tryInside(id);
     void this.openWorld(loadIndex(this.store).current).then(() => this.begin());
   }
 
@@ -980,6 +986,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.rides = withPillion(ownSeat(all, this.state.ride?.id)).concat(
       this.friend.bodies(this.state.lure, ground, t, at.reduced),
       this.raze.bodies(ground, t),
+      wegweiserBodies(this.state, this.world), // der Wegweiser zu den Geheimorten auf der Lichtung (#255 K3)
     );
   }
 

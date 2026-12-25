@@ -7,7 +7,8 @@
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
 // `SAND_LIVE`, aus bis Aufgabe 14 („Messung und Freischalten“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, aus
 // bis P11, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
-// Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet. Eigene Datei ohne
+// Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
+// hinter `WEGWEISER_LIVE`, aus. Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“, „Die
@@ -132,3 +133,15 @@ export const insideOn = (id: InsideId): boolean => INSIDE[id] || triedInside.has
  * `?entwickler=sand&innen=1` (`insidesIn` in mitwachsen-dev.ts, #234 P3b); gespeichert wird nichts
  */
 export const tryInside = (id: InsideId, on = true) => void (on ? triedInside.add(id) : triedInside.delete(id));
+
+/**
+ * Freigabe der Wegweiser zu den Geheimorten (#255 K3), aus, bis der Vater entscheidet: Aus steht auf der Lichtung kein
+ * Wegweiser und drinnen am Geheimweg keiner, die Welt des Kindes bleibt Feld für Feld, wie sie ist. An steht er nur,
+ * wenn mindestens ein Ort freigeschaltet ist (`signpostOn` in mitwachsen-wegweiser.ts), mit einem Schild je Ort
+ */
+export const WEGWEISER_LIVE: boolean = false;
+let triedWegweiser = false; // Blick hinein und Tests: Wegweiser für diese Seite an
+/** Sind die Wegweiser an (`WEGWEISER_LIVE`; im Blick hinein und in Tests auch `tryWegweiser`)? */
+export const wegweiserOn = (): boolean => WEGWEISER_LIVE || triedWegweiser;
+/** Wegweiser an- oder ausschalten, nur im Arbeitsspeicher: Tests und der Entwickler-Schalter `&wegweiser=1` */
+export const tryWegweiser = (on = true) => void (triedWegweiser = on);

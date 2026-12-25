@@ -4,7 +4,8 @@
 // Gold (Gold nur für Aktionen):
 // - Käferwand: eine helle Steinplatte im Mauerwerk mit einem gemalten blaugrünen Käfer, der eine Sonnenkugel hält. Ist
 //   sie offen, gleitet sie in gut einer Sekunde zur Seite und gibt eine warme, dunkle Öffnung frei. Auf der anderen Seite
-//   hängt dasselbe Käferbild, das sich nie öffnet.
+//   hängt dasselbe Käferbild, das sich nie öffnet. Seit #255 K3 steht neben der Käferwand derselbe Wegweiser wie auf
+//   der Lichtung, mit dem Bett, als Zeichen für den Weg zurück (neutral: `wayBackSign`, hinter `WEGWEISER_LIVE`).
 // - Spiegel: eine runde Scheibe aus hellem Metall in einem Rahmen aus dunklem Holz, an der Wand. Leuchtet er (ein
 //   Sonnenstück), ist die Scheibe warm wie die Sonne und hat kurze Strahlen; vor ihm liegen helle Flecken im Gang, so weit
 //   der Strahl reicht, und sie glimmen im Dunkel (`beacon`, von oben je eine Lichtinsel). Der Gang bleibt hell.
@@ -23,7 +24,9 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
-import { SLIDE, geheimOf, geheimOpen } from './mitwachsen-pyramide-geheim';
+import { SLIDE, geheimOf, geheimOpen, type Geheim } from './mitwachsen-pyramide-geheim';
+import { wayBackSign } from '../../mitwachsen-inside-geheim';
+import { wayBackBody } from '../../mitwachsen-wegweiser-look';
 import { floorOf } from './mitwachsen-pyramide-glitzi';
 import { sonneOf, storyOf, type Spiegel } from './mitwachsen-pyramide-sonne';
 
@@ -366,8 +369,17 @@ function geheimBodies(world: World, state: State, at: RideAt, floor: string): Ri
         kaeferwandParts(Math.round(p * 20) / 20),
       ),
       body(`${g.id}:bild`, 'kaeferbild', mid(g.to[0]!, g.to[1]!), h(g.to[0]!), g.backTo, kaeferbildParts()),
+      ...wayBack(world, g),
     ];
   });
+}
+
+/** Der Wegweiser am Geheimgang (#255 K3, hinter `WEGWEISER_LIVE`): derselbe wie auf der Lichtung, mit dem Bett */
+function wayBack(world: World, g: Geheim): RideBody[] {
+  const sign = wayBackSign(world, g);
+  if (!sign) return [];
+  const h = world.cell(Math.floor(sign.at[0]), Math.floor(sign.at[1])).h;
+  return [wayBackBody(g.id, sign.at, h, sign.to, sign.facing)];
 }
 
 /** Die Körper der Geschichte auf der Etage `floor`: Spiegel, Flecken des Strahls, Sonnenscheibe, Lichtschacht */
