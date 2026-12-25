@@ -39,7 +39,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'fennek',
     greet: 'perk',
     name: 'Fennek',
-    scale: 1.3, // klein, aber mit riesigen Ohren gut zu sehen
+    scale: 1.95, // klein, aber mit riesigen Ohren gut zu sehen; seit dem Review der Wüste (#217) 1,5-mal so groß (vorher 1,3)
     gait: 'huschen', // trippelt flink
     // leises Fiepen: E5, kurz
     tone: { notes: [659.25], wave: 'sine', len: 0.1, gap: 0, gain: 0.06 },
@@ -49,7 +49,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'springmaus',
     greet: 'hops',
     name: 'Springmaus',
-    scale: 1.5, // winzig: deutlich größer gezeichnet, damit man sie sieht
+    scale: 2, // winzig: deutlich größer gezeichnet; seit dem Review (#217) aufrecht und so 1,5-mal so groß im Bild (vorher 1,5)
     gait: 'huepfen', // springt auf den großen Hinterfüßen
     // „pip“: C5, ganz kurz
     tone: { notes: [523.25], wave: 'sine', len: 0.06, gap: 0, gain: 0.07 },
@@ -69,7 +69,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'sandflughuhn',
     greet: 'soak',
     name: 'Sandflughuhn',
-    scale: 1.25,
+    scale: 1.85, // seit dem Review der Wüste (#217) 1,5-mal so groß (vorher 1,25)
     gait: 'flattern',
     // Gurren: D4, weich
     tone: { notes: [293.66], wave: 'triangle', len: 0.18, gap: 0, gain: 0.1 },
@@ -79,7 +79,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'oryx',
     greet: 'bow',
     name: 'Oryx',
-    scale: 1.45,
+    scale: 1.8, // seit dem Review der Wüste (#217) größer (vorher 1,45), so groß, wie es unter 1,4 Feldern Höhe geht
     // ohne Gangart: ruhige kleine Schritte
     // weiches „Mmh“: G3, Sinus, kürzer als das Brummen des Kamels
     tone: { notes: [196], wave: 'sine', len: 0.22, gap: 0, gain: 0.11 },
@@ -89,7 +89,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'klippschliefer',
     greet: 'bask',
     name: 'Klippschliefer',
-    scale: 1.3,
+    scale: 1.95, // seit dem Review der Wüste (#217) 1,5-mal so groß (vorher 1,3)
     gait: 'watscheln', // ein rundes Pelzknäuel
     // weiches Quieken: A4, kurz
     tone: { notes: [440], wave: 'sine', len: 0.1, gap: 0, gain: 0.08 },
@@ -99,7 +99,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'chamaeleon',
     greet: 'sway',
     name: 'Chamäleon',
-    scale: 1.35,
+    scale: 2, // seit dem Review der Wüste (#217) 1,5-mal so groß (vorher 1,35)
     gait: 'robben', // flach und langsam, in zwei Schüben
     // ganz leises „plopp“: E4, das leiseste der acht (im Entwurf ist seine Antwort die Farbe)
     tone: { notes: [329.63], wave: 'sine', len: 0.08, gap: 0, gain: 0.05 },

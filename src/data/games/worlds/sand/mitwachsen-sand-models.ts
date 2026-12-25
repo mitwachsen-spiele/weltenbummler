@@ -29,11 +29,12 @@ export const SAND_ANIMAL_COLORS = {
   camelDeep: '#b8884e',
   camelLight: '#e0b97e',
   lash: '#4a3426',
-  // Fennek: cremeweiß, Beine und Schwanzspitze etwas dunkler, Ohren innen Pfirsich
-  fox: '#f1e2c4',
-  foxTop: '#f7ecd6',
-  foxDeep: '#e2cba0',
-  foxLight: '#fff8ec',
+  // Fennek: sandgelb (Review der Wüste: „sandgelb statt weiß“, vorher cremeweiß wie eine weiße Katze), Beine und
+  // Schwanzspitze etwas dunkler, Bauch und Schnauze hell, Ohren innen Pfirsich
+  fox: '#e9c98f',
+  foxTop: '#f0d6a4',
+  foxDeep: '#d3ab6c',
+  foxLight: '#fbf0da',
   foxEar: '#f0c4a8',
   foxTip: '#b8946a',
   nose: '#2b2b2b',
@@ -91,13 +92,14 @@ const both = ([f, r, ...rest]: Part): Part[] => [
  */
 const ear = (shift: number): Part[] => {
   const side = ([f, r, ...rest]: Part): Part => (shift > 0 ? [f, r, ...rest] : [f, -r - rest[2], ...rest]);
-  const x = 0.08 + shift;
+  const x = 0.06 + shift;
+  // seit dem Review der Wüste (#217) übertrieben groß: unten 0,22 lang und 0,1 breit, weiter nach außen
   const parts: Part[] = [
-    [x, -0.12, 0.34, 0.18, 0.08, 0.1, C.fox, C.foxTop],
-    [x + 0.03, -0.14, 0.44, 0.12, 0.08, 0.1, C.fox, C.foxTop],
-    [x + 0.06, -0.15, 0.54, 0.06, 0.07, 0.08, C.fox, C.foxTop],
-    [x + 0.18, -0.11, 0.35, 0.005, 0.07, 0.08, C.foxEar], // innen Pfirsich vorn …
-    [x + 0.05, -0.145, 0.45, 0.08, 0.005, 0.08, C.foxEar], // … und an der Außenseite
+    [x, -0.13, 0.34, 0.22, 0.1, 0.1, C.fox, C.foxTop],
+    [x + 0.04, -0.16, 0.44, 0.15, 0.1, 0.1, C.fox, C.foxTop],
+    [x + 0.08, -0.18, 0.54, 0.08, 0.09, 0.08, C.fox, C.foxTop],
+    [x + 0.22, -0.12, 0.35, 0.005, 0.08, 0.08, C.foxEar], // innen Pfirsich vorn …
+    [x + 0.06, -0.165, 0.45, 0.1, 0.005, 0.08, C.foxEar], // … und an der Außenseite
   ];
   return parts.map(side);
 };
@@ -145,20 +147,22 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     ...eyes(0.26, 0.1, 0.25, 0.045, 0.055, 0.025, C.eye), // große Augen
   ],
   springmaus: [
-    ...both([-0.12, -0.1, 0, 0.17, 0.05, 0.04, C.jerboaDeep]), // große Hinterfüße
-    ...both([-0.06, -0.11, 0.04, 0.08, 0.04, 0.1, C.jerboa, C.jerboaTop]), // kräftige Hinterbeine
-    [-0.12, -0.09, 0.04, 0.2, 0.18, 0.18, C.jerboa, C.jerboaTop], // runder Körper
-    [0.08, -0.06, 0.06, 0.005, 0.12, 0.12, C.jerboaLight], // heller Bauch
-    ...both([0.06, -0.05, 0.06, 0.04, 0.03, 0.05, C.jerboaLight]), // kleine Vorderpfötchen
-    [0.0, -0.085, 0.2, 0.16, 0.17, 0.14, C.jerboa, C.jerboaTop], // Kopf
-    ...both([0.02, -0.08, 0.34, 0.05, 0.05, 0.11, C.jerboa, C.jerboaTop]), // Ohren
-    [0.16, -0.015, 0.26, 0.01, 0.03, 0.02, C.cheek], // Näschen in Pfirsich
-    [0.16, -0.02, 0.235, 0.006, 0.04, 0.008, C.smile], // Lächeln
-    [-0.32, -0.015, 0.08, 0.2, 0.03, 0.03, C.jerboaDeep], // langer Schwanz …
-    [-0.44, -0.015, 0.1, 0.12, 0.03, 0.03, C.jerboaDeep],
-    [-0.52, -0.035, 0.09, 0.08, 0.07, 0.06, C.tuft, C.tuft], // … mit Puschel …
-    [-0.56, -0.03, 0.095, 0.04, 0.06, 0.05, C.jerboaLight, C.jerboaLight], // … und heller Spitze
-    ...eyes(0.16, 0.085, 0.27, 0.045, 0.05, 0.03, C.eye), // große Augen
+    // steht aufrecht auf den großen Hinterfüßen (Review der Wüste, #217: „steht aufrecht und hüpft“), der lange
+    // Schwanz mit Puschel liegt hinter ihr im Sand und stützt sie
+    ...both([-0.08, -0.12, 0, 0.24, 0.06, 0.04, C.jerboaDeep]), // große, lange Hinterfüße
+    ...both([-0.09, -0.13, 0.04, 0.14, 0.04, 0.13, C.jerboa, C.jerboaTop]), // kräftige Sprungbeine an den Seiten
+    [-0.09, -0.09, 0.04, 0.17, 0.18, 0.25, C.jerboa, C.jerboaTop], // aufrechter, runder Körper
+    [0.08, -0.06, 0.07, 0.005, 0.12, 0.18, C.jerboaLight], // heller Bauch
+    ...both([0.08, -0.06, 0.17, 0.04, 0.03, 0.05, C.jerboaLight]), // kleine Vorderpfötchen vor der Brust
+    [-0.05, -0.085, 0.29, 0.17, 0.17, 0.15, C.jerboa, C.jerboaTop], // Kopf obenauf
+    ...both([-0.04, -0.08, 0.44, 0.05, 0.05, 0.12, C.jerboa, C.jerboaTop]), // lange Ohren
+    [0.12, -0.015, 0.35, 0.01, 0.03, 0.02, C.cheek], // Näschen in Pfirsich
+    [0.12, -0.02, 0.325, 0.006, 0.04, 0.008, C.smile], // Lächeln
+    [-0.31, -0.015, 0.05, 0.22, 0.03, 0.03, C.jerboaDeep], // langer Schwanz nach hinten …
+    [-0.45, -0.015, 0.03, 0.14, 0.03, 0.03, C.jerboaDeep],
+    [-0.53, -0.035, 0.02, 0.08, 0.07, 0.06, C.tuft, C.tuft], // … mit Puschel …
+    [-0.57, -0.03, 0.025, 0.04, 0.06, 0.05, C.jerboaLight, C.jerboaLight], // … und heller Spitze
+    ...eyes(0.12, 0.085, 0.36, 0.045, 0.05, 0.03, C.eye), // große Augen
   ],
   strauss: [
     [0.02, -0.08, 0, 0.05, 0.05, 0.36, C.skin, C.skinTop], // lange Beine, eines ein wenig vor dem anderen
@@ -188,9 +192,11 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     [-0.32, -0.025, 0.26, 0.12, 0.05, 0.04, C.grouseWing, C.grouse], // spitzer Schwanz, schräg nach oben …
     [-0.42, -0.02, 0.29, 0.1, 0.04, 0.035, C.grouseWing, C.grouse], // … bis zur Spitze
     [0.08, -0.05, 0.35, 0.08, 0.1, 0.05, C.grouseHead, C.grouseHead], // kurzer Hals …
-    [0.06, -0.075, 0.4, 0.15, 0.15, 0.13, C.grouseHead, C.grouseHead], // … und der Kopf deutlich über dem Rücken
-    [0.21, -0.025, 0.44, 0.08, 0.05, 0.035, C.grouseBeak, C.grouseBeak], // dunkler Schnabel
-    ...eyes(0.21, 0.075, 0.47, 0.035, 0.04, 0.03, C.eye), // große Augen
+    // … und ein großer runder Kopf deutlich über dem Rücken (seit dem Review der Wüste, #217, größer: „Kopf, Schnabel“)
+    [0.05, -0.09, 0.4, 0.18, 0.18, 0.15, C.grouseHead, C.grouseHead],
+    [0.07, -0.07, 0.55, 0.14, 0.14, 0.02, C.grouseHead, C.grouseHead], // runder Scheitel
+    [0.23, -0.03, 0.45, 0.1, 0.06, 0.04, C.grouseBeak, C.grouseBeak], // kurzer, kräftiger Schnabel nach vorn
+    ...eyes(0.23, 0.09, 0.48, 0.04, 0.045, 0.035, C.eye), // große Augen
   ],
   oryx: [
     ...both([0.12, -0.1, 0, 0.06, 0.06, 0.25, C.oryx, C.oryxTop]), // Beine
@@ -200,15 +206,15 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     [-0.24, -0.12, 0.25, 0.46, 0.24, 0.19, C.oryx, C.oryxTop], // Körper
     ...both([-0.24, -0.125, 0.25, 0.46, 0.005, 0.05, C.oryxBrown]), // braunes Band an der Seite
     [-0.28, -0.02, 0.3, 0.04, 0.04, 0.12, C.oryxBrown], // Schwanz
-    [0.16, -0.06, 0.38, 0.1, 0.12, 0.14, C.oryx, C.oryxTop], // Hals
-    [0.18, -0.08, 0.5, 0.2, 0.16, 0.14, C.oryx, C.oryxTop], // Kopf
-    [0.38, -0.05, 0.5, 0.05, 0.1, 0.07, C.oryx, C.oryxTop], // Maul
-    ...both([0.43, -0.05, 0.52, 0.006, 0.02, 0.1, C.oryxBrown]), // Gesichtsstreifen
-    [0.43, -0.02, 0.52, 0.006, 0.04, 0.008, C.smile], // Lächeln
-    ...both([0.2, -0.12, 0.58, 0.05, 0.04, 0.04, C.oryx, C.oryxTop]), // Ohren zur Seite
-    ...both([0.22, -0.06, 0.64, 0.04, 0.04, 0.08, C.horn, C.horn]), // kurze Hörnchen …
-    ...both([0.215, -0.065, 0.72, 0.05, 0.05, 0.03, C.horn, C.horn]), // … oben abgerundet
-    ...eyes(0.38, 0.08, 0.57, 0.035, 0.04, 0.03, C.eye), // große Augen
+    [0.16, -0.06, 0.38, 0.1, 0.12, 0.08, C.oryx, C.oryxTop], // Hals
+    [0.18, -0.08, 0.44, 0.2, 0.16, 0.14, C.oryx, C.oryxTop], // Kopf (etwas tiefer: Platz für die langen Hörner)
+    [0.38, -0.05, 0.44, 0.05, 0.1, 0.07, C.oryx, C.oryxTop], // Maul
+    ...both([0.43, -0.05, 0.46, 0.006, 0.02, 0.1, C.oryxBrown]), // Gesichtsstreifen
+    [0.43, -0.02, 0.46, 0.006, 0.04, 0.008, C.smile], // Lächeln
+    ...both([0.2, -0.12, 0.52, 0.05, 0.04, 0.04, C.oryx, C.oryxTop]), // Ohren zur Seite
+    // zwei lange, gerade Spießhörner (Review der Wüste, #217), schräg nach hinten hinauf, je vier Stufen, oben stumpf
+    ...[0, 1, 2, 3].flatMap((i) => both([0.24 - 0.045 * i, -0.06, 0.58 + 0.045 * i, 0.06, 0.04, 0.05, C.horn, C.horn])),
+    ...eyes(0.38, 0.08, 0.51, 0.035, 0.04, 0.03, C.eye), // große Augen
   ],
   klippschliefer: [
     ...both([0.06, -0.1, 0, 0.05, 0.05, 0.03, C.hyraxDeep]), // kleine Füße
@@ -217,12 +223,14 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     [-0.18, -0.15, 0.07, 0.32, 0.3, 0.12, C.hyrax, C.hyraxTop], // … in der Mitte am dicksten …
     [-0.15, -0.13, 0.19, 0.26, 0.26, 0.05, C.hyrax, C.hyraxTop], // … oben rund
     [-0.1, -0.09, 0.24, 0.18, 0.18, 0.02, C.hyrax, C.hyraxTop],
-    [0.1, -0.11, 0.06, 0.14, 0.22, 0.15, C.hyrax, C.hyraxTop], // Kopf
-    [0.24, -0.06, 0.06, 0.03, 0.12, 0.07, C.hyraxLight, C.hyraxLight], // helle Schnauze
-    [0.27, -0.025, 0.11, 0.008, 0.05, 0.03, C.hyraxDeep], // dunkle Nase
-    [0.27, -0.025, 0.08, 0.006, 0.05, 0.008, C.smile], // Lächeln
-    ...both([0.11, -0.13, 0.2, 0.05, 0.05, 0.05, C.hyraxDeep, C.hyraxLight]), // kleine runde Ohren
-    ...eyes(0.24, 0.11, 0.15, 0.035, 0.04, 0.03, C.eye), // Augen
+    // rundes Gesicht (Review der Wüste, #217: „rundes Gesicht mit Ohren“): ein großer Kopf, oben und unten schmaler
+    [0.08, -0.13, 0.06, 0.16, 0.26, 0.16, C.hyrax, C.hyraxTop], // Kopf
+    [0.09, -0.11, 0.22, 0.13, 0.22, 0.03, C.hyrax, C.hyraxTop], // runder Scheitel
+    [0.24, -0.07, 0.05, 0.03, 0.14, 0.08, C.hyraxLight, C.hyraxLight], // helle Schnauze
+    [0.27, -0.025, 0.1, 0.008, 0.05, 0.03, C.hyraxDeep], // dunkle Nase
+    [0.27, -0.025, 0.07, 0.006, 0.05, 0.008, C.smile], // Lächeln
+    ...both([0.1, -0.15, 0.2, 0.06, 0.06, 0.08, C.hyraxDeep, C.hyraxLight]), // runde Ohren seitlich am Scheitel
+    ...eyes(0.24, 0.13, 0.15, 0.045, 0.05, 0.03, C.eye), // große Augen
   ],
   chamaeleon: [
     ...both([0.06, -0.08, 0, 0.04, 0.04, 0.12, C.chamDeep, C.cham]), // Beinchen
@@ -233,14 +241,16 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     [-0.06, -0.015, 0.32, 0.1, 0.03, 0.025, C.chamDeep, C.chamDeep], // weicher Kamm auf dem Rücken
     [0.12, -0.065, 0.12, 0.12, 0.13, 0.14, C.cham, C.chamTop], // Kopf …
     [0.08, -0.03, 0.26, 0.1, 0.06, 0.06, C.chamDeep, C.chamDeep], // … mit kleinem Helm nach hinten
-    ...both([0.14, -0.1, 0.15, 0.08, 0.035, 0.08, C.cham, C.chamTop]), // runde Kugelaugen an den Seiten
+    // große runde Kugelaugen an den Seiten (seit dem Review der Wüste, #217, größer und weiter heraus)
+    ...both([0.13, -0.11, 0.13, 0.1, 0.045, 0.1, C.cham, C.chamTop]),
     [0.24, -0.035, 0.14, 0.006, 0.07, 0.008, C.smile], // Lächeln
-    [-0.26, -0.02, 0.16, 0.12, 0.04, 0.04, C.cham, C.chamTop], // Ringelschwanz: nach hinten …
-    [-0.3, -0.02, 0.04, 0.04, 0.04, 0.16, C.cham, C.chamTop], // … hinunter …
-    [-0.26, -0.02, 0.0, 0.1, 0.04, 0.04, C.cham, C.chamTop], // … unten nach vorn …
-    [-0.2, -0.02, 0.04, 0.04, 0.04, 0.06, C.cham, C.chamTop], // … hinauf …
-    [-0.24, -0.02, 0.08, 0.04, 0.04, 0.04, C.cham, C.chamTop], // … und eingerollt
-    ...eyes(0.24, 0.135, 0.17, 0.04, 0.05, 0.035, C.eye), // Augen in den Kugeln
+    // Ringelschwanz, groß eingerollt (Review: übertrieben, damit man ihn erkennt)
+    [-0.32, -0.02, 0.17, 0.18, 0.04, 0.05, C.cham, C.chamTop], // nach hinten …
+    [-0.38, -0.02, 0.02, 0.06, 0.04, 0.2, C.cham, C.chamTop], // … hinunter …
+    [-0.32, -0.02, 0.0, 0.14, 0.04, 0.05, C.cham, C.chamTop], // … unten nach vorn …
+    [-0.22, -0.02, 0.05, 0.04, 0.04, 0.08, C.cham, C.chamTop], // … hinauf …
+    [-0.28, -0.02, 0.09, 0.06, 0.04, 0.04, C.cham, C.chamTop], // … und eingerollt
+    ...eyes(0.25, 0.13, 0.165, 0.05, 0.055, 0.07, C.eye), // Augen in den Kugeln
   ],
 };
 
@@ -265,7 +275,7 @@ export const SAND_ANIMAL_FINE: Readonly<Record<SandSpeciesId, SandFine>> = {
   },
   springmaus: {
     by: all([C.jerboa, C.jerboaTop, C.jerboaDeep], FELL),
-    extra: both([0.02, -0.095, 0.08, 0.06, 0.005, 0.06, C.jerboaLight]), // heller Bauch an den Seiten
+    extra: both([0.02, -0.095, 0.19, 0.06, 0.005, 0.06, C.jerboaLight]), // heller Bauch an den Seiten
   },
   strauss: {
     by: all([C.ostrich, C.ostrichTop, C.skin, C.skinTop], FELL),
@@ -289,7 +299,7 @@ export const SAND_ANIMAL_FINE: Readonly<Record<SandSpeciesId, SandFine>> = {
   klippschliefer: {
     by: all([C.hyrax, C.hyraxTop, C.hyraxDeep], FELL),
     extra: [
-      ...both([0.2, -0.115, 0.1, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
+      ...both([0.18, -0.135, 0.1, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
       [-0.04, -0.03, 0.26, 0.06, 0.06, 0.006, C.hyraxLight], // heller Fleck auf dem Rücken
     ],
   },

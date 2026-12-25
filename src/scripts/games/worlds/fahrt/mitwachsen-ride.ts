@@ -546,7 +546,7 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const since = s.tick - ride.at;
   if (ride.phase === 'seated') {
-    if (since < DEPART) return;
+    if (since < (c.r.depart ?? DEPART)) return; // eine Rutsche auch früher (`RideRoute.depart`)
     ride.phase = 'go';
     ride.at = s.tick;
     // oben eingestiegen (Seilzug hinunter, Baumrutsche): Mit der Abfahrt ist sie nicht mehr oben

@@ -28,10 +28,16 @@ export const DUENENRUTSCHE = 'duenenrutsche';
 /** Ihr Eintrag in `RIDES` */
 export const DUENEN_SPEC = RIDES.find((r) => r.id === DUENENRUTSCHE)!;
 /**
- * Über so viele Felder läuft sie sanft an und aus: wie die Baumrutsche (`EASE` 3,5) über ein gutes Viertel der Bahn,
- * oben und unten ist sie ohnehin flach
+ * Über so viele Felder läuft sie sanft an und aus, mit derselben Glättung wie alle Rutschen (`ramp`). Bis zum Review der
+ * Wüste (#217) wie die Baumrutsche 3,5 Felder, ein gutes Viertel der Bahn: Im Spiel stand die Schale nach 2,8 s noch fast
+ * am Start und war erst nach gut 6 s unten. Seit dem Review 2 Felder: Sie kommt schneller in Schwung
  */
-export const EASE = 3.5;
+export const EASE = 2;
+/**
+ * So viele Takte nach dem Einsteigen geht es los (`RideRoute.depart`; sonst 2 s wie alle Fahrzeuge): 1 s, so lange
+ * steigt ein Pfeil weg auch wieder aus. Mit `EASE` ist die Schale gut 4,5 s nach dem Einsteigen unten (Plan: 4,5 s)
+ */
+export const DEPART_SLIDE = 10;
 /** So viele Warteplätze am Fuß für folgende Tiere */
 const SEATS = 8;
 
@@ -177,6 +183,7 @@ function buildRoute(world: World): RideRoute | null {
     on: new Set(path.map((p) => key(...p))),
     solo: true,
     ease: EASE,
+    depart: DEPART_SLIDE,
     seen: seenOf(world, laid),
   };
   return rememberBend(r, { curve: laid.curve, arcs: laid.arcs });

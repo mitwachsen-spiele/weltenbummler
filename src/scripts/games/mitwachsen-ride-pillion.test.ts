@@ -169,8 +169,13 @@ describe('Glitzi in der Palmblatt-Schale der Dünenrutsche (#217 Aufgabe 6)', ()
     // über den Rand der Schale (dort, wo er sitzt)
     const rim = (bowl as readonly Box6[]).filter((p) => p[2]! > 0);
     expect(hi(him, 2) - hi(rim, 2), 'über dem Rand').toBeGreaterThan(0.2);
-    // und doch in der Schale: nicht breiter als ihr Rand, nicht weit über ihre Spitze hinaus
+    // und doch in der Schale: nicht breiter als ihr Rand; vorn auf dem Rand (Review der Wüste, #217) schaut nur sein
+    // Kopf über die Spitze hinaus wie eine Galionsfigur (bis zum Review höchstens 0,1, da saß er neben dem Kind)
     expect(hi(him, 1)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 1) + 0.01);
-    expect(hi(him, 0)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 0) + 0.1);
+    expect(hi(him, 0)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 0) + 0.2);
+    // vorn auf dem Rand: seine Mitte über dem vorderen Rand, nicht neben dem Kind
+    // (der vordere Rand reicht von 0,3 bis 0,38 nach vorn, `schaleParts`)
+    expect(SCHALE_SPARE.f).toBeGreaterThanOrEqual(0.3);
+    expect(SCHALE_SPARE.f).toBeLessThanOrEqual(0.38);
   });
 });

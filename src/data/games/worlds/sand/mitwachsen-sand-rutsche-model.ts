@@ -2,7 +2,7 @@
 // `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein): die runde
 // Palmblatt-Schale, in der das Kind hinabgleitet (ein großes Palmblatt, zur Schale gebogen: flacher Boden mit hellen
 // Rippen, ringsum ein niedriger Rand aus Blatt, vorn die Spitze leicht hochgebogen, hinten der Stiel aus Palmholz), mit
-// dem Kind darin sitzend (`schaleParts`); Glitzi sitzt vorn rechts neben der Spitze in der Schale (`SCHALE_SPARE`). Bis zur ersten
+// dem Kind darin sitzend (`schaleParts`); Glitzi sitzt vorn auf dem Rand rechts der Spitze (`SCHALE_SPARE`). Bis zur ersten
 // Fahrt hat die Schale einen goldenen Rand (Aktion, wie die Matte der Baumrutsche). Farben der Rinne (heller, glatter
 // Sand mit feinen Riffeln, ohne Mittellinie, zwei weiche Sandwälle), des Sands unter ihr, der Sandsteinplatte des
 // Startplatzes, des Sandkissens am Fuß und der Körner, die hinter der Schale rieseln. Kein Rot, keine Spitzen.
@@ -74,12 +74,15 @@ export function schaleParts(k: { gold?: boolean; rider?: boolean }): Part[] {
 }
 
 /**
- * Glitzi sitzt vorn rechts in der Schale, auf dem Rand neben der hochgebogenen Spitze (`RideSpec.perch`,
- * `RideBody.spare`): verkleinert, vor dem Kind und ein Stück neben ihm, so ragt er von vorn, von der Seite und von
- * hinten aus dem Umriss des Kinds heraus und über den Rand der Schale (im Bild nachgemessen: neben dem Kind saß er in
- * dessen Schatten, von vorn verdeckt)
+ * Glitzi sitzt vorn auf dem Rand, rechts der hochgebogenen Spitze, wo der vordere Rand endet (`RideSpec.perch`,
+ * `RideBody.spare`): verkleinert, ganz vorn vor dem Kind und ein Stück rechts von ihm, den Kopf wie eine Galionsfigur
+ * über die Spitze hinaus, und größer als in den anderen Fahrzeugen. So ragt er von vorn, von der Seite und von hinten aus dem Umriss des Kinds heraus und über den
+ * Rand der Schale. Seit dem Review der Wüste (#217: „Glitzi braucht einen sichtbaren Platz in der Schale, zum Beispiel
+ * vorn auf dem Rand“) sitzt er auf dem vorderen Rand statt neben dem Kind (vorher f 0,22, r 0,26, z Rand + 0,1, Größe
+ * 0,4: im Bild saß er dort im Schatten des Kinds). Weiter zur Mitte geht nicht: Von hinten verdeckte ihn das Kind
+ * (Test in mitwachsen-ride-pillion.test.ts)
  */
-export const SCHALE_SPARE = { f: 0.22, r: 0.26, z: SCHALE_H + 0.1, scale: 0.4 } as const;
+export const SCHALE_SPARE = { f: 0.32, r: 0.24, z: SCHALE_H + 0.07, scale: 0.48 } as const;
 
 /** Ein Sandkorn, das hinter der Schale rieselt (Teile um seine Mitte, unten bei 0) */
 export const grainParts = (color: string): Part[] => [[-0.035, -0.035, 0, 0.07, 0.07, 0.06, color, color]];

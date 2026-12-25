@@ -154,6 +154,11 @@ export type RideRoute = {
    */
   ease?: number;
   /**
+   * So viele Takte nach dem Einsteigen geht es los; fehlt es, `DEPART` (2 s). So lange steigt ein Pfeil weg auch wieder
+   * aus. Die Dünenrutsche nach dem Review der Wüste (#217) schon nach 1 s: Eine Rutsche soll sich nach Rutschen anfühlen
+   */
+  depart?: number;
+  /**
    * Bremst am Ziel und vor einem Halt unterwegs gleichmäßig wie mit fester Bremse (`arriveRamp` in ramp.ts, #210 J1),
    * statt wie `smoothstep` über den Weg (nah am Ziel kroch er über eine Sekunde): der Zug
    */
