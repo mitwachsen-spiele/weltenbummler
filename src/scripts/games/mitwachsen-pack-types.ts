@@ -10,6 +10,7 @@ import type { GateId, Point, RegionId, SpeciesId } from '../../data/games/mitwac
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { Age } from '../../data/games/mitwachsen-stage';
+import type { GeheimortId } from '../../data/games/mitwachsen-geheimorte';
 import type { Cell } from './mitwachsen-cell';
 import type { Portal, PortalId } from './mitwachsen-portal';
 
@@ -83,6 +84,11 @@ export type Kessel = {
    * baut die Welt dort nichts
    */
   inside?: InsideSlot;
+  /**
+   * Türen dieser Welt zu ihren Geheimorten an der Stelle weit weg (#255 K0, `Region.far`): Der Ort liegt fern aller Welten
+   * in seinem Platz (`FAR_SLOTS`), hier draußen ist nur seine Tür. Ohne Eintrag baut die Welt den Ort nicht
+   */
+  doors?: Partial<Record<GeheimortId, InsideDoor>>;
 };
 
 /**
@@ -105,6 +111,12 @@ export type InsideSlot = {
   /** P5: Ist die Tür wach? Die Regel der äußeren Welt (die Wüste: `doorStage` ist `wach`), mit Spielstufe `age` */
   open: (packs: Readonly<Record<string, unknown>>, age: Age) => boolean;
 };
+
+/**
+ * Tür einer Welt zu einem Geheimort an der Stelle weit weg (#255 K0, `Kessel.doors`): die Felder der Tür draußen wie bei
+ * `InsideSlot`; Rechteck und Abbildung kommen vom Platz des Orts (`farSlot` in mitwachsen-ferne.ts), nicht von der Welt
+ */
+export type InsideDoor = Pick<InsideSlot, 'door' | 'gate' | 'porch' | 'open'>;
 
 /**
  * Der Weg durch die Tür eines Innenraums (#234 P5), aus der freien Stelle (`InsideSlot`) und den Etagen des Pakets

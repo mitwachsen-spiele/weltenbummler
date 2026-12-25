@@ -19,7 +19,7 @@ import {
   type Rect,
   type RegionId,
 } from '../../data/games/mitwachsen';
-import { LIVE_IDS, insideOn, liveOn } from '../../data/games/mitwachsen-live';
+import { LIVE_IDS, liveOn } from '../../data/games/mitwachsen-live';
 import { BED_STONE, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground, TreeKind } from './mitwachsen-cell';
 import { LICHTUNG_HOME, bedsOf, realmsOf, type Realms } from './mitwachsen-home';
@@ -31,6 +31,7 @@ import { PLATFORM_HALF, platformCells, ringSpots, type Portal, type PortalId } f
 import { findSpawns } from './mitwachsen-spawns';
 import { layStones, stoneOf } from './mitwachsen-waystone';
 import { layPaths } from './mitwachsen-worldpath';
+import { buildWithin } from './mitwachsen-ferne';
 import { GATE_FLOOR, forecourt } from './mitwachsen-apron';
 
 export type { Cell, Deco, Ground, TreeKind } from './mitwachsen-cell';
@@ -384,14 +385,9 @@ function buildBehind(seed: number, places: readonly Layout[], packs: readonly Wo
       const pass = (x: number, y: number) => passage(seed, gate, x, y);
       inner.set(id, behind(pack, seed, movedGang(places, gate), roomOf(places, gate), pass, map, gate));
     }
-  // Gegenden in einer Gegend (#234 P3, `Region.within`): nur mit ihrem Schalter und ihrem Paket in die freie Stelle der
-  // äußeren Welt (`Kessel.inside`); sonst bleibt dort jedes Feld, wie es ist, und die Gegend hat keine Felder
-  for (const r of REGIONS) {
-    const host = r.within && inner.get(r.within);
-    const pack = packs.find((p) => p.id === r.id);
-    if (host && host.built && host.inside && r.inside && insideOn(r.inside) && pack?.inside)
-      inner.set(r.id, { ...pack.inside(seed, host.inside, map), portals: [], stones: [], built: true });
-  }
+  // Gegenden in einer Gegend (#234 P3, `Region.within`): die Pyramide in der freien Stelle der Wüste, ein Geheimort in
+  // seinem Platz weit weg (#255 K0); nur mit Schalter und Paket, sonst bleibt jedes Feld, wie es ist
+  buildWithin(seed, inner, packs, map);
   return inner;
 }
 
