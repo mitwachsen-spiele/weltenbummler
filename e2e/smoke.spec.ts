@@ -3164,6 +3164,90 @@ test('Spiel: Escape drinnen wie der Raus-Knopf, nicht bei offenem Menü, auch be
   expect(errors).toEqual([]);
 });
 
+// Tür-Kette (#255 K2): Ist über Nacht eine Tür aufgewacht (Morgen-Ruf `packs.innen.morgen`), bringt Glitzi Jonas beim
+// Aufwachen mit langem warmem Abblenden vor sie, aus einem Bett in einer anderen Welt (hier die Lichtung, die Tür der
+// Pyramide in der Wüste). Mit `?entwickler=wolken,sand&innen=1&tor=1` (Glitzi Begleiter, Wüste und Pyramide nur für
+// diese Seite); Stufe 4, Feuerschalen und Ruf im Zustand gesetzt. Danach steht Jonas draußen vor der Tür, Glitzi neben
+// ihm, der Ruf ist erledigt; gespeichert wird nichts (Entwickler-Schalter)
+type MorgenGame = {
+  world: {
+    realm(x: number, y: number): string;
+    insides: Map<string, { porch: [number, number][] }>;
+    homes: Record<string, { bed: [number, number] }>;
+  };
+  state: {
+    tick: number;
+    age?: number;
+    sleptAt: number;
+    player: { x: number; y: number; dir: string };
+    sleeping: boolean;
+    packs: Record<string, unknown>;
+    animals: { id: string; x: number; y: number }[];
+  };
+  apply(cmd: { type: string; dir?: string }): void;
+};
+test('Spiel: Morgen-Ruf der Tür-Kette, Glitzi bringt Jonas aus dem Bett der Lichtung vor die wache Tür @3d', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = MorgenGame;
+  const game = await openGame(page, { clock: true, dev: 'wolken,sand&innen=1&tor=1' });
+  await expect
+    .poll(() => game.evaluate((node) => !!(node as unknown as Game).world.insides?.get('pyramide')))
+    .toBe(true);
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [x, y] = el.world.homes.lichtung!.bed;
+    const packs = {
+      ...el.state.packs,
+      sand: { ...(el.state.packs.sand as object), fackeln: [0, 1, 2, 3, 4, 5] },
+      innen: { wach: ['pyramide'], morgen: 'pyramide' },
+    };
+    el.state = { ...el.state, age: 4, packs, sleeping: true, sleptAt: el.state.tick - 100, player: { x, y, dir: 's' } };
+  });
+  await ticks(page, 3);
+  const r = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const fade = node.querySelector<HTMLElement>('.mw-fade')!;
+    // das warme Abblenden mitschreiben: `fadeWarm` setzt den Start auf `performance.now()`, und die Test-Uhr (e2e/helpers.ts)
+    // steht hinter der echten Zeitleiste des Dokuments, umso weiter, je länger das Laden dauerte (im Projekt 3d über
+    // 1,4 s: die Animation wäre sofort vorbei). Darum hier der Start auf die Zeitleiste, wie ohne Test-Uhr im Spiel
+    const runs: Animation[] = [];
+    const animate = fade.animate.bind(fade);
+    fade.animate = (...args: Parameters<HTMLElement['animate']>) => {
+      const a = animate(...args);
+      runs.push(a);
+      return a;
+    };
+    el.apply({ type: 'move', dir: 's' }); // aufwachen
+    for (const a of runs) a.startTime = document.timeline.currentTime;
+    const [px, py] = el.world.insides.get('pyramide')!.porch[0]!;
+    const { x, y } = el.state.player;
+    return {
+      awake: !el.state.sleeping,
+      realm: el.world.realm(x, y),
+      near: Math.max(Math.abs(x - px), Math.abs(y - py)) <= 2,
+      fading: fade.getAnimations().length,
+      ms: runs.map((a) => (a.effect?.getTiming().duration as number) ?? 0),
+      called: (el.state.packs.innen as { morgen?: string }).morgen ?? null,
+    };
+  });
+  // ein langes warmes Abblenden (`MORNING_FADE` 1,4 s), in 2D und 3D
+  expect(r).toEqual({ awake: true, realm: 'sand', near: true, fading: 1, ms: [1400], called: null });
+  await ticks(page, 20);
+  await render(page, 4);
+  const glitzi = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const d = el.state.animals.find((a) => a.id === 'wolken:drache');
+    return d ? Math.max(Math.abs(d.x - el.state.player.x), Math.abs(d.y - el.state.player.y)) : null;
+  });
+  expect(glitzi).not.toBeNull();
+  expect(glitzi!).toBeLessThanOrEqual(3);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Mond-Knopf drinnen (#234 P10, Review): Am Abend (`&abend=1`, die gewohnte Medienzeit) zeigt die Bett-Blase drinnen den
 // goldenen Mond-Knopf, nur in der Blase „ins Bett“ (nicht beim Gähnen) und nur drinnen. Ein Tippen (pointerdown) legt die
 // Figur mit kurzem warmem Abblenden ins Himmelbett der Bettkammer; die Tastatur (Enter, Klick ohne Zeiger) wirkt genauso.

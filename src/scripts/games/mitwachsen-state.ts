@@ -20,7 +20,7 @@ import {
 import { STORIES, type StoryId } from '../../data/games/mitwachsen-stories';
 import { beyondRing, canStep, standHeight, type World } from './mitwachsen-world';
 import { holds, wakeRealm } from './mitwachsen-pack';
-import { wakeDoors } from './mitwachsen-stage-door';
+import { MORNING_FADE, morningSpot, wakeDoors, withoutMorning } from './mitwachsen-stage-door';
 import type { Age } from '../../data/games/mitwachsen-stage';
 import { scatter, scatterArrivals } from './mitwachsen-scatter';
 import { canStay, wildAnimals } from './mitwachsen-wild';
@@ -770,6 +770,12 @@ function wake(s: State, world: World, events: GameEvent[]) {
   s.player = { x: spot[0], y: spot[1], dir: world.insides?.get(home.realm)?.outward ?? 's' };
   scatter(s, world, () => random(s)); // ein neuer Morgen: Die verlorenen Tiere sind woanders unterwegs
   events.push({ type: 'wake' });
+  // eine Tür ist über Nacht aufgewacht (#255 K2): Glitzi bringt Jonas mit warmem Abblenden vor sie, aus jedem Bett
+  const door = morningSpot(s.packs, s.age ?? 3, world, (p, ok) => freeNear(s, world, p, ok));
+  if (!door) return;
+  s.player = { x: door.at[0], y: door.at[1], dir: dirTo(door.door[0] - door.at[0], door.door[1] - door.at[1]) };
+  s.packs = withoutMorning(s.packs);
+  events.push({ type: 'inside', what: 'morgen', region: door.region, fade: MORNING_FADE });
 }
 
 /** Tiere der Landschaft in der Nähe der Figur auftauchen lassen, weit entfernte (umherlaufende) vergessen */

@@ -354,7 +354,7 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
     const s = besideBed(world, { age: 4, openGates: ['sand'], packs: FIRES });
     expect(doorAwake(s.packs, 'pyramide', 4)).toBe(false); // gleich nach dem Umstellen nicht
     const r = intoBed(s, world);
-    expect(r.state.packs[DOORS_KEY]).toEqual({ wach: ['pyramide'] });
+    expect(r.state.packs[DOORS_KEY]).toEqual({ wach: ['pyramide'], morgen: 'pyramide' }); // dazu der Morgen-Ruf (#255 K2)
     expect(doorAwake(r.state.packs, 'pyramide', 4)).toBe(true);
   });
 
@@ -387,7 +387,7 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
     const awake = wakeDoors({ sand: { burg: 2, ...FIRES.sand } }, 4, ['sand']);
     expect(doorAwake(awake, 'pyramide', 3)).toBe(false); // die Stufe allein reicht schon
     const lowered = sleepBelow(awake, 3);
-    expect(lowered).toEqual({ sand: { burg: 2, ...FIRES.sand }, [DOORS_KEY]: { wach: [] } });
+    expect(lowered).toEqual({ sand: { burg: 2, ...FIRES.sand }, [DOORS_KEY]: { wach: [], morgen: 'pyramide' } }); // der Ruf wartet, bis die Tür wieder wach ist (#255 K2)
     expect(doorAwake(lowered, 'pyramide', 4)).toBe(false); // wieder hoch: noch nicht wach
     expect(doorAwake(wakeDoors(lowered, 4, ['sand']), 'pyramide', 4)).toBe(true);
     expect(sleepBelow(awake, 4)).toBe(awake); // nichts zu tun: dasselbe Objekt
@@ -413,7 +413,7 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
     expect(doorAwake({ [DOORS_KEY]: { wach: ['pyramide'] } }, 'pyramide', 4)).toBe(true);
     expect(wakeDoors({ ...FIRES, [DOORS_KEY]: { wach: ['mond'], mehr: 1 } }, 4, ['sand'])).toEqual({
       ...FIRES,
-      [DOORS_KEY]: { wach: ['pyramide'], mehr: 1 },
+      [DOORS_KEY]: { wach: ['pyramide'], mehr: 1, morgen: 'pyramide' },
     });
   });
 });

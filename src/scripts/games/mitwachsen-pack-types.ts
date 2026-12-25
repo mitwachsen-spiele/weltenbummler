@@ -158,12 +158,13 @@ export type InsideWorld = {
  * Ereignis eines Innenraums (#234 P5): hineingegangen (`in`), zu Fuß durch die Tür hinaus (`out`), über eine Treppe in
  * die andere Etage (`stair`), mit dem Raus-Knopf oder Escape hinaus (`raus`), seit P10 mit dem Mond-Knopf ins Bett der
  * Bettkammer (`mond`, danach schläft die Figur), seit P11 durch einen offenen Geheimgang (`geheim`) und der Flug am
- * Schluss vor die Tür (`flug`). `region`: die Gegend des Innenraums; `fade`: so lange (ms) blendet das
+ * Schluss vor die Tür (`flug`), seit #255 K2 der Morgen-Ruf (`morgen`: Glitzi bringt Jonas nach dem Aufwachen vor die
+ * Tür, die über Nacht aufwachte; die Figur steht draußen). `region`: die Gegend des Innenraums; `fade`: so lange (ms) blendet das
  * Bild warm ab (bei reduzierter Bewegung ein harter Schnitt)
  */
 export type InsideEvent = {
   type: 'inside';
-  what: 'in' | 'out' | 'stair' | 'raus' | 'mond' | 'geheim' | 'flug';
+  what: 'in' | 'out' | 'stair' | 'raus' | 'mond' | 'geheim' | 'flug' | 'morgen';
   region: RegionId;
   fade: number;
 };
