@@ -2,7 +2,7 @@
 
 Der Geheimort der Grotte, X1 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Garten oben“. Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung), f (Spieltest).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung), Schritt c gebaut (Moosstufen und Kristall-Glashaus mit den Knospis und den Tropfis am Teich, heller mit jeder Zone). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1`. Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung), f (Spieltest).
 
 ## Aus der Hub-Seite
 
@@ -103,3 +103,49 @@ Zum Vergleich die Pyramide im selben Container (P11): fein 16,7 / 10,0 in der Ha
 - **Der Blick hinein weckt die Tür:** Der Garten hat kein Bett drinnen, man wacht im Höhlenbett auf. Damit der Vater hinein kann (und messen), ist mit `?entwickler=hoehle&innen=1` die Tür wach und die Stufe 4, nur im Arbeitsspeicher. Die Pyramide bleibt, wie sie war (Aufwachen in der Bettkammer, ihre Tür schläft).
 - **Die Messung ist eine:** `scripts/measure-pyramide.ts` heißt jetzt `scripts/measure-inside.ts` und misst jeden Ort (`ORT=pyramide`, Vorgabe, oder `ORT=garten`), statt eine Kopie anzulegen.
 - **Holen nur im Blick hinein:** Wie das Paket der Pyramide holt das Spiel das Paket des Gartens nie von selbst; das Holen bei wacher Tür kommt mit dem Freischalten.
+
+## Schritt c: Zonen 2 und 3
+
+Spec: Abschnitt „Garten oben: Zonen 2 und 3 (#255 X1c)“. Alles hinter `GARTEN_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-garten-live.test.ts` unverändert grün).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `GARTEN_BUILT`: Wurzeltunnel, Moosstufen, Glashaus. Die Wurzeltreppen `U` (Tunnel–Moosstufen) und `V` (Moosstufen–Glashaus) sind offen, je 2 breit in beiden Zonen, mit dem kurzen Abblenden der Treppen (neutral); `W` hinauf in den Garten bleibt bis Schritt d zu (Wurzelwerk mit Vorhang) | worlds/garten/mitwachsen-garten-bau.ts |
+| Feste Stücke | niedrige Mauer `m`, Erdhügel `h`, Lichtfänger `L`, Teich `~` (und später die Sonnenblume `O`, `FIXED`) liegen fest in der Gegend auf der Höhe des Bodens daneben, die Mauer auf der oberen Stufe; so zeichnet die Ansicht sie als Dinge, wie den Sarkophag der Pyramide | mitwachsen-garten.ts, -bau.ts |
+| Moosstufen | Boden Mint-Moos, Band aus Moos (Note `moos`); an jeder Kante eine niedrige Mauer aus hellem Stein mit Moos obenauf, nur 0,4 hoch (`LEDGE`), so sieht man über sie auf die nächste Stufe; in der Mitte die Öffnung, dort eine Stufe hinauf. Erdhügel in zwei Lagen mit Moos, darauf die Knospis. Die Pilzecke (B) kühl und blau mit drei großen Leuchtpilzen in Hellblau | worlds/garten/mitwachsen-garten-look.ts |
+| Kristall-Glashaus | der Aufgang lila (Note `aufgang`), der Saal aus hellem Kristall mit Rauten im Boden (Note `saal`), klare Kristalle in Hellblau an den Wänden des Saals (`saalCrystalSpots`, dichter als das Moos), drei Lichtfänger: ein heller Sockel, darauf ein hoher, klarer Kristall mit einem lila Kern und zwei kleinen daneben (still; das Drehen gehört zur Geschichte, Schritt d). Der Tropfi-Teich (C) mit Wasser bis an den Rand und Seerosenblättern | ebenda |
+| Sprossen | jede offene Wurzeltreppe hat Sprossen aus Wurzelholz und ein Geländer aus dicken Wurzeln wie die Treppe an der Tür, in beiden Zonen | ebenda (`rungParts`) |
+| Heller mit jeder Zone | neu neutral `InsideLook3D.lift` (wie hell es an einem Feld schon ist, 0 bis 1): von oben wird das Dunkel dünner (`liftedMask`), in 3D das Grundlicht heller (`liftedHemi`), beide gleiten über gut eine Sekunde dorthin, bei reduzierter Bewegung sofort; „Dunkle Orte hell“ gilt weiter. Garten: Tunnel 0, Moosstufen 0,45, Glashaus 0,7 (`GARTEN_LIFT`); das Dunkel von oben also 0,74, 0,41, 0,22; es gleitet in 2 s über den ganzen Weg von dunkel zu „hell“, von Zone zu Zone 0,8 bis 1,5 s; in 3D gleitet das Grundlicht mit einer Zeitkonstante von 0,5 s (`LIFT_GLIDE`, nach gut 1,5 s fast ganz dort) | mitwachsen-inside-2d.ts, mitwachsen-inside-3d.ts, -garten-look.ts (`gartenLift`) |
+| Knospis | auf jedem der zehn Erdhügel der Moosstufen eine (je Stufe mindestens zwei), Gesicht zur Treppe hinab, oben lugt ihre Blütenfarbe heraus (Lila, Rosa, Himmelblau, helles Gelb, Mint, Weiß, reihum). Sie schlafen mit Strich-Augen und rosa Bäckchen und atmen langsam. Läuft Jonas in einen Hügel: Sie reckt sich auf ihrem Stiel nach oben (über den Kopf der Figur, so sieht man sie auch über der Schulter, wenn Jonas direkt davor steht), blinzelt, reckt sich nach links und rechts, gähnt mit rundem Mund („mmh“) und schläft weiter, einmal je Annäherung. Sie rollen nie, gesammelt wird nie | worlds/garten/mitwachsen-garten-wesen.ts, -wesen-look.ts |
+| Tropfis am Teich | zwei weitere: einer sitzt auf dem Blatt gleich über dem Fund C, einer hüpft auf den Blättern der vorderen Reihe hin und her (neutrale Regeln: nie auf Jonas zu), am Ufer davor geht Jonas mit. Antwort wie an der Quelle: Sprung und „plip“ | ebenda |
+| Messung | `ORT=garten SPOTS=stufen,saal node scripts/measure-inside.ts`: zwei neue Stellen (mittlere Moosstufe, Saal) | scripts/measure-inside.ts |
+
+### Alle Töne im Garten (Schritt c)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Tropfi „plip“ | nur als Antwort, wenn Jonas in einen Tropfi läuft (Quelle und Teich), einmal je Annäherung | A5 aufwärts gleitend, dann E6, Sinus, leise (0,03 und 0,018), zusammen unter 0,2 s |
+| Knospi „mmh“ | nur als Antwort, wenn Jonas in ihren Hügel läuft, einmal je Annäherung | G4 abwärts gleitend, dann E4, Sinus, leise (0,024 und 0,016), zusammen unter 0,6 s |
+
+Von selbst klingt nichts; die Lichtfänger und die Pilzecke sind still.
+
+### Messung der neuen Zonen (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=garten SPOTS=stufen,saal node scripts/measure-inside.ts` (die Messung aus Schritt b mit zwei neuen Stellen). Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | mittlere Moosstufe Stand / Gehen | Saal des Glashauses Stand / Gehen |
+| --- | --- | ---: | ---: |
+| 3D über der Schulter | fein | 13,4 / 25,0 | 10,7 / 11,1 |
+| 3D über der Schulter | einfach | 43,6 / 26,2 | 31,8 / 27,1 |
+| 2D von oben | fein | 59,9 / 59,9 (1,4 und 2,2 ms je Bild) | 60,3 / 60,0 (1,5 und 1,4 ms) |
+
+Die Moosstufen liegen gleichauf mit der Halle des Tunnels, der Saal (der größte Raum bisher, mit Lichtfängern und Kristallen an den Wänden) gleichauf mit der Grabkammer der Pyramide (P11: 9,2 / 10,5). Wie dort kosten die feinen Wände in 3D im Container gut zwei Drittel; „Feine Wände drinnen: aus“ bleibt der Rückfall. Die echten Zahlen kommen vom Tablet (`?entwickler=hoehle&innen=1&messen=1`, neue Stellen: mittlere Moosstufe, Saal).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Die Knospis schlafen und antworten im Schlaf:** Gießen, Aufgehen und das Album gehören zur Geschichte (Schritt d, „Zone 4 mit der Geschichte“). In Schritt c antworten sie, wie jedes Wesen drinnen, auf Hineinlaufen: blinzeln, recken, gähnen, weiterschlafen. Ihre Farbe lugt schon heraus, damit jede anders aussieht und Jonas sieht, dass etwas darin wartet.
+- **Die Lichtfänger stehen still:** Drehen und Strahl sind die Geschichte (Schritt d); bis dahin sind sie feste Kristalle, gegen die man sanft stößt. Kein Ton, damit nichts zu einem Rätsel einlädt, das noch nicht da ist.
+- **Zwei Tropfis am Teich, nicht mehr:** Die Hub-Seite nennt die Tropfis am Teich ohne Zahl; zwei wie an der Quelle, einer sitzt am Fund, einer hüpft. Beide stehen im Wasser, so bleibt das Ufer frei und kein Wesen steht auf dem Weg.
+- **Heller als Zahl je Zone, neutral:** „Mit jeder Zone wird die Dunkelheit der Grotte dünner, über 1 bis 2 Sekunden“ ist für alle Orte nutzbar gebaut (`InsideLook3D.lift`), nicht als Ausnahme des Gartens. Der Garten oben (Schritt d) bekommt 1, ganz hell. Die Werte 0,45 und 0,7 sind nach den Bildern gewählt: Auf den Moosstufen ist das Mint-Moos klar zu sehen, die Grotte aber noch zu ahnen.
+- **Die Stufen sind Stufen, keine Rampen:** Die Moosstufen wechseln in den Öffnungen der Mauer um eine Höhe wie die Stücke des Tunnels bergauf (die Figur steigt eine Stufe); die Pläne aus Schritt a prüfen, dass es nur dort geschieht.
+- **Die Rechnung der Helligkeit bleibt außerhalb von `mitwachsen-inside-look.ts`:** `liftedMask` liegt in der Ansicht von oben, `liftedHemi` in der Szene über der Schulter, damit der Test-Gang (der das Aussehen teilt) nicht wächst.

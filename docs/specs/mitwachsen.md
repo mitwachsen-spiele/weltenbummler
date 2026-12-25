@@ -1297,6 +1297,22 @@ Plan: docs/games/garten-oben.md, Abschnitt „Schritt b“. Hinter `GARTEN_LIVE`
 | **Bundle-Gate:** neue Zeile „Welt-Paket Garten“ (`welt-garten`, `welt-garten-3d`), gemessen 59,4 KB, Grenze gemessen + 10 % | `npm run verify:bundles` |
 | **Messung** (kein Gate): `ORT=garten node scripts/measure-inside.ts` (verallgemeinert aus der Messung der Pyramide), Zahlen in docs/games/garten-oben.md | – |
 
+### Garten oben: Zonen 2 und 3 (#255 X1c)
+
+Plan: docs/games/garten-oben.md, Abschnitt „Schritt c“. Hinter `GARTEN_LIVE` (aus): Die Welt des Kindes bleibt gleich (Abdrücke in `mitwachsen-garten-live.test.ts`). Im Blick hinein: `?entwickler=hoehle&innen=1`.
+
+| Regel | Test |
+| --- | --- |
+| **Bau** (`GARTEN_BUILT`): Wurzeltunnel, Moosstufen, Glashaus; Wurzeltreppen `U` und `V` offen (8 Felder, je 2 breit in beiden Zonen, kurzes Abblenden wie jede Treppe), `W` in den Garten zu bis Schritt d; alle begehbaren Felder der drei Pläne außer `W` begehbar | `worlds/garten/mitwachsen-garten-bau.test.ts` („gebaut sind Zonen 1 bis 3 …“), `worlds/garten/mitwachsen-garten-zonen.test.ts` („über die Wurzeltreppen zu Fuß hinauf und wieder hinab …“), Browser-Test „Spiel: Garten oben, durch die Wurzeltreppe hinein, über die Treppen hinauf und mit Raus zurück …“ |
+| **Feste Stücke** (`FIXED`: `m`, `h`, `L`, `O`, `~`): fest, in der Gegend, auf der Höhe des höchsten Bodens daneben (die niedrige Mauer auf der oberen Stufe); die Ansicht zeichnet sie als Dinge | `mitwachsen-garten-zonen.test.ts` („feste Stücke …“) |
+| **Raus und Mond-Knopf** aus Moosstufen und Glashaus wie im Tunnel (neutral): vor die Tür am Höhlenbett, am Abend ins Höhlenbett | ebenda („Raus aus Moosstufen und Glashaus …“) |
+| **Aussehen** (`GARTEN_LOOK`): Räume je Zone (`ortOf` mit Zone: Moos, Pilzecke; Aufgang, Saal, Teich) mit eigener Note; Sprossen an jeder offenen Wurzeltreppe in beiden Zonen, niedrige Mauern höchstens `LEDGE` (0,4) über der oberen Stufe, Erdhügel, Leuchtpilze der Pilzecke, Lichtfänger, Teich mit Seerosenblättern, klare Kristalle nur im Saal (`saalCrystalSpots`), nie an Tür, Treppen und Funden; die Moosbüschel und Pilze im Tunnel liegen wie in Schritt b. Kein Gold, nichts Rotes | ebenda („Aussehen: …“), `mitwachsen-garten-bau.test.ts` („Moosbüschel und Leuchtpilze …“) |
+| **Heller mit jeder Zone** (neutral `InsideLook3D.lift`, 0 … 1 je Feld): von oben die Stärke des Dunkels `liftedMask` (mitwachsen-inside-2d.ts: je heller, desto dünner, mit „Dunkle Orte hell“ höchstens dessen Stärke), in 3D das Grundlicht `liftedHemi` (mitwachsen-inside-3d.ts: vom Grundlicht des Aussehens bis zu dem von „hell“), beide gleitend (2D über `levelOf` und `InsideDark.fade`, 3D mit `LIFT_GLIDE`), bei reduzierter Bewegung sofort; ohne `lift` wie bisher (Pyramide unverändert). Garten: `GARTEN_LIFT` Tunnel 0, Moosstufen 0,45, Glashaus 0,7, steigend; von Zone zu Zone mindestens 1 s in 2D | ebenda („mit jeder Zone heller …“) |
+| **Knospis** (`GARTEN_WESEN_PLAN`, Art `knospi`): auf jedem Erdhügel der Moosstufen eine (zehn, je Stufe mindestens zwei), Gesicht zur Treppe hinab, rollen nie; jeder Hügel von vorn zu Fuß erreichbar; Hineinlaufen: Antwort einmal je Annäherung (nach oben recken bis über den Kopf der Figur, `KNOSPI_RISE`, blinzeln, recken, gähnen, `knospiPose`), „mmh“ (zwei leise Sinustöne, fallend), von selbst nichts; Bild auf dem Hügel (`HILL`), Augen zu im Schlaf, bei stillem Bild ein festes Bild | ebenda („Wesen: …“) |
+| **Tropfis am Teich**: zwei im Wasser, einer gleich am Fund C, einer auf einer Bahn von 3 Blättern mit Ufer davor; Antwort „plip“ vom Fund aus; kein Wesen der neuen Zonen auf Treppe, Ankunft oder Fund, alle auf festen Stücken oder im Wasser | ebenda |
+| **Bundle-Gate:** „Welt-Paket Garten“ gemessen 65,3 KB, Grenze nach der Regel auf gemessen + 10 % (71,9 KB) | `npm run verify:bundles` |
+| **Messung** (kein Gate): `ORT=garten SPOTS=stufen,saal node scripts/measure-inside.ts`, Zahlen in docs/games/garten-oben.md | – |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |
