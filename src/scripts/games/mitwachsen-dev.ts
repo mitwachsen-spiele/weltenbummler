@@ -237,6 +237,18 @@ export const insidesIn = (search: string): InsideId[] => {
   return built.filter((p) => named.includes(p.world ?? p.gate)).map((p) => p.id);
 };
 
+/**
+ * Wegweiser zu den Geheimorten ansehen (`&wegweiser=1`, #255 K3): schaltet ihren Schalter für diese Seite an
+ * (`tryWegweiser`, wie `WEGWEISER_LIVE`); er steht nur, wenn ein Ort an ist (etwa mit `?entwickler=sand&innen=1`).
+ * `&wegweiser=alle` schaltet dazu jeden Ort an (`tryInside`), nur um alle Schilder zu sehen: Gebaut ist dann nur, was
+ * eine Gegend hat. null: kein Wegweiser; sonst die Orte, die dazu angehen. Wirkt nur mit dem Entwickler-Schalter
+ */
+export const DEV_SIGNPOST = 'wegweiser';
+export const signpostIn = (search: string): InsideId[] | null => {
+  const v = new URLSearchParams(search).get(DEV_SIGNPOST);
+  return v === 'alle' ? STAGE_PLACES.map((p) => p.id) : v === '1' ? [] : null;
+};
+
 /** Ausbau, den der Schalter der Bahn vorspielt: 0 oder 1 aus `&bau=`, sonst 2 */
 const builtIn = (search: string): 0 | 1 | 2 => {
   const b = new URLSearchParams(search).get(DEV_BUILT);

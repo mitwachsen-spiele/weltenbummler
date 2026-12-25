@@ -11,10 +11,13 @@
 // - Bis die Wand ganz offen ist (`SLIDE`), schlüpft niemand hindurch: Ein gehaltener Pfeil öffnet, und erst danach geht
 //   es durch, so ist das Gleiten zu sehen.
 // Was je Ort bleibt: wo die Wand steht (`GeheimPlan`), ihr Name (Käferwand, Milchglas-Wand …) und ihr Bild und Ton.
+// Seit #255 K3 steht an jedem Geheimweg derselbe Wegweiser wie auf der Lichtung, mit dem Bild des Betts, als Zeichen für
+// den Weg zurück (`wayBackSign`, Bild in mitwachsen-wegweiser-look.ts), hinter dem Schalter `WEGWEISER_LIVE`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Geheimgänge und die Geschichte des Pharaos (#234 P11)“ und
 // „Baukasten für alle (#255 K1)“)
 
 import type { Point, RegionId } from '../../data/games/mitwachsen';
+import { wegweiserOn } from '../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { insideSlip } from './mitwachsen-inside-rules';
 import { CLOCK } from './mitwachsen-inside-turn';
@@ -22,6 +25,7 @@ import { STEP } from './mitwachsen-inside-look';
 import { placeMap, type InsidePlace } from './mitwachsen-inside-zonen';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { GameEvent, State } from './mitwachsen-state';
+import { dir8 } from './mitwachsen-wegweiser';
 import type { World } from './mitwachsen-world';
 
 /** Ein Feld im Plan: Spalte, Zeile wie im Text */
@@ -190,4 +194,38 @@ export function geheimWalls(ort: GeheimOrt): GeheimWalls {
     return false;
   };
   return { of, open, slid, settle, meet };
+}
+
+/** So weit steht der Pfosten des Wegweisers am Geheimweg von der Mitte seines Felds zur Wand hin (Felder) */
+export const SIGN_TO_WALL = 0.34;
+
+/**
+ * Der Wegweiser am Geheimweg `g` (#255 K3, Frage 18: „Am Geheimweg steht drinnen derselbe Wegweiser wie auf der
+ * Lichtung, als Zeichen für den Weg zurück“): auf dem Feld gleich neben der Reihe vor der Wand (`from`, zuerst vor ihrem
+ * ersten, sonst hinter ihrem letzten Feld), wenn es Boden derselben Gegend ist; der Pfosten an dessen Rand zur Wand hin,
+ * so steht er niemandem im Weg. Sein Arm zeigt an der Wand entlang zur Geheimwand (dort geht es zurück Richtung Eingang,
+ * `to` als Index in `DIR8`), die Tafel schaut gegen `into` zu Jonas, wenn er vor der Wand steht. Ohne Schalter `WEGWEISER_LIVE` und ohne
+ * freies Feld daneben keiner
+ */
+export function wayBackSign(
+  world: Pick<World, 'cell' | 'realm'>,
+  g: Pick<Geheim, 'from' | 'into'>,
+): { at: Point; to: number; facing: Dir } | undefined {
+  const [a, b] = [g.from[0], g.from.at(-1)];
+  if (!wegweiserOn() || !a || !b) return undefined;
+  const [ix, iy] = DIRS[g.into];
+  // entlang der Reihe vor der Wand (bei nur einem Feld quer zu `into`)
+  const along: Point = g.from.length > 1 ? [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])] : [-iy, ix];
+  const realm = world.realm(a[0], a[1]);
+  const free = (p: Point) => !world.cell(p[0], p[1]).solid && world.realm(p[0], p[1]) === realm;
+  const spot = (
+    [
+      [a[0] - along[0], a[1] - along[1]],
+      [b[0] + along[0], b[1] + along[1]],
+    ] as Point[]
+  ).find(free);
+  if (!spot) return undefined;
+  const at: Point = [spot[0] + 0.5 + ix * SIGN_TO_WALL, spot[1] + 0.5 + iy * SIGN_TO_WALL];
+  const toWall = spot[0] === a[0] - along[0] && spot[1] === a[1] - along[1] ? 1 : -1;
+  return { at, to: dir8(along[0] * toWall, along[1] * toWall), facing: CLOCK[(CLOCK.indexOf(g.into) + 2) % 4]! };
 }

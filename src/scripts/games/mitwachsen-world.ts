@@ -32,6 +32,7 @@ import { findSpawns } from './mitwachsen-spawns';
 import { layStones, stoneOf } from './mitwachsen-waystone';
 import { layPaths } from './mitwachsen-worldpath';
 import { buildWithin } from './mitwachsen-ferne';
+import { placeSignpost } from './mitwachsen-wegweiser';
 import { GATE_FLOOR, forecourt } from './mitwachsen-apron';
 
 export type { Cell, Deco, Ground, TreeKind } from './mitwachsen-cell';
@@ -334,6 +335,7 @@ function buildStart(
   });
   for (const [story, [x, y]] of stonesOf(places))
     set(x, y, { ...grass('lichtung'), garden: map.get(key(x, y))?.garden, deco: 'klangstein', solid: true, story });
+  placeSignpost(map, LICHTUNG_HOME.bed); // Wegweiser zu den Geheimorten (#255 K3), nur mit Schalter
   smooth(map);
 
   // Vom Torplatz ein freier Gang nach innen, bis er auf erreichbares Land trifft (Teiche, Bäume)

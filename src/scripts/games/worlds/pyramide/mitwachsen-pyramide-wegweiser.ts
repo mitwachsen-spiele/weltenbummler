@@ -15,6 +15,7 @@ import type { InsideWay } from '../../mitwachsen-pack-types';
 import type { World } from '../../mitwachsen-world';
 import { planToMap as placeToMap, type PlanMap } from '../../mitwachsen-inside-zonen';
 import { PYRAMIDE_PLACE } from './mitwachsen-pyramide';
+import { WEGWEISER_BILDER } from '../../mitwachsen-wegweiser-look';
 
 /** Was ein Wegweiser zeigt */
 export type SignWhat = 'krug' | 'mumie' | 'schatz' | 'bild' | 'bett' | 'sarkophag';
@@ -137,13 +138,7 @@ export const SIGN_PICTURES: Readonly<Record<SignWhat, readonly Stroke[]>> = {
     [0.28, 0.72, 0.2, 0.38, C.hill],
     [0.52, 0.64, 0.56, 0.7, C.sun],
   ],
-  bett: [
-    [0.16, 0.22, 0.16, 0.6, C.wood],
-    [0.16, 0.84, 0.26, 0.38, C.wood],
-    [0.78, 0.84, 0.16, 0.3, C.wood],
-    [0.22, 0.38, 0.38, 0.5, C.linen],
-    [0.38, 0.84, 0.38, 0.48, C.blanket],
-  ],
+  bett: WEGWEISER_BILDER.bett, // dasselbe Bett wie am Wegweiser zum Weg zurück (#255 K3)
   sarkophag: [
     [0.36, 0.64, 0.1, 0.9, C.lapis],
     [0.42, 0.58, 0.56, 0.8, C.skin],
