@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { liftedMask } from '../../mitwachsen-inside-2d';
-import { liftedHemi } from '../../mitwachsen-inside-3d';
+import { glideLiftStep, liftedHemi } from '../../mitwachsen-inside-3d';
 import { dirOf, insideGrid } from '../../mitwachsen-inside-look';
 import { placeMap, planCells } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
@@ -191,6 +191,25 @@ describe('Aussehen: Moosstufen und Glashaus (#255 X1c)', () => {
     // es gleitet: von Zone zu Zone gut eine Sekunde, nicht sprunghaft (Hub-Seite: 1 bis 2 Sekunden)
     const step = GARTEN_LIFT.moosstufen * GARTEN_TOP.mask;
     expect((step / (GARTEN_TOP.mask - GARTEN_TOP.bright)) * GARTEN_TOP.fade).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('3D: das Grundlicht gleitet beim Zonenwechsel über 1 bis 2 s, springt nur bei reduzierter Bewegung', () => {
+    const target = GARTEN_LIFT.moosstufen;
+    // Bild für Bild mit `fps` Bildern je Sekunde ab Tunnel (0), so lange, bis `sec` vergangen sind
+    const after = (sec: number, fps: number) => {
+      let v: number | undefined = 0;
+      for (let i = 0; i < Math.round(sec * fps); i++) v = glideLiftStep(v, target, 1 / fps, false);
+      return v;
+    };
+    for (const fps of [60, 10]) {
+      expect(after(0.3, fps)).toBeLessThan(target * 0.6); // kurz nach der Treppe klar noch nicht dort
+      expect(after(1, fps)).toBeLessThan(target * 0.9); // nicht vor einer Sekunde fast ganz
+      expect(after(2, fps)).toBeGreaterThanOrEqual(target * 0.9); // nach zwei Sekunden fast ganz
+    }
+    // im Saal (etwa 10 Bilder je Sekunde) gleich schnell wie bei 60: echte Zeit, nicht gekappt
+    expect(Math.abs(after(1, 10) - after(1, 60))).toBeLessThan(0.02);
+    expect(glideLiftStep(0, target, 1 / 60, true)).toBe(target); // reduzierte Bewegung, Lücke: sofort
+    expect(glideLiftStep(undefined, target, 1 / 60, false)).toBe(target); // erstes Bild drinnen: gleich dort
   });
 
   it('Dinge: Sprossen an U und V in beiden Zonen, Mauern, Hügel, Pilzecke, Lichtfänger, Teich, Wurzelwerk an W', () => {

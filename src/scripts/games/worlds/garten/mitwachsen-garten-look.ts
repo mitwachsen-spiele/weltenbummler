@@ -391,8 +391,9 @@ function pilzParts(world: World, grid: LookGrid): Part[] {
 }
 
 /**
- * Die Lichtfänger im Saal des Glashauses (`L`): ein heller Sockel, darauf ein hoher, klarer Kristall mit zwei kleineren
- * an der Seite; noch still (das Drehen gehört zur Geschichte, Schritt d). Klar und weiß, nie Gold
+ * Die Lichtfänger im Saal des Glashauses (`L`): ein heller Sockel, darauf ein hoher, klarer Kristall in Hellblau, um
+ * seine Mitte ein lila Kern (`C.crystal`, rundum zu sehen), daneben zwei kleinere, einer davon lila; noch still (das
+ * Drehen gehört zur Geschichte, Schritt d). Klar, Hellblau und Lila, nie Gold
  */
 function catcherParts(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
@@ -401,10 +402,10 @@ function catcherParts(world: World, grid: LookGrid): Part[] {
     out.push(
       [x + 0.14, y + 0.14, h, 0.72, 0.72, 0.18, C.plinth, C.plinthTop],
       [x + 0.32, y + 0.32, h + 0.18, 0.36, 0.36, 0.9, C.clear, C.clearTop],
-      [x + 0.3, y + 0.42, h + 0.5, 0.4, 0.16, 0.3, C.crystalLight, C.clearTop],
+      [x + 0.29, y + 0.29, h + 0.55, 0.42, 0.42, 0.24, C.crystal, C.crystalLight],
       [x + 0.4, y + 0.4, h + 1.08, 0.2, 0.2, 0.18, C.clearTop, C.clearTop],
       [x + 0.18, y + 0.5, h + 0.18, 0.16, 0.16, 0.42, C.clear, C.clearTop],
-      [x + 0.62, y + 0.24, h + 0.18, 0.14, 0.14, 0.32, C.crystalLight, C.clearTop],
+      [x + 0.62, y + 0.24, h + 0.18, 0.14, 0.14, 0.32, C.crystal, C.crystalLight],
     );
   }
   return out;
