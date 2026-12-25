@@ -11,6 +11,7 @@ import {
   tryLive,
   tryWegweiser,
   wegweiserOn,
+  withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import { LICHTUNG_HOME } from './mitwachsen-home';
@@ -77,8 +78,8 @@ describe('Schalter (#255 K3)', () => {
     tryWegweiser();
     expect(signpostOn()).toBe(false); // kein Ort an (alle Schalter der Orte aus)
     tryInside('pyramide');
-    expect(signpostOn()).toBe(false); // die Pyramide braucht dazu die Wüste
-    tryLive('sand');
+    // die Pyramide braucht dazu die Wüste; die ist seit #217 Aufgabe 14 an: zum Vergleich zurückgehalten
+    withoutLive('sand', () => expect(signpostOn()).toBe(false));
     expect(signpostOn()).toBe(true);
     expect(signpostCell(LICHTUNG_HOME.bed)).toEqual(POST);
     tryWegweiser(false);
@@ -95,15 +96,16 @@ describe('Schalter (#255 K3)', () => {
 describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
   // dieselben Abdrücke wie in mitwachsen-pyramide-live.test.ts (auf main gemessen)
   it.each([
-    [1, 'aba80184'],
-    [42, '69d38e0c'],
+    [1, 'a3cf57cb'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
+    [42, 'b4c8fa1e'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK]))).toBe(print);
   });
 
   it('auch der Schalter der Wegweiser allein ändert nichts, solange kein Ort an ist (alle Pakete, Seed 7)', () => {
     tryWegweiser();
-    expect(printOf(createWorld(7, ALL, BUILT))).toBe('44cad025');
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, wie in mitwachsen-pyramide-live.test.ts)
+    expect(printOf(createWorld(7, ALL, BUILT))).toBe('2c4f399f');
   });
 
   it('und ein Ort allein (ohne den Schalter der Wegweiser) stellt keinen auf', () => {
