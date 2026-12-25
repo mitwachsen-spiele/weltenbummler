@@ -157,6 +157,7 @@ describe('Wüstenwelt: die Liste der Töne in der Doku stimmt mit dem Code', () 
       'brennende Feuerschalen',
       'Sandrose',
       'Chamäleon',
+      'Echsen', // eingraben und auftauchen (#217 Review D)
     ])
       expect(quiet, w).toContain(w);
   });
