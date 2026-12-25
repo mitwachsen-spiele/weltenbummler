@@ -236,7 +236,10 @@ describe('Glitzi als Licht (P10)', () => {
 
 describe('Glitzi zeigt den Weg (P10)', () => {
   it('je Art eine Sehenswürdigkeit, gefunden, sobald ein Wesen der Art antwortet (nicht beim Melden)', () => {
-    expect(PYRAMIDE_SIGHTS.map((x) => x.id).sort()).toEqual(Object.keys(GLITZI_ZIELE).map(innenSight).sort());
+    // seit P11 dazu der Spiegel (Glitzi führt mit der Sonnenkugel dorthin)
+    expect(PYRAMIDE_SIGHTS.map((x) => x.id).sort()).toEqual(
+      [...Object.keys(GLITZI_ZIELE), 'spiegel'].map(innenSight).sort(),
+    );
     expect(pack.sights).toBe(PYRAMIDE_SIGHTS);
     for (const c of Object.values(GLITZI_ZIELE)) expect(c).not.toBe('#f0a531');
   });

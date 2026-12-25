@@ -16,6 +16,7 @@ import { createWorld, type World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
 import { PYRAMIDE_PACK, SAND_PACK } from '../../test-worlds';
 import { view } from './index';
+import { SONNE_TOENE } from './mitwachsen-pyramide-sonne-look';
 import { WESEN_ARTEN, wesenOf, type WesenArt } from './mitwachsen-pyramide-wesen';
 
 const RULES = [SAND_PACK, PYRAMIDE_PACK];
@@ -59,6 +60,15 @@ const ROW: Readonly<Record<WesenArt, string>> = {
   krug: 'Krug „tsss“',
 };
 
+/** Die Zeile je Ereignis der Geschichte und des Geheimgangs (P11) */
+const STORY_ROW: Readonly<Record<string, string>> = {
+  kaeferwand: 'Käferwand gleitet',
+  kugel: 'Skarabäus gibt eine Sonnenkugel',
+  spiegel: 'Spiegel glänzt',
+  sonnenstueck: 'Spiegel wird hell',
+  sonne: 'Die Sonne leuchtet wieder',
+};
+
 describe('Alle Töne drinnen (#234 P9)', () => {
   const rows = table();
   const row = (label: string) => rows.filter(([first]) => first!.startsWith(label));
@@ -82,6 +92,22 @@ describe('Alle Töne drinnen (#234 P9)', () => {
     expect(bad).toEqual([]);
   });
 
+  it('jedes Ereignis der Geschichte und des Geheimgangs (P11): seine Zeile nennt jede Note (bzw. das Rauschen)', () => {
+    const bad: string[] = [];
+    for (const [who, label] of Object.entries(STORY_ROW)) {
+      const score = packScore([view], { type: 'innenwesen', x: 0, y: 0, who, act: 'antwort' });
+      const hits = row(label);
+      if (!score.length || hits.length !== 1) {
+        bad.push(`${who}: ${score.length} Töne, ${hits.length} Zeilen „${label}“`);
+        continue;
+      }
+      const line = hits[0]!.join(' | ');
+      for (const n of namesOf(score)) if (!said(line, n)) bad.push(`${label}: ${n} fehlt`);
+    }
+    expect(Object.keys(STORY_ROW).sort()).toEqual(Object.keys(SONNE_TOENE).sort());
+    expect(bad).toEqual([]);
+  });
+
   it('nur die Mumie meldet sich hörbar von selbst, alles andere nur als Antwort; das Zischen gehört dem Krug', () => {
     const quiet = (Object.keys(WESEN_ARTEN) as WesenArt[]).filter(
       (who) => packScore([view], { type: 'innenwesen', x: 0, y: 0, who, act: 'nah' }).length === 0,
@@ -96,13 +122,15 @@ describe('Alle Töne drinnen (#234 P9)', () => {
     expect(row('Sand rieselt')[0]!.join(' ')).toContain('höchstens einmal je Mumie und Besuch');
   });
 
-  it('die Töne von Tür, Treppe, Raus (P5) und Mond-Knopf (P10) stehen mit Namen da, jede Art des Ereignisses', () => {
+  it('die Töne von Tür, Treppe, Raus (P5), Mond-Knopf (P10), Geheimgang und Flug (P11) stehen mit Namen da, jede Art des Ereignisses', () => {
     const whats: Record<InsideEvent['what'], string> = {
       in: 'Tür hinein',
       stair: 'Treppe',
       out: 'Tür hinaus zu Fuß',
       raus: 'Tür hinaus zu Fuß, Raus-Knopf',
       mond: 'Mond-Knopf',
+      geheim: 'Durch den offenen Geheimgang',
+      flug: 'Lichtschacht',
     };
     expect(Object.values(whats).filter((label) => row(label).length !== 1)).toEqual([]);
   });

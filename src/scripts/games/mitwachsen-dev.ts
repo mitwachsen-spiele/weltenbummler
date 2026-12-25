@@ -210,6 +210,17 @@ export const gangIn = (search: string): boolean =>
   (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',').includes(GANG);
 
 /**
+ * Messen auf dem Gerät (`&messen=1`, #234 P11): Die Spielseite holt eine kleine Leiste nach (gang/mitwachsen-gang-messen.ts),
+ * die Bildrate, Bildzeit, Verzögerung der Eingabe und die Zeit des Raus-Knopfs misst. Nur zusammen mit einem
+ * Entwickler-Schalter (`?entwickler=…`, dann speichert die Seite nichts), nie für das Kind
+ */
+export const DEV_METER = 'messen';
+export const messenIn = (search: string): boolean => {
+  const q = new URLSearchParams(search);
+  return q.get(DEV_METER) === '1' && !!q.get(DEV_PARAM);
+};
+
+/**
  * Innenraum einer Welt ansehen (`&innen=1`, #234 P3b): mit `?entwickler=sand` die Pyramide von innen. Schaltet ihren
  * Schalter für diese Seite an (`tryInside`, wie `PYRAMIDE_LIVE`), holt ihr Paket samt dem der Welt, und die Figur wacht
  * in der Bettkammer auf. Welcher Innenraum zu welcher Welt gehört, steht in `STAGE_PLACES` (mitwachsen-stage.ts). Die

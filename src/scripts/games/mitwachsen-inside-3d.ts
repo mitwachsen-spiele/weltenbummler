@@ -48,6 +48,10 @@ import type { Look, RegionId } from '../../data/games/mitwachsen';
 import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
+import { carried, carryKey } from './mitwachsen-carry';
+
+/** Hände ohne alles (nur das Licht in der Hand zählt) */
+const noHands = { basket: false, shrooms: false, bucket: false, fish: false } as const;
 import { figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
   SHOULDER,
@@ -212,7 +216,7 @@ export class InsideScene {
   private cut = new WallCut();
   /** Kamera, Drehen im Bild und Glätten (rein, getestet) */
   readonly eye = new InsideEye();
-  private figure: { group: Group; legs: Mesh[]; look: Look } | null = null;
+  private figure: { group: Group; legs: Mesh[]; look: Look; key: string } | null = null;
   private built: Built | null = null;
   private lightAt: [number, number, number] | null = null;
   private stored: Record<string, boolean> = {}; // Elternschalter aus dem Speicher, bis das Menü sie setzt
@@ -338,11 +342,15 @@ export class InsideScene {
     return (this.built = { world, way, grid, lanterns, objects, walls, glows, door, beam, tall });
   }
 
-  /** Die Figur (einmal je Aussehen) */
-  private figureOf(look: Look) {
-    if (this.figure?.look !== look) {
+  /** Die Figur (einmal je Aussehen und dem, was sie trägt: #234 P11, die Sonnenkugel in der Hand) */
+  private figureOf(look: Look, state: State) {
+    const key = carryKey(state, this.realm);
+    if (this.figure?.look !== look || this.figure.key !== key) {
       if (this.figure) this.scene.remove(this.figure.group);
-      this.figure = { ...figureModel(look, this.bodyMat), look };
+      // das Licht in der Hand (die Sonnenkugel) leuchtet selbst, ohne Schatten; alles andere wie die Figur
+      const held = carried({ ...state, lamp: undefined }, this.realm);
+      const light = { parts: carried({ ...noHands, lamp: state.lamp }, this.realm), material: this.glowMat };
+      this.figure = { ...figureModel(look, this.bodyMat, held, light), look, key };
       this.scene.add(this.figure.group);
     }
     return this.figure;
@@ -395,7 +403,7 @@ export class InsideScene {
     const reach = Math.hypot(view.eye[0] - pose.x - 0.5, view.eye[1] - pose.z, view.eye[2] - pose.y - 0.5);
     [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
     // die Figur: gleitend wie draußen, gedreht wie das Bild, die Beine schwingen beim Gehen
-    const fig = this.figureOf(look);
+    const fig = this.figureOf(look, state);
     fig.group.visible = !asleep;
     fig.group.position.set(body.x + 0.5, body.z, body.y + 0.5);
     fig.group.rotation.y = quarterYaw(quarter);
@@ -428,6 +436,7 @@ export class InsideScene {
         this.beings.set(r.id, b);
       }
       b.mesh.geometry = geo;
+      b.mesh.material = r.shine ? this.glowMat : this.bodyMat; // was selbst leuchtet, ohne Schatten (P11)
       b.mesh.position.set(r.x + 0.5, r.z, r.y + 0.5);
       b.mesh.rotation.set(0, r.yaw === undefined ? YAW[r.dir] : -r.yaw, 0);
       if (r.beacon && !b.glow) {

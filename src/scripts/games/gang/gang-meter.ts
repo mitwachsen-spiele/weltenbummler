@@ -141,3 +141,32 @@ export function sweep(base: GangSettings = DEFAULT_SETTINGS): GangSettings[] {
         for (const dpr of [1, 1.5] as const) out.push({ ...base, view, fine, ceiling, dpr });
   return out;
 }
+
+// ——— Messung auf dem Gerät in der echten Pyramide (#234 P11, `&messen=1`, gang/mitwachsen-gang-messen.ts) ——————————————
+
+/** So lange misst „Messen“ an einer Stelle (ms); danach steht die Zeile im Ergebnis */
+export const SPOT_MS = 15_000;
+
+/** Eine Messung an einer Stelle des Spiels: Ort, Ansicht, Wände, Werte, dazu die Zeiten des Raus-Knopfs (ms) */
+export type SpotRow = { place: string; view: string; walls: 'fein' | 'einfach'; stats: GangStats; raus: number[] };
+
+/** Eine Zeile einer Messung an einer Stelle */
+export const spotLine = (r: SpotRow): string =>
+  `- ${r.place} · ${r.view} · Wände ${r.walls}: ${statsLine(r.stats)}` +
+  (r.raus.length ? ` · Raus ${r.raus.map((t) => Math.round(t)).join('/')} ms` : '');
+
+/**
+ * Text zum Kopieren nach der Messung in der echten Pyramide: Kopfzeile mit Gerät und Bildschirm, je Messung eine Zeile,
+ * dazu alle Zeiten des Raus-Knopfs (vom Tippen bis zum ersten Bild draußen) und die längste
+ */
+export function spotText(
+  rows: readonly SpotRow[],
+  raus: readonly number[],
+  device: { ua: string; w: number; h: number; dpr: number },
+): string {
+  const head = `Pyramide auf dem Gerät (#234 P11) · ${device.w}×${device.h} px, Gerät-Pixel ${n1(device.dpr)} · ${device.ua}`;
+  const out = raus.length
+    ? `Raus-Knopf bis draußen: ${raus.map((t) => Math.round(t)).join(', ')} ms (längste ${Math.round(Math.max(...raus))} ms, Ziel unter 1000)`
+    : 'Raus-Knopf: nicht gemessen';
+  return [head, ...rows.map(spotLine), out].join('\n');
+}

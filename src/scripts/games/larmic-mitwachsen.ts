@@ -70,6 +70,7 @@ import {
   devLate,
   devProgress,
   gangIn,
+  messenIn,
   glimpse,
   insidesIn,
   livesIn,
@@ -344,6 +345,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.classList.add('ready');
     this.start();
     if (gangIn(location.search)) void this.openGang().catch(noop);
+    if (messenIn(location.search)) void this.openMeter().catch(noop); // #234 P11: Messung auf dem Gerät
     // `settled`: das erste Bild der endgültigen Ansicht ist gezeichnet (3D, sonst 2D); darauf warten die Browser-Tests
     void this.load3d().then(() => requestAnimationFrame(() => this.classList.add('settled')));
     // Beim ersten Öffnen: erst der Hinweis für Eltern, dann geht es los
@@ -355,6 +357,13 @@ class LarmicMitwachsen extends HTMLElement {
     const { openGang } = await import('./gang/mitwachsen-gang');
     const rest = () => ((this.aside = true), this.pace.clear(), this.stop());
     openGang({ rest, wake: () => ((this.aside = false), this.start()) });
+  }
+
+  /** Messung auf dem Gerät (`&messen=1`, #234 P11): nachgeladen, eine kleine Leiste über dem Spiel */
+  private async openMeter() {
+    const { openMeter } = await import('./gang/mitwachsen-gang-messen');
+    const place = () => ({ realm: this.world.realm(this.state.player.x, this.state.player.y), ...this.state.player });
+    openMeter({ place, three: () => !!this.gl3d });
   }
 
   /**

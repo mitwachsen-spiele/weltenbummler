@@ -31,11 +31,21 @@ export function softDisc(): CanvasTexture {
   return new CanvasTexture(c);
 }
 
-/** Die Figur wie draußen, die Beine einzeln (um die Hüfte drehbar), damit sie beim Gehen schwingen */
-export function figureModel(look: Look, material: Material): { group: Group; legs: Mesh[] } {
+/**
+ * Die Figur wie draußen, die Beine einzeln (um die Hüfte drehbar), damit sie beim Gehen schwingen; dazu, was sie in der
+ * Hand trägt (`held`), wie draußen (`carried`); was davon selbst leuchtet (`light`, #234 P11: die Sonnenkugel), mit
+ * eigenem Material ohne Schatten
+ */
+export function figureModel(
+  look: Look,
+  material: Material,
+  held: readonly Part[] = [],
+  light?: { parts: readonly Part[]; material: Material },
+): { group: Group; legs: Mesh[] } {
   const parts = figureParts(look);
   const group = new Group();
-  group.add(new Mesh(modelGeometry(parts.slice(FIGURE_LEGS)).geo, material));
+  group.add(new Mesh(modelGeometry([...parts.slice(FIGURE_LEGS), ...held]).geo, material));
+  if (light?.parts.length) group.add(new Mesh(modelGeometry(light.parts).geo, light.material));
   const legs: Mesh[] = [];
   for (const left of [true, false]) {
     const side = parts

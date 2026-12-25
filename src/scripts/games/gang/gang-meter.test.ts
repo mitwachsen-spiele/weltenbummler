@@ -6,7 +6,10 @@ import {
   WINDOW,
   quantile,
   resultText,
+  SPOT_MS,
   settingsLine,
+  spotLine,
+  spotText,
   statsLine,
   sweep,
 } from './gang-meter';
@@ -111,5 +114,32 @@ describe('Test-Gang: Messung', () => {
     expect(new Set(all.map((s) => JSON.stringify(s))).size).toBe(16);
     expect(all.every((s) => s.autoTurn && s.view !== 'oben')).toBe(true);
     expect(sweep()[0]).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe('Messung auf dem Gerät in der echten Pyramide (#234 P11)', () => {
+  const stats = { frames: 300, fps: 41.26, p50: 23.9, p95: 31.2, max: 48, input: { n: 4, p50: 61, max: 90 } };
+  it('eine Zeile je Stelle mit Ort, Ansicht, Wänden, Werten und den Zeiten des Raus-Knopfs', () => {
+    const line = spotLine({
+      place: 'pyramide (3, 4)',
+      view: '3D über der Schulter',
+      walls: 'fein',
+      stats,
+      raus: [312.4],
+    });
+    expect(line).toBe(
+      '- pyramide (3, 4) · 3D über der Schulter · Wände fein: 41,3 B/s · Bildzeit 23,9/31,2/48,0 ms (Median/95 %/max) · Eingabe 61 ms (max 90, n 4) · 300 Bilder · Raus 312 ms',
+    );
+    expect(spotLine({ place: 'p', view: '2D von oben', walls: 'einfach', stats, raus: [] })).not.toContain('Raus');
+    expect(SPOT_MS).toBe(15_000);
+  });
+  it('Text zum Kopieren: Gerät, Zeilen, alle Raus-Zeiten mit der längsten und dem Ziel unter 1 s', () => {
+    const dev = { ua: 'Tablet', w: 1280, h: 800, dpr: 1.5 };
+    const text = spotText([{ place: 'p', view: 'v', walls: 'fein', stats, raus: [] }], [300.2, 640.9], dev);
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('Pyramide auf dem Gerät (#234 P11) · 1280×800 px, Gerät-Pixel 1,5 · Tablet');
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toBe('Raus-Knopf bis draußen: 300, 641 ms (längste 641 ms, Ziel unter 1000)');
+    expect(spotText([], [], dev).split('\n')[1]).toBe('Raus-Knopf: nicht gemessen');
   });
 });

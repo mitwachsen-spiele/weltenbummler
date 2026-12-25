@@ -82,11 +82,11 @@ export function fadeWarm(el: HTMLElement, ms: number) {
 }
 
 /**
- * Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe ein Pling, hinaus ins Licht (nichts im Takt); der Mond-Knopf
- * still (gleich danach kommt das Schlaflied der guten Nacht)
+ * Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe und Geheimgang (P11) ein Pling, hinaus ins Licht (auch der Flug
+ * am Schluss; nichts im Takt); der Mond-Knopf still (gleich danach kommt das Schlaflied der guten Nacht)
  */
 export function insideSound(sfx: { bell(high: boolean): void; pling(): void; wake(): void }, e: InsideEvent) {
   if (e.what === 'in') sfx.bell(false);
-  else if (e.what === 'stair') sfx.pling();
+  else if (e.what === 'stair' || e.what === 'geheim') sfx.pling();
   else if (e.what !== 'mond') sfx.wake();
 }
