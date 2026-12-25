@@ -5,6 +5,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt Gletscherkessel, „Bild“)
 
 import { RAINBOW_SOFT } from '../../data/games/mitwachsen-wolken';
+import type { Projection } from '../../lib/games/front';
 import type { Cell } from './mitwachsen-world';
 
 type Colors = readonly [string, string]; // Seite, Oberseite
@@ -57,6 +58,29 @@ export const WALD_RING = { side: '#9c7f52', top: '#e8d6a2', leaf: ['#e8b04c', '#
  * worlds/sand/mitwachsen-sand-duene.test.ts
  */
 export const SAND_TRAIL = { side: '#d4bb83', top: '#f1e2b8', huf: '#d8be88' } as const;
+/** So weit (Einheiten der Leinwand) reicht die Oberseite des hellen Pfads in einen gleich hohen Nachbarn auf dem Pfad */
+export const TRAIL_SEAM = 1;
+/**
+ * Oberseite eines Felds heller Pfad der Wüste in 2D ohne Fuge (#217 Review B, „ein zusammenhängender heller Pfad“): eben
+ * in `SAND_TRAIL.top`, nach rechts und nach vorn um `TRAIL_SEAM` in einen gleich hohen Nachbarn auf dem Pfad hinein. So
+ * liegt auf der Kante zweier Felder kein halb gedeckter Bildpunkt (die Seite oder der Himmel schienen dort als Fuge
+ * durch, wie zwischen den Platten des Rundwegs der Lava-Welt, die dort Absicht sind); so wie der Sand ringsum
+ */
+export function trailTop(
+  ctx: CanvasRenderingContext2D,
+  P: Projection,
+  cell: (x: number, y: number) => Cell,
+  x: number,
+  y: number,
+) {
+  const c = cell(x, y);
+  const same = (n: Cell) => !!n.trail && n.biome === 'sand' && n.ground !== 'water' && n.h === c.h;
+  const [ax, ay] = P(x, y, c.h);
+  const [bx, by] = P(x + 1, y + 1, c.h);
+  const [right, front] = [same(cell(x + 1, y)) ? TRAIL_SEAM : 0, same(cell(x, y + 1)) ? TRAIL_SEAM : 0];
+  ctx.fillStyle = SAND_TRAIL.top;
+  ctx.fillRect(ax, ay, bx - ax + right, by - ay + front);
+}
 /**
  * Platte eines Rundwegs: Ringweg der Wald-Welt (Laub und Sand), Weg der Wüste (heller Pfad) oder Rundweg der Lava-Welt
  * (helle Basaltplatten)

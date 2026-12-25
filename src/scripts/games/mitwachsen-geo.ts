@@ -390,6 +390,8 @@ export class Geo {
       // ohne Verlauf vorn/hinten: Die Stücke eines Bands liegen verschieden herum, ein Verlauf zeigte ihre Kanten
       this.quad(a, b, c, d, unit(nrm), 'white', t, undefined, at(dist(a, b), dist(a, d)));
     }
+    // ohne Dicke keine Seiten (sie hätten keine Fläche; ein Hang aus vielen Stücken kostete sonst viermal so viele Vierecke)
+    if (r.h <= 0) return;
     // Seiten: links und rechts je Stück, dazu Anfang und Ende; jede nach außen (weg von der Mitte ihres Stücks)
     const mid = (i: number): V3 => {
       const q = [V(i * 6), V(i * 6 + 3), V((i + 1) * 6), V((i + 1) * 6 + 3)];

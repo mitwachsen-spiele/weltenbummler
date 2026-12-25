@@ -19,7 +19,8 @@ export const DATTELBAHN = 'dattelbahn';
 const key = (x: number, y: number) => `${x},${y}`;
 /** So viele Stufen liegt eine Düne gleich neben dem Gleis höchstens über dem Sand (Böschung am Durchstich) */
 export const BANK = 1;
-const AROUND = [
+/** Die acht Nachbarn eines Felds (auch schräg) */
+export const AROUND = [
   [1, 0],
   [-1, 0],
   [0, 1],

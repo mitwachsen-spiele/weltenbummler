@@ -88,7 +88,8 @@ import type { PlateFx } from './mitwachsen-plate';
 import type { Front, FrontFx } from './mitwachsen-front';
 import type { PackId } from './mitwachsen-pack-types';
 import { GlutRow } from './mitwachsen-glut-2d';
-import { BED_SNOW, flatColors } from './mitwachsen-ground-2d';
+import { BED_SNOW, flatColors, trailTop } from './mitwachsen-ground-2d';
+import { hazeAt, hazeFill, veilBoxes } from './mitwachsen-haze';
 import { bigGate } from './mitwachsen-gate-look';
 import type { Guest } from './mitwachsen-guest-look';
 import { guideGate, type Hint } from './mitwachsen-guide';
@@ -206,12 +207,6 @@ const SHADOW: Partial<Record<Deco, readonly [number, number | readonly [number, 
 /** Anstieg des Blicks je Feld nach vorn in 2D (für die Verdeckung der Leuchten): Tiefe einer Reihe in Ebenen */
 const RISE_2D = TILE_D / LEVEL_H;
 
-/** Dunst am Rand des Erkundeten auf Feld (x, y): je mehr Nebel ringsum (5 × 5), desto dichter (0 … 0,85) */
-function hazeAt(sc: Pick<Scene, 'explored'>, x: number, y: number): number {
-  let fog = 0;
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!sc.explored(x + dx, y + dy)) fog++;
-  return Math.min(0.85, fog / 14);
-}
 /** Kennungen der festen Teilelisten (Tiere, Haltungen) für den Bild-Cache; die Figur wird nach ihrem Inhalt erkannt */
 const PART_IDS = new WeakMap<readonly Part[], string>();
 let partCount = 0;
@@ -717,6 +712,7 @@ export class Renderer {
       const frontH = world.cell(x, y + 1).h;
       for (let k = Math.max(0, Math.min(c.h - 1, frontH)); k < c.h; k++)
         box(this.ctx, P, x, y, k, 1, 1, 1, ...flat, undefined, null);
+      if (c.trail && c.biome === 'sand') trailTop(this.ctx, P, (nx, ny) => world.cell(nx, ny), x, y); // ohne Fuge
       // Rutschspur zum Schneebett (aus dem Welt-Paket): flach im Boden, unter Kanten und Nebelrand
       if (c.biome)
         drawBox(
@@ -953,7 +949,7 @@ export class Renderer {
     const [ax, ay] = P(x, y, h);
     const [bx, by] = P(x + 1, y + 1, h);
     const [, cy] = P(x, y + 1, Math.max(0, h - 2));
-    this.ctx.fillStyle = `rgba(214,234,246,${veil.toFixed(2)})`;
+    this.ctx.fillStyle = hazeFill(veil);
     this.ctx.fillRect(ax, ay, bx - ax, Math.max(by, cy) - ay);
   }
 
@@ -967,7 +963,8 @@ export class Renderer {
     if (!placeRails(ctx, P, c, rails, this.later, foot)) return;
     // glatter Hang über der Säule (`Cell.swell`, weiche Dünen der Wüste) aus dem Paket der Welt, in der Reihe seiner Vorderkante
     const swell = c.swell !== undefined && c.biome ? this.views.get(c.biome)?.swell?.(world, c, x, y, this.at) : null;
-    if (swell) this.later.push(...swell);
+    // am Rand des Erkundeten unter demselben Nebel wie der Boden an dieser Stelle (`haze`)
+    if (swell) this.later.push(...veilBoxes(swell, hazeAt(sc, x, y)));
     const h = c.h;
     if (c.tufts) this.tufts(P, x, y, h, c.tufts);
     // Dinge einer Welt (Iglu, Eisschale, Wassertrog, Fischkiste, Kristallwand) zeichnet ihr Welt-Paket; solange es lädt,

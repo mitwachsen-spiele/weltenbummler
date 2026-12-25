@@ -28,7 +28,7 @@ const AROUND = [
 
 /**
  * Freier Sand der Wüste: Boden Sand, kein Ding (nur die Platten der Treppe auf der großen Düne, `duenenstufe`: Sie liegen
- * auf dem Hang wie Trittsteine), nicht fest, kein Gleis, keine Wiese, kein Dach, kein Tor. Nur solche Felder gehören zum
+ * als waagrechte Stufen auf dem Hang), nicht fest, kein Gleis, keine Wiese, kein Dach, kein Tor. Nur solche Felder gehören zum
  * weichen Hang
  */
 export const loose = (c: Cell | undefined): c is Cell =>

@@ -212,7 +212,11 @@ export type View3D = {
   deck?(world: World): Deck | null;
   /** Ansicht drinnen (#234 P6): Gegend in einer Gegend mit eigener Szene, über die Schulter (`InsideView3D`) */
   inside?: InsideView3D;
-  /** Glatter Hang über einem Feld mit `Cell.swell` (wie in 2D, `View2D.swell`; Wüstenwelt: weiche Dünen) */
+  /**
+   * Glatter Hang über einem Feld mit `Cell.swell` (wie in 2D, `View2D.swell`; Wüstenwelt: weiche Dünen). Liegt das Feld
+   * über dem Fuß (`h` > `swell`), deckt der Hang es ganz; ist keins seiner Stücke durchscheinend, baut 3D die Oberseite
+   * der Säule darunter nicht (`World3D.buildChunk`)
+   */
   swell?: DrawDeco;
 };
 

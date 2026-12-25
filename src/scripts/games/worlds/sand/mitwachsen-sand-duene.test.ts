@@ -14,8 +14,8 @@ import { SAND, SAND_COLORS as C } from '../../../../data/games/worlds/sand/mitwa
 import { SAND_TRAIL, flatColors } from '../../mitwachsen-ground-2d';
 import { mapColor } from '../../mitwachsen-map';
 import type { Box } from '../../mitwachsen-view';
-import { kesselPlace, type World } from '../../mitwachsen-world';
-import { SAND_PACK, reachable, worldOf } from '../../test-worlds';
+import { kesselPlace, standHeight, type World } from '../../mitwachsen-world';
+import { SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import type { placeSand } from './mitwachsen-sand';
 import { isDune, loose } from './mitwachsen-sand-duene';
 import { swellAt, swellSurface, swellVertex } from './mitwachsen-sand-duene-hang';
@@ -87,6 +87,28 @@ function corners(b: Box): [number, number, number][] {
   return out;
 }
 
+/** Eine Platte der Treppe auf dem Hang des Felds (x, y): waagrecht, knapp über jedem Punkt darunter, unten im Hang */
+function plateOnSlope(w: World, x: number, y: number, b: Box, at: string) {
+  expect(b[10], 'waagrecht: ein Quader, kein geneigtes Stück').toBeUndefined();
+  const s = swellSurface(w, x, y);
+  const [top, low] = [b[2] + b[5], b[2]];
+  // die Punkte der Viertel unter der Platte: jede Fläche eines Viertels liegt zwischen ihren Ecken
+  const [u0, u1, v0, v1] = [b[0] - x, b[0] - x + b[3], b[1] - y, b[1] - y + b[4]];
+  const inside = (k: number, a: number, z: number) => k / 2 >= Math.floor(a * 2) / 2 && k / 2 <= Math.ceil(z * 2) / 2;
+  const under = s.filter((_, n) => inside(n % 3, u0, u1) && inside(Math.floor(n / 3), v0, v1));
+  expect(under.length).toBeGreaterThanOrEqual(4);
+  expect(top, `${at} über dem Hang`).toBeGreaterThan(Math.max(...under));
+  expect(top - Math.max(...under), `${at} knapp darüber`).toBeLessThanOrEqual(0.05 + 1e-9);
+  expect(low, `${at} reicht in den Hang`).toBeLessThan(Math.min(...under));
+  for (const [pu, pv] of [
+    [u0, v0],
+    [u1, v0],
+    [u0, v1],
+    [u1, v1],
+  ] as const)
+    expect(top, `${at} Ecke ${pu},${pv}`).toBeGreaterThan(swellAt(w, x, y, pu, pv));
+}
+
 describe('Wüstenwelt, weiche Dünen (#217 Review B): wo der Hang liegt', () => {
   it('jede Düne liegt unter dem Hang (Säule bis zum Boden), freier Sand daneben in seiner Höhe, sonst nichts', () => {
     for (const seed of SEEDS) {
@@ -153,6 +175,45 @@ describe('Wüstenwelt, weiche Dünen (#217 Review B): wo der Hang liegt', () => 
       for (const [x, y] of all) if (w.cell(x, y).swell !== undefined) expect(seen.has(key(x, y)), key(x, y)).toBe(true);
     }
   });
+});
+
+describe('Wüstenwelt, weiche Dünen: gebaut (nach dem Gleis, `placeBahn` senkt Durchstich und Böschung)', () => {
+  /** Seeds wie die übrigen Bau-Tests der Wüste (mitwachsen-sand.test.ts) */
+  const BUILT = [...new Set([...seedsFor(seedRange(1, 20)), 140, 320, 628])];
+
+  it.each(BUILT)(
+    'Seed %i: zwischen Nachbarn im freien Sand und am Gleis höchstens eine Stufe, alles Erhöhte erreichbar',
+    (seed) => {
+      const { w, all } = desert(seed);
+      const open = ['sand'] as const;
+      const ground = (x: number, y: number) => {
+        const c = w.cell(x, y);
+        return w.realm(x, y) === 'sand' && (c.ride === 'dattelbahn' || loose(c)) ? standHeight(w, open, x, y) : null;
+      };
+      const bad: string[] = [];
+      for (const [x, y] of all) {
+        const h = ground(x, y);
+        if (h === null) continue;
+        for (const [dx, dy] of [
+          [1, 0],
+          [0, 1],
+        ] as const) {
+          const n = ground(x + dx, y + dy);
+          if (n !== null && Math.abs(n - h) > 1) bad.push(`${key(x, y)} ${h} → ${key(x + dx, y + dy)} ${n}`);
+        }
+      }
+      expect(bad, `Seed ${seed}: Stufen über einen Block`).toEqual([]);
+      const seen = new Set(reachable(w, [...open], w.homes.sand.wake[0]!, 60000).map(([x, y]) => key(x, y)));
+      const lost = all.filter(([x, y]) => {
+        const h = standHeight(w, open, x, y);
+        return h !== null && h > SAND.floor && !seen.has(key(x, y));
+      });
+      expect(
+        lost.map(([x, y]) => key(x, y)),
+        `Seed ${seed}: nicht erreichbar`,
+      ).toEqual([]);
+    },
+  );
 });
 
 describe('Wüstenwelt, weiche Dünen: der Hang', () => {
@@ -273,17 +334,30 @@ describe('Wüstenwelt, weiche Dünen: der Hang', () => {
 });
 
 describe('Wüstenwelt, weiche Dünen: Bild', () => {
-  it('die Platten der Treppe auf der großen Düne liegen flach auf dem Hang wie Trittsteine (keine Stufe aus Blöcken)', () => {
+  it('die Platten der Treppe auf der großen Düne sind waagrechte Stufen über dem Hang, keine sinkt ein, keine schwebt', () => {
+    for (const seed of SEEDS) {
+      const { w, all } = desert(seed);
+      const stairs = all.filter(([x, y]) => w.cell(x, y).deco === 'duenenstufe');
+      expect(stairs.length).toBe(6);
+      for (const [x, y] of stairs)
+        for (const v of [view, view3d]) {
+          const plates = v.decos.duenenstufe!(w, w.cell(x, y), x, y, AT)!;
+          expect(plates.length).toBe(2);
+          for (const b of plates) plateOnSlope(w, x, y, b, `${seed}: ${key(x, y)}`);
+        }
+    }
+  });
+
+  it('die Stufen heben sich vom Sand der Düne ab: oben mindestens 3 : 1 gegen jeden Ton, kein Gold', () => {
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [Math.max(lum(a), lum(b)), Math.min(lum(a), lum(b))];
+      return (hi + 0.05) / (lo + 0.05);
+    };
     const { w, all } = desert(1);
-    const stairs = all.filter(([x, y]) => w.cell(x, y).deco === 'duenenstufe');
-    expect(stairs.length).toBe(6);
-    for (const [x, y] of stairs) {
-      const plates = view3d.decos.duenenstufe!(w, w.cell(x, y), x, y, AT)!;
-      expect(plates.length).toBe(2);
-      for (const b of plates) {
-        expect(b[10]?.h).toBeCloseTo(0.05, 9);
-        for (const [px, py, pz] of corners(b)) expect(pz - swellAt(w, x, y, px - x, py - y)).toBeCloseTo(0.05, 6);
-      }
+    const [x, y] = all.find(([x, y]) => w.cell(x, y).deco === 'duenenstufe')!;
+    for (const b of view.decos.duenenstufe!(w, w.cell(x, y), x, y, AT)!) {
+      for (const tone of C.duene) expect(contrast(b[7], tone), tone).toBeGreaterThanOrEqual(3);
+      expect([b[6], b[7]]).not.toContain(ACTION_GOLD);
     }
   });
 
@@ -293,13 +367,39 @@ describe('Wüstenwelt, weiche Dünen: Bild', () => {
     const c = w.cell(...dune);
     const two = view.swell!(w, c, ...dune, AT)!;
     const three = view3d.swell!(w, c, ...dune, AT)!;
-    expect(three.length).toBe(4);
     expect(two.length).toBeGreaterThanOrEqual(4);
-    // dieselben Viertel, nur der Ton oben in 3D näher am ebenen (dort schattiert das Licht, `TONE_3D`)
-    const shape = (b: Box) => [...b.slice(0, 7), ...b.slice(8)];
-    expect(two.slice(-4).map(shape)).toEqual(three.map(shape));
+    expect(three.length).toBeGreaterThanOrEqual(1);
+    expect(three.length).toBeLessThanOrEqual(4);
+    // dieselbe Fläche über denselben Punkten (3D in weniger Stücken, `merged`), nur der Ton oben näher am ebenen
+    const area = (bs: readonly Box[]) => bs.filter((b) => b[10]).reduce((a, b) => a + b[3] * b[4], 0);
+    expect(area(three)).toBeCloseTo(area(two), 9);
+    for (const b of three)
+      for (const [px, py, pz] of corners(b)) expect(pz).toBeCloseTo(swellAt(w, ...dune, px - dune[0], py - dune[1]), 9);
     const flat = all.find(([x, y]) => w.cell(x, y).swell === undefined)!;
     expect(swellBoxes(w, w.cell(...flat), ...flat)).toEqual([]);
+  });
+
+  it('3D legt den Hang in weniger Stücken (Bildrate): gleiche Fläche und dieselben Punkte wie die Viertel in 2D', () => {
+    let [pieces, quarters] = [0, 0];
+    for (const seed of SEEDS) {
+      const { w, all } = desert(seed);
+      for (const [x, y] of all) {
+        const c = w.cell(x, y);
+        if (c.swell === undefined) continue;
+        const two = swellBoxes(w, c, x, y, '2d').filter((b) => b[10]);
+        const three = swellBoxes(w, c, x, y, '3d');
+        quarters += two.length;
+        pieces += three.length;
+        const area = (bs: readonly Box[]) => bs.reduce((a, b) => a + b[3] * b[4], 0);
+        expect(area(three), key(x, y)).toBeCloseTo(area(two), 9);
+        for (const b of three) {
+          expect(b[10]?.h, key(x, y)).toBe(0);
+          for (const [px, py, pz] of corners(b)) expect(pz, key(x, y)).toBeCloseTo(swellAt(w, x, y, px - x, py - y), 9);
+        }
+      }
+    }
+    // gemessen mit Seed 1, 2, 7, 140: gut ein Drittel weniger Stücke
+    expect(pieces / quarters).toBeLessThan(0.75);
   });
 
   it('am Fuß nur die Viertel, die steigen; eben zeichnet der Kern den Sand', () => {

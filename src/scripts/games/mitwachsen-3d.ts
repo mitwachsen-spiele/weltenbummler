@@ -787,9 +787,12 @@ export class World3D {
     for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)
       for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
         const c = grown(world.seed, this.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
-        this.terrain(solid, water, lava, world, c, x, y, fine);
-        // glatter Hang über der Säule (`Cell.swell`, weiche Dünen der Wüste) aus dem 3D-Teil der Welt
-        if (c.swell !== undefined) fineBoxes(fine, this.views.swell(world, c, x, y, this.at) ?? []);
+        // glatter Hang über der Säule (`Cell.swell`, weiche Dünen der Wüste) aus dem 3D-Teil der Welt; deckt er das Feld
+        // dicht (über dem Fuß, nicht durchscheinend), fehlt die Oberseite der Säule darunter: man sähe sie nie (Füllrate)
+        const swell = c.swell === undefined ? [] : (this.views.swell(world, c, x, y, this.at) ?? []);
+        const covered = c.h > (c.swell ?? c.h) && swell.length > 0 && swell.every((b) => b[8] !== 'see');
+        this.terrain(solid, water, lava, world, c, x, y, fine, covered);
+        fineBoxes(fine, swell);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
         const rails = railed(c) ? this.views.rails(c, x, y, this.at, world) : null; // auch der Schleier einer blassen Regenbogenbrücke
         if (rails) fineBoxes(fine, rails);
@@ -828,7 +831,17 @@ export class World3D {
     glutQuad(lava, world, x, y);
   }
 
-  private terrain(g: Geo, water: Geo, lava: Geo, world: World, c: Cell, x: number, y: number, fine?: FineSinks) {
+  private terrain(
+    g: Geo,
+    water: Geo,
+    lava: Geo,
+    world: World,
+    c: Cell,
+    x: number,
+    y: number,
+    fine?: FineSinks,
+    covered = false,
+  ) {
     // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben; unter einem
     // glatten Hang (`Cell.swell`) reicht die Säule nur bis zu dessen Fuß
     const heightOf = (n: Cell) =>
@@ -867,8 +880,10 @@ export class World3D {
     if (own?.light) top.multiplyScalar(1 + own.light); // Lichtfleck (Grotte): Licht in den Farben der Ecken
     // weicher Schatten neben höheren Blöcken: nur die Farbe der Ecken, Kachel und Form bleiben
     const corners = groundCorners(this.heights ?? ((nx, ny) => groundHeight(world.cell(nx, ny))), x, y);
-    g.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], topTile, top, corners);
-    inlay(g, own, x, y, h, top, topTile);
+    if (!covered) {
+      g.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], topTile, top, corners);
+      inlay(g, own, x, y, h, top, topTile);
+    }
     const sides: [number, number, V3][] = [
       [0, 1, [0, 0, 1]],
       [0, -1, [0, 0, -1]],

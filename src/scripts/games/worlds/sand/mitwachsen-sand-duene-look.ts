@@ -60,6 +60,57 @@ export function hidesBehind(world: World, x: number, y: number, top: number): bo
   return false;
 }
 
+/**
+ * Ein glattes Stück über dem Feld (x, y) ab (u, v), `w` breit, Reihen je ein halbes Feld nach vorn mit den Höhen [links,
+ * rechts] (`rows`), ohne Dicke: wie `quarterBox`, nur über mehrere Viertel (in 3D, `merged`)
+ */
+function sheet(
+  x: number,
+  y: number,
+  u: number,
+  v: number,
+  w: number,
+  rows: readonly (readonly [number, number])[],
+  colors: readonly [string, string],
+  see: 'see' | undefined,
+): Box {
+  const zs = rows.flat();
+  const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+  const pts = rows.flatMap(([l, r], k) => [0, k / 2, l - z0, w, k / 2, r - z0]);
+  const d = (rows.length - 1) / 2;
+  return [x + u, y + v, z0, w, d, z1 - z0, colors[0], colors[1], see, DUENE, { pts, h: 0 }];
+}
+
+/**
+ * In 3D weniger Stücke für dieselbe Fläche (Bildrate, #217 Review B): Viertel einer Spalte mit demselben Ton werden ein
+ * Stück, und liegt das ganze Feld in einem Ton und quer gerade (die mittlere Spalte der Punkte genau zwischen den
+ * äußeren), ein Stück über das ganze Feld. Die Punkte des Hangs bleiben dieselben
+ */
+function merged(
+  x: number,
+  y: number,
+  P: (i: number, j: number) => number,
+  tones: (number | null)[][],
+  see: 'see' | undefined,
+): Box[] {
+  const col = (i: number) => tones[0]![i] !== null && tones[0]![i] === tones[1]![i];
+  const rows = (i0: number, i1: number) => [0, 1, 2].map((j) => [P(i0, j), P(i1, j)] as const);
+  const flat = [0, 1, 2].every((j) => Math.abs(P(1, j) - (P(0, j) + P(2, j)) / 2) < 1e-9);
+  if (col(0) && col(1) && tones[0]![0] === tones[0]![1] && flat)
+    return [sheet(x, y, 0, 0, 1, rows(0, 2), [C.duene[0], C.duene[tones[0]![0]!]!], see)];
+  const out: Box[] = [];
+  for (const i of [0, 1])
+    if (col(i)) out.push(sheet(x, y, i / 2, 0, 0.5, rows(i, i + 1), [C.duene[0], C.duene[tones[0]![i]!]!], see));
+    else
+      for (const j of [0, 1]) {
+        const t = tones[j]![i];
+        if (t === null || t === undefined) continue;
+        const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)] as const;
+        out.push(quarterBox(x, y, i, j, q, 0, [C.duene[0], C.duene[t]!], see, false, DUENE));
+      }
+  return out;
+}
+
 /** Quader eines Felds mit `swell` (ohne Zwischenspeicher): Säule (nur 2D, nur unter einer Düne) und Viertel des Hangs */
 function build(world: World, c: Cell, x: number, y: number, view: DuneView): Box[] {
   const base = c.swell ?? c.h;
@@ -71,12 +122,20 @@ function build(world: World, c: Cell, x: number, y: number, view: DuneView): Box
   const low = Math.min(...s) - HANG_MASS.sink;
   if (dune && view === '2d' && low - base > HANG_MASS.sink)
     out.push([x, y, base, 1, 1, low - base, C.duene[0], C.duene[3], see, DUENE]);
+  // Ton je Viertel [j][i]; null: eben am Fuß, dort zeichnet der Kern den Sand
+  const tones = [0, 1].map((j) =>
+    [0, 1].map((i) => {
+      const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)] as const;
+      return !dune && Math.max(...q) <= c.h + RISE ? null : duneTone(q[0], q[1], q[2], q[3], view);
+    }),
+  );
+  if (view === '3d') return merged(x, y, P, tones, see);
   for (const j of [0, 1])
     for (const i of [0, 1]) {
+      const t = tones[j]![i];
+      if (t === null || t === undefined) continue;
       const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)] as const;
-      if (!dune && Math.max(...q) <= c.h + RISE) continue; // eben am Fuß: Sand des Kerns
-      const tone = C.duene[duneTone(q[0], q[1], q[2], q[3], view)]!;
-      out.push(quarterBox(x, y, i, j, q, 0, [C.duene[0], tone], see, false, DUENE));
+      out.push(quarterBox(x, y, i, j, q, 0, [C.duene[0], C.duene[t]!], see, false, DUENE));
     }
   return out;
 }
