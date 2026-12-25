@@ -5,7 +5,7 @@
 // `WOLKEN_LIVE`, bis eine spätere Aufräumarbeit ihn entfernt. Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md,
 // Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
-// `SAND_LIVE`, aus bis Aufgabe 14 („Messung und Freischalten“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, aus
+// `SAND_LIVE`, seit Aufgabe 14 („Messung und Freischalten“, 25.12.2026) an; er bleibt wie die anderen. Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, aus
 // bis P11, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
 // Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
 // hinter `WEGWEISER_LIVE`, aus. Eigene Datei ohne
@@ -40,11 +40,13 @@ export const LAVA_LIVE: boolean = true;
  */
 export const WALD_LIVE: boolean = true;
 /**
- * Freigabe der Wüstenwelt „Sandwelt“ (#217), aus bis Aufgabe 14: Ihre Gegend hat dann keinen Platz (`roomOf`), das
- * Sandtor geht nie auf, und die Welt des Kindes bleibt Feld für Feld, wie sie ist (Abdruck-Test
- * `mitwachsen-sand-live.test.ts`). Nur der Entwickler-Schalter (`?entwickler=sand`) schaltet sie für eine Seite an
+ * Freigabe der Wüstenwelt „Sandwelt“ (#217), seit Aufgabe 14 („Messung und Freischalten“, 25.12.2026) an: Ihre Gegend
+ * hat ihren Platz (`roomOf`), die Erdmännchen öffnen das Sandtor nach der Wald-Welt, ihr Paket kommt, sobald sie kommen
+ * können (`sandWanted`) oder ihr Tor eine Rolle spielt. Aus (bis Aufgabe 13) hatte ihre Gegend keinen Platz, das
+ * Sandtor ging nie auf, und nur der Entwickler-Schalter (`?entwickler=sand`) zeigte sie (Abdruck-Test
+ * `mitwachsen-sand-live.test.ts`, seitdem mit neuem Abdruck)
  */
-export const SAND_LIVE: boolean = false;
+export const SAND_LIVE: boolean = true;
 const LIVE: Readonly<Record<LiveId, boolean>> = {
   wolken: WOLKEN_LIVE,
   lava: LAVA_LIVE,

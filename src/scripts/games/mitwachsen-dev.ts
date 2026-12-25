@@ -46,7 +46,7 @@
 // Wolkenwelt, Lava-Welt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`,
 // `hoehle`, `lava`, `wolken`, sonst die Lichtung), daneben wartet der Traktor mit dem Specht (am Wolkenbett am Fuß der
 // Treppe, Glitzi fliegt hin); mit `&abend=1` kam er schlafend (der Traktor schläft mit). Die Wüstenwelt (`sand`,
-// hinter `SAND_LIVE`, #217, aus bis Aufgabe 14): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und
+// `SAND_LIVE`, #217, seit Aufgabe 14 an): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und
 // speichert nichts; bis Aufgabe 2 hat sie keine Welt und kein Bett: Hinter dem Sandtor liegt ihr Platz (ohne Paket-Welt
 // eine Klippe), die Figur wacht im Bett der Lichtung auf, das Sandtor bleibt zu (seit Aufgabe 2 wacht sie im Zeltbett der
 // Oase auf); mit `&tor=1` (#217 Aufgabe 9) ist es offen (`devGates`), und die Fahr-Engine kommt mit: Der Sandsegler

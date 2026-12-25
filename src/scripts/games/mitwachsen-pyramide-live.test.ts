@@ -5,7 +5,7 @@
 // Zahl. Die Gegend hat kein Tor und keinen Platz: Sie verschiebt keine Welt (Messung über 900 Seeds im Plan).
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, REGION_IDS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
-import { PYRAMIDE_LIVE, insideOn, tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { PYRAMIDE_LIVE, insideOn, tryInside, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import {
   BAHN_PACK,
@@ -76,23 +76,27 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
 describe('ohne PYRAMIDE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts, hier mit dem Paket der Pyramide in der Liste
   it.each([
-    [1, 'aba80184'],
-    [42, '69d38e0c'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
+    [1, 'a3cf57cb'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
+    [42, 'b4c8fa1e'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK]))).toBe(print);
   });
 
+  // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, f9ede629, 3ccce48d: die Welt ohne sie)
   it.each([
-    [7, '44cad025'],
-    [861, 'f9ede629'],
-    [367, '3ccce48d'],
+    [7, '2c4f399f'],
+    [861, '38ea1070'],
+    [367, '279235b3'],
   ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
   });
 
   it('auch der Schalter der Pyramide allein ändert nichts, solange die Wüste aus ist', () => {
     tryInside('pyramide');
-    expect(printOf(createWorld(7, ALL, BUILT))).toBe('44cad025');
+    // seit #217 Aufgabe 14 ist die Wüste an: zum Vergleich hält `withoutLive` sie zurück, dann die Welt von vorher
+    expect(withoutLive('sand', () => printOf(createWorld(7, ALL, BUILT)))).toBe('44cad025');
   });
 
   it('mit dem Blick in die Wüste, aber ohne den Schalter der Pyramide: dieselbe Welt wie ohne ihr Paket', () => {

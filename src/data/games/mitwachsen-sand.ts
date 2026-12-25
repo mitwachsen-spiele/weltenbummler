@@ -148,7 +148,7 @@ export const DRINKERS: ReadonlySet<string> = new Set<SandSpeciesId>(['kamel', 's
 
 /**
  * Die Gegend der Wüste hinter dem Sandtor, vor der Höhlenwelt (die Gegend mit `bend` bleibt die letzte). Hinter dem
- * Schalter `SAND_LIVE`, aus bis Aufgabe 14: bis dahin ohne Platz (`roomOf`), das Sandtor geht nie auf. Seit Aufgabe 4
+ * Schalter `SAND_LIVE`, seit Aufgabe 14 an (bis dahin ohne Platz, `roomOf`, das Sandtor ging nie auf). Seit Aufgabe 4
  * mit ihren acht Arten zu je vier. Ohne Import von `Region` (mitwachsen.ts importiert diese Datei, `npm run arch`
  * verbietet Kreise); geprüft wird sie dort in `REGIONS`
  */

@@ -1250,7 +1250,7 @@ describe('Invarianten bei wildem Drücken bis durchs offene Eistor', () => {
 describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
   const lichtung = () => regionAnimalList(REGIONS[0]).map(({ id, species }) => ({ id, species }));
 
-  it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok, Wolkentor, Lavator und Spechtbaum mit Glitzi, Pünktchen und dem alten Specht', () => {
+  it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok, Wolkentor, Lavator, Spechtbaum und Sandtor mit Glitzi, Pünktchen, dem alten Specht und den Erdmännchen', () => {
     expect(
       GATES.filter((g) => keyOf(g.id))
         .map((g) => [g.id, keyOf(g.id)])
@@ -1259,13 +1259,14 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
       ['eis', 'pinguin'],
       ['hoehle', 'tok'],
       ['lava', 'salamander'], // seit der Freischaltung der Lava-Welt (Aufgabe 12 von #96)
+      ['sand', 'erdmaennchen'], // seit der Freischaltung der Wüste (Aufgabe 14 von #217)
       ['wald', 'specht'], // seit der Freischaltung der Wald-Welt (Aufgabe 12 von #147)
       ['wolken', 'drache'], // seit der Freischaltung der Wolkenwelt (Lieferung 4)
     ]);
     expect(GUIDE_GATE).toBe(gateOfKey('pinguin'));
     expect(keyAnimal('eis')).toBe(GUIDE); // der Bote als Tier: das erste Tier seiner Art hinter dem Tor
     expect(keyAnimal('hoehle')).toBe(animalId('hoehle', 'tok'));
-    expect(keyAnimal('sand')).toBeUndefined(); // ohne Schlüssel und ohne Gegend dahinter
+    expect(keyAnimal('wasser')).toBeUndefined(); // ohne Schlüssel und ohne Gegend dahinter (bis #217 Aufgabe 14 'sand')
   });
 
   it('der Bote des Höhlentors kommt erst nach der Eis-Welt (`after`, `keyInPlay`), der des Eistors immer', () => {
@@ -1282,7 +1283,7 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
       true,
       false,
     ]);
-    expect(keyed([], 'sand')).toBe(false); // ein Tor ohne Schlüssel
+    expect(keyed([], 'wasser')).toBe(false); // ein Tor ohne Schlüssel (bis #217 Aufgabe 14 'sand')
     expect(keyed([])).toBe(true); // ohne Angabe das Tor des Pinguins
     expect(lost(GUIDE, ['hoehle'])).toBe(true); // ein anderes offenes Tor ändert nichts
     expect(lost(animalId('hoehle', 'pinguin'), [])).toBe(false);
@@ -1291,7 +1292,7 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
   it('wanted, pending und missing je Tor: ein Tor ohne Schlüssel ruft keinen Boten; Tok bringt sein Paket, nicht `pending`', () => {
     const s = { openGates: [], garden: lichtung() };
     expect([wanted(s), wanted(s, 'eis'), wanted(s, 'eis', REGIONS[0])]).toEqual([true, true, true]);
-    expect(wanted(s, 'sand')).toBe(false);
+    expect(wanted(s, 'wasser')).toBe(false); // bis #217 Aufgabe 14 'sand'
     expect(wanted(s, 'eis', REGIONS[1])).toBe(false); // die Leiste der Eis-Welt ist leer
     // das Höhlentor zu: kein verlaufener Bote (Tok kommt aus dem Paket der Bahn); offen: Tok wohnt nie auf einer Wiese,
     // die Grotte bleibt also nötig (wie ohnehin mit offenem Tor)

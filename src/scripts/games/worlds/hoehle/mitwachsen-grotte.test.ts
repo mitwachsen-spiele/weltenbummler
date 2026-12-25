@@ -40,9 +40,11 @@ const TWO_CORNERS = [221];
  * Krater, #125 Aufgabe 2: 80 mit 219, 186 mit 161, 657 mit 138, 418 mit 137, 146 mit 119, 852 mit 139, 712 nicht mehr;
  * seit der Krater kleiner ist und der See vorn liegt: 80 mit 223). Seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147,
  * Seeds aus `GROTTE_MOVES` in mitwachsen-wald-lage.test.ts, vom Vater angenommen): 94 mit 150 (vorher 71), 571 mit 146
- * (57), 861 mit 147 (81); dabei 146 mit 105, 418 mit 120. Offen in docs/todo.md
+ * (57), 861 mit 147 (81); dabei 146 mit 105, 418 mit 120. Seit der Wüste (Freischaltung, Aufgabe 14 von #217, die Grotte
+ * rückt in den 11 Seeds aus Aufgabe 0, vom Vater angenommen): 96 mit 162 (vorher 92), außerhalb der Seeds 1–300 dieses
+ * Tests 596 mit 131 (55); 367 und 640 liegen gerade hinter dem Gang, über 600 Felder draußen. Offen in docs/todo.md
  */
-const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861];
+const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861, 96];
 /** Höchstens so lang ist der Weg bis an die Klippen in `FAR_OUT` (Seed 80 gemessen 223, die übrigen unter 220) */
 const FAR_MAX: ReadonlyMap<number, number> = new Map([[80, 224]]);
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
