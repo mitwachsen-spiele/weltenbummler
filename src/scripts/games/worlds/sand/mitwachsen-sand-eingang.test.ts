@@ -548,6 +548,19 @@ describe('Feinschliff (#217 Aufgabe 11d)', () => {
         expect(feathers[i]![2]).toBeGreaterThan(feathers[i - 1]![2]); // die Unterkante steigt
       }
     }
+    // Wunsch des Vaters vom 24.12.2026: Die Flügel muss man sehen. Lang (fast über den ganzen Sturz), in drei Reihen
+    // (Deckfedern, Vanille, Schwungfedern), jede deutlich heller als der Fries dahinter, und hoch genug; die Scheibe
+    // größer als vorher (0,4)
+    expect(EINGANG.sun.wing).toBeGreaterThan(0.8 * EINGANG.lintel.half);
+    expect(EINGANG.sun.r).toBeGreaterThan(0.4);
+    for (const col of EINGANG_COLORS.wing) expect(lum(col), col).toBeGreaterThan(lum(EINGANG_COLORS.frieze) + 60);
+    const rows = EINGANG_COLORS.wing.map((col) => front.filter((q) => q[6] === col));
+    for (const row of rows) expect(row).toHaveLength(2 * EINGANG.sun.feathers);
+    const inner = rows.map((row) =>
+      row.reduce((a, q) => (Math.abs(q[0] + q[3] / 2) < Math.abs(a[0] + a[3] / 2) ? q : a)),
+    );
+    const span = Math.max(...inner.map((q) => q[2] + q[5])) - Math.min(...inner.map((q) => q[2]));
+    expect(span, 'innen über die halbe Höhe des Sturzes').toBeGreaterThan(0.6 * tall);
     // alles auf dem Sturz: nicht höher als er
     for (const q of [...sun, ...wing]) {
       expect(q[2]).toBeGreaterThanOrEqual(z - 0.01);
