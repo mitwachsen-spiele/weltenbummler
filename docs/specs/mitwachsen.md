@@ -1510,6 +1510,21 @@ Plan: docs/games/eisgrotte.md, Abschnitt „Schritt d“. Hinter `EISGROTTE_LIVE
 | **Bundle-Gate:** „Welt-Paket Eisgrotte“, Zahlen in docs/games/eisgrotte.md | `npm run verify:bundles` |
 | **Messung** (kein Gate): `ORT=eisgrotte SPOTS=saal node scripts/measure-inside.ts`, mit `STORY=1` alles erzählt; Zahlen in docs/games/eisgrotte.md | – |
 
+### Eisgrotte: Feinschliff (#255 X3e)
+
+Plan: docs/games/eisgrotte.md, Abschnitt „Schritt e“ (Hub-Seite, Schritt e: „Geheimweg mit Wegweiser, Andenken draußen, Töne, Elternmenü, Platz in der Tür-Kette, Vorab-Speicher nach der Regel anheben. Zweite Messung auf dem Tablet, alle Zonen.“). Hinter `EISGROTTE_LIVE` (aus): Die Welt des Kindes bleibt gleich (Abdrücke in `mitwachsen-eisgrotte-live.test.ts`). Anleitung für den Vater: docs/games/eisgrotte-messen.md (`?entwickler=eis&innen=1&wegweiser=1&messen=1`). Tests: `worlds/eisgrotte/mitwachsen-eisgrotte-feinschliff.test.ts`, `worlds/eisgrotte/mitwachsen-eisgrotte-toene.test.ts`.
+
+| Regel | Test |
+| --- | --- |
+| **Platz in der Tür-Kette** (Hub-Seite „Hinein“: „Bedingung: Eis-Leiste voll, dann schlafen“): `StagePlace.full` der Eisgrotte ist `eis` (neutral seit #255 X1e). Ist die Eis-Leiste nicht voll, wird die Eisgrotte übersprungen und kommt in einer späteren Nacht dazu; ein wacher Spalt schläft nicht wieder ein | `mitwachsen-tuer-kette.test.ts` („Eisgrotte (#255 X3e): erst mit voller Eis-Leiste …“, „… ein wacher Spalt schläft nicht wieder ein …“), `mitwachsen-stage.test.ts` („beim Einschlafen: Leiste voll, der Spalt wacht …“) |
+| **Elternmenü**: Text und Satz beim Hochstellen nennen die Bedingung („… wenn im Eis von jeder Art ein Tier zu Hause wohnt“) | `mitwachsen-stage.test.ts` („der Satz im Menü sagt den Eltern, worauf der Spalt wartet“) |
+| **Jede Zone ihr eigenes Blau** (Hub-Seite: „Die Eiswände leuchten von selbst, jede Zone in einem eigenen Blau“; `worlds/eisgrotte/mitwachsen-eisgrotte-licht.ts`): Helligkeit je Zone `EISGROTTE_LIFT` (Eisgang 0,4, Klingende Halle 0,6, Eissee 0,5, Flockensaal 0,9; neutral `InsideLook3D.lift`), Hintergrund und Dunst gleiten damit vom Eisblau `EISGROTTE_SKY.dark` zum leuchtenden Eis `open` (neutral `liftedSky`), in hellen Zonen Licht von unten (`light.bounce`). Jede Zone ein anderes Blau, immer blau (Blau vor Grün vor Rot), keins dunkel. In 2D ändert sich nichts (kein Dunkel, `top` fehlt) | `mitwachsen-eisgrotte-feinschliff.test.ts` („jedes begehbare Feld …“, „der Saal am hellsten …“, „in hellen Zonen …“) |
+| **Dunst weiter weg** (neu neutral `InsideLook3D.fog`: wo der Dunst hinter der Figur beginnt und deckt; ohne Angabe `INSIDE_FOG` 5 bis 13, Pyramide und Garten unverändert): Eisgrotte 8 bis 24, damit die ferne Wand der Hallen und die große Flocke lesbar bleiben | „der Dunst beginnt weiter weg …“ |
+| **Flocke und Eiszapfen heller** (Review der Bilder X3e: über der Schulter schiefergrau): die matte Flocke `flakeDim` `#d2e6f4` (vorher `#b8d0e4`), die Eiszapfen `EISGROTTE_COLORS.zapfen` heller als das Eis der Wände | „in hellen Zonen …“, `mitwachsen-eisgrotte-zonen.test.ts` („ein Eiszapfen …“) |
+| **Schritte knirschen drinnen** (`stepSound` in mitwachsen-air.ts): wie im Kessel auf Schnee und Eis auch in einer Gegend in der Eis-Welt (`realmsOfBed`, `within: 'eis'`); auf der Lichtung bleibt jeder Schritt ein Tapp | „auf dem Schnee und dem Eis des Sees knirscht jeder Schritt …“, `mitwachsen-air.test.ts` („Knirschen“) |
+| **Alle Töne in der Eisgrotte**: eine Liste in docs/games/eisgrotte.md; jede Antwort jedes Wesens und jedes Ereignis der Geschichte nennt seine Noten, alles C-Pentatonik (seit X3e auch Krümel: A5 statt H5, und Fisch: in Quinte und Quarte gleitend), höchstens 0,03 laut, unter 1,2 s, Melden still; die gebauten Töne (Tür, Eistreppe, Raus, Mond-Knopf, Hindurch, Morgen-Ruf, Schritte) mit Namen; der Spalt hat keinen eigenen Ton | `worlds/eisgrotte/mitwachsen-eisgrotte-toene.test.ts` |
+| **Zweite Messung** (kein Gate): `ORT=eisgrotte node scripts/measure-inside.ts` an allen sechs Stellen (Raum am Spalt, Eisgang am Fenster, Krümel-Kammer, Klingende Halle, Eissee, Flockensaal), in 3D mit den Zeichenaufrufen; Zahlen in docs/games/eisgrotte.md | – |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |

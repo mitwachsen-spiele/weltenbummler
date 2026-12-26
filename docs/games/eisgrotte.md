@@ -2,7 +2,7 @@
 
 Der Geheimort der Eis-Welt, X3 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Die Eisgrotte“ (Skizzen 5a und 5b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und der Garten oben ([garten-oben.md](garten-oben.md), X1).
 
-**Status:** Schritte a (Pläne mit Prüfungen), b (Tür und Zone 1 mit erster Messung), c (Zonen 2 und 3 mit ihren Wesen) und d (Zone 4 mit der Geschichte, dem Geheimweg und dem Andenken) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1` (mit `&wegweiser=1` auch der Wegweiser an der Schmelzwand). Es folgen e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritte a (Pläne mit Prüfungen), b (Tür und Zone 1 mit erster Messung), c (Zonen 2 und 3 mit ihren Wesen), d (Zone 4 mit der Geschichte, dem Geheimweg und dem Andenken) und e (Feinschliff mit zweiter Messung, Anleitung fürs Tablet [eisgrotte-messen.md](eisgrotte-messen.md)) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1` (mit `&wegweiser=1` auch der Wegweiser an der Schmelzwand, mit `&messen=1` die Leiste zum Messen). Es folgt f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -228,4 +228,72 @@ Zeichenaufrufe in 3D im Mittel 18 bis 41 je Bild, höchstens 121 (im Gehen, wenn
 - **Das Polarlicht hängt über den Wänden des Saals,** hinter der Flocke, wo man über der Schulter zur Flocke blickt; oben gibt es drinnen keine Decke. Es ist nur Bild, klingt nicht und wiegt sich nach der Uhr, nie im Takt eines Tons.
 - **Der Eisfall schimmert türkis als Adern.** Der Fall selbst ist Gelände (Block, „Gelände bleibt Block“); das Andenken liegt als leuchtende Adern dicht vor seiner Wand im Bild der Tür, so ändert sich kein Feld.
 - **Schmelzwand, Wegweiser und Andenken schon jetzt:** Der Plan legte die Schmelzwand auf Schritt e; die Aufgabe zu Schritt d nennt den Geheimweg mit dem Wegweiser und das Andenken, wie beim Garten oben. Die Töne der Tür und die knirschenden Schritte bleiben beim Feinschliff.
+
+## Schritt e: Feinschliff mit zweiter Messung
+
+Spec: Abschnitt „Eisgrotte: Feinschliff (#255 X3e)“. Hub-Seite, Schritt e: „Geheimweg mit Wegweiser, Andenken draußen, Töne, Elternmenü, Platz in der Tür-Kette, Vorab-Speicher nach der Regel anheben. Zweite Messung auf dem Tablet, alle Zonen.“ Geheimweg mit Wegweiser und Andenken kamen schon mit Schritt d. Alles hinter `EISGROTTE_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-eisgrotte-live.test.ts` unverändert grün). Tests: `worlds/eisgrotte/mitwachsen-eisgrotte-feinschliff.test.ts`, `worlds/eisgrotte/mitwachsen-eisgrotte-toene.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Platz in der Tür-Kette | Der Spalt wacht erst, wenn die Eis-Leiste voll ist (von jeder Art des Eises wohnt ein Tier zu Hause) und Jonas geschlafen hat (Hub-Seite „Hinein“: „Bedingung: Eis-Leiste voll, dann schlafen“). Dasselbe neutrale `StagePlace.full` wie beim Garten oben, hier `eis`. Ist die Leiste nicht voll, wird die Eisgrotte übersprungen und kommt in einer späteren Nacht dazu; ein wacher Spalt schläft nicht wieder ein | src/data/games/mitwachsen-stage.ts |
+| Elternmenü | Text und Satz beim Hochstellen sagen, worauf der Spalt wartet: „… wenn im Eis von jeder Art ein Tier zu Hause wohnt“ | src/data/games/mitwachsen-stage.ts |
+| Jede Zone ihr Blau | Bilder vorher: Über der Schulter lag in Halle, See und Saal ein nachtblauer Dunst über der fernen Wand, die große Flocke stand darin als dunkler Schatten, die Eiszapfen hingen schiefergrau. Jetzt leuchtet jede Zone in ihrem eigenen Blau (Hub-Seite): Helligkeit je Zone (`EISGROTTE_LIFT`: Eisgang 0,4, Halle 0,6, See 0,5, Saal 0,9; neutral `lift`), Hintergrund und Dunst gleiten damit vom Eisblau `#4a7fb0` (vorher Nachtblau `#23466e`) zum leuchtenden Eis `#d2ecf8` (neutral `open`), in hellen Zonen kommt Licht vom Eis zurück (neutral `light.bounce`). Der Eisgang bleibt etwas gedämpfter, der Saal ist am hellsten. Von oben (2D) ändert sich nichts | worlds/eisgrotte/mitwachsen-eisgrotte-licht.ts, -look.ts |
+| Dunst weiter weg | neu neutral `InsideLook3D.fog`: wo der Dunst hinter der Figur beginnt und alles deckt; ohne Angabe wie bisher 5 bis 13 Felder (Pyramide, Garten). Die Eisgrotte 8 bis 24: Die Hallen sind über 30 Felder weit, die Flocke steht 12 Felder vor der Ankunft | mitwachsen-inside-look.ts, mitwachsen-inside-3d.ts |
+| Flocke und Eiszapfen | die matte Flocke heller (`#d2e6f4` statt `#b8d0e4`), die Eiszapfen in eigenem, hellerem Eis (`zapfen` `#c6e2f4`) statt im Eis der Wände | -geschichte-look.ts, -farben.ts, -look.ts |
+| Schritte knirschen | Die Hub-Seite will festen Schnee; Schritt b nannte das Knirschen, gebaut war es nur im Kessel. Jetzt knirscht jeder Schritt auf Schnee und Eis auch in einer Gegend in der Eis-Welt (`stepSound` mit `realmsOfBed`), auf der Lichtung bleibt es der Tapp | mitwachsen-air.ts |
+| Töne | eine Liste für die ganze Eisgrotte (unten), gegen den Code geprüft wie in Pyramide und Garten. Dabei kamen zwei Töne aus der Pentatonik heraus: Der Krümel endet jetzt auf A5 statt H5, der Fisch gleitet D5 hinauf zur A5 und A5 hinauf zur D6 (vorher ins Ais und Dis) | -wesen-look.ts |
+| Ansehen und Messen | Anleitung für den Vater: [eisgrotte-messen.md](eisgrotte-messen.md) | – |
+
+### Alle Töne in der Eisgrotte
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/eisgrotte/mitwachsen-eisgrotte-toene.test.ts`): Jede Antwort jedes Wesens und jedes Ereignis der Geschichte läuft durch den Ton-Haken der Eisgrotte; klingt es, steht es hier in seiner Zeile mit jeder Note, ein Gleiten um einen Ganzton oder mehr mit seiner Zielnote. Alles aus der C-Pentatonik (Rauschen hat keine Note), höchstens 0,03 laut, nie länger als 1,2 s, nur als Antwort. Melden ist still, von selbst klingt nichts: zehn Minuten im Saal mit leuchtender Flocke ohne Zutun bleiben still (`mitwachsen-eisgrotte-geschichte.test.ts`).
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Eiskrümel „flöck“ | als Antwort, wenn Jonas in einen Krümel läuft, einmal je Annäherung | E6 abwärts gleitend bis C6, dann A5, Sinus, leise (0,022 und 0,014), zusammen unter 0,3 s |
+| Silberfisch „blubb“ | als Antwort, wenn Jonas hineinläuft | G4 aufwärts gleitend bis D5, dann C5 aufwärts gleitend bis G5, Sinus, leise (0,02 und 0,013) |
+| Fisch „plopp“ | als Antwort, wenn Jonas über einen Fisch tritt, einmal je Darauftreten | D5 aufwärts gleitend bis A5, dann A5 aufwärts gleitend bis D6, Sinus, leise (0,018 und 0,01) |
+| Eiszapfen | nur, wenn Jonas darunter tritt, einmal je Daruntergehen | je Zapfen einer von C5, D5, E5, G5, A5, C6, D6, Sinus 0,7 s, leise (0,026), dazu sehr leise (0,007) seine Oktave C6, D6, E6, G6, A6, C7, D7 |
+| Freipusten | ein Fenster wird frei | weiches Hauchen (Rauschen um 1,2 kHz, 0,012), dann E6 (Sinus, 0,014), unter 0,7 s |
+| Fenster glänzt | ein freies Fenster, einmal je Annäherung | G6, Sinus, sehr leise (0,01), 0,2 s |
+| Flocke glitzert | Jonas läuft in die Flocke, einmal je Annäherung | E6, dann A6, Sinus, sehr leise (0,01 und 0,008) |
+| Schmelzwand | sie schmilzt | leises Rieseln (Rauschen um 0,7 kHz, 0,014), zwei Tropfen A5 aufwärts gleitend bis D6 und E5 aufwärts gleitend bis A5 (Sinus), unter 0,9 s |
+| Flocke leuchtet | einmal, am Ende der Geschichte | C5 E5 G5 C6 E6 nacheinander, Sinus, leise (0,026 bis 0,016), unter 1,2 s |
+| Schritte | jeder Schritt auf Schnee und Eis | das Knirschen der Eis-Welt (gebaut, `crunch`) |
+| Tür hinein | Jonas läuft in den wachen Spalt im Eisfall | tiefer Glockenton G4, Oberton G5 leise (gebaut, `bell`), wie jede Tür |
+| Spalt schläft | Jonas läuft gegen den schlafenden Spalt | sanft anstoßen wie an allem Festen (gebaut, `bump`), kein eigener Ton |
+| Eistreppe | zwischen zwei Zonen, kurzes Abblenden | Pling der Treppe (gebaut) |
+| Hindurch | durch die offene Schmelzwand in die Iglu-Bettkammer | Pling der Treppe (gebaut), kurzes Abblenden |
+| Tür hinaus zu Fuß, Raus-Knopf | hinaus vor den Spalt im Tal | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`) |
+| Mond-Knopf | am Abend ins Schneebett der Iglu-Bettkammer | gebaut wie in der Pyramide |
+| Morgen-Ruf | Glitzi bringt Jonas am Morgen vor den frisch erwachten Spalt | gebaut (#255 K2), still abgeblendet |
+
+### Zweite Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=eisgrotte node scripts/measure-inside.ts` (die allgemeine Messung der Orte) an allen sechs Stellen in einem Lauf, am 26.12.2026 mit dem Feinschliff (dazu `WALLS=einfach` und `TWO_D=1`). Bilder je Sekunde, je 10 s im Stand und im Gehen; „erste Messung“ ist die Zahl aus dem Schritt der Zone (b, c, d):
+
+| Stelle | erste Messung, 3D fein | jetzt, 3D fein | erste Messung, 3D einfach | jetzt, 3D einfach | jetzt, 2D (ms je Bild) | Zeichenaufrufe jetzt (höchstens) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Raum am Spalt | 11,4 / 10,8 (b) | 11,4 / 10,4 | 30,5 / 25,6 | 30,2 / 24,0 | 59,8 / 59,9 (1,1 und 1,0) | 38–48 (122) |
+| Eisgang am Fenster | 8,1 / 9,9 (b) | 7,0 / 7,6 | 21,4 / 35,0 | 18,6 / 22,8 | 59,8 / 59,8 (1,1 und 1,2) | 88–93 (106) |
+| Krümel-Kammer | 17,2 / 14,4 (b) | 9,9 / 8,1 | 49,0 / 34,9 | 28,1 / 21,0 | 59,8 / 59,8 (1,3 und 1,1) | 94–100 (110) |
+| Klingende Halle | 19,7 / 9,9 (c) | 11,0 / 10,0 | – | 31,0 / 25,6 | 59,8 / 59,9 (1,3 und 1,2) | 90–96 (104) |
+| Eissee | 8,0 / 8,4 (c) | 8,8 / 9,5 | – | 29,1 / 32,6 | 59,8 / 59,9 (1,3 und 1,2) | 29–40 (40) |
+| Flockensaal | 20,0 / 10,9 (d) | 15,7 / 16,4 | 60,2 / 24,5 (d, erzählt) | 46,7 / 41,1 | 59,9 / 59,8 (1,3 und 1,3) | 28–33 (113) |
+
+Was die Zahlen sagen: In 2D bleibt jede Stelle bei vollen 60 Bildern (gut 1 ms je Bild). In 3D liegen Raum am Spalt, Eissee und Saal gleichauf mit der ersten Messung oder darüber. Langsamer sind die Krümel-Kammer und die Klingende Halle: Dort stieg die Zahl der Zeichenaufrufe von 29 bis 55 (Schritt b, nur der Eisgang war gebaut) auf über 90, weil die Zonen nebeneinander im Platz liegen und mit jeder gebauten Zone mehr Stücke hinter den Wänden ins Bild fallen (die neutralen Stücke von 16 × 16 Feldern aus dem Garten oben lassen nur weg, was ganz außerhalb des Bilds liegt). Mit „Feine Wände drinnen: aus“ liegt jede Stelle bei gut 20 bis 47 Bildern. Der weitere Dunst kostet nichts (er zeichnet nichts weg und nichts dazu). Nichts an der Ansicht wird hier geändert: Ob das Tablet mit feinen Wänden reicht, zeigt erst die Messung dort ([eisgrotte-messen.md](eisgrotte-messen.md)); reicht es nicht, ist der nächste Schritt, nur die Zone der Figur zu zeichnen (neutral, für alle Orte), nicht ein Sparen an der Eisgrotte.
+
+### Vorab-Speicher und Bundle
+
+- **Vorab-Speicher:** vorab gespeichert 2 231,8 KiB, ohne Three.js 1 696,9 KiB von 1 796,6 KiB Budget (5,5 % Luft). Nach der Regel (`PRECACHE_BUDGET` in scripts/verify-pwa.ts: angehoben erst unter 3 % Luft, dann auf gemessen + 10 %, nie auf Vorrat) bleibt die Grenze. Die ganze Eisgrotte ist seit Schritt b darin: 37,4 KiB vorab (Paket 37,2 KiB und 3D-Teil 0,2 KiB).
+- **Bundle-Gate:** „Welt-Paket Eisgrotte“ 85,7 KB von 94,0 KB (8,8 % Luft), Grenze bleibt; die Hub-Seite rechnete mit 55 bis 85 KB. „Welt-Paket Eis“ 135,0 von 140,6 KB, unverändert.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **„Eis-Leiste voll“ als Bedingung der Kette, wie im Garten oben:** dasselbe Feld `full`, keine eigene Regel für die Eisgrotte.
+- **Der Spalt bekommt keinen eigenen Ton:** Schritt b ließ die Töne der Tür für den Feinschliff offen. Wie am Garten oben: hinein die Glocke jeder Tür, schlafend das Anstoßen. Ein eigener Ton am schlafenden Spalt lüde zum Hineinwollen ein, ohne dass es geht.
+- **Helligkeit statt Nachtblau:** Die Hub-Seite sagt „etwas dunkler, das Eis leuchtet von selbst“. Das Nachtblau als Hintergrund las sich über der Schulter als Dunkelheit, die die Hub-Seite nicht will. Gewählt: die neutralen Bausteine des Gartens (`lift`, `open`, `bounce`), so dass jede Zone ihr eigenes Blau bekommt und der Eisgang die gedämpfteste bleibt; das „Dunkle Orte hell“ der Eltern wirkt wie überall.
+- **Das Spiegelbild der Figur kommt noch nicht:** Schritt b stellte es für den Feinschliff in Aussicht. Ein echtes Spiegelbild braucht eine neue, neutrale Figur-Kopie in beiden Ansichten (2D und 3D) samt Tests, mehr als ein Feinschliff; die Hub-Seite nennt nur die Spiegelwand. Sie bleibt glattes, helles Eis mit Glanzlicht. Ob Jonas ein Spiegelbild vermisst, zeigt der Spieltest (f).
+- **Glitzi zeigt den Weg zu den Fenstern noch nicht:** wie in Schritt d entschieden, erst wenn der Spieltest zeigt, wo Jonas sucht (wie im Garten oben).
+- **Zwei Töne geändert statt die Regel aufzuweichen:** Krümel und Fisch lagen nicht in der C-Pentatonik, die Pyramide und Garten einhalten. Kleinere Schritte im selben Charakter (A5 statt H5, reine Quinte und Quarte beim Gleiten).
 

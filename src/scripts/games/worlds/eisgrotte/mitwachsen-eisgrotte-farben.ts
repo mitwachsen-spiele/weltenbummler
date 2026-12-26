@@ -13,9 +13,12 @@ export const EISGROTTE_COLORS = {
   lamp: '#c8fbff',
   bracket: '#8cc8f0',
   stair: '#c4e2f4',
-  dark: '#23466e',
+  // das tiefe Blau unter allem (Rand von oben); Hintergrund und Dunst über der Schulter je Zone: -licht.ts (#255 X3e)
+  dark: '#4a7fb0',
   ice: '#9cc8e4',
   iceTop: '#dff1fb',
+  // #255 X3e: die Eiszapfen heller als das Eis der Wände, damit sie über der Schulter nicht als dunkle Schatten hängen
+  zapfen: '#c6e2f4',
   deep: '#3f78aa',
   vein: '#6fe0dc',
   snow: '#eef4f8',

@@ -361,6 +361,39 @@ describe('Garten oben: die Tür wacht erst mit voller Höhlen-Leiste (#255 X1e, 
   });
 });
 
+describe('Eisgrotte: der Spalt wacht erst mit voller Eis-Leiste (#255 X3e, Hub-Seite „Hinein“)', () => {
+  /** von jeder Art des Eises wohnt eines zu Hause, ohne `ohne` */
+  const ice = (ohne?: string) =>
+    REGIONS.find((r) => r.id === 'eis')!
+      .animals.filter(({ species }) => species !== ohne)
+      .map(({ species }) => ({ id: animalId('eis', species), species }));
+  const entered = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
+  const open: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
+
+  it('beim Einschlafen: Leiste voll, der Spalt wacht; fehlt eine Art, schläft er weiter', () => {
+    tryInside('pyramide');
+    tryInside('eisgrotte');
+    try {
+      const world = worldOf(1);
+      const missing = ice()[0]!.species;
+      const not = intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden: ice(missing) }), world);
+      expect(not.state.sleeping).toBe(true);
+      expect(awakeDoors(not.state.packs)).toEqual(['pyramide']);
+      const full = intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden: ice() }), world);
+      expect(awakeDoors(full.state.packs)).toEqual(['eisgrotte', 'pyramide']);
+    } finally {
+      tryInside('eisgrotte', false);
+    }
+  });
+
+  it('der Satz im Menü sagt den Eltern, worauf der Spalt wartet', () => {
+    const eis = STAGE_PLACES.find((p) => p.id === 'eisgrotte')!;
+    expect(eis.full).toBe('eis');
+    expect(eis.wakes).toContain('wenn im Eis von jeder Art ein Tier zu Hause wohnt');
+    expect(eis.text).toContain('wenn im Eis von jeder Art ein Tier zu Hause wohnt');
+  });
+});
+
 describe('Blick hinein: eine Tür wecken (#255 X1b, `withAwake`, nur der Entwickler-Schalter)', () => {
   it('weckt dazu, was genannt ist, ohne doppelte, der übrige Spielstand bleibt; nichts Neues: dasselbe Objekt', () => {
     const packs = { ...FIRES, innen: { wach: ['pyramide'], betreten: ['pyramide'] } };

@@ -255,7 +255,8 @@ export class InsideScene {
     for (const m of [this.fineMat, this.wallMat]) this.cut.apply(m, { normal: true, margin: 0.12, low: 1.6 });
     for (const m of [this.bracketMat, this.glowMat]) this.cut.apply(m, { normal: false, margin: 0.4, low: 3 });
     this.scene.background = new Color(look.dark);
-    this.scene.fog = new Fog(new Color(look.dark), INSIDE_FOG.from, INSIDE_FOG.far);
+    // #255 X3e: ein Ort kann weiter sehen (`look.fog`)
+    this.scene.fog = new Fog(new Color(look.dark), (look.fog ?? INSIDE_FOG).from, (look.fog ?? INSIDE_FOG).far);
     this.scene.add(this.hemi, this.near, ...this.lit);
   }
 
@@ -417,7 +418,7 @@ export class InsideScene {
     const fog = this.scene.fog as Fog;
     fog.color.setHex(sky);
     const reach = Math.hypot(view.eye[0] - pose.x - 0.5, view.eye[1] - pose.z, view.eye[2] - pose.y - 0.5);
-    [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
+    [fog.near, fog.far] = [reach + (this.look.fog ?? INSIDE_FOG).from, reach + (this.look.fog ?? INSIDE_FOG).far];
     // die Figur: gleitend wie draußen, gedreht wie das Bild, die Beine schwingen beim Gehen
     const fig = this.figureOf(look, state);
     fig.group.visible = !asleep;

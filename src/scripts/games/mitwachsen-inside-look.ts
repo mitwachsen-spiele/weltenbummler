@@ -131,6 +131,11 @@ export type InsideLook3D = InsideLook & {
    * hell sieht man über den Wänden den Himmel. Ohne: immer `dark`
    */
   readonly open?: string;
+  /**
+   * #255 X3e: wie weit hinter der Figur der Dunst beginnt und wo er alles deckt (Felder; ohne `INSIDE_FOG` der Ansicht, 5
+   * bis 13). Die Eisgrotte mit ihren großen Hallen sieht weiter, damit die ferne Wand und die große Flocke lesbar bleiben
+   */
+  readonly fog?: { readonly from: number; readonly far: number };
 };
 
 /**

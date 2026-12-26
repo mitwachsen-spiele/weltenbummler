@@ -4,7 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wetter und Unterstand“)
 
 import type { Part } from '../../lib/games/front';
-import type { SpeciesId } from '../../data/games/mitwachsen';
+import { realmsOfBed, type SpeciesId } from '../../data/games/mitwachsen';
 import { gustOf, weatherLook, windy, type WeatherLook } from './mitwachsen-weather';
 import type { State } from './mitwachsen-state';
 import { windOk } from './mitwachsen-meadow';
@@ -64,10 +64,11 @@ export function postures(world: World, state: State): Map<string, Posture> {
 
 /**
  * Schritt-Ton: Im Kessel knirscht es auf Schnee und Eis. Auf der Lichtung bleibt jeder Schritt der gewohnte Tapp, auch
- * auf ihren Schneeflecken – das Knirschen gehört der Eis-Welt.
+ * auf ihren Schneeflecken – das Knirschen gehört der Eis-Welt. Seit #255 X3e auch in einer Gegend in ihr (`within`, die
+ * Eisgrotte an der Stelle weit weg: fester Schnee, das Eis des Sees)
  */
 export const stepSound = (world: World, x: number, y: number): 'crunch' | 'step' =>
-  world.realm(x, y) === 'eis' && /^(snow|ice)$/.test(world.cell(x, y).ground) ? 'crunch' : 'step';
+  realmsOfBed(world.realm(x, y)).includes('eis') && /^(snow|ice)$/.test(world.cell(x, y).ground) ? 'crunch' : 'step';
 
 /**
  * Töne des Pustewinds (sfx.ts): Rauschen, das Wind und Böe folgt, das Windspiel an der Spitze jeder Böe und das leise
