@@ -35,13 +35,16 @@ export type PlanCell = readonly [number, number];
  * Ein Geheimweg im Plan: die Felder der Wand (`wall`, im Mauerwerk) und die Felder davor, von denen Jonas hineinläuft
  * (`from`, je eins zu einem Feld der Wand); auf der anderen Seite die Felder, auf denen er herauskommt (`to`, in
  * derselben Reihenfolge), die Wand mit dem Bild dort (`back`) und wohin er dann schaut (`look`, ein Schritt im Plan,
- * Zeile nach unten heißt nach Süden im Text)
+ * Zeile nach unten heißt nach Süden im Text). Die andere Seite liegt in derselben Zone (`floor`), seit #255 X3a
+ * wahlweise in einer anderen (`toFloor`, die Schmelzwand der Eisgrotte: vom Flockensaal zurück in die Bettkammer)
  */
 export type GeheimPlan = {
   readonly id: string;
   readonly floor: string;
   readonly wall: readonly PlanCell[];
   readonly from: readonly PlanCell[];
+  /** Zone der anderen Seite (`to`, `back`, `look`); fehlt sie, dieselbe wie `floor` */
+  readonly toFloor?: string;
   readonly to: readonly PlanCell[];
   readonly back: readonly PlanCell[];
   readonly look: PlanCell;
@@ -139,18 +142,19 @@ export function geheimWalls(ort: GeheimOrt): GeheimWalls {
     const out: Geheim[] = [];
     if (map)
       for (const g of ort.plans) {
-        const at = (cells: readonly PlanCell[]) => cells.map(([c, r]) => map(g.floor, c, r));
+        const there = g.toFloor ?? g.floor;
+        const at = (floor: string, cells: readonly PlanCell[]) => cells.map(([c, r]) => map(floor, c, r));
         const [f0, w0, t0, b0] = [g.from[0]!, g.wall[0]!, g.to[0]!, g.back[0]!];
         const into = dirOf(map(g.floor, ...f0), map(g.floor, ...w0));
-        const look = dirOf(map(g.floor, ...t0), map(g.floor, t0[0] + g.look[0], t0[1] + g.look[1]));
-        const backTo = dirOf(map(g.floor, ...t0), map(g.floor, ...b0));
+        const look = dirOf(map(there, ...t0), map(there, t0[0] + g.look[0], t0[1] + g.look[1]));
+        const backTo = dirOf(map(there, ...t0), map(there, ...b0));
         if (into && look && backTo)
           out.push({
             id: g.id,
-            wall: at(g.wall),
-            from: at(g.from),
-            to: at(g.to),
-            back: at(g.back),
+            wall: at(g.floor, g.wall),
+            from: at(g.floor, g.from),
+            to: at(there, g.to),
+            back: at(there, g.back),
             into,
             out: look,
             backTo,

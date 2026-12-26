@@ -7,7 +7,7 @@ import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryInside, tryLive, withoutInside } from '../../../../data/games/mitwachsen-live';
 import { DIRS } from '../../../../lib/games/front';
 import { BED, buildInside, floorSpots } from '../../mitwachsen-inside';
-import { SLIDE, geheimWalls } from '../../mitwachsen-inside-geheim';
+import { SLIDE, geheimWalls, type GeheimPlan } from '../../mitwachsen-inside-geheim';
 import { STERN_COLORS, starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { placeMap, planCells, planToMap, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { MoveCmd } from '../../mitwachsen-rider';
@@ -223,6 +223,41 @@ describe('Geheimwand für jeden Ort (#255 K1)', () => {
     tryInside('pyramide', false);
     // seit #234 P11 ist die Pyramide an: „ohne Innenraum“ hält ihren Schalter mit `withoutInside` zurück
     expect(PROBE.of(withoutInside('pyramide', () => createWorld(1, [SAND_PACK, PYRAMIDE_PACK])))).toEqual([]);
+  });
+
+  it('über zwei Zonen (`toFloor`, #255 X3a): die andere Seite in der anderen Zone, hindurch steht Jonas dort', () => {
+    // die Käferwand im Irrgarten, drüben aber in der Halle an ihrer Westwand (so führt die Schmelzwand der Eisgrotte
+    // vom Flockensaal zurück in die Bettkammer)
+    const plan: GeheimPlan = {
+      ...GEHEIMGAENGE[0]!,
+      id: 'zone',
+      toFloor: 'halle',
+      to: [
+        [1, 3],
+        [1, 4],
+      ],
+      back: [
+        [0, 3],
+        [0, 4],
+      ],
+      look: [1, 0],
+    };
+    const ZONE = geheimWalls({ region: 'pyramide', pack: 'probe', place: PYRAMIDE_PLACE, plans: [plan], who: 'probe' });
+    const w = world();
+    const map = placeMap(w, 'pyramide', PYRAMIDE_PLACE)!;
+    const [g, kaefer] = [ZONE.of(w)[0]!, geheimOf(w)[0]!];
+    expect([g.wall, g.from, g.into]).toEqual([kaefer.wall, kaefer.from, kaefer.into]); // diesseits wie die Käferwand
+    expect(g.to).toEqual([map('halle', 1, 3), map('halle', 1, 4)]);
+    expect(g.back).toEqual([map('halle', 0, 3), map('halle', 0, 4)]);
+    expect(g.to.map((p) => zoneOf(w, 'pyramide', PYRAMIDE_PLACE, p))).toEqual(['halle', 'halle']);
+    expect([w.cell(...g.to[0]!).solid, w.cell(...g.back[0]!).solid]).toEqual([false, true]);
+    const into: MoveCmd = { type: 'move', dir: g.into, fresh: true };
+    const s: State = { ...at(w, g.from[0]!), tick: 50 };
+    expect(ZONE.meet(s, w, into, [])).toBe(true); // gleitet auf
+    const later: State = { ...s, tick: 50 + SLIDE };
+    expect(ZONE.meet(later, w, into, [])).toBe(true); // hindurch
+    expect([later.player.x, later.player.y]).toEqual([...g.to[0]!]);
+    expect(later.player.dir).toBe(g.out);
   });
 
   it('nur von der tiefen Seite, nie im Fahrzeug, nie per Antippen', () => {

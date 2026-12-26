@@ -20,8 +20,6 @@ import {
   reachInFloor,
   stairLanding,
   stairProblems,
-  stepsFrom,
-  wayBack,
   type FloorCell,
   type InsideFloor,
 } from '../../mitwachsen-inside';
@@ -45,6 +43,7 @@ import {
   WURZELTUNNEL,
   ZONE_GAP,
 } from './mitwachsen-garten';
+import { NEAR, parse, planTools } from '../../test-inside-plans';
 
 const walk = (ch: string) => WALK.has(ch);
 const goal = (ch: string) => GOALS.has(ch);
@@ -53,60 +52,12 @@ const goal = (ch: string) => GOALS.has(ch);
  * Lichtfänger, Blume, Teich)
  */
 const KNOWN = new Set([...WALK, '#', LOW_WALL, 'h', 'L', 'O', '~']);
-const parse = (k: string) => k.split(',').map(Number) as [number, number];
-/** Begehbare Felder einer Zone als "c,r" (Reihe von unten) */
-const walkables = (f: InsideFloor) => {
-  const { w, h } = floorSize(f);
-  const out: string[] = [];
-  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (walk(planAt(f, c, r))) out.push(`${c},${r}`);
-  return out;
-};
-/** Felder eines Zeichens als [c, r] (Reihe von unten) */
-const cellsOf = (f: InsideFloor, ch: string): FloorCell[] =>
-  walkables(f)
-    .concat(solids(f))
-    .filter((k) => planAt(f, ...parse(k)) === ch)
-    .map(parse);
-const solids = (f: InsideFloor) => {
-  const { w, h } = floorSize(f);
-  const out: string[] = [];
-  for (let r = 0; r < h; r++)
-    for (let c = 0; c < w; c++) if (!walk(planAt(f, c, r)) && planAt(f, c, r) !== '#') out.push(`${c},${r}`);
-  return out;
-};
-const NEAR = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-/** Wie breit der Weg an einem begehbaren Feld ist: das Kürzere aus der Reihe quer und der Spalte längs, die es trägt */
-const widthAt = (f: InsideFloor, c: number, r: number) => {
-  const run = (dc: number, dr: number) => {
-    let n = 0;
-    while (walk(planAt(f, c + dc * (n + 1), r + dr * (n + 1)))) n++;
-    return n;
-  };
-  return Math.min(1 + run(1, 0) + run(-1, 0), 1 + run(0, 1) + run(0, -1));
-};
-/** Ein kürzester Weg in der Zone von Feld `from` zum Zeichen `to`, Feld für Feld (Breitensuche rückwärts) */
-const shortestWay = (f: InsideFloor, from: FloorCell, to: string): FloorCell[] => {
-  const steps = stepsFrom(f, (ch) => ch === to, walk);
-  const way: FloorCell[] = [from];
-  for (let here = from; steps.get(here.join(','))! > 0;) {
-    const n = steps.get(here.join(','))!;
-    here = NEAR.map(([dc, dr]) => [here[0] + dc, here[1] + dr] as FloorCell).find(
-      (k) => steps.get(k.join(',')) === n - 1,
-    )!;
-    way.push(here);
-  }
-  return way;
-};
-const back = (f: InsideFloor) => wayBack(f.id, GARTEN_STAIRS, GARTEN_DOOR)!;
-/** Schritte in der Zone vom Weg zurück (Tür oder Treppe hinab) */
-const stepsBack = (f: InsideFloor) => stepsFrom(f, (ch) => ch === back(f), walk);
-/** Die Ankunft in einer Zone: der Absatz vor dem Weg zurück (vor der Tür, am Fuß der Treppe) */
-const arrival = (f: InsideFloor) => stairLanding(f, back(f), walk);
+const { cellsOf, walkables, shortestWay, widthAt, back, stepsBack, arrival } = planTools({
+  plans: GARTEN_PLANS,
+  stairs: GARTEN_STAIRS,
+  door: GARTEN_DOOR,
+  walk,
+});
 /** Das Ziel vorn in einer Zone: die Treppe hinauf, im Garten die Sonnenblume */
 const ahead = (f: InsideFloor) => GARTEN_STAIRS.find((s) => s.floors[0] === f.id)?.ch ?? 'O';
 
@@ -138,8 +89,8 @@ describe('Garten oben: vier Zonen (#255 X1a)', () => {
   for (const f of GARTEN_PLANS)
     it(`${f.id}: alles zu Fuß erreichbar, Gänge mindestens 2 breit, höchstens 30 Schritte zum Übergang zurück`, () => {
       const all = walkables(f);
-      const start = all.find((k) => planAt(f, ...parse(k)) === back(f))!;
-      expect(reachInFloor(f, parse(start), walk).size).toBe(all.length);
+      const start = all.find(([c, r]) => planAt(f, c, r) === back(f))!;
+      expect(reachInFloor(f, start, walk).size).toBe(all.length);
       expect(narrowSpots(f, walk)).toEqual([]);
       const steps = stepsBack(f);
       expect(steps.size).toBe(all.length);
@@ -320,13 +271,12 @@ describe('Garten oben: Plätze der Wesen und der Geschichte (#255 X1a)', () => {
     for (const n of byLevel) expect(n).toBeGreaterThanOrEqual(2);
     expect(byLevel.reduce((x, y) => x + y)).toBe(hills.length);
     for (const h of hills) expect(reachable(MOOSSTUFEN, h)).toBe(true);
-    const levels = new Set(walkables(MOOSSTUFEN).map((k) => levelAt(MOOSSTUFEN, ...parse(k))));
+    const levels = new Set(walkables(MOOSSTUFEN).map(([c, r]) => levelAt(MOOSSTUFEN, c, r)));
     expect([...levels].sort()).toEqual([0, 1, 2]);
     // Mauer an jeder Kante: Stufen wechseln nur in den beiden Öffnungen (je 4 Felder breit)
-    const steps = walkables(MOOSSTUFEN).filter((k) => {
-      const [c, r] = parse(k);
-      return walk(planAt(MOOSSTUFEN, c, r - 1)) && levelAt(MOOSSTUFEN, c, r - 1) !== levelAt(MOOSSTUFEN, c, r);
-    });
+    const steps = walkables(MOOSSTUFEN).filter(
+      ([c, r]) => walk(planAt(MOOSSTUFEN, c, r - 1)) && levelAt(MOOSSTUFEN, c, r - 1) !== levelAt(MOOSSTUFEN, c, r),
+    );
     expect(steps).toHaveLength(8);
   });
 
@@ -379,7 +329,7 @@ describe('Garten oben: Plätze der Wesen und der Geschichte (#255 X1a)', () => {
   });
 
   it('Wurzeltunnel: sanft bergauf von der Tür (0) bis zum Kristallgang (3); Glashaus: der Aufgang eine Stufe in den Saal; Garten eben', () => {
-    const top = (f: InsideFloor) => Math.max(...walkables(f).map((k) => levelAt(f, ...parse(k))));
+    const top = (f: InsideFloor) => Math.max(...walkables(f).map(([c, r]) => levelAt(f, c, r)));
     expect([WURZELTUNNEL, MOOSSTUFEN, GLASHAUS, GARTEN].map(top)).toEqual([3, 2, 1, 0]);
     const [t] = cellsOf(WURZELTUNNEL, 'T');
     const [u] = cellsOf(WURZELTUNNEL, 'U');
