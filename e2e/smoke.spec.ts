@@ -9513,8 +9513,13 @@ test('Spiel: Glitzi fliegt vom Bett zum Wolkentor, ohne Fehler', { tag: '@3d' },
   expect(flying).toEqual({ ride: 'wolken', aloft: true });
   expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
   // der Rest des Flugs Bild für Bild (#175 D6: auf dem gemeinsamen Bogen-Modul wie der Traktor, höchstens 11 Felder je
-  // s, 2,2 je 0,2 s; in engen Kurven langsamer), dann landen und absteigen
+  // s, 2,2 je 0,2 s; in engen Kurven langsamer), dann landen und absteigen. Lage und Kurs rechnet jedes Bild, in 3D an
+  // WebGL geht nur jedes 10. (`drawEvery`): Gezeichnet kostete jede der rund 58 Proben in der Pipeline 0,2–0,37 s, der
+  // Flug allein 18,5 s, und auf langsamen Runnern riss der Test seine 30 s (31,4 s, viermal in Folge, Läufe 51955854013
+  // und 51981676917). Gezeichnet ist er vorher beim Abheben und danach bei der Landung
+  await drawEvery(page, test.info().project.name === '3d' ? 10 : 1);
   await sampleRide(page, game, 'ride:wolken', 2.4);
+  await drawEvery(page, 1);
   await ticks(page, 20);
   await render(page, 3);
   const landed = await game.evaluate((node) => {
