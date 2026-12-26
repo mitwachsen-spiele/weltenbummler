@@ -24,6 +24,7 @@ import { isShorePicked } from '../../mitwachsen-apfel-zeit';
 import { shoreFedOf } from '../../mitwachsen-chores';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Realms } from '../../mitwachsen-home';
+import { palmCrown, steppedRoof } from '../../mitwachsen-home-roof';
 import { sketch } from '../../mitwachsen-tree-look';
 import type { Box, DecoAt, Spot } from '../../mitwachsen-view';
 import { WATER_TOP } from '../../mitwachsen-world';
@@ -32,8 +33,6 @@ const HOLZ: Fine = { skin: 'holz' },
   LACK: Fine = { skin: 'lack' },
   BLATT: Fine = { skin: 'blatt' },
   STOFF: Fine = { skin: 'stoff' };
-/** Wedel der Kokospalme: Laub ohne echten Schattenwurf in 3D, wie die Dattelpalme (man pflückt direkt darunter) */
-const WEDEL: Fine = { skin: 'blatt', noShadow: true };
 /** Dicke der Plättchen vorn auf einer Fläche (Glanz, Fuge) */
 const PLATE = 0.005;
 
@@ -102,40 +101,22 @@ function roofBoxes(world: Realms, c: Cell, y: number): Box[] {
   const bedY = world.homes.wasser.bed[1];
   const mid = (x0 + x1 + 1) / 2;
   const [back, front] = [y + 0.3, bedY + HOUSE.over];
-  const deep = front - back;
   const out: Box[] = [];
-  const grid = mid - STEPS[0];
-  const span = (a0: number, b0: number, z: number) => {
-    for (let i = 0; grid + i * 0.5 < b0; i++) {
-      const a = Math.max(a0, grid + i * 0.5);
-      const b = Math.min(b0, grid + (i + 1) * 0.5);
-      if (b - a > 0.01) out.push(q(a, back, z, b - a, deep, HOUSE.layer, reed(i), BLATT, 'see'));
-    }
-  };
-  STEPS.forEach((half, k) => {
-    const z = h + HOUSE.eave + k * HOUSE.rise;
-    const inner = STEPS[k + 1];
-    if (inner === undefined) return span(mid - half, mid + half, z);
-    span(mid - half, mid - inner, z);
-    span(mid + inner, mid + half, z);
+  // Stufen in Bündeln, auf dem First ein Wulst, vorn Fransen im Wechsel kurz und lang unter der Traufe (mitwachsen-home-roof.ts)
+  steppedRoof(out, {
+    mid,
+    back,
+    front,
+    base: h + HOUSE.eave,
+    rise: HOUSE.rise,
+    layer: HOUSE.layer,
+    steps: STEPS,
+    band: 0.5,
+    colorOf: reed,
+    fine: BLATT,
+    ridge: (top) => q(mid - 0.14, back, top, 0.28, front - back, 0.1, C.schilfDunkel, BLATT, 'see'), // Wulst
+    fringe: { d: 0.03, h: 0.22, drop: (i) => (i % 2 ? 0.12 : 0.2) },
   });
-  const top = h + HOUSE.eave + STEPS.length * HOUSE.rise;
-  out.push(q(mid - 0.14, back, top, 0.28, deep, 0.1, C.schilfDunkel, BLATT, 'see')); // Wulst auf dem First
-  // Fransen vorn: Büschel im Wechsel kurz und lang unter der Traufe
-  for (let i = 0; grid + i * 0.5 < mid + STEPS[0] - 0.05; i++)
-    out.push(
-      q(
-        grid + i * 0.5 + 0.05,
-        front - 0.03,
-        h + HOUSE.eave - (i % 2 ? 0.12 : 0.2),
-        0.4,
-        0.03,
-        0.22,
-        reed(i + 1),
-        BLATT,
-        'see',
-      ),
-    );
   return out;
 }
 
@@ -186,47 +167,41 @@ export const deckPlate = (c: Cell, x: number, y: number): Box => q(x, y, c.h, 1,
 
 /* ---------- Kokospalme ---------- */
 
+/** Wedel der Kokospalme (quer, nach hinten) und ihre hängenden Spitzen (quer, nach hinten, Breite, Tiefe) */
+const FRONDS = [
+  [-1.25, 0],
+  [1.25, 0],
+  [0, -0.7],
+  [0, 1.05],
+  [-0.9, -0.7],
+  [0.9, 0.75],
+  [0.85, -0.65],
+  [-0.85, 0.7],
+] as const;
+const TIPS = [
+  [-1.35, -0.1, 0.25, 0.2],
+  [1.1, -0.1, 0.25, 0.2],
+  [-0.1, -0.8, 0.2, 0.22],
+  [-0.1, 0.95, 0.2, 0.22],
+] as const;
+
 /**
  * Kokospalme: schlanker Stamm in Ringen, der sich zur Seite neigt, oben ein Schopf und Wedel im Kreuz und schräg mit
  * hängenden Spitzen (`see`, ohne Schatten in 3D: `WEDEL`); solange Nüsse hängen (`full`), darunter vier Kokosnüsse vorn
  * am Kronenansatz; gepflückt zwei kleine grüne
  */
 export function palmBoxes(c: Cell, x: number, y: number, full: boolean): Box[] {
-  const [side, top] = C.wedel;
   const { out, add } = sketch(x + 0.5, y + 0.55, c.h, 1, 0.83);
   const lean = (i: number) => -0.12 + i * i * 0.018; // der Stamm neigt sich nach rechts
   for (let i = 0; i < 7; i++) add(lean(i), i * 0.42, -0.12, 0.24, 0.42, 0.24, C.stamm[i % 2]!, C.stamm[2], HOLZ);
   const [cx, cz] = [lean(6) + 0.12, 2.94];
-  add(cx - 0.24, cz, -0.24, 0.48, 0.14, 0.48, side, top, WEDEL, true); // Schopf
-  for (const [dx, dz] of [
-    [-1.25, 0],
-    [1.25, 0],
-    [0, -0.7], // nach vorn kürzer: Darunter sieht man die Nüsse
-    [0, 1.05],
-    [-0.9, -0.7],
-    [0.9, 0.75],
-    [0.85, -0.65],
-    [-0.85, 0.7],
-  ] as const)
-    add(
-      cx + Math.min(0, dx) - 0.1,
-      cz - 0.1,
-      Math.min(0, dz) - 0.1,
-      Math.abs(dx) + 0.2,
-      0.12,
-      Math.abs(dz) + 0.2,
-      side,
-      top,
-      WEDEL,
-      true,
-    );
-  for (const [tx, tz, w, d] of [
-    [-1.35, -0.1, 0.25, 0.2],
-    [1.1, -0.1, 0.25, 0.2],
-    [-0.1, -0.8, 0.2, 0.22],
-    [-0.1, 0.95, 0.2, 0.22],
-  ] as const)
-    add(cx + tx, cz - 0.4, tz, w, 0.3, d, side, top, WEDEL, true); // Wedelspitzen hängen
+  palmCrown(add, {
+    x: cx,
+    tuft: { z: cz, w: 0.48, h: 0.14 },
+    fronds: { z: cz - 0.1, at: FRONDS }, // nach vorn kürzer: Darunter sieht man die Nüsse
+    tips: { z: cz - 0.4, at: TIPS },
+    colors: C.wedel,
+  });
   if (!full) {
     add(cx - 0.12, cz - 0.3, -0.3, 0.1, 0.1, 0.1, F.seegras[0], F.seegras[1], LACK); // zwei kleine grüne Nüsse
     add(cx + 0.02, cz - 0.26, -0.3, 0.1, 0.1, 0.1, F.seegras[0], F.seegras[1], LACK);
