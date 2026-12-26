@@ -18,6 +18,7 @@ import { openStory, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground } from './mitwachsen-cell';
 import type { Aside, Beyond, Gang, InsideBuilt, Kessel, WorldPack } from './mitwachsen-pack-types';
 import type { Portal, PortalId } from './mitwachsen-portal';
+import { clearOf, gridOf, rimClear, rimOf, type Clear } from './mitwachsen-aside-search';
 
 /**
  * Was hinter dem Tor liegt: die Welt aus dem Paket mit Portal und Klangstein, ohne Paket nur eine Klippe (ohne beide)
@@ -97,6 +98,9 @@ export function straightCentre(gang: Gang, beyond: Beyond, { rx, ry, gap }: Room
 
 /** Liegt der Rand der Hülle A × B um die Mitte bei t = `c`, quer um `side` versetzt, ganz in `beyond`? */
 function hullClear(gang: Gang, side: number, c: number, A: number, B: number, beyond: Beyond): boolean {
+  // zuerst die vier Scheitel (sie gehören zum Rand): Meist liegt schon einer im Weg, das spart den ganzen Rand
+  const tips = [gang.at(side - A, c), gang.at(side + A, c), gang.at(side, c - B), gang.at(side, c + B)];
+  if (!tips.every(([x, y]) => beyond(x, y))) return false;
   for (let u = -A; u <= A; u++) {
     const h = Math.ceil(B * Math.sqrt(1 - (u / A) ** 2));
     if (!beyond(...gang.at(side + u, c - h)) || !beyond(...gang.at(side + u, c + h))) return false;
@@ -247,13 +251,13 @@ function seekAside(seek: Seek, reach: number, wide: number): Aside | undefined {
  * schmal sein (`narrow`) und passt er nur so, ohne Abstand (`Aside.narrow`)
  */
 function asideAt(seek: Seek, side: number, centre: number): Aside | undefined {
-  const { gang, room, mouth, ring, near, free, early, yields, narrow } = seek;
+  const { gang, room, mouth, free, early, yields, narrow } = seek;
   const [A, B] = [room.rx + room.gap, room.ry + room.gap];
-  if (!hullClear(gang, side, centre, A, B, near)) return undefined;
+  if (!rimClear(rimOf(A, B), side, centre, gridFor(seek))) return undefined;
   // erst der Steg, dann die ganze Fläche: Die Antwort ist dieselbe (alles nur Fragen), aber der Steg ist schnell geprüft
   // und scheitert oft, wo die Fläche frei ist (#217 Aufgabe 14: in Seed 96 mit der Wüste 5208 von 30189 Lagen; die Lage
   // der Grotte dort brauchte 8,5 s, so 2 s)
-  const turn = turnOf(gang, side, centre, room, mouth, (x, y) => near(x, y) && free(x, y), ring);
+  const turn = turnOf(gang, side, centre, room, mouth, clearFor(seek));
   if (turn === undefined || !areaFree(gang, side, centre, A, B, free)) return undefined;
   if (early && !areaFree(gang, side, centre, A, B, early)) return undefined;
   const aside = { centre, side, turn };
@@ -264,6 +268,14 @@ function asideAt(seek: Seek, side: number, centre: number): Aside | undefined {
   // ist schon die Verlängerung des Gangs belegt, darf der Steg schmal sein: nur Boden und Wulst fern der anderen
   if (narrow && stegFree(gang, aside, last, 0, away)) return { ...aside, clear: true, narrow: true };
   return undefined;
+}
+
+/** Je Suche (`Seek`) einmal: `near` als Tabelle im Raster des Gangs (`gridOf`) */
+const grids = new WeakMap<Seek, (u: number, t: number) => boolean>();
+function gridFor(seek: Seek): (u: number, t: number) => boolean {
+  let g = grids.get(seek);
+  if (!g) grids.set(seek, (g = gridOf(seek.gang, seek.near)));
+  return g;
 }
 
 /** Liegt der Steg einer gerückten Welt samt Abstand (wie in `movedLand`) hinter dem Ende des Gangs ganz in `free`? */
@@ -336,24 +348,15 @@ function areaFree(gang: Gang, side: number, c: number, A: number, B: number, fre
  * Neben dem Ende des Gangs (bis zu seiner letzten Reihe) ist der Felsring die Wand, wo er noch steht; wo er schon endet,
  * steht auch dort Wulst. Undefined, wenn keine passt
  */
-function turnOf(
-  gang: Gang,
-  side: number,
-  centre: number,
-  room: Room,
-  mouth: number,
-  free: Beyond,
-  ring: Beyond,
-): number | undefined {
+function turnOf(gang: Gang, side: number, centre: number, room: Room, mouth: number, clear: Clear): number | undefined {
   const [A, B, h] = [room.rx + room.gap, room.ry + room.gap, gang.half];
   const last = centre - room.ry + mouth;
-  const ok = (u: number, t: number) =>
-    inHull(u, t, side, centre, A, B) ||
-    free(...gang.at(u, t)) ||
-    (t <= gang.end && (Math.abs(u) <= h + gang.wall || !ring(...gang.at(u, t))));
-  // je Feld einmal gerechnet: Die Stege der Ecken überdecken sich fast ganz (sonst bis 3 s für eine große Welt)
+  const ok = (u: number, t: number) => inHull(u, t, side, centre, A, B) || clear.ok(u, t);
+  // je Feld einmal gerechnet: Die Stege der Ecken überdecken sich fast ganz (sonst bis 3 s für eine große Welt). Was
+  // ohne die Hülle schon passt (`clear.around`), passt auch mit ihr: Das weiß die Suche schon für jede Lage
   const seen = new Map<number, boolean>();
   const around = (u: number, t: number) => {
+    if (clear.around(u, t)) return true;
     const k = (u + 32768) * 65536 + (t + 32768);
     let v = seen.get(k);
     if (v === undefined) seen.set(k, (v = [-1, 0, 1].every((du) => [-1, 0, 1].every((dt) => ok(u + du, t + dt)))));
@@ -368,8 +371,13 @@ function turnOf(
   // Das Stück geradeaus (Reihen hinter dem Ende des Gangs bis vor die Ecke) wird mit jeder späteren Ecke nur länger: Es
   // passt bis vor die erste Reihe, die nicht passt (`straight`). So prüft jede Ecke nur noch ihr Querstück, derselbe Boden
   // wie `stegOf` (#217 Aufgabe 2: Eine Welt mit `wayClear` sucht weit, sonst Minuten)
-  let straight = gang.end + 1;
+  // Reihen vor der Hülle (auch schräg nicht an ihr) passen wie ohne sie: so weit fragt die Suche (`clear.straight`)
+  const before = Math.min(last, centre - B - 1);
+  let straight = clear.straight(before);
   while (straight <= last && [...Array(2 * h + 1).keys()].every((i) => around(i - h, straight))) straight++;
+  // Eine Ecke passt nur, wenn ihr Querstück vor `straight` endet; dahinter muss jede Reihe des letzten Stücks passen.
+  // Passt eine vor der Hülle nicht, passt keine Ecke (dieselbe Antwort wie die Schleife unten, nur ohne sie)
+  if (clear.stops(side, straight + 2 * h + 1, before)) return undefined;
   const [lo, hi] = [Math.min(0, side), Math.max(0, side)];
   const crossOk = (turn: number) => {
     for (let t = turn - h; t <= turn + h; t++) for (let u = lo - h; u <= hi + h; u++) if (!around(u, t)) return false;
@@ -380,6 +388,17 @@ function turnOf(
     if (turn - h - 1 < straight && crossOk(turn)) return turn;
   }
   return undefined;
+}
+
+/** Je Suche (`Seek`) einmal: was für ihren Steg ohne Hülle gilt (`clearOf`) */
+const clears = new WeakMap<Seek, Clear>();
+function clearFor(seek: Seek): Clear {
+  let c = clears.get(seek);
+  if (!c) {
+    const { gang, near, free, ring } = seek;
+    clears.set(seek, (c = clearOf(gang, (x, y) => near(x, y) && free(x, y), ring)));
+  }
+  return c;
 }
 
 /**

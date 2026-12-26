@@ -58,9 +58,12 @@ export const WASSER = {
    */
   corner: { at: 3, k: 43 },
   /**
-   * Das Bett im Pfahlhaus am Strand, rechts der Mündung, so nah an ihr, wie der Kreis des Zuhauses (`home`, Wiese + 0,5)
-   * auf der Fläche bleibt (Konzept: 8 bis 10 Schritte hinter dem Gang, höchstens 20; Test). Pfahlhaus, Tröge, Kokosnüsse
-   * und Seegras baut W4; bis dahin stehen dort Bett, Wiese und zwei Tröge
+   * Das Bett im Pfahlhaus am Strand, rechts der Mündung (Konzept: 8 bis 10 Schritte hinter dem Gang, höchstens 20; Test).
+   * Näher an die Mündung geht nicht, ohne die Grenze von 80 Schritten zu reißen: Jede Reihe näher an die Mündung macht
+   * den Weg in die hinteren Ecken länger (schlechteste Seite des Betts, an der man aufwacht, gemessen im Grundriss: hier
+   * 80, bei [3, −64] 81, [2, −64] 82, [1, −64] 83). Die Ecken weiter abzuschneiden (`corner`) kostet Land unter 2 700
+   * Felder und legt Klippe in den Kreis des Wasserfalls (#235 W1 Review, docs/games/wasserwelt.md). Pfahlhaus, Tröge,
+   * Kokosnüsse und Seegras baut W4; bis dahin stehen dort Bett, Wiese und zwei Tröge
    */
   bed: [3, -63] as Spot,
   home: 6.5,
@@ -125,6 +128,12 @@ export const WASSER_COLORS = {
   planks: ['#9a6a3e', '#c08a55'] as const,
   tower: ['#d9d4cc', '#f2efe8'] as const,
 };
+
+/**
+ * In `Cell.note` der Planken (Stege und Brücke): Man läuft auf ihnen längs x der Karte, die Bretter liegen dann längs y
+ * (quer zur Laufrichtung). Bei Stegen steht darunter, welcher Steg es ist (0 … 3)
+ */
+export const RUN_X = 4;
 
 /** Kennung eines Orts der Wasserwelt (`WASSER.places`) */
 export type WasserPlace = keyof typeof WASSER.places;

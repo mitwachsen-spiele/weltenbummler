@@ -7,7 +7,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
-import { WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { RUN_X, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
 
@@ -22,9 +22,17 @@ function riffBoxes(c: Cell, x: number, y: number): Box[] {
   ];
 }
 
-/** Planken eines Stegs oder der Brücke: zwei flache Bretter mit Fuge auf der Höhe des Landes (das Feld ist begehbar) */
+/**
+ * Planken eines Stegs oder der Brücke: zwei flache Bretter mit Fuge auf der Höhe des Landes (das Feld ist begehbar), quer
+ * zur Laufrichtung: Läuft man längs x (`RUN_X` in `note`), liegen sie längs y
+ */
 function plankBoxes(c: Cell, x: number, y: number): Box[] {
   const [side, top] = C.planks;
+  if ((c.note ?? 0) & RUN_X)
+    return [
+      [x + 0.04, y, c.h, 0.44, 1, 0.08, side, top, undefined, STEIN],
+      [x + 0.52, y, c.h, 0.44, 1, 0.08, side, top, undefined, STEIN],
+    ];
   return [
     [x, y + 0.04, c.h, 1, 0.44, 0.08, side, top, undefined, STEIN],
     [x, y + 0.52, c.h, 1, 0.44, 0.08, side, top, undefined, STEIN],

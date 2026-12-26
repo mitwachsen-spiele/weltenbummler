@@ -23,7 +23,9 @@ import {
 } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
-import { gangCoords, stegOf, straightCentre } from '../../mitwachsen-behind';
+import { gangCoords, straightCentre } from '../../mitwachsen-behind';
+import { arrivalOf } from '../../mitwachsen-arrival';
+import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeHoles, spawnsOf } from './mitwachsen-wald-tiere';
 import { placeGondel } from './mitwachsen-gondel-place';
@@ -431,7 +433,13 @@ export function buildWald(
   for (const c of waldPlan().values()) put(at(c.u, c.v), cellOf(c));
   placeGondel(at, map, put); // Station und Baumscheiben der Eichelgondel (Aufgabe 6)
   placeRutsche(at, map, put); // Startbrett, Rinne und Laubkissen der Baumrutsche (#168 Aufgabe C4)
-  const onSteg = steg(gang, place, passage, map, put);
+  // Waldweg vom Ende des Gangs bis in den Kessel: Boden wie der Waldweg, daneben Tannendickicht (`arrivalOf`)
+  const mouth = place.centre - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
+  const onSteg = arrivalOf(gang, place, mouth, passage, map, put, {
+    region: 'wald',
+    way: { ground: 'path' },
+    wall: THICKET,
+  });
   // Gang ab seiner Mitte gehört zur Wald-Welt (dort wechselt die Tieranzeige), wie bei Gletschertal und Wolkenwelt
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
@@ -441,7 +449,7 @@ export function buildWald(
   // was man nicht erreicht, wird Dickicht: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
     const c = map.get(k)!;
-    if (c.region === 'wald' && stand(c) && !reach.has(k)) map.set(k, THICKET);
+    if (c.region === 'wald' && standable(c) && !reach.has(k)) map.set(k, THICKET);
   }
   const away = new Set(pad(WALD.station.at, WALD.station.r).map((p) => key(...at(...p))));
   const spots = [...reach].flatMap((k) => {
@@ -453,42 +461,6 @@ export function buildWald(
   placeHoles(map, realm); // Sitzplätze der jungen Spechte vor ihren Löchern im Riesenbaum (Aufgabe 4)
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
   return { bed, realm, spots, spawns, stone: at(...WALD.gateStone) };
-}
-
-/**
- * Waldweg vom Ende des Gangs bis in den Kessel: Boden wie der Waldweg (Weg), daneben Tannendickicht; gehört zur
- * Wald-Welt. Gerade oder, wenn die Welt neben dem Gang liegt, mit einer Ecke (`stegOf`): Dickicht dann ringsum, auch
- * schräg, wo kein Fels steht. Liefert seine Felder und die des Gangs als "x,y" (dort wohnt kein Tier)
- */
-function steg(
-  gang: Gang,
-  place: Place,
-  passage: (x: number, y: number) => Cell,
-  map: ReadonlyMap<string, Cell>,
-  put: (p: Point, c: Cell) => void,
-): Set<string> {
-  const mouth = place.centre - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
-  const cells = stegOf(gang, place, mouth);
-  const on = new Set(cells.map(([u, t]) => key(u, t)));
-  for (const [u, t] of cells) {
-    const p = gang.at(u, t);
-    put(p, { ...passage(...p), ground: 'path', deco: null, region: 'wald', biome: 'wald' });
-  }
-  // Dickicht ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet; der Boden des Kessels bleibt
-  const wall = (u: number, t: number) =>
-    t > gang.end || (Math.abs(u) > gang.half + gang.wall && !map.has(key(...gang.at(u, t))));
-  for (const [u, t] of cells)
-    for (const [du, dt] of AROUND) {
-      const [nu, nt] = [u + du, t + dt];
-      const here = map.get(key(...gang.at(nu, nt)));
-      const floor = here?.region === 'wald' && here.deco !== 'dickicht';
-      if (!on.has(key(nu, nt)) && !floor && wall(nu, nt)) put(gang.at(nu, nt), THICKET);
-    }
-  const out = new Set<string>();
-  for (const [u, t] of cells) out.add(key(...gang.at(u, t)));
-  for (let t = gang.depth; t <= gang.end; t++)
-    for (let u = -gang.half; u <= gang.half; u++) out.add(key(...gang.at(u, t)));
-  return out;
 }
 
 /**
@@ -521,25 +493,4 @@ function homeGround(
   // Rinde der Höhlung: Rückwand (ihre Mitte ist `shelterStem`) und die Seiten bis an die Reihe des Betts heran
   for (let x = x0 - 1; x <= x1 + 1; x++) put([x, y0 - 1], fixed('baumfuss'));
   for (let y = y0; y <= y1; y++) for (const x of [x0 - 1, x1 + 1]) put([x, y], fixed('baumfuss'));
-}
-
-const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water';
-
-/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
-export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
-  const seen = new Set<string>();
-  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
-  for (const [x, y] of queue) seen.add(key(x, y));
-  for (let i = 0; i < queue.length; i++) {
-    const [x, y] = queue[i]!;
-    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
-    for (const [dx, dy] of NEIGHBOURS) {
-      const k = key(x + dx, y + dy);
-      const n = map.get(k);
-      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
-      seen.add(k);
-      queue.push([x + dx, y + dy]);
-    }
-  }
-  return seen;
 }

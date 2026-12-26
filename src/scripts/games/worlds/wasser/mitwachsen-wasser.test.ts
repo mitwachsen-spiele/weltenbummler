@@ -7,7 +7,7 @@
 // Muster: worlds/sand/mitwachsen-sand.test.ts (#217 Aufgabe 2).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { WASSER, WASSER_COLORS } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { RUN_X, WASSER, WASSER_COLORS } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import { WASSER_MAP, mapColor } from '../../mitwachsen-map';
 import { glimpse } from '../../mitwachsen-dev';
 import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachsen-world';
@@ -182,6 +182,33 @@ describe('Wasserwelt: Paket, Entwickler-Schalter und Bild', () => {
       }
     }
   });
+
+  // Seed 1: der Gang zeigt in der Karte nach Norden oder Süden, Seed 16 nach Osten oder Westen (gedreht); gemessen
+  it.each([1, 16])(
+    'Seed %i: Bretter der Stege und der Brücke liegen quer zur Laufrichtung, auch wenn der Gang gedreht ist',
+    (seed) => {
+      const w = wasserWorld(seed);
+      const { at } = placeOf(seed);
+      const turned = at(0, 1)[0] !== at(0, 0)[0]; // nach Norden im Grundriss ist in der Karte längs x
+      expect(turned).toBe(seed === 16);
+      const bad: string[] = [];
+      const runs = new Set<string>();
+      for (const c of wasserPlan().values()) {
+        if (c.kind !== 'steg' && c.kind !== 'bridge') continue;
+        const { x0, y0, x1, y1 } = c.kind === 'bridge' ? WASSER.bridge : WASSER.stegs[c.steg!];
+        const alongV = y1 - y0 > x1 - x0; // Laufrichtung im Grundriss: die lange Seite
+        const cell = w.cell(...at(c.u, c.v));
+        const runX = ((cell.note ?? 0) & RUN_X) > 0;
+        if (runX !== (alongV === turned)) bad.push(`${c.kind} ${c.steg ?? ''} ${c.u},${c.v}`);
+        runs.add(`${c.steg ?? 'brücke'} ${runX}`);
+        // die zwei Bretter: lang quer zur Laufrichtung (längs x gelaufen: schmal in x, lang in y)
+        for (const [, , , wd, dp] of wasserBoxes(cell, 0, 0)!) if (runX !== wd < dp) bad.push(`Brett ${c.u},${c.v}`);
+      }
+      expect(bad).toEqual([]);
+      // beide Richtungen kommen vor: Insel- und Buchtsteg laufen quer zu langem Steg, Tauchsteg und Brücke
+      expect(new Set([...runs].map((r) => r.split(' ')[1])).size).toBe(2);
+    },
+  );
 
   it('Farben der Karte: Riff, Planken und Leuchtturm wie ihre Platzhalter oben', () => {
     expect(WASSER_MAP).toEqual({

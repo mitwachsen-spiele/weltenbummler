@@ -10,7 +10,7 @@
 // die Grotte rückt; sie bleibt zu Fuß erreichbar.
 // Muster: mitwachsen-sand-live.test.ts (#217 Aufgabe 0), mit denselben Helfern (`roomFrame`, `roomFields`).
 // Plan: docs/games/wasserwelt.md (W0, W1)
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
 import {
   LAVA_LIVE,
@@ -68,8 +68,11 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   [874, '7d9bc44c'],
   [209, 'be13151f'],
 ];
-/** Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 48 und 660 mit gerückter Grotte (Messung) */
-const MOVED_SEEDS = [1, 2, 48, 660] as const;
+/**
+ * Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 48 und 660 mit gerückter Grotte (Messung); 209,
+ * 745 und 851 rückt die Rettung (`Region.rescues`) neben den Gang: Auch dort bleiben die früheren Welten, wo sie sind
+ */
+const MOVED_SEEDS = [1, 2, 48, 660, 209, 745, 851] as const;
 
 describe('Schalter WASSER_LIVE (W0)', () => {
   it('ist aus, der Blick hinein schaltet ihn nur im Arbeitsspeicher an; die anderen Welten bleiben, wie sie sind', () => {
@@ -247,5 +250,36 @@ describe('mit dem Blick hinein: die Grotte bleibt erreichbar (gelöst in W1)', (
     // derselbe Weg zu Fuß wie in den anderen Tests (`stepsNear` in test-worlds.ts): bis gleich neben das Bett
     expect(stepsNear(on, OPEN, end, on.homes.hoehle.bed, 60_000)).toBeDefined();
     expect(clashes(on)).toEqual([]);
+  });
+});
+
+/**
+ * Die Rettung fragt die Grotte mit einer Lage zur Probe (`trial` in mitwachsen-world.ts); was der Kern sich dabei merkt
+ * (`asides`), darf keine Welt verschieben, die danach gebaut wird. Jede Reihenfolge ergibt dieselbe Welt: in frisch
+ * geladenen Modulen (`vi.resetModules`, ohne Gedächtnis) 660 allein, 660 nach 209 und 209 nach 660
+ */
+describe('mit dem Blick hinein: die Rettung hängt nicht an der Reihenfolge (#235 W1 Review)', () => {
+  /** Abdrücke der Seeds `seeds` in dieser Reihenfolge, in frisch geladenen Modulen */
+  async function printsInOrder(seeds: readonly number[]): Promise<Map<number, string>> {
+    vi.resetModules();
+    const live = await import('../../data/games/mitwachsen-live');
+    const tw = await import('./test-worlds');
+    const { createWorld: build } = await import('./mitwachsen-world');
+    const packs = [...tw.PACKS, tw.BAHN_PACK, tw.WOLKEN_PACK, tw.LAVA_PACK, tw.WALD_PACK, tw.SAND_PACK, tw.WASSER_PACK];
+    live.tryLive('wasser');
+    try {
+      return new Map(seeds.map((seed) => [seed, tw.printOf(build(seed, packs, tw.BUILT))]));
+    } finally {
+      live.tryLive('wasser', false);
+    }
+  }
+
+  it('Seed 660 allein, nach 209 und vor 209: derselbe Abdruck, ebenso 209', async () => {
+    const alone = await printsInOrder([660]);
+    const after = await printsInOrder([209, 660]);
+    const before = await printsInOrder([660, 209]);
+    expect(after.get(660)).toBe(alone.get(660));
+    expect(before.get(660)).toBe(alone.get(660));
+    expect(before.get(209)).toBe(after.get(209));
   });
 });

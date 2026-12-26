@@ -7,6 +7,7 @@
 // mitwachsen-wasser-weg.test.ts. Muster: worlds/sand/mitwachsen-sand-plan.test.ts (#217 Aufgabe 2).
 import { describe, expect, it } from 'vitest';
 import { REGIONS } from '../../../../data/games/mitwachsen';
+import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import {
   WASSER,
   WASSER_ROOM,
@@ -86,9 +87,12 @@ describe('Wasserwelt, Grundriss: Platz, Größe und Wege', () => {
     expect(dead.map((c) => key(c.u, c.v))).toEqual([]);
   });
 
-  it('kurze Wege: kein Feld weiter als 80 Schritte vom Bett, das Bett höchstens 10 Schritte hinter der Mündung', () => {
-    const dist = steps(BED);
-    expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 79 (W1)
+  // Wo man aufwacht, liegt im Grundriss je nach Lage des Gangs auf einer anderen Seite des Betts (das Zuhause liegt im
+  // Raster der Karte): von jeder der vier Seiten höchstens 80 Schritte. Das hält das Bett, wo es ist: Eine Reihe näher an
+  // der Mündung wären es 81 (#235 W1 Review, docs/games/wasserwelt.md)
+  it('kurze Wege: kein Feld weiter als 80 Schritte vom Bett, von jeder Seite; das Bett höchstens 10 Schritte hinter der Mündung', () => {
+    const sides = FOUR.map(([du, dv]) => Math.max(...steps([WASSER.bed[0] + du, WASSER.bed[1] + dv]).values()));
+    expect(Math.max(...sides)).toBeLessThanOrEqual(80); // gemessen 80 (W1; von der Seite rechts des Betts 79)
     expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 10
   });
 
@@ -158,13 +162,41 @@ describe('Wasserwelt, Grundriss: See, Insel, Brücke und Stege', () => {
 });
 
 describe('Wasserwelt, Grundriss: Bett, Orte und freie Fläche', () => {
-  it('Zuhause: der Kreis um das Bett liegt ganz auf dem Land und bleibt frei, nah an der Bucht mit dem langen Steg', () => {
+  // Das Zuhause liegt im Raster der Karte (`HOMES.wasser`), der Grundriss im Raster des Gangs: Je nachdem, wohin der Gang
+  // zeigt, liegen Tröge und Pfahlhaus anders im Grundriss (vier Richtungen, auch gespiegelt). Der Kreis der Wiese darf
+  // über Riff und Sandweg reichen (die Wiese legt der Bau nur aufs Land, wie in der Wüste); was fest steht oder wo man
+  // aufwacht, liegt in jeder Lage auf dem Land, nie auf den Feldern der Mündung, und neben dem Bett ist Platz für das
+  // Pfahlhaus (W4: Unterstand und Rückwand)
+  it('Zuhause: in jeder Lage des Gangs Bett, Tröge, Aufwachen und Pfahlhaus auf dem Land, nie in der Mündung; nah an der Bucht', () => {
+    const { food, water, wake, shelter, shelterStem } = HOMES.wasser;
+    const house: Spot[] = [shelterStem];
+    for (let x = shelter.x0; x <= shelter.x1; x++) for (let y = shelter.y0; y <= shelter.y1; y++) house.push([x, y]);
+    const turns: ((p: Spot) => Spot)[] = [1, -1].flatMap((a) =>
+      [1, -1].flatMap((b) => [([x, y]: Spot): Spot => [a * x, b * y], ([x, y]: Spot): Spot => [a * y, b * x]]),
+    );
+    const bad: string[] = [];
+    for (const turn of turns) {
+      const off = (p: Spot): Spot => [WASSER.bed[0] + turn(p)[0], WASSER.bed[1] + turn(p)[1]];
+      for (const [what, p] of [
+        ['Bett', WASSER.bed],
+        ['Trog', off(food)],
+        ['Trog', off(water)],
+        ...wake.map((w) => ['Aufwachen', off(w)] as const),
+        ...house.map((h) => ['Pfahlhaus', off(h)] as const),
+      ] as const) {
+        if (at(...p)?.kind !== 'floor') bad.push(`${what} ${p.join(',')}: ${at(...p)?.kind}`);
+        if (p[1] === MOUTH[1] && Math.abs(p[0] - MOUTH[0]) <= 2) bad.push(`${what} ${p.join(',')} in der Mündung`);
+      }
+    }
+    expect(bad).toEqual([]);
     const home = cells.filter((c) => Math.hypot(c.u - WASSER.bed[0], c.v - WASSER.bed[1]) <= WASSER.home);
-    expect(home.length).toBeGreaterThan(100);
-    expect(home.filter((c) => c.kind !== 'floor' || !c.keep)).toEqual([]);
+    expect(home.filter((c) => c.kind === 'floor' && !c.keep)).toEqual([]); // was davon Land ist, bleibt frei
     const lang = cells.filter((c) => c.steg === 'lang');
     expect(Math.min(...lang.map((c) => Math.abs(c.v - WASSER.bed[1])))).toBeLessThanOrEqual(12); // gemessen 11
     expect(at(...WASSER.gateStone)).toMatchObject({ kind: 'floor', keep: true });
+    expect(Math.hypot(WASSER.gateStone[0] - WASSER.bed[0], WASSER.gateStone[1] - WASSER.bed[1])).toBeGreaterThan(
+      WASSER.home + 0.5,
+    );
   });
 
   it('die Orte für spätere Lieferungen: Land bleibt Land, Wasser bleibt Wasser', () => {

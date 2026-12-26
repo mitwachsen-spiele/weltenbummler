@@ -124,11 +124,11 @@ Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist d
 Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`WASSER` in `src/data/games/worlds/wasser/mitwachsen-wasser.ts`), das Tor im Süden, die Mitte der Fläche bei (0, −28). Der Bau steht in `src/scripts/games/worlds/wasser/mitwachsen-wasser.ts`.
 
 - **Fläche:** Ellipse 36 × 42 (aus W0), die hinteren Ecken abgeschnitten wie in der Wüste, hier um die Lage des Betts: |quer − 3| + (Norden − Mitte) ≤ 43 (`WASSER.corner`). Weiter lägen Felder über 80 Schritte vom Bett. Was abgeschnitten ist, wird Riff; im Norden reicht der See an die Klippe (dort fällt später der Wasserfall). Ringsum das **Riff** (`riff`, fest, Gegend `border`): bis W2 ein Platzhalter aus zwei Stufen heller Felsen.
-- **Bett** bei (3, −63) am Strand rechts der Mündung, so nah an ihr, wie der Kreis des Zuhauses (Halbmesser 6,5) auf dem Land bleibt; bis W4 stehen dort nur Bett, Wiese und zwei Tröge (`HOMES.wasser`). Davor die **Bucht** (Ellipse 6 × 9 um (7, −44)), in die der **lange Steg** führt.
+- **Bett** bei (3, −63) am Strand rechts der Mündung (näher geht nicht, ohne die 80 Schritte zu reißen: unten „Bett näher an die Mündung?“); bis W4 stehen dort nur Bett, Wiese und zwei Tröge (`HOMES.wasser`). Davor die **Bucht** (Ellipse 6 × 9 um (7, −44)), in die der **lange Steg** führt.
 - **See:** Ellipse 20 × 28 um (0, −12) samt Bucht, im Norden bis an die Klippe; tiefes Wasser, eine Stufe tiefer, nie begehbar. An einem Stück: Brücke und Stege teilen ihn nicht (das Glasbodenboot, W8, kommt überall hin).
 - **Insel:** Kreis mit Halbmesser 7 um (0, −24), Sand am Ufer, innen Wiese, in der Mitte der **Sockel des Leuchtturms** (3 × 3, fest; der Leuchtturm kommt mit W6).
 - **Plankenbrücke** (`planke`) vom Strand im Südwesten zur Insel, zwei Felder breit, 2 × 11 Planken über dem Wasser, westlich der Insel. Sie ist der einzige Weg zu Fuß auf die Insel (Test); die Runde des Glasbodenboots liegt im Osten um den Möwenfelsen und kreuzt sie nicht.
-- **Stege** (`steg`, zwei Felder breit, Planken nur über dem Wasser, auf der Höhe des Landes; `Cell.note` sagt welcher): der **lange Steg** vom Pfahlhaus durch die Bucht in den See (Halt 1, am Ende der Fischschwarm), der **Inselsteg** an der Ostseite der Insel (Halt 2), der **Buchtsteg** in der Nordostbucht unter dem Wasserfall (Halt 3), der **Tauchsteg** an der Nordspitze der Insel (schläft bis zum Teil unter Wasser). Die drei Halte liegen mindestens 8 Felder auseinander (Konzept), an jedem Ende ist ringsum Wasser.
+- **Stege** (`steg`, zwei Felder breit, Planken nur über dem Wasser, auf der Höhe des Landes; `Cell.note` sagt welcher; die Bretter liegen quer zur Laufrichtung, auch im gedrehten Gang: läuft man längs x der Karte, steht `RUN_X` in `note`, ebenso bei der Brücke): der **lange Steg** vom Pfahlhaus durch die Bucht in den See (Halt 1, am Ende der Fischschwarm), der **Inselsteg** an der Ostseite der Insel (Halt 2), der **Buchtsteg** in der Nordostbucht unter dem Wasserfall (Halt 3), der **Tauchsteg** an der Nordspitze der Insel (schläft bis zum Teil unter Wasser). Die drei Halte liegen mindestens 8 Felder auseinander (Konzept), an jedem Ende ist ringsum Wasser.
 - **Strand und Wiese:** Sand, wo Wasser höchstens 3 Felder weit ist, und im Süden bis 10 Reihen vor das Bett; sonst Wiese.
 - **Orte** (`WASSER.places`, Kreise) für spätere Lieferungen: Strand, Rutschfelsen und Planschbecken am Weststrand (W7), Gezeitenbecken im Westen und Schilf im Osten (W6), Wasserfall in der Nordostbucht (W6, Land und Wasser), Möwenfelsen im See östlich der Insel (nur Wasser, W8), Fischschwarm am Ende des langen Stegs, die Insel. Der Grundriss hält sie frei (Test). Der Platz des Klangsteins des Muscheltors (W11) liegt am Strand gleich hinter der Mündung.
 - **Die freie Fläche für unter Wasser** bleibt leer: kein Feld des Grundrisses näher als 4 Felder (Test).
@@ -151,12 +151,29 @@ In W0 fand die Wasserwelt in 209, 745 und 851 weder gerade hinter noch neben ihr
 
 Gebaut (`Region.rescues`, nur die Wasserwelt; `rescueOf` in `mitwachsen-behind.ts`, `fitsAfter` in `mitwachsen-world.ts`): Findet sie fern der Grotte keine Lage und berührte sie gerade dahinter eine frühere Welt oder ließe sie dort der Grotte keinen Platz, rückt sie trotzdem neben ihren Gang, fern nur der früheren Welten (ihr Steg darf schmal sein), in die kürzeste Lage, in der die Grotte noch Platz hat (gefragt mit der Suche der Grotte selbst). Dann gilt sie nicht als „fern der Grotte“ (`Aside.clear` fehlt): Die Grotte meidet ihr Land und rückt. Wich sie nur der Grotte nicht aus (660), rückt sie mindestens um ihre eigene Breite samt Abstand (50 Felder), sonst fragte die Suche die Grotte für jede Lage gleich daneben (je bis 2 s). Für alle anderen Welten und Seeds ändert sich nichts.
 
+**Was die Rettung kostet (Review von W1):** Zuerst baute sich die Welt in den geretteten Seeds 10- bis 15-mal langsamer (gemessen im Container, ganze Welt des Kindes samt Paket der Wasserwelt, ohne → mit Schalter: 209: 704 → 8 593 ms, 745: 653 → 11 953 ms, 851: 1 028 → 11 686 ms, 660: 668 → 1 822 ms); auf Jonas' Tablet wäre das ein Start von weit über 10 s. Die Zeit ging nicht in die Fragen an die Grotte (`fits`: je Seed nur ein- oder zweimal gefragt, je 0,2 bis 0,3 s, darum kein Gedächtnis dafür), sondern in die Suche davor: Sie prüft fern der Grotte bis 400 Felder Steg und 60 quer, rund 48 000 Lagen, und findet in diesen Seeds keine. Jede Lage rechnete den Steg (`turnOf`) und den Rand der Hülle neu, obwohl das meiste davon nicht von der Lage abhängt. Jetzt merkt sich die Suche, was für jede Lage gleich ist (in `mitwachsen-aside-search.ts`; `clearOf`: welche Felder ohne die Hülle frei sind, wie weit der Weg geradeaus frei ist, welche Reihen je Spalte nicht passen; `gridOf`: den Platz als Tabelle im Raster des Gangs); die Antwort jeder Lage bleibt dieselbe (alle 900 Seeds: Lagen von Wolken-, Lava-, Wald-, Wüsten- und Wasserwelt mit Schalter Feld für Feld gleich, Abdrücke gleich). Gemessen danach (dieselbe Messung, ohne → mit Schalter): 209: 763 → 1 510 ms, 745: 704 → 998 ms, 851: 1 094 → 1 305 ms, 660: 758 → 1 380 ms; Seeds 1, 2 und 16 wie ohne Schalter (791 bis 835 ms). Der Rest ist die Frage an die Grotte und ihr längerer Weg beim Bau. Der Weg-Test über 900 Seeds rechnet so auch nicht mehr je Seed bis 12 s.
+
 | Seed | W0 | W1 | Grotte, Weg vom Gang (Schritte) |
 | --- | --- | --- | --- |
 | 209 | gerade dahinter, Steg durch die Wüste | 67 quer neben dem Gang | rückt, 67 → 127 |
 | 745 | gerade dahinter, Steg durch die Eis-Welt | 53 quer, schmaler Steg | rückt, 44 → 110 |
 | 851 | gerade dahinter, Steg durch die Eis-Welt | 56 quer | rückt, 44 → 53 |
 | 660 | gerade dahinter, Grotte ohne Weg | 50 quer | rückt, 124 → 180 |
+
+### Bett näher an die Mündung? (Review von W1)
+
+Entschieden ist „8 bis 10 Schritte hinter dem Gang“; gemessen sind gerade hinter dem Gang 16 bis 19. Der Review schlug vor, das Bett 4 bis 6 Reihen näher an die Mündung zu rücken und den Kreis der Wiese über Riff und Sandweg reichen zu lassen wie in der Wüste. Der Test des Zuhauses prüft darum jetzt nicht mehr den ganzen Kreis, sondern was fest steht oder wo man aufwacht, in jeder Lage des Gangs (vier Richtungen, auch gespiegelt: Das Zuhause liegt im Raster der Karte): Bett, Tröge, Plätze zum Aufwachen und der Platz des Pfahlhauses (W4) auf dem Land, nie in der Mündung. Gemessen im Grundriss (Schritte von der letzten Reihe des Sandwegs bis neben das Bett, schlechteste Lage):
+
+| Bett | von der Mündung | weitestes Feld (schlechteste Seite des Betts) |
+| --- | --- | --- |
+| (3, −63), gebaut | 10 | 80 |
+| (3, −64) | 9 | 81 |
+| (2, −64) | 8 | 82 |
+| (1, −64) | 7 | 83 |
+| (0, −65) | 5 | (die Rückwand des Pfahlhauses stünde in einer Lage in der Mündung) |
+| (3, −67), Vorschlag | – | Tröge lägen in manchen Lagen im Riff (die Fläche ist an der Mündung 15 Felder breit) |
+
+**Was blockiert:** die Grenze von 80 Schritten. Der Grundriss ist so geschnitten, dass das weiteste Feld genau 80 Schritte vom Bett liegt (in der Nordostecke und am Buchtsteg); jede Reihe näher an die Mündung macht den Weg dorthin länger. Halten ließe sie sich nur, wenn die Ecken weiter abgeschnitten werden (`corner` k 42 statt 43): Das kostet 34 bis 38 Felder Land (2 675 bis 2 679 statt 2 713, unter der Grenze von 2 700 im Test) und legt Klippe in den Kreis des Wasserfalls (W6 braucht dort Land und Wasser). Gewinn wären 1 bis 3 Schritte. Dazu kommt, dass schon der Sandweg vom Ende des Gangs bis zur Mündung 6 bis 9 Schritte lang ist (der Boden beginnt 5 Reihen hinter dem Rand des Raums, `aside` 5): 8 bis 10 Schritte hießen das Bett 1 bis 3 Schritte hinter der Mündung, wo Tröge und Pfahlhaus in keiner Lage Platz haben. **Darum bleibt das Bett, wo es ist** (Grenze 20 wie in der Wüste, dort 17 bis 20, vom Vater angenommen); ein kürzerer Weg ginge nur mit einem anderen Grundriss (breiterer Süden), das wäre eine Entscheidung für den Vater. Der Grundriss-Test prüft die 80 Schritte jetzt von allen vier Seiten des Betts.
 
 ### Weg vom Gang zum Bett (Seeds 1–900)
 
@@ -196,6 +213,14 @@ Neu gemessen am 26.12.2026 mit dem Grundriss und `Region.rescues` (`node scripts
 - **Steg** unverändert: im Median 39 Felder mit, 31 ohne freie Fläche.
 - In den 12 Seeds aus W0 rückt die Grotte wie in W0 (die Wasserwelt liegt dort gerade dahinter wie vorher).
 
+**Zur Entscheidung des Vaters: längere Wege zur Grotte (neu durch die Rettung).** Mit dem Schalter rückt die Grotte, die Jonas kennt, in 15 Seeds. In 3 davon kommt das erst durch die Rettung (209, 745, 660; in 851 nur 44 → 53), und dort wird der Weg vom Gang zum Höhlenbett etwa doppelt so lang oder erreicht 180 Schritte: **209: 67 → 127**, **745: 44 → 110**, **660: 124 → 180**. Schon aus W0 (die Wasserwelt liegt dort gerade dahinter) sind 705: 37 → 78, 786: 113 → 182 und 874: 115 → 182. Die Regel heißt „keine langen Wege“; das ist ein neuer Preis für eine Welt, die Jonas schon kennt. Möglich sind:
+
+1. **So lassen** (gebaut): Die Wasserwelt hat in allen 900 Seeds Platz, die Grotte rückt in 15 Seeds, in den sechs oben wird ihr Weg lang.
+2. **Raum ohne freie Fläche** (`Region.room` 41 × 47): dieselben 15 Seeds, 209 wird schlechter (236 Schritte), 660 wird 194, 745 108.
+3. **Die Wasserwelt weicht der Grotte** statt umgekehrt: In 209, 745 und 851 gibt es dann keine Lage (W0: bis 520 Felder Steg und 170 quer gesucht); dort stünde hinter dem Muscheltor eine Klippe, die Wasserwelt fehlte in diesen Seeds (wie ohne Paket). In 660 läge sie gerade dahinter, und die Grotte hätte ohne die freie Fläche wieder einen Weg (194 Schritte), mit ihr keinen.
+
+Ob Jonas' Welt zu diesen Seeds gehört, zeigt ihr Welt-Code im Menü (vor W12 prüfen).
+
 **Zur Entscheidung des Vaters (freie Fläche):** Die Fläche kostet keine zusätzliche Verschiebung (dieselben 15 Seeds in beiden Varianten) und seit W1 keinen Seed ohne Weg zur Grotte; der Preis bleibt der im Median 8 Felder längere Steg. Mit Fläche ist der Weg zur Grotte in 209 kürzer (127 statt 236 Schritte), in 660 auch (180 statt 194), in 745 etwas länger (110 statt 108).
 
 ### Paketzeile
@@ -207,10 +232,10 @@ Neu gemessen am 26.12.2026 mit dem Grundriss und `Region.rescues` (`node scripts
 
 ### Tests
 
-- `worlds/wasser/mitwachsen-wasser-plan.test.ts` (Grundriss einmal, schnell: Platz, Größe, See ein Drittel, alles erreichbar ohne Sackgasse, höchstens 80 Schritte, Bett nah an der Mündung, eben, See an einem Stück bis an die Klippe, Insel nur über die Brücke, Stege zwei Felder breit mit Halten an den Enden, Halte 8 Felder auseinander, Zuhause, Orte, freie Fläche, die andere Variante).
-- `worlds/wasser/mitwachsen-wasser.test.ts` (gebaute Welt, Seeds 1–20 im tiefen Lauf und 209, 745, 851, 660: Grundriss steht so, Wasser und Leuchtturm nie begehbar, alles erreichbar samt Insel, höchstens 80 Schritte, Zuhause, Sandweg mit Riff, Wohnplätze auch auf der Insel; Paket, Entwickler-Schalter, Platzhalter in 2D und 3D gleich, Farben der Karte).
+- `worlds/wasser/mitwachsen-wasser-plan.test.ts` (Grundriss einmal, schnell: Platz, Größe, See ein Drittel, alles erreichbar ohne Sackgasse, höchstens 80 Schritte, Bett nah an der Mündung, eben, See an einem Stück bis an die Klippe, Insel nur über die Brücke, Stege zwei Felder breit mit Halten an den Enden, Halte 8 Felder auseinander, Zuhause in jeder Lage des Gangs samt Platz für das Pfahlhaus, 80 Schritte von jeder Seite des Betts, Orte, freie Fläche, die andere Variante).
+- `worlds/wasser/mitwachsen-wasser.test.ts` (gebaute Welt, Seeds 1–20 im tiefen Lauf und 209, 745, 851, 660: Grundriss steht so, Wasser und Leuchtturm nie begehbar, alles erreichbar samt Insel, höchstens 80 Schritte, Zuhause, Sandweg mit Riff, Wohnplätze auch auf der Insel; Bretter quer zur Laufrichtung in Seed 1 und 16 (gedreht); Paket, Entwickler-Schalter, Platzhalter in 2D und 3D gleich, Farben der Karte).
 - `worlds/wasser/mitwachsen-wasser-weg.test.ts` (Weg vom Gang zum Bett samt den 20 gemessenen Ausnahmen und kein Land einer früheren Welt; tief über alle Seeds 1–900).
-- `mitwachsen-wasser-live.test.ts` (Abdrücke auch mit dem Paket der Wasserwelt; mit Schalter samt Paket: frühere Welten wie ohne sie, freie Fläche wie ohne Pakete; die Fälle aus W0 sind gewöhnliche `it`: kein Land einer früheren Welt, Grotte zu Fuß erreichbar).
+- `mitwachsen-wasser-live.test.ts` (Abdrücke auch mit dem Paket der Wasserwelt; mit Schalter samt Paket: frühere Welten wie ohne sie, freie Fläche wie ohne Pakete; die Fälle aus W0 sind gewöhnliche `it`: kein Land einer früheren Welt, Grotte zu Fuß erreichbar; seit dem Review auch dort die früheren Welten wie ohne sie, und 660 allein, nach und vor 209 in frisch geladenen Modulen derselbe Abdruck).
 - `mitwachsen-dev.test.ts` (`?entwickler=wasser` weckt am Pfahlhaus), Browser-Test „Spiel: Welt wasser wird gezeichnet, ohne Fehler“ (2D und 3D: Bett, Riff, Stege, Brücke, Leuchtturm; gegen See, Leuchtturm und Riff bleibt die Figur stehen; gespeichert wird nichts).
 
 ### Selbst entschieden (nächst am Konzept)
@@ -219,12 +244,13 @@ Neu gemessen am 26.12.2026 mit dem Grundriss und `Region.rescues` (`node scripts
 - **Der See reicht im Norden an die Klippe:** Land hinter dem See läge über 80 Schritte vom Bett. Der Weg hinter dem Wasserfall (W6) bekommt seinen Platz in der Nordostbucht am Ende des Ostufers.
 - **Brücke gerade:** Das Konzept zeigt sie geschwungen; im Raster ist eine gerade Brücke zwei Felder breit überall begehbar. Den Schwung kann das Aussehen (W2/W4) zeigen.
 - **Leuchtturm als Sockel schon in W1:** Er steht im Grundriss (fest), damit die Tests von Anfang an mit ihm rechnen; der Leuchtturm selbst kommt mit W6.
-- **Gemeinsame Erreichbarkeit** (`mitwachsen-reach.ts`): Die Wasserwelt nutzt sie von dort statt einer dritten Kopie; Wald und Wüste behalten vorerst ihre gleichen Kopien.
+- **Gemeinsamer Weg vom Gang und gemeinsame Erreichbarkeit** (Review von W1): Den Weg vom Ende des Gangs samt Wand legen Wald, Wüste und Wasserwelt mit `arrivalOf` (`mitwachsen-arrival.ts`, nur Boden und Wand sind ihre eigenen), was man vom Bett aus erreicht, rechnen Wald, Wüste, Lava-, Wolken- und Wasserwelt mit `reachOf` (`mitwachsen-reach.ts`; Lava- und Wolkenwelt sagen, worauf man nicht steht). Die Kopien in den Paketen sind weg; die Tests von Wald, Wüste, Lava- und Wolkenwelt samt Abdrücken zeigen, dass sich nichts ändert. Das Gerüst von `buildWasser` (Grundriss legen, Weg, Zuhause, Unerreichbares zu Rand, Wohnplätze) bleibt je Welt: Es unterscheidet sich in jeder Welt in mehr als Boden und Wand (Gondel, Rutsche, Bahn, Sandberge, Tiere).
 
 ### Offen
 
 - **Der Vater** entscheidet weiter über die freie Fläche (gebaut: mit ihr). Seit W1 sind die Gründe dagegen aus W0 gelöst (Seed 660), der Preis ist der längere Steg; ohne sie: `Region.room` auf 41 × 47, der Grundriss rückt von selbst.
 - **20 Seeds gerade hinter dem Gang mit mehr als 20 Schritten** (Liste oben): dem Vater vorgelegt, wie bei der Wüste („so lassen“ oder anders lösen).
-- **Ziel 8 bis 10 Schritte** vom Gang ins Bett: gemessen 16 bis 19 (Grenze 20 gehalten).
+- **Ziel 8 bis 10 Schritte** vom Gang ins Bett: gemessen 16 bis 19 (Grenze 20 gehalten); näher geht nur mit einem anderen Grundriss (oben „Bett näher an die Mündung?“).
+- **Längere Wege zur Grotte** in 209, 745 und 660 durch die Rettung (oben, „Zur Entscheidung des Vaters“).
 - Aus W0 weiter offen: Welt-Code von Jonas' Welt prüfen, Bildrate auf Jonas' Tablet.
 

@@ -16,6 +16,7 @@
 import { REGIONS, roomOf, type Point, type Room } from '../../../../data/games/mitwachsen';
 import {
   WASSER,
+  RUN_X,
   WASSER_ROOM,
   inWasserwelt,
   type Block,
@@ -25,7 +26,8 @@ import {
 } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell, Ground } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
-import { stegOf, straightCentre } from '../../mitwachsen-behind';
+import { straightCentre } from '../../mitwachsen-behind';
+import { arrivalOf } from '../../mitwachsen-arrival';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 
@@ -37,7 +39,6 @@ const NEIGHBOURS = [
   [0, 1],
   [0, -1],
 ] as const;
-const AROUND = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const key = (x: number, y: number) => `${x},${y}`;
 
 /**
@@ -60,7 +61,7 @@ export type PlanCell = {
   keep?: true;
 };
 
-/** Reihenfolge der Stege in `Cell.note` (0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg) */
+/** Reihenfolge der Stege in `Cell.note` (0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg; dazu `RUN_X`, wenn man längs x läuft) */
 export const STEGS = Object.keys(WASSER.stegs) as WasserSteg[];
 
 /**
@@ -230,6 +231,18 @@ export function cellOf(c: PlanCell): Cell {
 }
 
 /**
+ * Planken (Stege und Brücke), auf denen man in der Karte längs x läuft, bekommen `RUN_X` in `note`: Ihre Bretter liegen
+ * quer zur Laufrichtung. Die Laufrichtung ist die lange Seite ihres Rechtecks im Grundriss, in der Karte gedreht wie der
+ * Gang der Welt (`at`)
+ */
+function runs(cell: Cell, c: PlanCell, at: Place['at']): Cell {
+  const block = c.kind === 'steg' ? WASSER.stegs[c.steg!] : c.kind === 'bridge' ? WASSER.bridge : undefined;
+  if (!block) return cell;
+  const [o, run] = [at(0, 0), block.y1 - block.y0 > block.x1 - block.x0 ? at(0, 1) : at(1, 0)];
+  return run[0] === o[0] ? cell : { ...cell, note: (cell.note ?? 0) | RUN_X };
+}
+
+/**
  * Die Wasserwelt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Sandweg vom Gang an
  * den Strand, Zuhause am Pfahlhaus (bis W4 nur Bett, Wiese und zwei Tröge). Liefert Bett, Felder (`realm`), Wohnplätze
  * und den Platz des Klangsteins des Tors; noch ohne Tiere (W5) und ohne Portal
@@ -248,8 +261,14 @@ export function buildWasser(
     map.set(key(...p), c);
     realm.add(key(...p));
   };
-  for (const c of wasserPlan().values()) put(at(c.u, c.v), cellOf(c));
-  const onWay = arrival(gang, place, passage, map, put);
+  for (const c of wasserPlan().values()) put(at(c.u, c.v), runs(cellOf(c), c, at));
+  // Sandweg vom Ende des Gangs an den Strand, daneben Riff (`arrivalOf`, wie Wald und Wüste)
+  const mouth = place.centre + place.lift + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
+  const onWay = arrivalOf(gang, place, mouth, passage, map, put, {
+    region: 'wasser',
+    way: { ground: 'sand' },
+    wall: RIFF,
+  });
   // Gang ab seiner Mitte gehört zur Wasserwelt (dort wechselt die Tieranzeige), wie bei Wald und Wüste
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
@@ -267,42 +286,6 @@ export function buildWasser(
     return c.region === 'wasser' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
   });
   return { bed, realm, spots, spawns: new Map(), stone: at(...WASSER.gateStone) };
-}
-
-/**
- * Sandweg vom Ende des Gangs an den Strand: Sand, daneben Riff; gehört zur Wasserwelt. Gerade oder, wenn sie neben dem
- * Gang liegt, mit einer Ecke (`stegOf`): Riff dann ringsum, auch schräg, wo kein Fels steht. Liefert seine Felder und die
- * des Gangs als "x,y" (dort wohnt kein Tier)
- */
-function arrival(
-  gang: Gang,
-  place: Place,
-  passage: (x: number, y: number) => Cell,
-  map: ReadonlyMap<string, Cell>,
-  put: (p: Point, c: Cell) => void,
-): Set<string> {
-  const mouth = place.centre + place.lift + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
-  const cells = stegOf(gang, place, mouth);
-  const on = new Set(cells.map(([u, t]) => key(u, t)));
-  for (const [u, t] of cells) {
-    const p = gang.at(u, t);
-    put(p, { ...passage(...p), ground: 'sand', deco: null, region: 'wasser', biome: 'wasser' });
-  }
-  // Riff ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet; die Wasserwelt bleibt
-  const wall = (u: number, t: number) =>
-    t > gang.end || (Math.abs(u) > gang.half + gang.wall && !map.has(key(...gang.at(u, t))));
-  for (const [u, t] of cells)
-    for (const [du, dt] of AROUND) {
-      const [nu, nt] = [u + du, t + dt];
-      const here = map.get(key(...gang.at(nu, nt)));
-      const own = here?.region === 'wasser' && here.deco !== 'riff';
-      if (!on.has(key(nu, nt)) && !own && wall(nu, nt)) put(gang.at(nu, nt), RIFF);
-    }
-  const out = new Set<string>();
-  for (const [u, t] of cells) out.add(key(...gang.at(u, t)));
-  for (let t = gang.depth; t <= gang.end; t++)
-    for (let u = -gang.half; u <= gang.half; u++) out.add(key(...gang.at(u, t)));
-  return out;
 }
 
 /**

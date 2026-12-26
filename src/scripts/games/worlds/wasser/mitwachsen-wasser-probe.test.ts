@@ -32,7 +32,7 @@ describe('See-Probe der Wasserwelt', () => {
     expect(probeOf('?entwickler=wasser&probe=x')).toBeNull();
     expect(probeBodies(null, 0, 0, AT)).toEqual([]);
     expect('bodies' in (pack.view ?? {})).toBe(false); // im Test (ohne Adresse) ohne Probe
-    expect(pack).toMatchObject({ id: 'wasser', gate: 'wasser' }); // seit W1 mit eigener Welt (mitwachsen-wasser-welt.test.ts)
+    expect(pack).toMatchObject({ id: 'wasser', gate: 'wasser' }); // seit W1 mit eigener Welt (mitwachsen-wasser.test.ts)
   });
 
   it('der See ist ein Drittel der geplanten Fläche, rund um die Figur: das Bild voll Wasser, das Südufer unten', () => {
