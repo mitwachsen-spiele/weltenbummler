@@ -277,10 +277,8 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-eisgrotte-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-eisgrotte)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 63,5 KB (65 011 Bytes, 26.12.2026, #255 X3b: Eisgang, Regeln, Eiskrümel, samt dem Neutralen drinnen), neue
-    // Zeile: Grenze nach gemessen + 10 % (Hub-Seite: die ganze Eisgrotte 55 bis 85 KB). Seit #255 X3c (Klingende Halle
-    // und Eissee mit Silberfisch, Fischen unter dem Eis, den kleinsten Krümeln und den klingenden Eiszapfen) gemessen
-    // 71,6 KB (73 361 Bytes), über der Grenze von 69,9 KB: Grenze nach der Regel auf gemessen + 10 %
+    // Gemessen 72,3 KB (26.12.2026, #255 X3c: Eisgang, Klingende Halle und Eissee mit ihren Wesen, samt dem Neutralen
+    // drinnen); Grenze nach gemessen + 10 % beim Anheben in X3c (Hub-Seite: die ganze Eisgrotte 55 bis 85 KB)
     budget: 78.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },

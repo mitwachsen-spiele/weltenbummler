@@ -1,15 +1,27 @@
 // Körper drinnen – kleine Three.js-Bausteine, die der Test-Gang (P0, gang/gang-scene-3d.ts) und die Ansicht drinnen
 // (#234 P6, mitwachsen-inside-3d.ts) teilen, statt sie doppelt zu halten: die Figur wie draußen mit einzeln schwingenden
 // Beinen, die Drehung der Modelle zum Blick und ein weicher, warmer Lichtkreis als Textur; seit #255 X1e große Teile-Mengen
-// als Gruppe aus Stücken (`chunkMesh`, nur die Ansicht drinnen). Neutral, ohne Ort; nur diese
+// als Gruppe aus Stücken (`chunkMesh`, nur die Ansicht drinnen), seit #255 X3c durchscheinende Wesen (`seeThrough`).
+// Neutral, ohne Ort; nur diese
 // beiden importieren es (Architektur-Regel `inside-body-is-for-inside-views`), so lädt es nur mit ihnen nach.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramiden-Ansicht (#234 P6)“)
 
-import { CanvasTexture, Group, Mesh, type Material } from 'three';
+import { CanvasTexture, Group, Mesh, MeshLambertMaterial, type Material } from 'three';
 import type { Part } from '../../lib/games/front';
 import { figureParts, type Look } from '../../data/games/mitwachsen';
 import { FIGURE_LEGS } from '../../data/games/mitwachsen-fine';
 import { modelGeometry } from './mitwachsen-3d';
+import { SHEER, VEIL } from './mitwachsen-ride-view';
+
+/**
+ * Materialien durchscheinender Wesen drinnen (`RideBody.sheer`, als Schleier `veil`): Deckkraft wie in 2D und draußen
+ * (#255 X3c Review: die Fische unter dem Eis, der Silberfisch hinter dem beschlagenen Glas)
+ */
+export function seeThrough(): { sheer: MeshLambertMaterial; veil: MeshLambertMaterial } {
+  const see = (opacity: number) =>
+    new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false });
+  return { sheer: see(SHEER), veil: see(VEIL) };
+}
 
 /** Hüfte der Figur (Drehpunkt der Beine) und wie weit sie beim Gehen schwingen */
 const HIP = 0.34;

@@ -1,7 +1,7 @@
 // Eisgrotte, Schritt c „Zonen 2 und 3“ (#255 X3c, Plan docs/games/eisgrotte.md): die Klingende Halle und der Stille
 // Eissee gebaut, über die Eistreppen `U` und `V` zu Fuß erreichbar (die Eistreppe in den Flockensaal `W` bleibt zu), das
 // Aussehen je Zone (jede in ihrem eigenen Blau), die Dinge (offene Eistreppen, Eiszapfen, das Eis des Sees, Becken und
-// Nest) und die Wesen mit ihren Antworten: der Silberfisch in seinem Becken, die Fische unter dem Eis (Jonas geht über
+// Nest) und die Wesen mit ihren Antworten: der Silberfisch hinter seinem Fenster, die Fische unter dem Eis (Jonas geht über
 // sie, neutral `steppedOn`), die kleinsten Krümel im Kinderzimmer und die klingenden Eiszapfen. Nur mit
 // `tryInside('eisgrotte')`; ohne Schalter prüft mitwachsen-eisgrotte-live.test.ts den Abdruck.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } 
 import { createWorld, type World } from '../../mitwachsen-world';
 import { EISGROTTE_PACK, EIS_PACK } from '../../test-worlds';
 import type { RideAt } from '../../mitwachsen-ride-view';
-import { EISGROTTE_PLACE, ZAPFEN } from './mitwachsen-eisgrotte';
+import { EISGROTTE_PLACE, FENSTER, ZAPFEN } from './mitwachsen-eisgrotte';
 import { ON_ICE, cellOf } from './mitwachsen-eisgrotte-bau';
 import {
   EISGROTTE_COLORS,
@@ -250,7 +250,7 @@ describe('Aussehen: Halle und See, jede Zone in ihrem Blau (#255 X3c)', () => {
 });
 
 describe('Wesen der Halle und des Sees (#255 X3c)', () => {
-  it('alle stehen in gebauten Zonen auf Boden; der Silberfisch in seinem Becken, die Fische nur auf dem Eis', () => {
+  it('alle stehen in gebauten Zonen auf Boden; der Silberfisch auf dem Fund vor seinem Fenster, die Fische nur auf dem Eis', () => {
     const w = world();
     const all = eisgrotteWesenOf(w);
     expect(all.map((b) => b.id)).toEqual(EISGROTTE_ALLE_WESEN.map((p) => p.id));
@@ -276,7 +276,7 @@ describe('Wesen der Halle und des Sees (#255 X3c)', () => {
     expect(zapfen.map((b) => key(b.cells[0]!)).sort()).toEqual(eisgrotteCells(w, ZAPFEN).map(key).sort());
   });
 
-  it('Silberfisch: Hineinlaufen, er antwortet einmal mit „blubb“ und bleibt in seinem Becken; gehaltener Pfeil still', () => {
+  it('Silberfisch: Hineinlaufen, er antwortet einmal mit „blubb“ und bleibt hinter seinem Fenster; gehaltener Pfeil still', () => {
     const w = world();
     const f = being(w, 'silberfisch');
     const [x, y] = f.cells[0]!;
@@ -406,8 +406,28 @@ describe('Wesen der Halle und des Sees (#255 X3c)', () => {
     expect(silberfischPose(0.5, true)).toEqual({ eye: 'auf', tail: 0 });
     expect(silberfischParts('zu').length).toBeLessThan(silberfischParts('auf', 0, 0.5).length);
     const colors = new Set(silberfischParts('auf', 0.05, 0.3).flatMap((p) => [p[6], p[7]]));
-    expect(colors.has(FISCH_COLORS.silver)).toBe(true);
+    expect(colors.has(FISCH_COLORS.shadow)).toBe(true);
     expect(colors.has(ACTION_GOLD)).toBe(false);
+    // hinter seinem Fenster (Hub-Seite): auf dem Feld `D` gezeichnet, aber am Glas der Wand gegenüber dem Gang, längs
+    // des Fensters, in Höhe der Scheibe; bis Schritt d nur blass hinter dem Glas, antwortet er, deutlich
+    const fx = being(w, 'silberfisch');
+    const [dx, dy] = fx.cells[0]!;
+    const AT_D = at(w, on(w, 'klanghalle', 27, 27), 'e');
+    const asleep = eisgrotteWesenBodies(AT_D, w, AT).find((b) => b.id === 'innen:silberfisch')!;
+    // in der anderen Hälfte des Fensters (ein Feld nach Norden), so verdeckt ihn Jonas vor `D` nicht
+    expect(asleep).toMatchObject({ x: dx, y: dy - 1, dir: 'n', sheer: true });
+    // rechts vom Fisch (Blick nach Norden) das Fenster, 2 Felder
+    expect(eisgrotteCells(w, FENSTER).map(key)).toEqual(
+      expect.arrayContaining([key([dx + 1, dy]), key([dx + 1, dy - 1])]),
+    );
+    const body = silberfischParts('zu');
+    expect(Math.min(...body.map((p) => p[1]))).toBeGreaterThan(0.2); // dicht am Glas (es beginnt bei 0,42)
+    expect(Math.max(...body.map((p) => p[1] + p[4]))).toBeLessThanOrEqual(0.42);
+    expect(Math.min(...body.map((p) => p[2]))).toBeGreaterThan(0.4); // in Höhe der Scheibe (0,4 bis 1,6)
+    expect(Math.max(...silberfischParts('auf', 0, 0.99).map((p) => p[2] + p[5]))).toBeLessThan(1.6);
+    const answering = go(w, AT_D, { type: 'move', dir: 'e' }).s;
+    const near = eisgrotteWesenBodies(answering, w, AT).find((b) => b.id === 'innen:silberfisch')!;
+    expect(near.sheer).toBeUndefined(); // antwortet er, kommt er ans Glas: deutlich zu sehen
     // ein Zapfen klingt: dann sein Schimmer im Bild; bei stillem Bild nur der Kern
     const z = being(w, 'zapfen-1');
     const [x, y] = z.cells[0]!;

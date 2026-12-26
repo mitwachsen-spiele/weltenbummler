@@ -10,9 +10,11 @@
 // ihm folgen. Läuft Jonas in einen Krümel, rollt der einmal einen kleinen Kreis und schläft weiter. Gesammelt werden sie
 // nie; keiner steht im Weg zur Eistreppe, vor der Spiegelwand oder vor dem Fenster.
 // Seit Schritt c (#255 X3c) die Wesen der Zonen 2 und 3, dazu die klingenden Eiszapfen der Halle:
-// - Der Silberfisch schläft im Silberfisch-Becken (D) der Klingenden Halle, in einem kleinen Becken aus Eis gleich vor
-//   seinem Fenster. Läuft Jonas hinein, öffnet er ein Auge, wedelt mit der Schwanzflosse, eine Luftblase steigt, dazu
-//   ein leises „blubb“; dann schläft er weiter. Er steht fest in seinem Becken.
+// - Der Silberfisch schläft hinter dem beschlagenen Fenster am Ende des Silberfisch-Beckens (D) der Klingenden Halle;
+//   bis das Fenster frei ist (Schritt d), sieht man ihn nur als blassen Schatten hinter dem Glas. Sein Feld ist der Fund
+//   `D` vor dem Fenster (dort steht ein kleines, leeres Becken aus Eis): Läuft Jonas hinein, kommt der Fisch ans Glas,
+//   öffnet ein Auge, schlägt mit der Schwanzflosse, eine Luftblase steigt, dazu ein leises „blubb“; dann schläft er
+//   weiter. Er bleibt hinter seinem Fenster.
 // - Drei Fische ziehen langsam unter dem Eis des Sees (7), jeder auf seiner langen Bahn hin und her (alle 3 bis 5 s ein
 //   Feld, nie im Takt). Sie sind unter dem Eis: Jonas geht über sie hinweg (neutral `steppedOn`), sie halten kein Feld.
 //   Tritt er über einen, schlägt der Fisch kurz mit der Flosse, und ein Ring kleiner Blasen legt sich unter das Eis
@@ -56,7 +58,7 @@ const ZAPFEN_ART: BeingKind = { answer: 15, steppedOn: true };
 /**
  * Was jede Art tut (Takte zu 100 ms): Ein Krümel antwortet 2,5 s lang (er rollt einen kleinen Kreis und schläft
  * weiter); das Krümelkind rollt auf seiner Bahn alle 4 bis 7 s ein Feld weiter (langsam, nie im Takt). Der Silberfisch
- * antwortet 3 s lang und bleibt in seinem Becken. Ein Fisch unter dem Eis antwortet 2 s lang, wenn Jonas über ihn tritt,
+ * antwortet 3 s lang und bleibt hinter seinem Fenster. Ein Fisch unter dem Eis antwortet 2 s lang, wenn Jonas über ihn tritt,
  * und zieht alle 3 bis 5 s ein Feld weiter. Die Eiszapfen klingen, wenn Jonas darunter tritt
  */
 export const EISGROTTE_ARTEN: Readonly<Record<EisgrotteArt, BeingKind>> = {
@@ -105,8 +107,9 @@ const column = (c: number, r0: number, r1: number): [number, number][] =>
 
 /**
  * Seit Schritt c: die Wesen der Zonen 2 und 3. In der Klingenden Halle der Silberfisch auf dem Fund `D` am Ende seines
- * Beckens (Spalte 28, Zeile 27), mit dem Gesicht zum Gang, woher Jonas kommt; die Felder vor dem Fenster darüber
- * (Spalte 28, Zeile 26) bleiben frei. Die Eiszapfen auf ihren Feldern `z`. Am Eissee drei Fische unter dem Eis: einer
+ * Nebenraums (Spalte 28, Zeile 27): Dort läuft Jonas hinein; gezeichnet wird er hinter dem Fenster daneben (Spalte 29),
+ * die Seite mit dem Auge zum Gang, woher Jonas kommt (`look`). Das Feld vor dem Fenster darüber (Spalte 28, Zeile 26)
+ * bleibt frei. Die Eiszapfen auf ihren Feldern `z`. Am Eissee drei Fische unter dem Eis: einer
  * zieht im Norden quer (Zeile 10, Spalten 12 bis 27), einer im Süden quer (Zeile 15, Spalten 11 bis 28), einer längs
  * auf der Ostseite (Spalte 24, Zeilen 9 bis 16). Im Kinderzimmer die drei kleinsten Krümel im Nest am Ende (Spalten 25
  * und 26, Zeilen 24 und 25, einer liegt auf dem Fund `K`); das Feld davor (Spalte 25, Zeile 25) bleibt frei, dort

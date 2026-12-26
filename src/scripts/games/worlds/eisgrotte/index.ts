@@ -11,7 +11,7 @@
 // Schritt b (Tür und Zone 1): der Eisgang mit seinem Aussehen (über der Schulter und von oben, ohne Dunkel), die Regeln
 // drinnen (Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Schneebett der Iglu-Bettkammer; alles neutral) und das erste
 // Wesen: die Eiskrümel-Familie in der Krümel-Kammer (antworten mit einem kleinen Kreis, rollen nie auf Jonas zu).
-// Seit Schritt c (#255 X3c) die Klingende Halle und der Stille Eissee mit ihren Wesen: der Silberfisch in seinem Becken,
+// Seit Schritt c (#255 X3c) die Klingende Halle und der Stille Eissee mit ihren Wesen: der Silberfisch hinter seinem Fenster,
 // die Fische unter dem Eis, die kleinsten Krümel im Kinderzimmer; dazu die Eiszapfen, die beim Daruntergehen klingen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
 // und 3 (#255 X3c)“)

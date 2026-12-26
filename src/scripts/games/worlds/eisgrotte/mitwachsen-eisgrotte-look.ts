@@ -19,7 +19,8 @@
 // mit feinen weißen Rissen und Glanzpunkten, der Gang hinab am tiefsten, die Schlitten-Höhle, das Kinderzimmer weich und
 // weiß). Dinge: die offenen Eistreppen (Stufen aus Eis mit türkisen Kanten, an den Seiten Eissäulchen), die sieben
 // Eiszapfen der Halle (hängen von oben, eine Spitze knapp über Jonas' Kopf, darunter ein Kranz aus Reif am Boden, so
-// sieht man, wo es klingt), das Becken des Silberfischs (ein niedriger Rand aus Eis um dunkles Wasser), das Schneenest
+// sieht man, wo es klingt), das Becken des Silberfischs vor seinem Fenster (ein niedriger Rand aus Eis um dunkles
+// Wasser, leer: der Fisch schläft hinter dem Glas), das Schneenest
 // der kleinsten Krümel im Kinderzimmer; die Eistreppe `W` hinab in den Flockensaal ist bis Schritt d zu.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
 // und 3 (#255 X3c)“)
@@ -337,8 +338,9 @@ function seeEis(world: World, grid: LookGrid): Part[] {
 }
 
 /**
- * Das Silberfisch-Becken (`D`): ein niedriger Rand aus Eis um dunkles, stilles Wasser; darin liegt der Silberfisch
- * (ein Wesen, mitwachsen-eisgrotte-wesen-look.ts)
+ * Das Silberfisch-Becken (`D`): ein niedriger Rand aus Eis um dunkles, stilles Wasser, vor dem Fenster des Silberfischs.
+ * Es bleibt leer, solange er hinter dem beschlagenen Fenster schläft (ein Wesen, mitwachsen-eisgrotte-wesen-look.ts);
+ * ob er mit dem freien Fenster (Schritt d) herüberkommt, bestimmt die Geschichte
  */
 export function beckenParts(x: number, y: number, h: number): Part[] {
   const [o, w, t, z] = [0.08, 0.84, 0.09, 0.22];

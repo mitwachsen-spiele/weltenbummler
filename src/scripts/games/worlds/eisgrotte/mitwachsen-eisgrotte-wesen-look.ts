@@ -8,9 +8,10 @@
 //   das Rollen), kommt an seinem Platz an, schließt die Augen und schläft weiter. Das Krümelkind rollt auf seiner Bahn
 //   langsam ein Feld weiter (es dreht sich dabei).
 // Seit Schritt c (#255 X3c):
-// - Silberfisch: ein schlanker, silberner Fisch mit hellem Bauch, blassblauen Flossen und einem geschlossenen Auge je
-//   Seite, er liegt in seinem Becken aus Eis (das Becken malt das Aussehen). Antwort: ein Auge geht auf, die
-//   Schwanzflosse wedelt dreimal, eine Luftblase steigt aus dem Becken; dann schläft er weiter.
+// - Silberfisch (Hub-Seite: „der schlafende Silberfisch hinter seinem Fenster“): ein schlanker Fisch von der Seite
+//   hinter dem beschlagenen Fenster am Ende seines Nebenraums, dicht am Glas, bis das Fenster frei ist (Schritt d) nur
+//   als blasser, blauer Schatten (durchscheinend) mit geschlossenem Auge. Antwort: Er kommt ans Glas (deutlich), das
+//   Auge geht auf, die Schwanzflosse schlägt dreimal, eine Luftblase steigt am Glas; dann schläft er weiter.
 // - Fisch unter dem Eis: ein flacher, dunkelblauer Schatten (Körper, Schwanz, Flossen) dicht unter der Oberfläche,
 //   durchscheinend (`sheer`), ohne Fleck am Boden. Er gleitet von Feld zu Feld wie ein rollendes Wesen. Antwort: ein
 //   kurzer Flossenschlag, ein Ring kleiner Blasen legt sich um ihn unter das Eis und vergeht.
@@ -23,7 +24,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
 // und 3 (#255 X3c)“)
 
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
+import { DIRS, type Dir, type Fine, type Part } from '../../../../lib/games/front';
 import { ROLL_SLIDE, beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -162,11 +163,11 @@ function kruemel(b: BeingShown, world: World, state: State, at: RideAt): RideBod
   ];
 }
 
-/** Farben des Silberfischs und der Fische unter dem Eis: Silber, heller Bauch, blassblaue Flossen; kein Rot, kein Gold */
+/**
+ * Farben des Silberfischs hinter dem Glas und der Fische unter dem Eis: ein blauer Schatten mit helleren Flossen, ein
+ * helles Auge, helle Blasen; kein Rot, kein Gold
+ */
 export const FISCH_COLORS = {
-  silver: '#c6d4e2',
-  silverTop: '#e6eef6',
-  belly: '#f2f7fb',
   fin: '#9fbcd6',
   eye: '#2c3a4c',
   bubble: '#f4fbff',
@@ -176,37 +177,48 @@ export const FISCH_COLORS = {
 const F = FISCH_COLORS;
 const GLOW: Fine = { halo: true, noShadow: true };
 
-/** Wie der Silberfisch liegt: Länge, Breite, Höhe des Körpers (Felder), Höhe über dem Boden des Beckens */
-export const SILBERFISCH = { l: 0.46, w: 0.14, h: 0.12, z: 0.12 } as const;
+/**
+ * Wo der Silberfisch schwimmt (Felder, um die Mitte des Felds vor seinem Fenster): dicht am beschlagenen Glas
+ * (`glass`: so weit zur Wand hin, das Glas beginnt bei 0,42), längs des Fensters, `z` über dem Boden in der Mitte des
+ * Glases; Länge, Dicke und Höhe des Körpers. Groß genug, dass man ihn aus dem Gang davor erkennt
+ */
+export const SILBERFISCH = { l: 0.7, w: 0.16, h: 0.22, z: 0.78, glass: 0.33 } as const;
 
 /**
- * Die Teile des Silberfischs: ein schlanker Körper mit hellem Bauch, eine Rückenflosse, hinten die Schwanzflosse (um
- * `tail` quer ausgelenkt), je Seite ein Auge (`eye` 'zu': ein Strich, 'auf': ein Punkt)
- * und, wenn `bubble` (0 … 1) läuft, eine Luftblase, die über ihm aufsteigt
+ * Die Teile des Silberfischs hinter seinem Fenster, von der Seite (#255 X3c Review: Hub-Seite „der schlafende
+ * Silberfisch hinter seinem Fenster“): ein schlanker Körper mit hellerem Bauch, Kopf, Rücken- und Bauchflosse, hinten
+ * die Schwanzflosse (um `tail` auf und ab), das Auge auf der Seite zum Gang (`eye` 'zu': ein Strich, 'auf': ein heller
+ * Punkt mit dunkler Mitte) und, wenn `bubble` (0 … 1) läuft, eine Luftblase, die am Glas aufsteigt. Längs: vorn,
+ * quer: rechts ist die Wand mit dem Fenster
  */
 export function silberfischParts(eye: 'zu' | 'auf', tail = 0, bubble?: number): Part[] {
-  const { l, w, h, z } = SILBERFISCH;
-  const eyeH = eye === 'auf' ? 0.05 : 0.012;
+  const { l, w, h, z, glass: r } = SILBERFISCH;
+  const side = r - w / 2 - 0.012; // die Seite zum Gang
   const out: Part[] = [
-    bx(0, 0, z, l, w, h * 0.45, F.belly, F.belly),
-    bx(0.02, 0, z + h * 0.45, l * 0.92, w * 0.9, h * 0.55, F.silver, F.silverTop),
-    bx(0.2, 0, z + 0.02, 0.1, w * 0.7, h * 0.8, F.silver, F.silverTop), // Kopf, etwas schmaler
-    bx(-0.02, 0, z + h, 0.16, 0.03, 0.06, F.fin), // Rückenflosse
-    bx(-l / 2 - 0.05, tail, z + 0.01, 0.1, 0.16, h * 0.9, F.fin), // Schwanzflosse
-    // Augen je Seite: zu ein Strich, auf ein Punkt
-    [0.18, -w / 2 - 0.01, z + h * 0.6 - eyeH / 2, 0.05, 0.01, eyeH, F.eye, F.eye],
-    [0.18, w / 2, z + h * 0.6 - eyeH / 2, 0.05, 0.01, eyeH, F.eye, F.eye],
+    bx(0, r, z, l * 0.8, w, h * 0.4, F.shadowFin), // Bauch
+    bx(-0.02, r, z + h * 0.4, l * 0.76, w, h * 0.6, F.shadow), // Rücken
+    bx(l * 0.4 - 0.04, r, z + h * 0.12, 0.12, w * 0.7, h * 0.72, F.shadow), // Kopf, schmaler (von oben spitz)
+    bx(-0.04, r, z + h, 0.2, w * 0.6, 0.07, F.shadowFin), // Rückenflosse
+    bx(0.06, r, z - 0.05, 0.12, w * 0.6, 0.06, F.shadowFin), // Bauchflosse
+    bx(-l / 2 + 0.01, r, z + h * 0.3 + tail, 0.08, w * 0.7, h * 0.4, F.shadowFin), // Stiel
+    bx(-l / 2 - 0.07, r, z + h * 0.1 + tail * 1.6, 0.1, w * 1.1, h * 0.8, F.shadowFin), // Schwanzflosse, von oben breit
   ];
+  if (eye === 'auf') {
+    out.push(bx(l * 0.3, side, z + h * 0.5, 0.09, 0.012, 0.09, F.bubble));
+    out.push(bx(l * 0.3 + 0.01, side - 0.006, z + h * 0.5 + 0.02, 0.045, 0.012, 0.045, F.eye));
+  } else out.push(bx(l * 0.3, side, z + h * 0.62, 0.09, 0.012, 0.022, F.eye));
   if (bubble !== undefined) {
-    const r = 0.04 + bubble * 0.03;
-    out.push(bx(0.26, 0, z + h + 0.05 + bubble * 0.6, r, r, r, F.bubble, F.bubble));
+    const s = 0.09 + bubble * 0.04;
+    const bz = z + h + 0.06 + bubble * 0.36; // bleibt im Glas (oben bei 1,6)
+    out.push(bx(l * 0.36, side, bz, s, 0.012, s, F.bubble));
+    out.push(bx(l * 0.36 + 0.015, side - 0.006, bz + s * 0.25, s * 0.35, 0.012, s * 0.35, F.fin)); // Glanz
   }
   return out;
 }
 
 /**
- * Die Antwort des Silberfischs (`p` 0 … 1): die Augen auf (bis 0,9), die Schwanzflosse wedelt dreimal (von 0,1 bis 0,7),
- * die Luftblase steigt (von 0,3 bis 0,9). Bei stillem Bild: Augen auf, Flosse still, keine Blase
+ * Die Antwort des Silberfischs (`p` 0 … 1): das Auge auf (bis 0,9), die Schwanzflosse schlägt dreimal (von 0,1 bis
+ * 0,7), die Luftblase steigt am Glas (von 0,3 bis 0,9). Bei stillem Bild: Auge auf, Flosse still, keine Blase
  */
 export function silberfischPose(
   p: number | undefined,
@@ -214,24 +226,34 @@ export function silberfischPose(
 ): { eye: 'zu' | 'auf'; tail: number; bubble?: number } {
   if (p === undefined) return { eye: 'zu', tail: 0 };
   if (quiet) return { eye: 'auf', tail: 0 };
-  const tail = p >= 0.1 && p < 0.7 ? 0.06 * Math.sin(((p - 0.1) / 0.6) * Math.PI * 6) : 0;
+  const tail = p >= 0.1 && p < 0.7 ? 0.05 * Math.sin(((p - 0.1) / 0.6) * Math.PI * 6) : 0;
   const bubble = p >= 0.3 && p < 0.9 ? (p - 0.3) / 0.6 : undefined;
   return { eye: p < 0.9 ? 'auf' : 'zu', tail, ...(bubble !== undefined && { bubble }) };
 }
 
-/** Der Silberfisch in seinem Becken (er steht fest, dreht sich nie) */
+/**
+ * Der Silberfisch im Bild: Sein Feld ist `D` (dort läuft Jonas hinein), gezeichnet wird er hinter dem Fenster daneben,
+ * längs des Glases in dessen anderer Hälfte, die Seite mit dem Auge zum Gang (`look`). Bis das Fenster frei ist (Schritt d), sieht man ihn nur
+ * schwach durch das beschlagene Glas (`sheer`); antwortet er, kommt er ans Glas und ist deutlich zu sehen
+ */
 function silberfisch(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
-  const pose = silberfischPose(answerOf(b, 'silberfisch', state, at), still(at));
+  const p = answerOf(b, 'silberfisch', state, at);
+  const pose = silberfischPose(p, still(at));
+  const near = p !== undefined;
+  const dir = CLOCKWISE[(CLOCKWISE.indexOf(b.plan.dir) + 1) % 4]!; // rechts liegt die Wand, gegenüber dem Blick
+  const [ax, ay] = DIRS[dir];
   return [
     {
       id: `innen:${b.plan.id}`,
       key: `innen:silberfisch:${pose.eye}:${pose.tail.toFixed(2)}:${pose.bubble?.toFixed(2) ?? '-'}`,
-      x: b.x,
-      y: b.y,
+      // in der anderen Hälfte seines Fensters (2 Felder breit): So verdeckt ihn die Figur nicht, die vor `D` steht
+      x: b.x + ax,
+      y: b.y + ay,
       z: world.cell(b.x, b.y).h,
-      dir: b.plan.dir,
+      dir,
       parts: silberfischParts(pose.eye, pose.tail, pose.bubble),
       landmark: true,
+      ...(!near && { sheer: true as const }), // schläft hinter dem beschlagenen Glas; antwortet er, ist er dicht dran
       foot: 0,
     },
   ];
