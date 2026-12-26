@@ -37,8 +37,11 @@ const fruit = (f: number, r: number, z: number, s: number, [side, top]: readonly
   LACK,
 ];
 
-/** Derselbe Korb wie bei den Beeren (dasselbe Tragen), obenauf `top` */
-const basket = (top: readonly Part[]): Part[] =>
+/**
+ * Derselbe Korb wie bei den Beeren (dasselbe Tragen), obenauf `top`; seit #235 W4 auch für Kokosnüsse und Seegras der
+ * Wasserwelt (mitwachsen-strand.ts)
+ */
+export const basket = (top: readonly Part[]): Part[] =>
   dress(
     [
       [-0.33, -0.17, 0.38, 0.21, 0.34, 0.3, '#b0803c', '#c9984e'], // Korb aus Weide

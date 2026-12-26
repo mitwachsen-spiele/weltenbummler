@@ -145,8 +145,9 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 },
     shelterStem: [0, -2],
   },
-  // Pfahlhaus der Wasserwelt (#235, Platzhalter aus W0; das Zuhause baut W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz
-  // links und rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“)
+  // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
+  // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
+  // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)
   wasser: {
     wake: WAKE,
     clear: 2,
