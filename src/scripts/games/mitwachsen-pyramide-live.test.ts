@@ -1,11 +1,20 @@
 // Die Gegend der Pyramide von innen (#234 P3, eine Gegend in einer Gegend, Bau-Notiz in docs/games/pyramide-innen.md).
-// Solange ihr Schalter `PYRAMIDE_LIVE` aus ist, ändert sich an der Welt des Kindes nichts: dieselben Abdrücke wie in
-// mitwachsen-sand-live.test.ts (auf origin/main gemessen), auch mit dem Paket der Pyramide in der Liste, mit dem Paket
-// der Wüste und mit deren Schalter. Ändert eine Lieferung von #234 sie ohne Schalter, ist das ein Fehler, keine neue
-// Zahl. Die Gegend hat kein Tor und keinen Platz: Sie verschiebt keine Welt (Messung über 900 Seeds im Plan).
+// Ihr Schalter `PYRAMIDE_LIVE` ist seit P11 („Freischalten“, 26.12.2026) an. Mit Stufe 3 holt das Spiel ihr Paket nie
+// (`insideWanted`), darum bleibt die Welt des Kindes Feld für Feld, wie sie ist: dieselben Abdrücke wie in
+// mitwachsen-sand-live.test.ts. Ohne Schalter (`withoutInside`) gilt das auch mit ihrem Paket in der Liste, wie vor dem
+// Freischalten; ändert eine Lieferung das, ist es ein Fehler, keine neue Zahl. Mit Schalter und Paket (Stufe 4) kommt
+// nur die Gegend in der freien Stelle der Wüste dazu (neue Abdrücke, gesetzt beim Freischalten). Die Gegend hat kein Tor
+// und keinen Platz: Sie verschiebt keine Welt (Messung über 900 Seeds im Plan).
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, REGION_IDS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
-import { PYRAMIDE_LIVE, insideOn, tryInside, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
+import {
+  PYRAMIDE_LIVE,
+  insideOn,
+  tryInside,
+  tryLive,
+  withoutInside,
+  withoutLive,
+} from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import {
   BAHN_PACK,
@@ -22,6 +31,17 @@ import { createWorld } from './mitwachsen-world';
 import { startRealm } from './mitwachsen-home';
 import { SAND } from '../../data/games/worlds/sand/mitwachsen-sand';
 import { fitProblems, floorSize, type InsideFloor } from './mitwachsen-inside';
+import {
+  DOORS_KEY,
+  awakeDoors,
+  chainNext,
+  doorAwake,
+  markEntered,
+  morningDoor,
+  sleepBelow,
+  wakeDoors,
+} from './mitwachsen-stage-door';
+import { insideWanted } from './mitwachsen-pack';
 import { FLOOR_GAP, PYRAMIDE_FLOORS } from './worlds/pyramide/mitwachsen-pyramide';
 
 afterEach(() => {
@@ -35,7 +55,7 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
 const ALL = [...CHILD, SAND_PACK, PYRAMIDE_PACK] as const;
 
 describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
-  it('liegt in der Wüste, ohne Tor, ohne Platz, ohne Tiere; ihr Schalter ist aus', () => {
+  it('liegt in der Wüste, ohne Tor, ohne Platz, ohne Tiere; ihr Schalter ist seit P11 an', () => {
     expect(REGION_IDS).toEqual([
       'lichtung',
       'eis',
@@ -53,8 +73,10 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
     expect(PYRAMIDE.behind).toBeUndefined();
     expect(PYRAMIDE.room).toBeUndefined();
     expect(roomOf(PYRAMIDE)).toBeUndefined();
-    expect(PYRAMIDE_LIVE).toBe(false);
-    expect(insideOn('pyramide')).toBe(false);
+    expect(PYRAMIDE_LIVE).toBe(true); // P11 „Freischalten“, 26.12.2026
+    expect(insideOn('pyramide')).toBe(true);
+    expect(withoutInside('pyramide', () => insideOn('pyramide'))).toBe(false); // nur Tests halten ihn zurück
+    expect(insideOn('pyramide')).toBe(true);
     expect(gateOfRegion('pyramide')).toBe('sand'); // hinter dem Tor ihrer äußeren Gegend
     expect(gateOfRegion('sand')).toBe('sand');
     expect(gateOfRegion('lichtung')).toBeUndefined();
@@ -84,15 +106,27 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
   });
 });
 
-describe('ohne PYRAMIDE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
-  // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts, hier mit dem Paket der Pyramide in der Liste
+describe('Welt des Kindes mit Stufe 3: das Paket der Pyramide kommt nie, die Welt bleibt, wie sie ist (Abdruck)', () => {
+  // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts: ohne das Paket der Pyramide, so wie Jonas spielt
+  it.each([
+    [7, '2c4f399f'],
+    [861, '38ea1070'],
+    [367, '279235b3'],
+  ])('Seed %i mit allen Paketen samt Wüste, ohne das der Pyramide, ganz gebautem Gleis', (seed, print) => {
+    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK], BUILT))).toBe(print);
+  });
+});
+
+describe('ohne PYRAMIDE_LIVE: die Welt bleibt, wie sie ist, auch mit ihrem Paket (Abdruck)', () => {
+  // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts, hier mit dem Paket der Pyramide in der Liste; seit P11 hält
+  // `withoutInside` den Schalter zum Vergleich zurück
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     [1, 'a3cf57cb'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     [42, 'b4c8fa1e'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
-    expect(printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK]))).toBe(print);
+    expect(withoutInside('pyramide', () => printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK])))).toBe(print);
   });
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, f9ede629, 3ccce48d: die Welt ohne sie)
@@ -101,23 +135,90 @@ describe('ohne PYRAMIDE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
     [861, '38ea1070'],
     [367, '279235b3'],
   ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+    expect(withoutInside('pyramide', () => printOf(createWorld(seed, ALL, BUILT)))).toBe(print);
   });
 
   it('auch der Schalter der Pyramide allein ändert nichts, solange die Wüste aus ist', () => {
-    tryInside('pyramide');
     // seit #217 Aufgabe 14 ist die Wüste an: zum Vergleich hält `withoutLive` sie zurück, dann die Welt von vorher
     expect(withoutLive('sand', () => printOf(createWorld(7, ALL, BUILT)))).toBe('44cad025');
   });
 
   it('mit dem Blick in die Wüste, aber ohne den Schalter der Pyramide: dieselbe Welt wie ohne ihr Paket', () => {
     tryLive('sand');
-    for (const seed of [1, 2]) {
-      const sand = createWorld(seed, [SAND_PACK], BUILT);
-      const both = createWorld(seed, [SAND_PACK, PYRAMIDE_PACK], BUILT);
-      expect(printOf(both)).toBe(printOf(sand));
-      expect(both.worlds).not.toContain('pyramide');
-    }
+    withoutInside('pyramide', () => {
+      for (const seed of [1, 2]) {
+        const sand = createWorld(seed, [SAND_PACK], BUILT);
+        const both = createWorld(seed, [SAND_PACK, PYRAMIDE_PACK], BUILT);
+        expect(printOf(both)).toBe(printOf(sand));
+        expect(both.worlds).not.toContain('pyramide');
+      }
+    });
+  });
+});
+
+describe('mit PYRAMIDE_LIVE und ihrem Paket (Stufe 4): nur die Gegend in der freien Stelle kommt dazu (Abdruck)', () => {
+  // P11 „Freischalten“ (26.12.2026): bewusst neu gesetzt; vorher die Abdrücke ohne Schalter oben (2c4f399f, 38ea1070,
+  // 279235b3). Dazu kommt nur die Gegend `pyramide`; dass jedes Feld außerhalb ihrer Stelle bleibt, prüft
+  // worlds/pyramide/mitwachsen-pyramide.test.ts („die Gegend liegt ganz in der freien Stelle der Wüste …“)
+  it.each([
+    [7, '17e37781'],
+    [861, 'd02bdf4e'],
+    [367, 'f5f79232'],
+  ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
+    const world = createWorld(seed, ALL, BUILT);
+    expect(world.worlds).toContain('pyramide');
+    expect(printOf(world)).toBe(print);
+  });
+
+  it('kommt das Paket erst im Spiel (Stufe 4 gestellt), baut `attach` dieselbe Welt wie gleich mit ihm (Seed 7)', () => {
+    const before = createWorld(7, [...CHILD, SAND_PACK], BUILT);
+    expect(before.insides?.has('pyramide')).toBeFalsy();
+    const { world, chunks } = before.attach(PYRAMIDE_PACK);
+    expect(world.worlds).toContain('pyramide');
+    expect(world.insides?.has('pyramide')).toBe(true);
+    expect(printOf(world)).toBe('17e37781');
+    expect(chunks.length).toBeGreaterThan(0); // nur die Stücke der freien Stelle werden neu berechnet
+    expect(world.attach(PYRAMIDE_PACK).world).toBe(world); // ein zweites Mal: nichts
+  });
+});
+
+// P11 „Freischalten“ (26.12.2026): Die Tür öffnet erst Stufe 4, die die Eltern von Hand stellen. Mit Stufe 3 (Jonas)
+// schläft sie, nichts kommt auf ihn zu; die Tür-Kette (#255 K2) beginnt mit der Pyramide, alle anderen Orte bleiben aus
+describe('freigeschaltet (P11): Stufe 3 bleibt, wie sie war; Stufe 4 weckt über Schlaf nur die Pyramide', () => {
+  const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+  /** Alle Tore offen, alle Leisten voll: Nichts außer der Stufe und den Schaltern hält eine Tür zurück */
+  const OPEN = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'] as const;
+  const FULL = ['lichtung', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'] as const;
+
+  it('Stufe 3: kein Paket, keine wache Tür, kein Morgen-Ruf; der Spielstand der Pakete bleibt dasselbe Objekt', () => {
+    tryInside('pyramide', false); // nur der echte Schalter, kein Blick hinein
+    expect(insideOn('pyramide')).toBe(true);
+    expect(insideWanted('pyramide', { openGates: [...OPEN], age: 3 })).toBe(false);
+    expect(insideWanted('pyramide', { openGates: [...OPEN] })).toBe(false); // alte Stände ohne Stufe gelten als 3
+    expect(wakeDoors(FIRES, 3, OPEN, FULL)).toBe(FIRES);
+    expect(chainNext(FIRES, 3, OPEN, FULL)).toBeUndefined();
+    // stand die Tür schon wach (Stufe heruntergestellt), schläft sie mit Stufe 3, Nacht für Nacht
+    const woke = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'] } };
+    expect(doorAwake(woke, 'pyramide', 3)).toBe(false);
+    expect(awakeDoors(sleepBelow(woke, 3))).toEqual([]);
+    expect(awakeDoors(wakeDoors(woke, 3, OPEN, FULL))).toEqual([]);
+  });
+
+  it('Stufe 4: das Paket kommt mit offenem Sandtor; die Tür wacht erst über Schlaf, als erste der Kette, mit Morgen-Ruf', () => {
+    tryInside('pyramide', false);
+    expect(insideWanted('pyramide', { openGates: [...OPEN], age: 4 })).toBe(true);
+    expect(insideWanted('pyramide', { openGates: ['eis', 'hoehle'], age: 4 })).toBe(false); // Sandtor zu
+    expect(doorAwake(FIRES, 'pyramide', 4)).toBe(false); // hochgestellt, aber noch nicht geschlafen
+    expect(wakeDoors({}, 4, OPEN, FULL)).toEqual({}); // ohne die sechs Feuerschalen: Sturm, keine Tür
+    const night1 = wakeDoors(FIRES, 4, OPEN, FULL);
+    expect(night1[DOORS_KEY]).toEqual({ wach: ['pyramide'], morgen: 'pyramide' });
+    expect(doorAwake(night1, 'pyramide', 4)).toBe(true);
+    expect(morningDoor(night1)).toBe('pyramide');
+    // jede andere Tür bleibt zu, auch nach dem Betreten der Pyramide: Ihre Schalter sind aus
+    const entered = markEntered(night1, 'pyramide');
+    expect(morningDoor(entered)).toBeUndefined();
+    expect(chainNext(entered, 4, OPEN, FULL)).toBeUndefined();
+    expect(awakeDoors(wakeDoors(entered, 4, OPEN, FULL))).toEqual(['pyramide']);
   });
 });
 

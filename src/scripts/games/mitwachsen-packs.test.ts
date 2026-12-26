@@ -5,7 +5,8 @@ import { ICE_FINE_MODELS } from '../../data/games/worlds/eis/mitwachsen-ice-fine
 import { CAVE_MODELS } from '../../data/games/worlds/hoehle/mitwachsen-cave-models';
 import { CAVE_FINE_MODELS, CAVE_FINE_ROOST } from '../../data/games/worlds/hoehle/mitwachsen-cave-fine';
 import { PACK_IDS, PACK_WAIT_MS, Packs, RETRY_MS, riding, type LoadedPack } from './mitwachsen-packs';
-import type { Need } from './mitwachsen-pack';
+import { insideWanted, type Need } from './mitwachsen-pack';
+import { tryInside, withoutInside, withoutLive } from '../../data/games/mitwachsen-live';
 import { HINT_AFTER } from './mitwachsen-guide';
 import { plateMid } from './mitwachsen-plate';
 import { initialState, type State } from './mitwachsen-state';
@@ -187,19 +188,52 @@ describe('Welt-Pakete laden (Packs)', () => {
     SPECIES.robbe.parts = robbe;
   });
 
-  it('das Paket der Pyramide von innen (#234 P3b) holt kein Bedarf, auch mit allen Toren offen; nur der Entwickler-Schalter', async () => {
+  it('das Paket der Pyramide von innen (#234 P11, freigeschaltet): nur ab Stufe 4 mit offenem Sandtor, mit Stufe 3 nie', async () => {
+    const asked: string[] = [];
+    const packs = new Packs(
+      () => {},
+      (id) => (asked.push(id), Promise.resolve({ id } as LoadedPack)),
+      ['pyramide', 'garten'],
+    );
+    const all = { ...open, openGates: ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'] as GateId[] };
+    // Jonas: ohne Stufe (alte Stände gelten als 3) und mit Stufe 3 holt kein Bedarf es, auch mit allen Toren offen
+    await packs.want(all, gates);
+    await packs.want({ ...all, age: 3 }, gates);
+    expect(asked).toEqual([]);
+    // Stufe 4, aber das Sandtor zu: noch nicht; ohne Schalter oder ohne Wüste (zurückgehalten) nie
+    await packs.want({ ...all, openGates: ['eis', 'hoehle'], age: 4 }, gates);
+    await withoutInside('pyramide', () => packs.want({ ...all, age: 4 }, gates));
+    await withoutLive('sand', () => packs.want({ ...all, age: 4 }, gates));
+    expect(asked).toEqual([]);
+    // Stufe 4 und das Sandtor offen: das Paket der Pyramide, nicht das des Gartens (`GARTEN_LIVE` aus)
+    await packs.want({ ...all, age: 4 }, gates);
+    expect(asked).toEqual(['pyramide']);
+  });
+
+  it('der Entwickler-Schalter holt das Paket der Pyramide auch ohne Bedarf (`?entwickler=sand&innen=1`)', async () => {
     const asked: string[] = [];
     const packs = new Packs(
       () => {},
       (id) => (asked.push(id), Promise.resolve({ id } as LoadedPack)),
       ['pyramide'],
     );
-    const all = { ...open, openGates: ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'] as GateId[] };
-    await packs.want(all, gates);
+    await packs.want(bed, gates);
     expect(asked).toEqual([]);
     packs.extra = ['pyramide'];
-    await packs.want(all, gates);
+    await packs.want(bed, gates);
     expect(asked).toEqual(['pyramide']);
+  });
+
+  it('`insideWanted`: neutral für jeden Ort aus `STAGE_PLACES`, Schalter, Welt, Stufe und Tor', () => {
+    const sand = { openGates: ['sand'] as GateId[] };
+    expect(insideWanted('pyramide', { ...sand, age: 4 })).toBe(true);
+    expect(insideWanted('pyramide', sand)).toBe(false); // ohne Stufe gilt 3
+    expect(insideWanted('pyramide', { ...sand, age: 3 })).toBe(false);
+    expect(insideWanted('pyramide', { openGates: [], age: 4 })).toBe(false);
+    expect(insideWanted('garten', { openGates: ['hoehle'], age: 4 })).toBe(false); // `GARTEN_LIVE` aus
+    tryInside('garten');
+    expect(insideWanted('garten', { openGates: ['hoehle'], age: 4 })).toBe(true);
+    tryInside('garten', false);
   });
 
   it('je Paket ein Lader (Eis-Welt, Höhlenwelt, Bahn, Fahrzeuge, Grubenbahn, Wolkenwelt, Lava-Welt, Wald-Welt); jedes Paket lädt für sich, nur wenn sein Tor es braucht', async () => {

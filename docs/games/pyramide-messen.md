@@ -2,7 +2,7 @@
 
 Anleitung für den Vater (#234 P11). Die Konzeptseite sagt: „Wohlbefinden, Bildrate und Raus-Zeit erst als erledigt melden, wenn sie auf dem Gerät gemessen sind.“ Im Container zeichnet nur Software-WebGL, die Zahlen von dort sagen über das Tablet wenig. Darum misst du auf dem Tablet, und Jonas spielt dabei.
 
-**Wichtig:** Mit den Entwickler-Schaltern in der Adresse speichert das Spiel nichts. Jonas' Welt bleibt, wie sie ist. Danach das Spiel einmal **ohne** Schalter neu öffnen. Die Pyramide ist für Jonas weiter aus (`PYRAMIDE_LIVE` und `SAND_LIVE`). Das Freischalten wartet auf dich.
+**Wichtig:** Mit den Entwickler-Schaltern in der Adresse speichert das Spiel nichts. Jonas' Welt bleibt, wie sie ist. Danach das Spiel einmal **ohne** Schalter neu öffnen. Seit dem 26.12.2026 ist die Pyramide freigeschaltet (`PYRAMIDE_LIVE` an). Hinein kommt Jonas aber erst mit Stufe 4, die du im Menü für Eltern stellst (Abschnitt 6); mit Stufe 3 bleibt die Tür zu, und die Messung geht ganz ohne seine Welt.
 
 Dauer: etwa 20 Minuten, davon 10 bis 15 Minuten Spielen.
 
@@ -48,6 +48,13 @@ Das kann nur das Tablet zeigen, nicht der Container. Bitte kurz notieren:
 | Bilder je Sekunde über der Schulter | ab etwa 30, gleichmäßig | sonst „Feine Wände drinnen: aus“ als Rückfall, notfalls die Ansicht von oben |
 | Bildzeit 95 % | unter etwa 50 ms | sonst ruckelt das Drehen sichtbar |
 | Verzögerung der Eingabe | unter etwa 100 ms | sonst wirken die Pfeile träge |
-| Raus-Knopf bis draußen (mit Abblenden) | unter 1000 ms (Plan) | sonst ist das ein Fehler, den wir vor dem Freischalten beheben |
+| Raus-Knopf bis draußen (mit Abblenden) | unter 1000 ms (Plan) | sonst ist das ein Fehler, den wir sofort beheben |
 
-Unter etwa 30 Bildern je Sekunde gibt es keine Ich-Sicht (Entscheidung vom 23.12.2026). Freigeschaltet wird erst, wenn du nach der Messung „ja“ sagst.
+Unter etwa 30 Bildern je Sekunde gibt es keine Ich-Sicht (Entscheidung vom 23.12.2026). Freigeschaltet ist die Pyramide seit dem 26.12.2026 (deine Entscheidung vor der Messung); zeigt die Messung etwas, bessern wir nach.
+
+## 6. Stufe 4 für Jonas stellen
+
+1. Im Spiel oben das Zahnrad tippen (Menü für Eltern), zum Abschnitt „Spielstufe für diese Welt“.
+2. Das Feld **„ab 4“** tippen. Es öffnet sich die Sperre: den Knopf **„Halten“** 3 Sekunden gedrückt halten, bis der Ring voll ist, dann die kleine Rechenaufgabe lösen und **„Einstellen“** tippen. Die Stufe gilt nur für diese Welt (je Kind).
+3. Die Tür wacht nicht sofort auf, sondern beim nächsten Einschlafen in irgendeinem Bett, wenn vor der Pyramide alle sechs Feuerschalen brennen. Am Morgen bringt Glitzi Jonas einmal vor die Tür, und ein kleiner weißer Stern im Eingang zeigt, dass sie wach ist.
+4. Zurück auf **„ab 3“** geht mit einem Tippen, ohne Sperre. Die Tür schläft dann sofort wieder; was Jonas drinnen geschafft hat, bleibt.

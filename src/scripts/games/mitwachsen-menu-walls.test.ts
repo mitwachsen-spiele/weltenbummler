@@ -3,7 +3,7 @@
 // oder ist der Speicher gesperrt, bleibt er, wie er war. Zu sehen nur, wenn es einen Innenraum gibt: Ohne Schalter bleibt
 // das Menü des Kinds, wie es war. Im Browser: e2e/smoke.spec.ts („Feine Wände drinnen“), e2e/a11y.spec.ts.
 import { afterEach, describe, expect, it } from 'vitest';
-import { tryInside } from '../../data/games/mitwachsen-live';
+import { tryInside, withoutInside } from '../../data/games/mitwachsen-live';
 import { WALLS_KEY, plainWalls, toggleWalls, wallsShown } from './mitwachsen-menu';
 
 /** Speicher wie localStorage, in einer Map */
@@ -57,8 +57,11 @@ describe('Elternschalter „Feine Wände drinnen“', () => {
   });
 
   it('zu sehen nur mit einem Innenraum: ohne Schalter bleibt das Menü des Kinds, wie es war', () => {
-    expect(wallsShown()).toBe(false);
+    // seit #234 P11 ist die Pyramide an: der Schalter steht im Menü für Eltern; ohne sie (zurückgehalten) wie vorher
+    expect(wallsShown()).toBe(true);
+    expect(withoutInside('pyramide', wallsShown)).toBe(false);
     tryInside('pyramide');
+    expect(withoutInside('pyramide', wallsShown)).toBe(false); // zurückgehalten gilt auch kein Blick hinein
     expect(wallsShown()).toBe(true);
   });
 });

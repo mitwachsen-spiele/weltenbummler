@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen), P8 (die Ansicht von oben mit dem Dunkel der Höhle), P9 (Wesen und Töne), P10 (Bettkammer, Mond-Knopf, Aufwachen, Glitzi als Licht und Wegweiser) und von P11 Geheimgang, Geschichte des Pharaos, Doku, Spec und das Werkzeug für die Messung auf dem Gerät. Offen bleiben die Messung auf Jonas' Tablet und das Freischalten: Beides wartet auf den Vater. Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** **live seit 26.12.2026** (`PYRAMIDE_LIVE` an), hinter der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen), P8 (die Ansicht von oben mit dem Dunkel der Höhle), P9 (Wesen und Töne), P10 (Bettkammer, Mond-Knopf, Aufwachen, Glitzi als Licht und Wegweiser) und P11 (Geheimgang, Geschichte des Pharaos, Doku, Spec, Werkzeug für die Messung auf dem Gerät, Freischalten). Offen bleibt die Messung auf Jonas' Tablet: Die macht der Vater. Die Tür geht erst mit Stufe 4 auf, die nur die Eltern von Hand stellen; mit Stufe 3 holt das Spiel das Paket der Pyramide nie, und Jonas' Welt bleibt Feld für Feld, wie sie ist. Die Abschnitte P3b bis P11 unten beschreiben den Stand ihrer Zeit („weiter hinter `PYRAMIDE_LIVE` (aus)“).
 
 ## Entschieden
 
@@ -495,8 +495,8 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - [x] **Anleitung für den Vater:** [pyramide-messen.md](pyramide-messen.md). Test-Gang wie in P0 und dazu die echte Pyramide mit `?entwickler=sand&innen=1&messen=1`.
 - [x] **Leiste „Messen“** (`gang/mitwachsen-gang-messen.ts`, nur mit Entwickler-Schalter und `&messen=1`, nachgeladen, nie vorab gespeichert): misst 15 s an der Stelle, an der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe mit `GangMeter` aus dem Test-Gang), dazu jedes Tippen auf den Raus-Knopf, bis Jonas draußen steht und das warme Abblenden (450 ms) vorbei ist. Ansicht und Wände benennt sie nach den Elternschaltern, wie das Spiel sie liest, auch wenn das Menü nicht offen war. „Ergebnis kopieren“ legt alles als Text in die Zwischenablage.
 - [x] **Messung im Container:** `node scripts/measure-inside.ts` (seit #255 X1b für jeden Ort, `ORT=pyramide` oder `ORT=garten`) nach dem Build (Halle, Irrgarten, Grabkammer, je im Stand und im Gehen; `WALLS=einfach`, `CALM=1`, `TWO_D=1`, `STORY=1`). Zahlen siehe unten.
-- [ ] **Messung auf Jonas' Tablet:** wartet auf den Vater.
-- [ ] **Freischalten** (`PYRAMIDE_LIVE` an, das Paket bei Stufe 4 holen): wartet auf den Vater, erst nach der Messung.
+- [ ] **Messung auf Jonas' Tablet:** macht der Vater (Anleitung unten im Abschnitt „P11: Freischalten“).
+- [x] **Freischalten** (`PYRAMIDE_LIVE` an, das Paket bei Stufe 4 holen): am 26.12.2026, Abschnitt „P11: Freischalten“.
 
 **Wo der Plan offen war, nächstliegend gewählt:**
 
@@ -525,9 +525,33 @@ Bilder je Sekunde, je 10 s im Stand und im Gehen; `STORY=1` (alles der Geschicht
 
 Im Container kosten die feinen Wände (mit den Platten am Boden) in 3D etwa die Hälfte bis zwei Drittel der Bildrate, wie in P7; „Feine Wände drinnen: aus“ ist der Rückfall. Software-WebGL auf 2 Kernen sagt über das Tablet wenig: Entschieden wird nach der Messung auf dem Gerät.
 
+## P11: Freischalten (26.12.2026)
+
+**Entschieden am 26.12.2026, der Vater:** „Kannst du die Pyramide schon freischalten?“ Die Messung auf dem Tablet bleibt bei ihm. Das geht, weil die Tür erst mit Stufe 4 aufgeht, die nur die Eltern von Hand stellen (Sperre aus Halten, Rechnen, Bestätigen). Mit Stufe 3 ändert sich für Jonas drinnen nichts. Regeln und Tests: Spec, Abschnitt „Freischalten der Pyramide (#234 P11)“.
+
+- [x] **Schalter an:** `PYRAMIDE_LIVE` in `src/data/games/mitwachsen-live.ts`. Alle anderen Schalter bleiben, wie sie sind: `WASSER_LIVE`, `GARTEN_LIVE` bis `BIBERBAU_LIVE` und `WEGWEISER_LIVE` aus.
+- [x] **Das Paket bei Stufe 4 holen:** neuer Auslöser `insideWanted` (mitwachsen-pack.ts, neutral für jeden Ort aus `STAGE_PLACES`): Ort freigeschaltet, Stufe reicht, Tor seiner Welt offen. Für die Pyramide: Stufe 4 und Sandtor offen. Beim Öffnen einer Welt bekommt der Start die Stufe aus dem Spielstand, damit ein Neustart in der Bettkammer auf das Paket wartet. Mit Stufe 3 nie.
+- [x] **Einbau im Spiel:** `World.attach` baut jetzt auch ein Paket mit `inside` ein (bisher nur Pakete mit eigener Welt oder etwas zu legen). Ohne das kam die Gegend nach dem Hochstellen erst nach dem Neuladen; im Browser gesehen, Test „kommt das Paket erst im Spiel …“.
+- [x] **Stufe 3 bleibt, wie sie war:** kein Paket, kein Bau, dieselben Abdrücke; die Tür schläft (Sonne mit geschlossenen Augen, schläfriges Summen, kein Rot, kein Schloss, kein Wach-Stern), beim Einschlafen wacht keine Tür, kein Morgen-Ruf.
+- [x] **Stufe 4:** Das Paket kommt mit offenem Sandtor im nächsten Takt, die Gegend wird in der freien Stelle gebaut. Die Tür wacht erst beim nächsten Einschlafen, wenn alle sechs Feuerschalen brennen, als erste Tür der Kette (#255 K2), mit weißem Wach-Stern. Am Morgen bringt Glitzi Jonas einmal vor die Tür. Danach wacht keine weitere Tür: Die anderen Orte sind aus.
+- [x] **Tests mit Absicht geändert:** Die Prüfungen „Schalter aus“ halten den Schalter jetzt mit `withoutInside('pyramide', …)` zurück (neu in mitwachsen-live.ts, nur für Tests, wie `withoutLive`). Neu gesetzt sind die Abdrücke der ganzen Welt **mit** dem Paket der Pyramide (Seeds 7, 861, 367 in `mitwachsen-pyramide-live.test.ts` und `mitwachsen-garten-live.test.ts`); die Abdrücke ohne ihr Paket, also Jonas' Welt mit Stufe 3, bleiben dieselben. Im Menü für Eltern heißt der Schalter seitdem „Dunkle Orte hell“ statt „Höhle dunkel“ (dieselbe Einstellung), „Feine Wände drinnen“ steht immer da, und die Pyramide steht ohne „(noch im Bau)“ (Browser-Tests angepasst).
+- [x] **Grenzen:** keine angehoben. Vorab gespeichert ohne Three.js 1 625,6 KiB von 1 677,1 KiB (3,1 % Luft; die Regel hebt erst unter 3 % an). „Welt-Paket Pyramide“ 79,6 KB von 81,7 KB, unverändert durch das Freischalten.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Wann das Paket kommt:** schon mit Stufe 4 und offenem Sandtor, nicht erst mit wacher Tür. So ist es da, bevor die Tür über Schlaf aufwacht, und ein Neustart in der Bettkammer wartet beim Öffnen darauf (`PACK_WAIT_MS`). Mit Stufe 3 kommt es nie, wie es der Plan von P5 sagt („dass es das Spiel bei Stufe 4 und offenem Sandtor selbst holt, gehört zum Freischalten“).
+- **Die Wegweiser bleiben aus.** Weder #234 noch #255 sagen, dass sie mit der Pyramide kommen; geheimorte.md sagt ausdrücklich, dass das Anschalten der Pyramide die Lichtung erst ändert, wenn der Vater die Wegweiser dazu anschaltet.
+
+**Für den Vater: messen und Stufe 4 stellen**
+
+1. **Messen auf dem Tablet** nach [pyramide-messen.md](pyramide-messen.md): im Browser `https://weltenbummler.mitwachsen-spiele.de/?entwickler=sand&innen=1&messen=1` öffnen, an jeder Etage „Messen (15 s)“ tippen, dreimal den goldenen Raus-Knopf, „Ergebnis kopieren“ und an #234 schicken. Mit Entwickler-Schaltern speichert das Spiel nichts; danach das Spiel einmal ohne Schalter neu öffnen.
+2. **Stufe 4 stellen:** Zahnrad (Menü für Eltern), Abschnitt „Spielstufe für diese Welt“, Feld „ab 4“ tippen. Dann den Knopf „Halten“ 3 Sekunden gedrückt halten, bis der Ring voll ist, die kleine Rechenaufgabe lösen und „Einstellen“ tippen. Die Stufe gilt nur für diese Welt.
+3. **Die Tür wacht erst über Schlaf:** Brennen alle sechs Feuerschalen vor der Pyramide, wacht die Tür beim nächsten Einschlafen in irgendeinem Bett auf. Am Morgen bringt Glitzi Jonas vor die Tür; der weiße Stern im Eingang zeigt, dass sie wach ist.
+4. **Zurück:** „ab 3“ tippen geht ohne Sperre, die Tür schläft sofort wieder. Was Jonas drinnen geschafft hat, bleibt.
+
 ## Nächste Schritte
 
-- **Messung auf Jonas' Tablet** nach [pyramide-messen.md](pyramide-messen.md), dann entscheidet der Vater über das Freischalten.
+- **Messung auf Jonas' Tablet** nach [pyramide-messen.md](pyramide-messen.md); zeigt sich dort etwas (Bildrate, Wohlbefinden, Raus-Zeit), meldet es der Vater, und wir bessern nach.
 - **Flug mit Glitzi am Schluss:** bisher nur ein langes, warmes Abblenden; ob ein kurzer Moment von oben dazukommt, entscheidet der Vater.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)

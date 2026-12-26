@@ -3,7 +3,7 @@
 // Abblenden, der Raus-Knopf aus jedem Zustand, der Neustart in der Bettkammer (Stufe 4) oder im Zeltbett (Stufe 3) und
 // die Tiere, die draußen vor der Tür warten.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside } from '../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { turned, insideMove, INSIDE_FADE } from './mitwachsen-inside-rules';
 import type { InsideWay } from './mitwachsen-pack-types';
@@ -192,12 +192,15 @@ describe('Tür-Ereignis hinein und hinaus (P5)', () => {
 
   it('ohne den Schalter der Pyramide gibt es keinen Innenraum: Die Tür bleibt Kulisse, auch mit ihrem Paket', () => {
     tryInside('pyramide', false);
-    const w = createWorld(1, RULES);
-    expect(w.insides?.size).toBe(0);
-    const s = initialState(w, { openGates: ['sand'], packs: AWAKE }, 1, 4);
-    const r = step({ ...s, sleeping: false, wokeAt: -100 }, w, { type: 'raus' }, undefined, undefined, RULES);
-    expect(r.events).toEqual([]);
-    expect(rausShown(w, r.state)).toBe(false);
+    // seit P11 ist die Pyramide an: zum Vergleich hält `withoutInside` ihren Schalter zurück
+    withoutInside('pyramide', () => {
+      const w = createWorld(1, RULES);
+      expect(w.insides?.size).toBe(0);
+      const s = initialState(w, { openGates: ['sand'], packs: AWAKE }, 1, 4);
+      const r = step({ ...s, sleeping: false, wokeAt: -100 }, w, { type: 'raus' }, undefined, undefined, RULES);
+      expect(r.events).toEqual([]);
+      expect(rausShown(w, r.state)).toBe(false);
+    });
   });
 });
 
@@ -353,14 +356,29 @@ describe('Neustart (P5): Bettkammer bei Stufe 4, Zeltbett bei Stufe 3', () => {
   it('ohne den Schalter der Pyramide (Paket da oder nicht) wacht, wer drinnen war, im Zeltbett auf', () => {
     const position = [...way().landing[0]!] as [number, number]; // mit beiden Schaltern gemerkt
     tryInside('pyramide', false);
-    for (const packs of [[SAND_PACK], RULES]) {
-      const w = createWorld(1, packs);
-      for (const age of [3, 4] as const)
-        expect(initialState(w, { openGates: ['sand'], position }, 1, age).player).toMatchObject({
-          x: w.homes.sand.bed[0],
-          y: w.homes.sand.bed[1],
-        });
-    }
+    // seit P11 ist die Pyramide an: zum Vergleich hält `withoutInside` ihren Schalter zurück
+    withoutInside('pyramide', () => {
+      for (const packs of [[SAND_PACK], RULES]) {
+        const w = createWorld(1, packs);
+        for (const age of [3, 4] as const)
+          expect(initialState(w, { openGates: ['sand'], position }, 1, age).player).toMatchObject({
+            x: w.homes.sand.bed[0],
+            y: w.homes.sand.bed[1],
+          });
+      }
+    });
+  });
+
+  it('mit dem Schalter (seit P11 an), aber ohne das Paket (Stufe 3 holt es nie): wer drinnen war, wacht im Zeltbett auf', () => {
+    const position = [...way().landing[0]!] as [number, number];
+    tryInside('pyramide', false); // nur der echte Schalter `PYRAMIDE_LIVE`, kein Blick hinein
+    const w = createWorld(1, [SAND_PACK]);
+    expect(w.worlds).not.toContain('pyramide');
+    for (const age of [3, 4] as const)
+      expect(initialState(w, { openGates: ['sand'], position }, 1, age).player).toMatchObject({
+        x: w.homes.sand.bed[0],
+        y: w.homes.sand.bed[1],
+      });
   });
 
   it('wer draußen in der Wüste war, wacht im Zeltbett auf, gleich welche Stufe', () => {

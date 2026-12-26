@@ -8,7 +8,7 @@
 // die Welt des Kindes prüft mitwachsen-sand-live.test.ts.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
-import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside } from '../../../../data/games/mitwachsen-live';
 import {
   FEUERSCHALEN,
   PYRAMIDE,
@@ -649,7 +649,9 @@ describe('die schlafende Tür', () => {
     expect(sandort(r.events)).toMatchObject([{ ort: 'tuer', n: 2 }]); // hell: Hier hängt P5 das Hineingehen an
     expect(doorBodies({ ...r.s, age: 4 }, W, AT)[0]!.key).toContain('true');
     tryInside('pyramide', false);
-    expect(doorStage(woke, 4)).toBe('schlaeft'); // ohne Schalter schläft sie
+    expect(doorStage(woke, 4)).toBe('wach'); // seit #234 P11 ist `PYRAMIDE_LIVE` an, auch ohne Blick hinein
+    expect(doorStage(woke, 3)).toBe('schlaeft'); // mit Stufe 3 schläft sie trotzdem
+    expect(withoutInside('pyramide', () => doorStage(woke, 4))).toBe('schlaeft'); // ohne Schalter schläft sie
   });
 
   it('die neutrale Bedingung der Tür (`placeReady`) sagt dasselbe wie der Sturm (`stormGone`), auch bei falschen Einträgen', () => {

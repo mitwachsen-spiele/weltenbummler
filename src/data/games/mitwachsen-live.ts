@@ -6,8 +6,8 @@
 // Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
 // `SAND_LIVE`, seit Aufgabe 14 („Messung und Freischalten“, 25.12.2026) an; er bleibt wie die anderen. Die Wasserwelt
-// (Plan docs/games/wasserwelt.md, Tracking #235): `WASSER_LIVE`, aus bis W12 („Schalter an“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, aus
-// bis P11, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
+// (Plan docs/games/wasserwelt.md, Tracking #235): `WASSER_LIVE`, aus bis W12 („Schalter an“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
+// P11 („Freischalten“, 26.12.2026) an, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
 // Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
 // hinter `WEGWEISER_LIVE`, aus. Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
@@ -106,10 +106,13 @@ export const INSIDE_IDS = [
 ] as const;
 export type InsideId = (typeof INSIDE_IDS)[number];
 /**
- * Freigabe der Pyramide von innen (#234), aus bis P11 („Freischalten“). Dazu braucht es die Spielstufe 4 der Welt
- * (src/data/games/mitwachsen-stage.ts) und die Wüste selbst (`SAND_LIVE`): Aus schläft die Tür immer, auch mit Stufe 4
+ * Freigabe der Pyramide von innen (#234), seit P11 („Freischalten“, 26.12.2026, Entscheidung des Vaters) an. Dazu braucht
+ * es die Spielstufe 4 der Welt (src/data/games/mitwachsen-stage.ts, die Eltern stellen sie von Hand) und die Wüste selbst
+ * (`SAND_LIVE`): Mit Stufe 3 schläft die Tür immer, und das Paket der Pyramide wird nie geholt (`insideWanted` in
+ * mitwachsen-pack.ts), die Welt des Kindes bleibt Feld für Feld, wie sie ist (Abdruck-Test
+ * `mitwachsen-pyramide-live.test.ts`). Aus (bis P11) schlief die Tür immer, auch mit Stufe 4
  */
-export const PYRAMIDE_LIVE: boolean = false;
+export const PYRAMIDE_LIVE: boolean = true;
 /**
  * Freigabe der Geheimorte (#255, je Ort eine Lieferung X1 bis X6), alle aus, bis der Vater entscheidet: Aus baut die Welt
  * den Ort nicht (`buildWithin` in mitwachsen-ferne.ts), seine Tür schläft immer, und an der Welt des Kindes ändert sich
@@ -136,13 +139,30 @@ const INSIDE: Readonly<Record<InsideId, boolean>> = {
   biberbau: BIBERBAU_LIVE,
 };
 const triedInside = new Set<InsideId>(); // Blick hinein und Tests: Innenraum für diese Seite an
-/** Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`, `GARTEN_LIVE` …; im Blick hinein und in Tests auch `tryInside`)? */
-export const insideOn = (id: InsideId): boolean => INSIDE[id] || triedInside.has(id);
+const heldInside = new Set<InsideId>(); // nur Tests: Innenraum zum Vergleich aus, auch wenn freigeschaltet (`withoutInside`)
+/**
+ * Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`, `GARTEN_LIVE` …; im Blick hinein und in Tests auch
+ * `tryInside`)? Nie, während ein Test ihn zurückhält (`withoutInside`)
+ */
+export const insideOn = (id: InsideId): boolean => !heldInside.has(id) && (INSIDE[id] || triedInside.has(id));
 /**
  * Innenraum `id` an- oder ausschalten, nur im Arbeitsspeicher: Tests und der Entwickler-Schalter
  * `?entwickler=sand&innen=1` (`insidesIn` in mitwachsen-dev.ts, #234 P3b); gespeichert wird nichts
  */
 export const tryInside = (id: InsideId, on = true) => void (on ? triedInside.add(id) : triedInside.delete(id));
+/**
+ * Nur Tests: `run` so ausführen, als wäre der Innenraum `id` nicht freigeschaltet (wie `withoutLive`; nötig, seit die
+ * Pyramide an ist, #234 P11): Die Prüfungen „Schalter aus“ bleiben so für jeden Ort gültig. Danach gilt wieder, was
+ * vorher galt, auch wenn `run` wirft
+ */
+export function withoutInside<T>(id: InsideId, run: () => T): T {
+  heldInside.add(id);
+  try {
+    return run();
+  } finally {
+    heldInside.delete(id);
+  }
+}
 
 /**
  * Freigabe der Wegweiser zu den Geheimorten (#255 K3), aus, bis der Vater entscheidet: Aus steht auf der Lichtung kein

@@ -4,7 +4,7 @@
 // Schalter ändert sich nichts. Plan: docs/games/geheimorte.md, Spec: Abschnitt „Baukasten für alle (#255 K1)“
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
-import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside } from '../../../../data/games/mitwachsen-live';
 import { DIRS } from '../../../../lib/games/front';
 import { BED, buildInside, floorSpots } from '../../mitwachsen-inside';
 import { SLIDE, geheimWalls } from '../../mitwachsen-inside-geheim';
@@ -177,7 +177,8 @@ describe('Zonen als Etagen für jeden Ort (#255 K1)', () => {
 
   it('ohne Innenraum (Schalter aus) keine Abbildung und keine Zone', () => {
     tryInside('pyramide', false);
-    const w = createWorld(1, [SAND_PACK, PYRAMIDE_PACK]);
+    // seit #234 P11 ist die Pyramide an: zum Vergleich hält `withoutInside` ihren Schalter zurück
+    const w = withoutInside('pyramide', () => createWorld(1, [SAND_PACK, PYRAMIDE_PACK]));
     expect(w.insides?.has('pyramide')).toBe(false);
     expect(placeMap(w, 'pyramide', PYRAMIDE_PLACE)).toBeNull();
     expect(zoneOf(w, 'pyramide', PYRAMIDE_PLACE, [0, 0])).toBeUndefined();
@@ -220,7 +221,8 @@ describe('Geheimwand für jeden Ort (#255 K1)', () => {
     expect(through.map((e) => e.type === 'inside' && e.what)).toEqual(['geheim']);
     // ohne Innenraum keine Wand
     tryInside('pyramide', false);
-    expect(PROBE.of(createWorld(1, [SAND_PACK, PYRAMIDE_PACK]))).toEqual([]);
+    // seit #234 P11 ist die Pyramide an: „ohne Innenraum“ hält ihren Schalter mit `withoutInside` zurück
+    expect(PROBE.of(withoutInside('pyramide', () => createWorld(1, [SAND_PACK, PYRAMIDE_PACK])))).toEqual([]);
   });
 
   it('nur von der tiefen Seite, nie im Fahrzeug, nie per Antippen', () => {

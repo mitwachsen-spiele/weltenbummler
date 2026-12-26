@@ -12,6 +12,7 @@ import type { GuideRules, Hint } from './mitwachsen-guide';
 import {
   bahnWanted,
   fahrtWanted,
+  insideWanted,
   lavaWanted,
   needsPack,
   sandWanted,
@@ -31,13 +32,15 @@ import { beyondRing } from './mitwachsen-world';
 
 /**
  * Auslöser der späten Welten: Ihr Paket kommt schon vor dem Tor, sobald ihr Bote kommen kann (Glitzi `wolkenWanted`,
- * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9; die Erdmännchen `sandWanted`, #217 Aufgabe 10)
+ * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9; die Erdmännchen `sandWanted`, #217 Aufgabe 10).
+ * Die Pyramide von innen (#234 P11, freigeschaltet am 26.12.2026): ab Stufe 4 mit offenem Sandtor (`insideWanted`)
  */
 const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
   wolken: wolkenWanted,
   lava: lavaWanted,
   wald: waldWanted,
   sand: sandWanted,
+  pyramide: (need) => insideWanted('pyramide', need),
 };
 
 /** Ein geladenes Welt-Paket mit den Regeln und Zeichenteilen, die es der Ansicht mitbringt (3D-Teil auf Abruf) */
@@ -75,11 +78,13 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   lava: () => import('./worlds/lava').then((m) => m.pack), // hinter `LAVA_LIVE` (#96); schon vor dem Tor, wenn Pünktchen kommen kann (`lavaWanted`)
   wald: () => import('./worlds/wald').then((m) => m.pack), // `WALD_LIVE` (#147, seit Aufgabe 12 an); schon vor dem Tor, wenn der alte Specht kommen kann (`waldWanted`, Aufgabe 9)
   sand: () => import('./worlds/sand').then((m) => m.pack), // `SAND_LIVE` (#217, seit Aufgabe 14 an); schon vor dem Tor, wenn die Erdmännchen kommen können (`sandWanted`, Aufgabe 10)
-  // die Pyramide von innen (#234 P3b), eine Gegend in der Wüste ohne eigenes Tor: Kein Bedarf holt sie (`wantOne`), nur
-  // der Entwickler-Schalter `?entwickler=sand&innen=1`; die Tür (P5) bringt später ihren Auslöser
+  // die Pyramide von innen (#234 P3b), eine Gegend in der Wüste ohne eigenes Tor: `PYRAMIDE_LIVE` (seit P11 am
+  // 26.12.2026 an); geholt ab Stufe 4 mit offenem Sandtor (`TRIGGERS`, `insideWanted`), nie mit Stufe 3, dazu der
+  // Entwickler-Schalter `?entwickler=sand&innen=1`
   pyramide: () => import('./worlds/pyramide').then((m) => m.pack),
-  // der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg: wie die Pyramide holt ihn kein Bedarf,
-  // nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
+  // der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg: holt kein Bedarf, solange `GARTEN_LIVE`
+  // aus ist (wie die Pyramide bis P11); mit dem Freischalten bekommt er wie sie einen Eintrag in `TRIGGERS` über
+  // `insideWanted`, bis dahin nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
   garten: () => import('./worlds/garten').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12): bis W11 nur per Entwickler-Schalter
 };
@@ -187,7 +192,7 @@ export class Packs {
   private wantOne(id: PackId, need: Need, gates: ReadonlyMap<GateId, GateAt>, now: number) {
     const as = ALONG[id] ?? id; // gewollt wie das Paket, mit dem es kommt
     // bewusst nur das eigene Tor (`behind`), nicht `gateOfRegion`: Eine Gegend in einer Gegend (die Pyramide, #234 P3)
-    // hat kein Tor, ihr Paket soll nicht schon mit der Nähe zum Tor ihrer äußeren Welt kommen (bis P5 nur per Schalter)
+    // hat kein Tor, ihr Paket soll nicht schon mit der Nähe zum Tor ihrer äußeren Welt kommen (sie kommt über ihren Auslöser, `insideWanted`)
     const gate = REGIONS.find((r) => r.id === as)?.behind;
     const own = as === 'bahn' ? bahnWanted(need) : as === 'fahrt' && fahrtWanted(need);
     const wanted =

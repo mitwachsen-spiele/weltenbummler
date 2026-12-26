@@ -17,6 +17,7 @@ import {
   liveOn,
   tryInside,
   tryLive,
+  withoutInside,
   withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { FAR_SLOTS, GEHEIMORT_IDS } from '../../data/games/mitwachsen-geheimorte';
@@ -121,7 +122,7 @@ describe('Stufen und Orte', () => {
     for (const p of STAGE_PLACES) expect(p.text.length, p.id).toBeGreaterThan(20);
   });
 
-  it('alle Geheimorte sind aus (#255 K1): eigener Schalter, ohne Welt-Schalter freigeschaltet nur mit ihm', () => {
+  it('alle Geheimorte sind aus (#255 K1), nur die Pyramide ist an (#234 P11): eigener Schalter, ohne Welt-Schalter freigeschaltet nur mit ihm', () => {
     expect([GARTEN_LIVE, RIFF_LIVE, EISGROTTE_LIVE, GLUTKUECHE_LIVE, WOLKENSCHLOSS_LIVE, BIBERBAU_LIVE]).toEqual([
       false,
       false,
@@ -130,7 +131,7 @@ describe('Stufen und Orte', () => {
       false,
       false,
     ]);
-    for (const p of STAGE_PLACES) expect(placeLive(p), p.id).toBe(false);
+    for (const p of STAGE_PLACES) expect(placeLive(p), p.id).toBe(p.id === 'pyramide');
     const garten = STAGE_PLACES.find((p) => p.id === 'garten')!;
     tryInside('garten');
     expect(placeLive(garten)).toBe(true); // die Grotte braucht keinen Welt-Schalter
@@ -156,14 +157,13 @@ describe('Stufen und Orte', () => {
     expect(RIFF_LIVE).toBe(false);
   });
 
-  it('die Pyramide ist aus: eigener Schalter `PYRAMIDE_LIVE` (aus) und die Wüste (`SAND_LIVE`, seit #217 Aufgabe 14 an)', () => {
-    expect(PYRAMIDE_LIVE).toBe(false);
+  it('die Pyramide ist an: eigener Schalter `PYRAMIDE_LIVE` (seit #234 P11, 26.12.2026) und die Wüste (`SAND_LIVE`, seit #217 Aufgabe 14)', () => {
+    expect(PYRAMIDE_LIVE).toBe(true);
     expect(SAND_LIVE).toBe(true);
-    expect(insideOn('pyramide')).toBe(false);
-    expect(placeLive(STAGE_PLACES[0]!)).toBe(false);
-    tryInside('pyramide');
-    expect(withoutLive('sand', () => placeLive(STAGE_PLACES[0]!))).toBe(false); // ohne die Wüste nicht
+    expect(insideOn('pyramide')).toBe(true);
     expect(placeLive(STAGE_PLACES[0]!)).toBe(true);
+    expect(withoutLive('sand', () => placeLive(STAGE_PLACES[0]!))).toBe(false); // ohne die Wüste nicht
+    expect(withoutInside('pyramide', () => placeLive(STAGE_PLACES[0]!))).toBe(false); // ohne ihren Schalter nicht
   });
 });
 
@@ -375,20 +375,26 @@ describe('Blick hinein: eine Tür wecken (#255 X1b, `withAwake`, nur der Entwick
 
 describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', () => {
   it('Stufe 4 ohne Schalter: Die Tür bleibt im Schlaf', () => {
-    const world = worldOf(1);
-    const r = intoBed(besideBed(world, { age: 4, openGates: ['sand'] }), world);
-    expect(awakeDoors(r.state.packs)).toEqual([]);
+    // seit #234 P11 ist die Pyramide an: zum Vergleich hält `withoutInside` ihren Schalter zurück, auch mit den Schalen
+    withoutInside('pyramide', () => {
+      const world = worldOf(1);
+      const r = intoBed(besideBed(world, { age: 4, openGates: ['sand'], packs: FIRES }), world);
+      expect(awakeDoors(r.state.packs)).toEqual([]);
+    });
   });
 
   it('Stufe 4, alle Tore offen, alle Schalter aus (#255 K1): Keine Tür wacht, der Spielstand der Pakete bleibt dasselbe Objekt', () => {
     const packs = { ...FIRES, innen: { wach: ['garten', 'eisgrotte', 'unbekannt'] } };
     const open = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'] as const;
-    // was schon wach steht, bleibt (bei Stufe 4 schläft nichts ein), es kommt nur nichts dazu
-    expect(wakeDoors(packs, 4, open)).toBe(packs);
-    expect(awakeDoors(packs)).toEqual(['garten', 'eisgrotte']);
-    for (const id of INSIDE_IDS) expect(doorAwake(packs, id, 4), id).toBe(false); // aus: nie wach
-    const bare = { ...FIRES };
-    expect(wakeDoors(bare, 4, open)).toBe(bare);
+    // seit #234 P11 ist die Pyramide an: „alle Schalter aus“ hält ihren mit `withoutInside` zurück
+    withoutInside('pyramide', () => {
+      // was schon wach steht, bleibt (bei Stufe 4 schläft nichts ein), es kommt nur nichts dazu
+      expect(wakeDoors(packs, 4, open)).toBe(packs);
+      expect(awakeDoors(packs)).toEqual(['garten', 'eisgrotte']);
+      for (const id of INSIDE_IDS) expect(doorAwake(packs, id, 4), id).toBe(false); // aus: nie wach
+      const bare = { ...FIRES };
+      expect(wakeDoors(bare, 4, open)).toBe(bare);
+    });
   });
 
   it('Stufe 4, Schalter an, Sandtor offen: nach dem Hochstellen noch schlafend, nach dem Einschlafen wach', () => {

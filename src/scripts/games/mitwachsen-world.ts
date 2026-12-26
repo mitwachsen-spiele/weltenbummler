@@ -937,13 +937,15 @@ function build(
   const chunks = from ? changedChunks(from.regions, regions) : new Set<string>(); // feste Karte vor und nach dem Einbau
   if (from) cache.adopt(from.cache, chunks);
   // Ein Paket nur mit Regeln (Fahrzeuge) baut nichts, eins, das nach diesem Spielstand nichts legt (`lays`, Grubenbahn
-  // vor dem Graben), auch nicht: dieselbe Welt, es kommt nur in die Liste (`relay` legt, sobald es etwas zu legen gibt)
+  // vor dem Graben), auch nicht: dieselbe Welt, es kommt nur in die Liste (`relay` legt, sobald es etwas zu legen gibt).
+  // Ein Paket einer Gegend in einer Gegend (`inside`, die Pyramide #234) baut: Seit dem Freischalten (P11) kommt es erst
+  // im Spiel an, wenn die Eltern Stufe 4 stellen, und die Welt bekommt dann ihre Gegend wie gleich mit ihm gebaut
   const withPacks = (packs: readonly WorldPack[]): World => {
     const has = (pack: WorldPack) => packs.some((p) => p.id === pack.id);
     const w: World = {
       ...base,
       attach: (pack) =>
-        has(pack) || (!pack.build && !(pack.lay && (pack.lays?.(saved) ?? true)))
+        has(pack) || (!pack.build && !pack.inside && !(pack.lay && (pack.lays?.(saved) ?? true)))
           ? { world: has(pack) || !pack.lay ? w : withPacks([...packs, pack]), chunks: [] }
           : build(seed, [...packs, pack], saved, { regions, cache }),
       relay: (next) => build(seed, packs, next, { regions, cache }),

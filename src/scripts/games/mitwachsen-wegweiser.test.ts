@@ -11,6 +11,7 @@ import {
   tryLive,
   tryWegweiser,
   wegweiserOn,
+  withoutInside,
   withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
@@ -75,10 +76,10 @@ describe('Schalter (#255 K3)', () => {
   });
 
   it('ein Wegweiser steht nur mit Schalter und mindestens einem freigeschalteten Ort', () => {
-    expect(signpostOn()).toBe(false);
+    expect(signpostOn()).toBe(false); // die Pyramide ist seit #234 P11 an, `WEGWEISER_LIVE` bleibt aus: kein Wegweiser
     tryWegweiser();
-    expect(signpostOn()).toBe(false); // kein Ort an (alle Schalter der Orte aus)
-    tryInside('pyramide');
+    // kein Ort an (alle Schalter der Orte aus; den der Pyramide hält `withoutInside` zurück)
+    expect(withoutInside('pyramide', signpostOn)).toBe(false);
     // die Pyramide braucht dazu die Wüste; die ist seit #217 Aufgabe 14 an: zum Vergleich zurückgehalten
     withoutLive('sand', () => expect(signpostOn()).toBe(false));
     expect(signpostOn()).toBe(true);
@@ -105,8 +106,18 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
 
   it('auch der Schalter der Wegweiser allein ändert nichts, solange kein Ort an ist (alle Pakete, Seed 7)', () => {
     tryWegweiser();
-    // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, wie in mitwachsen-pyramide-live.test.ts)
-    expect(printOf(createWorld(7, ALL, BUILT))).toBe('2c4f399f');
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, wie in mitwachsen-pyramide-live.test.ts);
+    // seit #234 P11 ist die Pyramide an: „kein Ort an“ hält ihren Schalter mit `withoutInside` zurück
+    expect(withoutInside('pyramide', () => printOf(createWorld(7, ALL, BUILT)))).toBe('2c4f399f');
+  });
+
+  it('die Pyramide an (#234 P11), `WEGWEISER_LIVE` aus: kein Wegweiser, die Lichtung bleibt (alle Pakete, Seed 7)', () => {
+    // derselbe Abdruck wie „mit PYRAMIDE_LIVE und ihrem Paket“ in mitwachsen-pyramide-live.test.ts: nur die Gegend der
+    // Pyramide kommt dazu, auf der Lichtung steht nichts Neues
+    const world = createWorld(7, ALL, BUILT);
+    expect(printOf(world)).toBe('17e37781');
+    expect(world.cell(...POST).deco).not.toBe('wegweiser');
+    expect(wegweiserBodies({ packs: { innen: { wach: ['pyramide'] } }, age: 4 }, world)).toEqual([]);
   });
 
   it('und ein Ort allein (ohne den Schalter der Wegweiser) stellt keinen auf', () => {
@@ -194,7 +205,9 @@ describe('Schilder: eins je freigeschaltetem Ort, Bild statt Schrift, leuchtet n
     tryInside('garten');
     expect(lichtungSigns(POST, gates, awake('garten'), 4)).toEqual([]);
     tryWegweiser();
-    expect(lichtungSigns(POST, gates, {}, 4).map((s) => s.id)).toEqual(['garten']);
+    // seit #234 P11 ist die Pyramide an: hier nur der Garten, ihren Schalter hält `withoutInside` zurück
+    expect(withoutInside('pyramide', () => lichtungSigns(POST, gates, {}, 4).map((s) => s.id))).toEqual(['garten']);
+    expect(lichtungSigns(POST, gates, {}, 4).map((s) => s.id)).toEqual(['pyramide', 'garten']);
   });
 
   it('in der Reihe der Tür-Kette, je Ort sein eigenes Bild', () => {
@@ -211,8 +224,9 @@ describe('Schilder: eins je freigeschaltetem Ort, Bild statt Schrift, leuchtet n
   it('leuchtet nur, wenn die Tür wach ist: wach im Spielstand, Stufe 4, Ort an', () => {
     tryWegweiser();
     tryInside('garten');
+    // seit #234 P11 ist die Pyramide an: hier nur Garten und Eisgrotte, ihren Schalter hält `withoutInside` zurück
     const lit = (packs: Readonly<Record<string, unknown>>, age: 3 | 4) =>
-      lichtungSigns(POST, gates, packs, age).map((s) => s.lit);
+      withoutInside('pyramide', () => lichtungSigns(POST, gates, packs, age).map((s) => s.lit));
     expect(lit({}, 4)).toEqual([false]); // schläft: matt
     expect(lit(awake('garten'), 4)).toEqual([true]);
     expect(lit(awake('garten'), 3)).toEqual([false]); // Stufe heruntergestellt: schläft

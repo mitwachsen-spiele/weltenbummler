@@ -53,13 +53,26 @@ describe('ohne GARTEN_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', 
     expect(printOf(createWorld(seed, [...PACKS, GARTEN_PACK]))).toBe(print);
   });
 
-  // seit #217 Aufgabe 14 mit freigeschalteter Wüste (vorher 44cad025, f9ede629, 3ccce48d)
+  // dieselben Abdrücke wie „mit PYRAMIDE_LIVE und ihrem Paket“ in mitwachsen-pyramide-live.test.ts: seit #234 P11
+  // (26.12.2026) ist die Pyramide an und mit ihrem Paket in der Liste gebaut (vorher 2c4f399f, 38ea1070, 279235b3; seit
+  // #217 Aufgabe 14 mit freigeschalteter Wüste, davor 44cad025, f9ede629, 3ccce48d)
+  it.each([
+    [7, '17e37781'],
+    [861, 'd02bdf4e'],
+    [367, 'f5f79232'],
+  ])('Seed %i mit allen Paketen samt Wüste, Pyramide und Garten, ganz gebautem Gleis', (seed, print) => {
+    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+  });
+
+  // die Welt, die das Kind wirklich hat (Stufe 3: das Paket der Pyramide kommt nie, `insideWanted`): mit dem Paket des
+  // Gartens in der Liste dieselben Abdrücke wie vor #234 P11, also ändert der Garten ohne Schalter dort nichts
+  const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
   it.each([
     [7, '2c4f399f'],
     [861, '38ea1070'],
     [367, '279235b3'],
-  ])('Seed %i mit allen Paketen samt Wüste, Pyramide und Garten, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+  ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Garten, ohne Pyramide', (seed, print) => {
+    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, GARTEN_PACK], BUILT))).toBe(print);
   });
 });
 

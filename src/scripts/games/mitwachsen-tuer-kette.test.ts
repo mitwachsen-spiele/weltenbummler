@@ -6,7 +6,14 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Tür-Kette (#255 K2)“)
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
-import { INSIDE_IDS, tryInside, tryLive, withoutLive, type InsideId } from '../../data/games/mitwachsen-live';
+import {
+  INSIDE_IDS,
+  tryInside,
+  tryLive,
+  withoutInside,
+  withoutLive,
+  type InsideId,
+} from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES, type Age } from '../../data/games/mitwachsen-stage';
 import { hash } from '../../lib/games/rng';
 import { INSIDE_FADE } from './mitwachsen-inside-rules';
@@ -215,7 +222,10 @@ describe('nie mehr als eine Tür je Nacht', () => {
       const open = ALL.filter((_, k) => bit(30 + k));
       const age: Age = bit(40) ? 4 : 3;
       const packs = { ...FIRES, [DOORS_KEY]: { wach, betreten } };
-      const r = night(packs, age, open);
+      // die Pyramide ist seit #234 P11 an: Ist sie in dieser Lage aus, hält `withoutInside` ihren Schalter zurück
+      const r = ids.includes('pyramide')
+        ? night(packs, age, open)
+        : withoutInside('pyramide', () => night(packs, age, open));
       if (r.woke.length > 1) bad.push(`${i}: ${r.woke.join(',')}`);
       // wer schon wach war, bleibt wach (bei Stufe 4), niemand wacht ohne Schalter
       if (age === 4 && !wach.every((id) => awakeDoors(r.packs).includes(id))) bad.push(`${i}: eingeschlafen`);
@@ -279,8 +289,11 @@ describe('alte Spielstände', () => {
 
   it('alle Schalter aus, Stufe 4, alle Tore offen, alte Einträge: dasselbe Objekt, kein Morgen-Ruf', () => {
     const packs = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
-    expect(wakeDoors(packs, 4, ALL)).toBe(packs);
-    for (const id of INSIDE_IDS) expect(doorAwake(packs, id, 4)).toBe(false);
+    // seit #234 P11 ist die Pyramide an: „alle aus“ hält ihren Schalter mit `withoutInside` zurück
+    withoutInside('pyramide', () => {
+      expect(wakeDoors(packs, 4, ALL)).toBe(packs);
+      for (const id of INSIDE_IDS) expect(doorAwake(packs, id, 4)).toBe(false);
+    });
   });
 });
 
@@ -433,10 +446,13 @@ describe('am Morgen: Glitzi bringt Jonas nah an die neue Tür, aus jedem Bett', 
     expect(r3.events.some((e) => e.type === 'inside')).toBe(false);
     expect(r3.s.packs).toBe(three.packs);
     tryInside('pyramide', false);
-    const off = asleepIn(world, 'lichtung', CALLED);
-    const r = go(off, world, WAKE);
-    expect(r.events.some((e) => e.type === 'inside')).toBe(false);
-    expect(r.s.packs).toBe(off.packs);
+    // seit #234 P11 ist die Pyramide an: „Schalter aus“ hält ihn mit `withoutInside` zurück
+    withoutInside('pyramide', () => {
+      const off = asleepIn(world, 'lichtung', CALLED);
+      const r = go(off, world, WAKE);
+      expect(r.events.some((e) => e.type === 'inside')).toBe(false);
+      expect(r.s.packs).toBe(off.packs);
+    });
   });
 
   it('ohne Ruf (alle alten Stände): Aufwachen wie immer, dasselbe Objekt der Pakete', () => {
