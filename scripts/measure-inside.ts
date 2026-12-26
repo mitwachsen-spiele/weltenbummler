@@ -6,7 +6,9 @@
 // WebGL in 2D), Seed 1, Tablet-Größe 1024 × 768, und misst an den Stellen des Orts (`PLACES`) je 10 s im Stand und 10 s
 // im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand eine Vierteldrehung nach rechts). Pyramide: in der Halle hinter
 // der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
-// Halle hinter der Wurzeltreppe, im Tunnel bergauf und an der Tropfquelle bei den Tropfis. Gemessen werden der Abstand
+// Halle hinter der Wurzeltreppe, im Tunnel bergauf und an der Tropfquelle bei den Tropfis; seit Schritt c (#255 X1c) auf
+// der mittleren Moosstufe zwischen den Knospis und im Saal des Glashauses vor den Lichtfängern (`SPOTS=stufen,saal`
+// misst nur diese Stellen). Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene). Mit `WALLS=einfach` der Elternschalter
 // „Feine Wände drinnen: aus“, mit `CALM=1` „Kamera bewegen: aus“ (3D von oben), mit `STORY=1` ist in der Pyramide die
@@ -63,7 +65,9 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
     spots: { halle: 'halle', irrgarten: 'irrgarten', grabkammer: 'grabkammer' },
   },
   // der Garten oben (#255 X1b), Zone 1: Halle (Plan 16, 23), Tunnel bergauf (17, 11), vor der Tropfquelle (5, 15) mit
-  // Blick zu den Tropfis; die Tür drinnen liegt im Plan bei (16, 28)
+  // Blick zu den Tropfis; die Tür drinnen liegt im Plan bei (16, 28). Seit X1c auch Zone 2, die mittlere Moosstufe
+  // (Plan der Moosstufen 18, 14, Blick auf die obere Stufe), und Zone 3, der Saal des Glashauses (Plan 18, 9, Blick
+  // zur Wurzeltreppe hinauf); die Zonen liegen in jedem Seed gleich im Platz weit weg
   garten: {
     url: '?entwickler=hoehle&innen=1',
     region: 'garten',
@@ -71,6 +75,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       halle: { dx: 0, dy: -5, dir: 'n' },
       tunnel: { dx: 1, dy: -17, dir: 'n' },
       quelle: { dx: -11, dy: -13, dir: 'n' },
+      stufen: { dx: 41, dy: -12, dir: 'n' },
+      saal: { dx: 2, dy: -45, dir: 'n' },
     },
   },
 };
@@ -212,7 +218,8 @@ try {
   );
   const rows: Record<string, unknown>[] = [];
   const view = TWO_D ? '2D' : process.env.CALM ? '3D oben' : '3D Schulter';
-  for (const [name, spot] of Object.entries(PLACE.spots))
+  const only = process.env.SPOTS?.split(',');
+  for (const [name, spot] of Object.entries(PLACE.spots).filter(([n]) => !only || only.includes(n)))
     for (const walk of [false, true]) {
       await place(page, PLACE.region, spot);
       await page.waitForTimeout(2000); // Kamera und Bild kommen an

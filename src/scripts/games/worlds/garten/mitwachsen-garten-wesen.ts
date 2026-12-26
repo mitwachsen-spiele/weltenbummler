@@ -8,25 +8,41 @@
 // kurzen Bahn an der Wand des Nebenraums auf und ab, nie auf Jonas zu, nie hinter ihn; ist er nah, wartet er. Läuft
 // Jonas hinein, hüpft ein Tropfi einmal in die Höhe („plip“), dann ruht er wieder. Jonas darf ihnen folgen, gesammelt
 // werden sie nie; keiner steht im Weg zu Tür, Treppe oder Quelle.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
+// Seit Schritt c (#255 X1c) die Knospis auf den Moosstufen und zwei weitere Tropfis an ihrem Teich im Glashaus:
+// - Knospis (Hub-Seite: „runde Blütenknospen mit Gesicht … Auf jeder Moosstufe schlafen Knospis“): auf jedem Erdhügel
+//   `h` eine, zehn auf den drei Stufen, jede mit eigener Farbe, die oben aus der Knospe lugt. Sie schlafen und stehen
+//   fest auf ihrem Hügel (der Hügel ist fest, sie rollen nie). Läuft Jonas in einen Hügel, blinzelt die Knospi, reckt
+//   sich, gähnt leise („mmh“) und schläft weiter. Geweckt und gegossen werden sie mit der Geschichte (Schritt d).
+// - Tropfis am Teich: einer sitzt auf einem Seerosenblatt gleich am Fund C, einer hüpft auf den Blättern der vorderen
+//   Reihe hin und her; Jonas kann am Ufer neben ihm hergehen. Beide antworten wie die an der Quelle.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zonen
+// 2 und 3 (#255 X1c)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { dirOf } from '../../mitwachsen-inside-look';
-import { placeMap } from '../../mitwachsen-inside-zonen';
+import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GARTEN_PLACE } from './mitwachsen-garten';
 import { GARTEN_BUILT } from './mitwachsen-garten-bau';
 
-/** Die Arten der Wesen im Garten (seit Schritt b die Tropfis; Knospis und Sonnenblume kommen mit c und d) */
-export type GartenArt = 'tropfi';
+/** Die Arten der Wesen im Garten (seit Schritt b die Tropfis, seit c die Knospis; die Sonnenblume kommt mit d) */
+export type GartenArt = 'tropfi' | 'knospi';
 
 /**
  * Was jede Art tut (Takte zu 100 ms): Ein Tropfi hüpft 1,5 s lang (hoch, kurz oben, wieder herab) und hüpft auf seiner
- * Bahn alle 2,5 bis 4 s ein Feld weiter (nie im Takt)
+ * Bahn alle 2,5 bis 4 s ein Feld weiter (nie im Takt). Eine Knospi antwortet 3 s lang (blinzeln, recken, gähnen,
+ * wieder einschlafen) und rollt nie
  */
 export const GARTEN_ARTEN: Readonly<Record<GartenArt, BeingKind>> = {
   tropfi: { answer: 15, roll: { every: 25, spread: 15 } },
+  knospi: { answer: 30 },
 };
+
+/**
+ * Die Farben, die oben aus den Knospen lugen (die Blüte darin), reihum je Knospi: Lila, Rosa, Himmelblau, Sonnengelb
+ * (hell und kühl, nie wie das Gold der Aktionen), Mint, Weiß. Kein Rot
+ */
+export const KNOSPI_BLUETEN = ['#c9a6ff', '#ffb3dc', '#9fd4ff', '#fff2a8', '#a8f0cf', '#f6f2ff'] as const;
 
 /**
  * Ein Wesen im Plan: Zone, Felder (Spalte, Zeile wie im Text) und Blick im Plan (`look`: wohin es schaut, als Schritt
@@ -41,11 +57,22 @@ export type GartenWesenPlan = {
   readonly lane?: readonly (readonly [number, number])[];
 };
 
+/** Die Knospis: auf jedem Erdhügel `h` der Moosstufen eine, mit dem Gesicht nach unten zur Treppe, woher Jonas kommt */
+const KNOSPIS: readonly GartenWesenPlan[] = planCells(GARTEN_PLACE, 'moosstufen', 'h').map(([c, r], i) => ({
+  id: `knospi-${i + 1}`,
+  kind: 'knospi',
+  floor: 'moosstufen',
+  at: [c, r],
+  look: [0, 1],
+}));
+
 /**
  * Die Wesen des Gartens: im Wurzeltunnel zwei Tropfis an der Tropfquelle `Q` (Spalte 4, Zeile 13). Einer sitzt rechts
  * neben ihr und schaut in den Nebenraum hinein (Spalte 5, Zeile 13), der andere hüpft an der rechten Wand des
  * Nebenraums auf und ab (Spalte 6, Zeilen 14 bis 16) und schaut zur Quelle; die Spalten 3 bis 5 bleiben frei, der Weg zur
- * Quelle ist offen
+ * Quelle ist offen. Seit Schritt c die Knospis auf den Moosstufen (`KNOSPIS`) und im Glashaus zwei Tropfis am Teich
+ * (Zeilen 15 und 16, Spalten 8 bis 11): einer sitzt auf dem Blatt gleich über dem Fund `C` (Spalte 8, Zeile 16) und
+ * schaut zu ihm, einer hüpft auf der vorderen Reihe (Spalten 9 bis 11, Zeile 16), am Ufer davor geht Jonas mit
  */
 export const GARTEN_WESEN_PLAN: readonly GartenWesenPlan[] = [
   { id: 'tropfi-quelle', kind: 'tropfi', floor: 'wurzeltunnel', at: [5, 13], look: [0, 1] },
@@ -61,7 +88,27 @@ export const GARTEN_WESEN_PLAN: readonly GartenWesenPlan[] = [
       [6, 16],
     ],
   },
+  ...KNOSPIS,
+  { id: 'tropfi-teich', kind: 'tropfi', floor: 'glashaus', at: [8, 16], look: [0, 1] },
+  {
+    id: 'tropfi-blatt',
+    kind: 'tropfi',
+    floor: 'glashaus',
+    at: [11, 16],
+    look: [0, 1],
+    lane: [
+      [11, 16],
+      [10, 16],
+      [9, 16],
+    ],
+  },
 ];
+
+/** Die Farbe der Blüte einer Knospi (aus ihrer Kennung `knospi-<n>`, reihum `KNOSPI_BLUETEN`) */
+export function knospiBluete(id: string): string {
+  const n = Number(id.slice(id.lastIndexOf('-') + 1)) || 1;
+  return KNOSPI_BLUETEN[(n - 1) % KNOSPI_BLUETEN.length]!;
+}
 
 const MEMO = new WeakMap<World, readonly BeingPlan[]>();
 

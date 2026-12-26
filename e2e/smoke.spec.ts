@@ -3072,13 +3072,18 @@ test('Spiel: Pyramide von innen wird gezeichnet, ohne Fehler', { tag: '@3d' }, a
 // `?entwickler=hoehle&innen=1`: Pakete von Grotte und Garten (`welt-garten`) kommen, die Figur wacht im Höhlenbett auf
 // (der Garten hat kein Bett drinnen), die Tür ist wach. Vom Platz vor der Wurzeltreppe hinein: drinnen der Wurzeltunnel
 // an der Stelle weit weg, in 2D und 3D ohne Fehler gezeichnet, mit dem Licht der Grotte; der goldene Raus-Knopf bringt
-// die Figur mit einem Tippen zurück vor die Tür; gespeichert wird nichts
+// die Figur mit einem Tippen zurück vor die Tür; gespeichert wird nichts. Seit Schritt c (#255 X1c) geht es über jede
+// Wurzeltreppe (`U`, `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Moosstufen und Glashaus zeichnen ohne Fehler
 test(
-  'Spiel: Garten oben, durch die Wurzeltreppe hinein und mit Raus zurück, ohne Fehler',
+  'Spiel: Garten oben, durch die Wurzeltreppe hinein, über die Treppen hinauf und mit Raus zurück, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
-    type Way = { porch: [number, number][]; landing: [number, number][] };
+    type Way = {
+      porch: [number, number][];
+      landing: [number, number][];
+      stairs: Map<string, { to: [number, number]; dir: string }>;
+    };
     type Game = {
       world: {
         worlds: string[];
@@ -3134,6 +3139,43 @@ test(
       })
       .toBe(true);
     expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // jede Wurzeltreppe: vom Absatz davor auf sie treten, an der Ankunft in der anderen Zone stehen (Schritt c)
+    const stairs = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('garten')!;
+      const out: { realm: string; there: boolean }[] = [];
+      for (const [k, v] of way.stairs) {
+        const [sx, sy] = k.split(',').map(Number) as [number, number];
+        const front = [...way.stairs.values()].find((o) => Math.abs(o.to[0] - sx) + Math.abs(o.to[1] - sy) === 1);
+        if (!front) continue;
+        const [fx, fy] = front.to;
+        const dir = fx < sx ? 'e' : fx > sx ? 'w' : fy < sy ? 's' : 'n';
+        el.state = { ...el.state, player: { x: fx, y: fy, dir } };
+        // über die Schulter heißt der Pfeil nach oben „vor“ (in Blickrichtung), von oben die Himmelsrichtung
+        el.apply({ type: 'move', dir: el.r3d ? 'n' : dir });
+        const { x, y } = el.state.player;
+        out.push({ realm: el.world.realm(x, y), there: x === v.to[0] && y === v.to[1] });
+      }
+      return out;
+    });
+    expect(stairs).toHaveLength(8);
+    expect(stairs.every((r) => r.realm === 'garten' && r.there)).toBe(true);
+    // oben im Glashaus (die letzte Ankunft): zeichnet ohne Fehler
+    await ticks(page, 10);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.within;
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
     await expect(raus).toBeVisible();
     await raus.dispatchEvent('pointerdown');
     const out = await game.evaluate((node) => {

@@ -39,6 +39,13 @@ export const GARTEN_ZONES = {
 export const WALK = new Set(['.', 'T', 'U', 'V', 'W', 'K', 'Q', 'P', 'C', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 
 /**
+ * Die festen Stücke der Zonen (nicht begehbar, aber kein Fels): niedrige Mauer `m`, Erdhügel `h`, Lichtfänger `L`,
+ * Sonnenblume `O`, Teich `~`. Seit Schritt c (#255 X1c) baut der Garten sie fest in die Gegend auf die Höhe des Bodens
+ * daneben, die Ansicht zeichnet sie als Dinge
+ */
+export const FIXED = new Set(['m', 'h', 'L', 'O', '~']);
+
+/**
  * Die niedrige Mauer an den Kanten der Moosstufen (Hub-Seite: „mit niedriger Mauer an jeder Kante“; Kamera: „das helle
  * Ende bleibt immer im Bild“): fest wie eine Wand, aber so niedrig, dass man über sie auf die nächste Stufe sieht. Ein
  * eigenes Zeichen, damit die Gestalt ab Schritt b sie niedrig baut und nicht als volle Wand `#`
