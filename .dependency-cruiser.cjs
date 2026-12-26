@@ -209,6 +209,14 @@ module.exports = {
       to: { path: '^src/scripts/games/mitwachsen-home-roof\\.ts$' },
     },
     {
+      name: 'meet-is-for-packs',
+      severity: 'error',
+      comment:
+        'Die Begegnung mit den Tieren einer Welt (mitwachsen-meet.ts, #235 W5: Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist, `meetSights`; ihr leiser Ruf `meetScoreOf`; der Klang des ersten Treffens `FRIEND_SCORE`; bis dahin je eine Kopie in Lava-, Wald- und Wüstenwelt) braucht nur Welt-Pakete: Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart).',
+      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-meet\\.ts$' },
+    },
+    {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:

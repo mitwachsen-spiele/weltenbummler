@@ -3156,6 +3156,117 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(errors).toEqual([]);
 });
 
+// Die acht Tierarten der Wasserwelt (#235 W5: Reiher, Pelikan, Krabbe, Seestern, Zwergflusspferd, Möwe an Land, Seekuh
+// und Delfin im See) über den Entwickler-Schalter (`?entwickler=wasser`): je vier der sechs Arten an Land wohnen dort,
+// mit Modell aus dem Paket, keins im Wasser; die Schwimmer zeichnet das Paket an ihren festen Stellen (je vier). Auf die
+// Plankenbrücke gestellt, ist eine Seekuh im Bild und nach einem Takt getroffen; in den Reiher gelaufen: getroffen, er
+// folgt. In 2D und 3D ohne Fehler, gespeichert wird nichts
+test(
+  'Spiel: die acht Tierarten der Wasserwelt, an Land und im See, treffen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null };
+    type Animal = { id: string; species: string; x: number; y: number; realm: string; mode: string };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
+      rides: readonly { id: string; x: number; y: number }[];
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wasser' });
+    await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    await render(page, 2);
+    const census = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const mine = el.state.animals.filter((a) => a.realm === 'wasser');
+      return {
+        kinds: [...new Set(mine.map((a) => a.species))].sort(),
+        count: mine.length,
+        wet: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'water').length,
+      };
+    });
+    expect(census).toEqual({
+      kinds: ['krabbe', 'moewe', 'pelikan', 'reiher', 'seestern', 'zwergflusspferd'],
+      count: 24,
+      wet: 0,
+    });
+    // auf die Plankenbrücke: die Seekühe treiben daneben im See, nach einem Takt ist die Seekuh getroffen
+    const bridge = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      for (let r = 0; r <= 60; r++)
+        for (let y = py - r; y <= py + r; y++)
+          for (let x = px - r; x <= px + r; x++)
+            if (Math.max(Math.abs(x - px), Math.abs(y - py)) === r && el.world.cell(x, y).deco === 'planke') {
+              el.state = { ...el.state, player: { x, y, dir: 'n' } };
+              el.lift();
+              return [x, y];
+            }
+      return null;
+    });
+    expect(bridge).not.toBeNull();
+    await render(page, 4);
+    const cows = await game.evaluate(
+      (node) => (node as unknown as Game).rides.filter((r) => r.id.startsWith('wasser:seekuh:')).length,
+    );
+    expect(cows).toBeGreaterThan(0);
+    // auf das Feld der Brücke, das einer Seekuh am nächsten ist: nach einem Takt ist sie getroffen
+    const near = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const cow = el.rides.find((r) => r.id.startsWith('wasser:seekuh:'))!;
+      let best: [number, number] | null = null;
+      for (let y = Math.floor(cow.y) - 3; y <= Math.floor(cow.y) + 3; y++)
+        for (let x = Math.floor(cow.x) - 3; x <= Math.floor(cow.x) + 3; x++)
+          if (
+            el.world.cell(x, y).deco === 'planke' &&
+            (!best || Math.hypot(x - cow.x, y - cow.y) < Math.hypot(best[0] - cow.x, best[1] - cow.y))
+          )
+            best = [x, y];
+      if (!best) return null;
+      el.state = { ...el.state, player: { x: best[0], y: best[1], dir: 'n' } };
+      el.lift();
+      return best;
+    });
+    expect(near).not.toBeNull();
+    await ticks(page, 3);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.met.includes('wasser:seekuh'))).toBe(true);
+    // vor den ersten Reiher gestellt und hineingelaufen: getroffen, er folgt
+    const heron = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const a = el.state.animals.find((t) => t.id === 'wasser:reiher')!;
+      const sides = { s: [0, -1], n: [0, 1], e: [-1, 0], w: [1, 0] } as const;
+      const side = Object.entries(sides).find(([, [dx, dy]]) => {
+        const c = el.world.cell(a.x + dx, a.y + dy);
+        return !c.solid && c.ground !== 'water' && !el.state.animals.some((t) => t.x === a.x + dx && t.y === a.y + dy);
+      });
+      if (!side) return null;
+      const [dir, [dx, dy]] = side;
+      el.state = { ...el.state, player: { x: a.x + dx, y: a.y + dy, dir } };
+      el.lift();
+      return dir;
+    });
+    expect(heron).not.toBeNull();
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), heron!);
+    await ticks(page, 2);
+    expect(
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        return [el.state.met.includes('wasser:reiher'), el.state.animals.find((t) => t.id === 'wasser:reiher')?.mode];
+      }),
+    ).toEqual([true, 'follow']);
+    await render(page, 4);
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Die Pyramide von innen (#234 P3b, Bau-Notiz docs/games/pyramide-innen.md), hinter `PYRAMIDE_LIVE`; der Test geht über
 // den Entwickler-Schalter `?entwickler=sand&innen=1`: Pakete von Wüste und Pyramide (`welt-pyramide`, noch ohne eigene
 // Ansicht in 2D und 3D) kommen, die Figur wacht in der Bettkammer auf, die Halle wird in 2D und 3D ohne Fehler gezeichnet,

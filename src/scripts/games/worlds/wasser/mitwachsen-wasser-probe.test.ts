@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { GAME_COLORS } from '../../../../data/games/mitwachsen';
 import { WASSER } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { RideAt } from '../../mitwachsen-ride-view';
+import { initialState } from '../../mitwachsen-state';
+import { worldOf } from '../../test-worlds';
 import {
   SEE,
   glanzParts,
@@ -31,7 +33,9 @@ describe('See-Probe der Wasserwelt', () => {
     expect(probeOf('?entwickler=sand&probe=see')).toBeNull();
     expect(probeOf('?entwickler=wasser&probe=x')).toBeNull();
     expect(probeBodies(null, 0, 0, AT)).toEqual([]);
-    expect('bodies' in (pack.view ?? {})).toBe(false); // im Test (ohne Adresse) ohne Probe
+    // im Test (ohne Adresse) ohne Probe: Seit W5 zeichnet das Paket immer seine Schwimmer, ohne Wasserwelt nichts
+    const w = worldOf(1);
+    expect(pack.view?.bodies?.(initialState(w, {}), w, AT)).toEqual([]);
     expect(pack).toMatchObject({ id: 'wasser', gate: 'wasser' }); // seit W1 mit eigener Welt (mitwachsen-wasser.test.ts)
   });
 

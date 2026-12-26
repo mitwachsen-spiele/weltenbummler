@@ -8,7 +8,9 @@
 // (hochspringen), Specht (klopfen), Frischling (wühlen), Biber (klatschen), Eichelhäher (zeigen), Waldkauz-Küken
 // (blinzeln), Waschbär (waschen), Zapfling (kugeln). Seit #217 Aufgabe 4 die Tricks der Wüste: Kamel (trinken), Fennek
 // (lauschen), Springmaus (hopsen), Strauß (plustern), Sandflughuhn (tränken), Oryx (verneigen), Klippschliefer (sonnen),
-// Chamäleon (wiegen), ohne Funken. Jeder Trick beginnt und endet in der Haltung davor.
+// Chamäleon (wiegen), ohne Funken. Seit #235 W5 die Tricks der Wasserwelt: Reiher (Bein wechseln), Pelikan (Tasche),
+// Krabbe (seitwärts), Seestern (Arm drehen), Zwergflusspferd (blubbern), Möwe (Schleife), ohne Funken; die Schwimmer
+// zeichnet ihr Paket. Jeder Trick beginnt und endet in der Haltung davor.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { Greet } from '../../data/games/mitwachsen-species';
@@ -111,6 +113,23 @@ const POSES: Record<Greet, (t: number) => { f?: number; q?: number; dz?: number;
   }),
   // das Chamäleon wiegt sich langsam vor und zurück wie ein Blatt im Wind (nie auf das Kind zu)
   sway: (t) => ({ f: -Math.abs(Math.sin(t * Math.PI * 3)) * 0.05 * arc(t, 0, 1), dz: -arc(t, 0, 1) * 0.02 }),
+  // Wasserwelt (#235 W5): der Reiher steht auf einem Bein und wechselt langsam das Bein (er neigt sich zur einen Seite,
+  // hebt sich ein wenig, neigt sich zur anderen)
+  stilt: (t) => ({ q: Math.sin(t * Math.PI * 2) * 0.07 * arc(t, 0, 1), dz: arc(t, 0.35, 0.65) * 0.05 }),
+  // der Pelikan öffnet den Schnabel wie eine Tasche (er wird vorn kurz größer) und nickt einmal, nie auf das Kind zu
+  pouch: (t) => ({ puff: 1 + arc(t, 0.1, 0.75) * 0.1, dz: -arc(t, 0.75, 0.95) * 0.03 }),
+  // die Krabbe läuft ein Stück seitwärts, winkt mit der Schere (kleine Hüpfer) und läuft zurück; sie zwickt nie
+  sidle: (t) => ({ q: arc(t, 0, 1) * 0.2, hop: (arc(t, 0.35, 0.47) + arc(t, 0.53, 0.65)) * 0.05 }),
+  // der Seestern dreht langsam einen Arm: Er streckt sich ganz sacht und liegt wieder still
+  twirl: (t) => ({ puff: 1 + arc(t, 0, 1) * 0.08, q: Math.sin(t * Math.PI * 2) * 0.02 * arc(t, 0, 1) }),
+  // das Zwergflusspferd taucht ein wenig ab, bläst Blasen durch die Nase und taucht wieder auf (nie ein offenes Maul)
+  bubble: (t) => ({ dz: -arc(t, 0, 0.6) * 0.05, puff: 1 + arc(t, 0.55, 0.9) * 0.05, hop: arc(t, 0.75, 0.95) * 0.04 }),
+  // die Möwe fliegt eine kurze Schleife: hinauf, ein kleiner Kreis neben sich (nie auf das Kind zu) und wieder hinab
+  loop: (t) => ({
+    dz: arc(t, 0, 1) * 0.28,
+    q: Math.sin(t * Math.PI * 2) * 0.14 * arc(t, 0, 1),
+    f: -(1 - Math.cos(t * Math.PI * 2)) * 0.08 * arc(t, 0, 1),
+  }),
 };
 
 /**

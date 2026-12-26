@@ -34,7 +34,11 @@ export type Gait = 'watscheln' | 'robben' | 'huepfen' | 'huschen' | 'flattern';
  * Springmaus macht drei Hopser zum Mitzählen), plustern (der Strauß plustert sich auf und tippelt einmal im Kreis),
  * tränken (das Sandflughuhn tunkt die Brust zweimal ein und schüttelt sich), verneigen (der Oryx senkt grüßend den
  * Kopf), sonnen (der Klippschliefer legt sich bäuchlings flach, blinzelt und rollt sich zur Seite), wiegen (das
- * Chamäleon wiegt sich langsam vor und zurück wie ein Blatt im Wind)
+ * Chamäleon wiegt sich langsam vor und zurück wie ein Blatt im Wind). Seit #235 W5 die Tricks der Wasserwelt (Konzept
+ * „Tiere: 8 Arten zu je 4“, Spalte „Macht“): Bein wechseln (der Reiher steht auf einem Bein und wechselt langsam das
+ * Bein), Tasche (der Pelikan öffnet den Schnabel wie eine Tasche), seitwärts (die Krabbe läuft seitwärts und winkt mit
+ * einer Schere), Arm drehen (der Seestern dreht langsam einen Arm), blubbern (das Zwergflusspferd bläst Blasen durch die
+ * Nase), Schleife (die Möwe fliegt eine kurze Schleife); die Schwimmer (Seekuh, Delfin) zeichnet ihr Paket
  */
 export type Greet =
   | 'wings'
@@ -58,7 +62,13 @@ export type Greet =
   | 'soak'
   | 'bow'
   | 'bask'
-  | 'sway';
+  | 'sway'
+  | 'stilt'
+  | 'pouch'
+  | 'sidle'
+  | 'twirl'
+  | 'bubble'
+  | 'loop';
 
 /** Eine Art: Name, Größe, Modell aus Quadern (`front.ts`), Ton und Gangart */
 export type SpeciesOf<Id extends string> = {
