@@ -1072,6 +1072,20 @@ Plan: docs/games/wasserwelt.md, Abschnitt „W2: Riff als Rand“. Weiter hinter
 | **Kein Weg hinaus, nichts Fremdes sichtbar**: `wasser` steht in `WALLED` (`mitwachsen-fog.ts`); an jedem Feld am Riff werden nur Felder der Wasserwelt aufgedeckt | „hinter dem Riff wird nichts Fremdes aufgedeckt …“, `mitwachsen-fog.test.ts` |
 | **Antwort beim Dagegenlaufen**: Rand-Art `riff` (`PACK_EDGES`, `edgeOf`), der weiche Ton wie an jedem Rand und ein paar weiße Schaumflocken (`puffs`), bei reduzierter Bewegung nur der Ton; höchstens alle 1,5 s, die Figur bleibt stehen | „Antwort beim Dagegenlaufen …“, „im Spiel: `edge` statt Anstoßen …“ |
 
+### Die Wasserwelt (W3: Wasserbild)
+
+Plan: docs/games/wasserwelt.md, Abschnitt „W3: Wasserbild“. Weiter hinter `WASSER_LIVE` (aus); ohne Schalter derselbe Abdruck. Nur Wasser mit der Welt `wasser` bekommt dieses Bild; das Wasser der Lichtung, der Grotte und der Eis-Welt bleibt, wie es war.
+
+| Regel | Test |
+| --- | --- |
+| **Haken** (`View2D.waves`, `View3D.shimmer`, Flecken `WaterMark` in mitwachsen-view.ts): Die Welt eines Wasserfelds sagt, welche flachen Flecken darauf liegen (Lage und Größe als Anteil des Felds, Farbe); 2D zeichnet sie statt des wandernden Glitzerns, 3D legt das Wasser dann ins Material mit Schimmern und die Flecken fest ins Stück. Fehlt der Haken: wie überall | „3D: nur Wasser mit der Welt `wasser` schimmert …“ (`worlds/wasser/mitwachsen-wasser-bild.test.ts`), „Gelände bleibt Block“ (`mitwachsen-terrain-hash.test.ts`, unverändert) |
+| **Glanz in 2D** (`worlds/wasser/mitwachsen-wasser-bild.ts`): je Feld drei Glanzbilder, eines ohne Glanz (`darkFrame`), sonst ein kurzer weißer Strich mit hellerem Kern, je Bild an anderer Stelle; jedes Feld wechselt in eigenem Takt von 0,44 bis 0,6 s mit eigener Phase (`stageAt`), nie mehr als 5 % der Felder im selben Augenblick | „je Feld drei Glanzbilder …“, „wechselt je Feld nur etwa alle halbe Sekunde …“, „nichts im Gleichschritt …“ |
+| **Schaum am Ufer**: an jeder Seite eines Wasserfelds ohne Wasser daneben ein Streifen im Weiß des Riffs; in 2D in vier Stufen von 0,7 s (je Feld versetzt) 0,10 bis 0,18 Feld breit, beim Auflaufen mit Bläschen; in 3D fest 0,12 Feld, atmet im Shader nur in seiner Deckkraft. An der Südseite reicht er vom Rand bis vor den Teil, den in 2D das Land davor deckt (`FRONT_HIDE`) | „ein Streifen an jeder Seite ohne Wasser …“, „Seed 1: Schaum genau an den Ufern des Sees …“ |
+| **Schimmern in 3D** (`shimmer` in `composeShader`, mitwachsen-fine-3d.ts): eigenes Material (Schlüssel `mw-fog-shimmer`), drei langsame Wellen über Ort und Zeit `mwWave` nach den Vertex-Farben, vor dem Nebel: hellere, wandernde Flecken; keine Textur, keine Spiegelung, kein zweiter Durchgang | „Schimmern (Wasserwelt, #235 W3) …“ (`mitwachsen-fine-3d.test.ts`), Browser „Spiel: Welt wasser wird gezeichnet, ohne Fehler“ |
+| **Still**: bei reduzierter Bewegung und „Kamera bewegen: aus“ das erste Glanzbild, der Schaum in Ruhe, in 3D steht die Zeit des Schimmerns (`mwWave` = 0); keine Töne | „steht bei reduzierter Bewegung …“ |
+| **Farben**: nur Weiß und das Weiß des Riffs, kein Gold | „nur Weiß, kein Gold …“ |
+| **Bildrate** (`node scripts/measure-wasser.ts`, `SPOT=see` über dem erkundeten See, kein Gate): Zahlen im Plan | Messbericht im Plan |
+
 ### Die Wasserwelt (W5: Tiere)
 
 Plan: docs/games/wasserwelt.md, Abschnitt „W5: Tiere“. Weiter hinter `WASSER_LIVE` (aus); ohne Schalter derselbe Abdruck. Muster war Aufgabe 4 der Wüste.
