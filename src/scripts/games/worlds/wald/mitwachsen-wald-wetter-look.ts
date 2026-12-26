@@ -30,6 +30,7 @@ import {
   WETTER,
   asleepInWald,
   dropAt,
+  fleckOn,
   flecksNear,
   heapGrowth,
   inWald,
@@ -73,6 +74,45 @@ export function fleckParts(size: number, gold: boolean): readonly Part[] {
     );
   }
   return p;
+}
+
+/**
+ * Wie weit das Licht des Sonnenflecks auf Feld (x, y) höchstens von der Mitte des Felds reicht (Felder; `x` quer, `y`
+ * längs): über seine ganze Runde, am Tag und am goldenen Abend (dann länger). Null: Dort liegt nie einer. Der Körper
+ * steht wie jeder in der Mitte seines Felds (`drawRide` und 3D rücken um ein halbes Feld), lang quer (`dir` 'e')
+ */
+export function fleckReach(seed: number, x: number, y: number): { x: number; y: number } | null {
+  const f = fleckOn(seed, x, y);
+  if (!f) return null;
+  const parts = [...fleckParts(f.size, false), ...fleckParts(f.size, true)];
+  const far = (a: number, len: number) => Math.max(Math.abs(a), Math.abs(a + len));
+  return {
+    x: f.round + Math.max(...parts.map((p) => far(p[0], p[3]))),
+    y: f.round * 0.6 + Math.max(...parts.map((p) => far(p[1], p[4]))),
+  };
+}
+
+/**
+ * Kann ein Sonnenfleck je ins Rechteck mit halber Kante `half` (Felder: quer, längs) um die Mitte von Feld (x, y)
+ * leuchten, wann auch immer und wie viele auch gerade scheinen? Gefragt sind die Felder ringsum, so weit ein Fleck reicht
+ * (weniger als ein Feld über sein eigenes hinaus). Einer aus einer anderen Reihe auf anderer Höhe zählt, sobald er quer
+ * hinreicht: Im Bild steht er höher oder tiefer. Für Messungen im Bild, die das Licht der Flecken meiden (Browser-Test
+ * „Rand der Wald-Welt“, #239)
+ */
+export function fleckNear(
+  world: { seed: number; cell(x: number, y: number): { h: number } },
+  x: number,
+  y: number,
+  half: readonly [number, number],
+): boolean {
+  const h = world.cell(x, y).h;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const r = fleckReach(world.seed, x + dx, y + dy);
+      if (!r || Math.abs(dx) - r.x >= half[0]) continue;
+      if (Math.abs(dy) - r.y < half[1] || world.cell(x + dx, y + dy).h !== h) return true;
+    }
+  return false;
 }
 
 /** Sonnenflecken um die Figur, durchscheinend auf dem Boden */

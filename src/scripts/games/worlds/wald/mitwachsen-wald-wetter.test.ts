@@ -4,7 +4,8 @@
 // Pfützen; bei reduzierter Bewegung keine Teilchen), das Licht im Baumhaus, die Spechte im Loch und das liegende
 // Rehkitz am Abend, die gute Nacht am Waldbett (einmal „hu-hu“, Licht aus, ein Blatt auf der Decke) und die Gondel zur
 // Bettzeit. Alles stumm bis auf das „hu-hu“; die zehn Minuten Stillstand prüft mitwachsen-ruhe.test.ts. Bis Aufgabe 12
-// nur mit dem Schalter (`tryLive('wald')`), seitdem an.
+// nur mit dem Schalter (`tryLive('wald')`), seitdem an. Dazu, wohin ein Sonnenfleck höchstens leuchtet (`fleckNear`, für
+// die Messung im Browser-Test „Rand der Wald-Welt“, #239).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
@@ -25,6 +26,8 @@ import {
   LEAF_FALL,
   WETTER,
   duckedAt,
+  fleckOn,
+  flecksNear,
   forgetNight,
   heapGrowth,
   nightLeaf,
@@ -32,7 +35,9 @@ import {
 } from './mitwachsen-wald-wetter';
 import {
   WETTER_COLORS,
+  fleckNear,
   fleckParts,
+  fleckReach,
   heapParts,
   lightsOut,
   waldNight,
@@ -234,6 +239,90 @@ describe('Bild: Sonnenflecken, Blätterwind, Herbstregen (2D und 3D, `View2D.bod
       expect(notRed(c)).toBe(true);
       expect(c.toLowerCase()).not.toBe(ACTION_GOLD);
     }
+  });
+});
+
+describe('Wohin ein Sonnenfleck leuchtet (`fleckNear`, #239)', () => {
+  /** Halbe Kante der Messung im Browser-Test „Rand der Wald-Welt“ (Felder quer und längs, mit Rand für das Runden) */
+  const HALF = [0.25, 0.35] as const;
+  /**
+   * Die Felder, in deren Rechteck `HALF` um die Mitte ein Fleck an seiner Lage (x, y) mit diesen Teilen leuchtet; der
+   * Körper steht in der Mitte seines Felds (`drawRide`, 3D), lang quer (`dir` 'e': vorn ist +x)
+   */
+  const litCells = (f: { x: number; y: number }, parts: readonly Part[]) =>
+    parts.flatMap((p) => {
+      const [x0, y0] = [f.x + 0.5 + p[0], f.y + 0.5 + p[1]];
+      const [x1, y1] = [x0 + p[3], y0 + p[4]];
+      const out: [number, number][] = [];
+      for (let cy = Math.floor(y0); cy <= Math.floor(y1); cy++)
+        for (let cx = Math.floor(x0); cx <= Math.floor(x1); cx++)
+          if (x0 < cx + 0.5 + HALF[0] && x1 > cx + 0.5 - HALF[0] && y0 < cy + 0.5 + HALF[1] && y1 > cy + 0.5 - HALF[1])
+            out.push([cx, cy]);
+      return out;
+    });
+
+  it.each(SEEDS)(
+    'Seed %i: Wo `fleckNear` nein sagt, leuchtet zu keiner Zeit ein Fleck hinein, am Tag und am goldenen Abend',
+    (seed) => {
+      const w = waldWorld(seed);
+      const { x: px, y: py } = at(w, 100).player;
+      let hits = 0;
+      for (let k = 0; k < 48; k++)
+        for (const f of flecksNear(w, px, py, 1, (k * WETTER.wander) / 48, false))
+          for (const [cx, cy] of [false, true].flatMap((gold) => litCells(f, fleckParts(f.size, gold)))) {
+            hits++;
+            expect(fleckNear(w, cx, cy, HALF), `${cx},${cy} von ${f.x},${f.y}`).toBe(true);
+          }
+      expect(hits).toBeGreaterThan(0);
+    },
+  );
+
+  it('ein Fleck leuchtet in die Mitte keines Nachbarfelds: quer unter drei Vierteln eines Felds, längs unter zwei Dritteln', () => {
+    const reach = { x: 0, y: 0 };
+    let n = 0;
+    for (let x = 0; x < 3000; x++) {
+      const r = fleckReach(7, x, 3);
+      if (!r) continue;
+      n++;
+      reach.x = Math.max(reach.x, r.x);
+      reach.y = Math.max(reach.y, r.y);
+    }
+    expect(n).toBeGreaterThan(300);
+    expect(reach.x).toBeGreaterThan(WETTER.drift); // er wandert und ist breit
+    expect(reach.x).toBeLessThan(1 - HALF[0]);
+    expect(reach.y).toBeLessThan(1 - HALF[1]);
+    expect(fleckReach(7, 0, 0) === null).toBe(fleckOn(7, 0, 0) === null);
+  });
+
+  it('Seed 2979050358 (#239): Der Ringweg hat Felder, in die kein Fleck leuchtet; nach der alten Regel keins', () => {
+    const seed = 2979050358;
+    const w = waldWorld(seed);
+    const [bx, by] = w.homes.wald.bed;
+    const floor = (x: number, y: number) => {
+      const c = w.cell(x, y);
+      return !c.solid && !c.deco && !c.trail && !c.garden && c.ground === 'grass' && w.realm(x, y) === 'wald';
+    };
+    // wie der Browser-Test: 3 × 3 Ringweg ohne Ding, vier Reihen davor frei, Waldboden zwei bis vier Reihen dahinter
+    const rings: { x: number; y: number; floor: number }[] = [];
+    for (let y = by - 90; y <= by + 90; y++)
+      for (let x = bx - 90; x <= bx + 90; x++) {
+        const c = w.cell(x, y);
+        if (!c.trail || c.deco || w.realm(x, y) !== 'wald') continue;
+        if (![-1, 0, 1].every((d) => [-1, 1].every((e) => w.cell(x + d, y + e).trail && !w.cell(x + d, y + e).deco)))
+          continue;
+        const open = [1, 2, 3, 4].every((k) =>
+          [-1, 0, 1].every((d) => !w.cell(x + d, y + k).solid && !w.cell(x + d, y + k).deco),
+        );
+        const side = [2, 3, 4].find((k) => floor(x, y - k));
+        if (open && side !== undefined) rings.push({ x, y, floor: y - side });
+      }
+    expect(rings.length).toBe(31);
+    // bis #239: kein Feld eines Flecks in der Reihe des Wegs und des Bodens, bis zwei Felder daneben
+    const old = (x: number, y: number) => fleckOn(seed, x, y) !== null;
+    const before = rings.filter((r) => [r.y, r.floor].every((y) => [-2, -1, 0, 1, 2].every((dx) => !old(r.x + dx, y))));
+    expect(before).toEqual([]);
+    const now = rings.filter((r) => !fleckNear(w, r.x, r.y, HALF) && !fleckNear(w, r.x, r.floor, HALF));
+    expect(now.length).toBeGreaterThan(5);
   });
 });
 

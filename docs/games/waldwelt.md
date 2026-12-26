@@ -2172,3 +2172,25 @@ Unverändert: nur Bild, nichts wird gespeichert.
 - Am Gerät ansehen (Tablet): Schatten von Bäumen, Ballon, Gondel und Glitzi, Figur unter Kronen, Bildzeit auf einer echten GPU.
 - Durchscheinende Dachplatten (`sheer`) werfen weiter einen vollen echten Schatten.
 - Ein gemalter Schatten hinter einem hohen Ding kann von der Kamera aus verdeckt sein (richtig: die Sonne steht vorn, Schatten fallen nach hinten).
+
+## #239: Browser-Test „Rand der Wald-Welt“ findet keinen Ringweg (26.12.2026)
+
+Der Browser-Test „Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler“ fand mit Seed 2979050358 in 2D und 3D kein Feld des Ringwegs zum Messen. Im Spiel ändert sich nichts.
+
+#### Ursache
+
+Gesucht wird ein Feld des Ringwegs (3 × 3 Weg ohne Ding, vier Reihen davor frei, Waldboden zwei bis vier Reihen dahinter), auf dem und auf dessen Boden daneben kein Sonnenfleck liegt (#199: Seed 3705412249). Die Regel dafür war strenger als das Bild: Jedes Feld, auf dem ein Fleck liegen kann (jedes sechste), schloss den Weg bis zwei Felder daneben aus. In Seed 2979050358 fielen so alle 31 Felder heraus.
+
+Ein Fleck steht aber wie jeder Körper in der Mitte seines Felds (`drawRide` und 3D rücken um ein halbes Feld) und reicht samt Runde (`drift` bis 0,9 × 0,35 Felder quer, das 0,6-Fache längs) und Größe (am goldenen Abend bis 0,43 Felder quer) höchstens 0,75 Felder quer und 0,48 längs von ihr weg. Gemessen wird ein Quadrat mit halber Kante 0,2 Felder quer um die Mitte des Felds; längs ist es im Bild gleich hoch, das sind 0,29 Felder in 2D (eine Reihe 49 Bildpunkte, ein Feld 71 breit) und 0,26 in 3D (34,5 und 44,8). Ein Fleck aus einem Nachbarfeld erreicht es also nie, solange die Felder gleich hoch liegen.
+
+#### Behebung
+
+- `fleckOn` (mitwachsen-wald-wetter.ts): der Fleck eines Felds (Schlüssel, Größe, Runde), dieselbe Rechnung wie `flecksNear`.
+- `fleckReach` und `fleckNear` (mitwachsen-wald-wetter-look.ts): wie weit sein Licht reicht, aus den Teilen des Modells (`fleckParts`, Tag und Abend); und ob ein Fleck je in ein Rechteck um die Mitte eines Felds leuchten kann. Einer aus einer anderen Reihe auf anderer Höhe zählt, sobald er quer hinreicht (im Bild steht er höher oder tiefer).
+- Der Browser-Test misst nur, wo `fleckNear` mit halber Kante 0,25 quer und 0,35 längs nein sagt (je 0,05 Rand für das Runden auf Bildpunkte), am Weg und am Boden daneben wie am Rand. Fristen, Seeds und Prüfungen bleiben, wie sie waren.
+
+#### Tests
+
+`worlds/wald/mitwachsen-wald-wetter.test.ts`, Block „Wohin ein Sonnenfleck leuchtet“: über die Stichprobe der Seeds jeder Fleck in 48 Lagen seiner Runde, am Tag und am Abend, wo sein Modell das Rechteck eines Felds trifft, sagt `fleckNear` ja (mit breiterem Rechteck und nur dem eigenen Feld gefragt wird der Test rot); die Reichweite bleibt unter dem Rand eines Nachbarfelds; Seed 2979050358 als Regressionsfall: 31 Felder des Ringwegs wie im Browser-Test, nach der alten Regel keins, jetzt 20.
+
+Im Browser (Build, Playwright, 2D und 3D): Seed 2979050358 grün, dazu die Seeds aus #199 (3705412249, 1009375069, 4173643826, 2997750276), 1 und 42, und viermal ein zufälliger Seed. Bild am Ringweg mit Seed 2979050358 angesehen: 14 Flecken im Bild, jeder in seinem Feld, die gemessenen Stellen auf Weg und Boden frei.

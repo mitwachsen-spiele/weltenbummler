@@ -11,8 +11,7 @@ import { needsBlink } from '../src/scripts/games/mitwachsen-turn';
 import { GROTTE, GROTTE_COLORS } from '../src/data/games/worlds/hoehle/mitwachsen-grotte';
 import { REGIONS, animalId } from '../src/data/games/mitwachsen';
 import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
-import { hash } from '../src/lib/games/rng';
-import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter';
+import { fleckNear } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter-look';
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
 import { LAVA } from '../src/data/games/worlds/lava/mitwachsen-lava';
 import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
@@ -3852,6 +3851,12 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
       const c = el.world.cell(x, y);
       return !c.solid && !c.deco && !c.trail && !c.garden && c.ground === 'grass' && el.world.realm(x, y) === 'wald';
     };
+    // Höhen um jedes gefundene Feld (für die Frage, ob ein Sonnenfleck hineinleuchten kann, `fleckNear`)
+    const heights: Record<string, number> = {};
+    const keep = (x: number, y: number) => {
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -3; dx <= 3; dx++) heights[`${x + dx},${y + dy}`] = el.world.cell(x + dx, y + dy).h;
+    };
     const rims: { x: number; y: number; h: number }[] = [];
     const rings: { x: number; y: number; h: number; floor: { y: number; h: number } }[] = [];
     for (let y = py - 90; y <= py + 90; y++)
@@ -3875,24 +3880,32 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
           !c.deco &&
           el.world.realm(x, y) === 'wald' &&
           around.every((n) => n.trail && !n.deco)
-        )
+        ) {
           rings.push({ x, y, h: c.h, floor: { y: y - side, h: el.world.cell(x, y - side).h } });
+          keep(x, y);
+          keep(x, y - side);
+        }
         if (!floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
-        if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1))
+        if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1)) {
           rims.push({ x, y, h: c.h });
+          keep(x, y + 1);
+        }
       }
-    return { rims, rings, seed: el.world.seed };
+    return { rims, rings, heights, seed: el.world.seed };
   });
-  // seit Aufgabe 8 wandern Sonnenflecken über freien Waldboden (mitwachsen-wald-wetter.ts, `flecksNear`): ein Rand,
-  // auf dessen Boden davor kein Fleck wandern kann (kein Feld eines Flecks in der gemessenen Reihe bis ein Feld daneben;
-  // ein Fleck wandert höchstens `WETTER.drift` weit, aus der Reihe davor oder dahinter erreicht er die Mitte nicht)
-  const fleck = (x: number, y: number) => hash(spots.seed, x, y, 147) % WETTER.every === 0;
-  const rim0 = spots.rims.find((r) => [-2, -1, 0, 1, 2].every((dx) => !fleck(r.x + dx, r.y + 1)));
+  // seit Aufgabe 8 wandern Sonnenflecken über freien Waldboden (mitwachsen-wald-wetter.ts, `flecksNear`): gemessen wird
+  // nur, wo keiner je hinleuchten kann (`fleckNear`: seine Runde und seine Größe am Tag und am Abend, aus jedem Feld
+  // ringsum). Das Quadrat der Messung hat die halbe Kante 0,2 Felder quer; längs ist es im Bild gleich hoch, das sind in
+  // 2D und 3D höchstens 0,3 Felder (eine Reihe steht flacher im Bild als ein Feld breit), dazu je 0,05 für das Runden
+  // auf Bildpunkte. Bis #239 galt jedes Feld eines Flecks bis zwei daneben: Das schloss in manchen Welten jeden Weg aus
+  // (Seed 2979050358: alle 31 Felder des Ringwegs), obwohl ein Fleck kein Feld weit über sein eigenes hinaus reicht
+  const ground = { seed: spots.seed, cell: (x: number, y: number) => ({ h: spots.heights[`${x},${y}`] ?? NaN }) };
+  const dark = (x: number, y: number) => !fleckNear(ground, x, y, [0.25, 0.35]);
+  // ein Rand, auf dessen Boden davor (an den drei gemessenen Feldern) kein Fleck leuchten kann
+  const rim0 = spots.rims.find((r) => [-1, 0, 1].every((dx) => dark(r.x + dx, r.y + 1)));
   // am Weg ebenso: kein Fleck auf ihm und auf dem Boden daneben (#199: einer auf dem Boden daneben machte ihn heller
   // als den Weg, Seed 3705412249)
-  const ring0 = spots.rings.find((r) =>
-    [r.y, r.floor.y].every((y) => [-2, -1, 0, 1, 2].every((dx) => !fleck(r.x + dx, y))),
-  );
+  const ring0 = spots.rings.find((r) => dark(r.x, r.y) && dark(r.x, r.floor.y));
   expect(rim0).toBeDefined();
   expect(ring0).toBeDefined();
   if (webgl)

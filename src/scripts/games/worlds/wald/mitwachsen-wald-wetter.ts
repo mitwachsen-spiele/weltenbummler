@@ -78,6 +78,17 @@ export function openFloor(world: World, x: number, y: number): boolean {
 export type Fleck = { x: number; y: number; z: number; size: number };
 
 /**
+ * Der Sonnenfleck, der auf Feld (x, y) liegen kann, fest je Welt und Feld (ob er gerade scheint, sagen erst `amount` und
+ * `openFloor` in `flecksNear`): Schlüssel `h`, Größe (0 … 2) und Halbmesser seiner Runde (`round` Felder quer, längs das
+ * 0,6-Fache). Null: Auf diesem Feld liegt nie einer
+ */
+export function fleckOn(seed: number, x: number, y: number): { h: number; size: number; round: number } | null {
+  const h = hash(seed, x, y, 147);
+  if (h % WETTER.every !== 0) return null;
+  return { h, size: (h >>> 12) % 3, round: WETTER.drift * (0.5 + ((h >>> 4) % 5) / 10) };
+}
+
+/**
  * Sonnenflecken um die Figur (x, y): auf jedem `WETTER.every`-ten freien Feld (fest je Welt und Feld), so viele, wie sie
  * gerade scheinen (`amount`); jeder wandert langsam in einer kleinen Runde (`WETTER.wander`, höchstens `WETTER.drift`
  * Felder), bei reduzierter Bewegung (`still`) steht er. Die nächsten zuerst, höchstens `WETTER.most`
@@ -89,15 +100,14 @@ export function flecksNear(world: World, px: number, py: number, amount: number,
   const R = WETTER.reach;
   for (let y = cy - R; y <= cy + R; y++)
     for (let x = cx - R; x <= cx + R; x++) {
-      const h = hash(world.seed, x, y, 147);
-      if (h % WETTER.every !== 0 || (h >>> 8) % 100 >= amount * 100 || !openFloor(world, x, y)) continue;
-      const a = still ? 0 : ((now + (h % WETTER.wander)) / WETTER.wander) * 2 * Math.PI;
-      const r = WETTER.drift * (0.5 + ((h >>> 4) % 5) / 10);
+      const f = fleckOn(world.seed, x, y);
+      if (!f || (f.h >>> 8) % 100 >= amount * 100 || !openFloor(world, x, y)) continue;
+      const a = still ? 0 : ((now + (f.h % WETTER.wander)) / WETTER.wander) * 2 * Math.PI;
       out.push({
-        x: x + Math.cos(a) * r,
-        y: y + Math.sin(a) * r * 0.6,
+        x: x + Math.cos(a) * f.round,
+        y: y + Math.sin(a) * f.round * 0.6,
         z: world.cell(x, y).h,
-        size: (h >>> 12) % 3,
+        size: f.size,
         d: Math.max(Math.abs(x - cx), Math.abs(y - cy)),
       });
     }
