@@ -458,6 +458,7 @@ const asides = new Map<string, Aside>();
  * Platz hat
  */
 function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
+  if (trial?.gate === gate) return trial.aside; // `fitsAfter` fragt die Grotte mit dieser Lage
   const r = REGIONS.find((g) => g.behind === gate);
   const room = liveRoom(r);
   if (!r?.aside || !room) return undefined;
@@ -468,11 +469,35 @@ function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
   if (!aside) {
     if (asides.size > 500) asides.clear();
     const taken = () => takenAfter(places, gate);
-    const opts = { from: r.asideFrom, yields: r.yields, wayClear: r.wayClear };
+    const rescue = r.rescues ? (a: Aside) => fitsAfter(places, gate, a) : undefined;
+    const opts = { from: r.asideFrom, yields: r.yields, wayClear: r.wayClear, rescue };
     aside = asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, taken, outside, opts);
     asides.set(k, aside);
   }
   return aside;
+}
+
+/** Lage, mit der `fitsAfter` gerade fragt: `asideFor` liefert sie für dieses Tor, statt sie zu suchen */
+let trial: { gate: GateId; aside: Aside } | undefined;
+
+/**
+ * Hat die Welt mit gebogenem Gang (`bend`, die Grotte) noch einen Platz, wenn die Welt hinter dem Tor `gate` an der Lage
+ * `aside` liegt (`Region.rescues`, die Wasserwelt, #235 W1)? Gefragt wie beim Bau (`roomOf`, `siteOf`), mit dieser Lage
+ * statt der gesuchten (`trial`); ohne Platz hätte ihr Gang keinen Boden (Seed 660 mit der Wasserwelt gerade hinter
+ * ihrem Gang)
+ */
+function fitsAfter(places: readonly Layout[], gate: GateId, aside: Aside): boolean {
+  const own = REGIONS.findIndex((g) => g.behind === gate);
+  trial = { gate, aside };
+  try {
+    return REGIONS.slice(own + 1).every((r) => {
+      const room = liveRoom(r);
+      if (!room?.bend || !r.behind) return true;
+      return siteOf(gangOf(places, r.behind), roomOf(places, r.behind), room, outside).floor.length > 0;
+    });
+  } finally {
+    trial = undefined;
+  }
 }
 
 /**

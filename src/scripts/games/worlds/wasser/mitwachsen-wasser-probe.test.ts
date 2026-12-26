@@ -22,7 +22,7 @@ const SEE_ONLY = { glanz: false };
 const GLANZ = { glanz: true };
 
 describe('See-Probe der Wasserwelt', () => {
-  it('nur mit `?entwickler=wasser&probe=…`; sonst zeichnet das Paket nichts', () => {
+  it('nur mit `?entwickler=wasser&probe=…`; sonst zeichnet das Paket keine Probe', () => {
     expect(probeOf('')).toBeNull();
     expect(probeOf('?probe=glanz')).toBeNull(); // ohne die Wasserwelt im Entwickler-Schalter nie
     expect(probeOf('?entwickler=wasser')).toBeNull();
@@ -32,8 +32,7 @@ describe('See-Probe der Wasserwelt', () => {
     expect(probeOf('?entwickler=wasser&probe=x')).toBeNull();
     expect(probeBodies(null, 0, 0, AT)).toEqual([]);
     expect('bodies' in (pack.view ?? {})).toBe(false); // im Test (ohne Adresse) ohne Probe
-    expect('build' in pack).toBe(false); // noch keine eigene Welt (W1)
-    expect(pack).toMatchObject({ id: 'wasser', gate: 'wasser' });
+    expect(pack).toMatchObject({ id: 'wasser', gate: 'wasser' }); // seit W1 mit eigener Welt (mitwachsen-wasser-welt.test.ts)
   });
 
   it('der See ist ein Drittel der geplanten Fläche, rund um die Figur: das Bild voll Wasser, das Südufer unten', () => {

@@ -128,7 +128,9 @@ const MAX_SIDE = 80;
  * erst bei Bedarf gerechnet: die Grotte, wie sie ohne diese Lage liegt, so rückt sie nie), ebenso ihr Steg samt Wulst
  * (`turnOf`). `mouth`: so viele Reihen hinter dem Rand ihres Platzes beginnt ihr Boden. Ohne bessere Lage gerade dahinter.
  * `yields` (`Region.yields`, die Wald-Welt): Sie rückt auch, wenn ihre Hülle gerade dahinter in `taken` läge, und ihre
- * Lage sagt, ob sie samt Steg und Abstand fern von `taken` liegt (`Aside.clear`, #147)
+ * Lage sagt, ob sie samt Steg und Abstand fern von `taken` liegt (`Aside.clear`, #147). `rescue` (`Region.rescues`, die
+ * Wasserwelt, #235 W1): Findet sie so keine Lage und berührte gerade dahinter eine frühere Welt (sonst `Aside.touches`) oder
+ * ließe sie dort der Grotte keinen Platz (`fits` mit der Lage gerade dahinter falsch), rückt sie trotzdem (`rescueOf`)
  */
 export function asideOf(
   gang: Gang,
@@ -141,7 +143,13 @@ export function asideOf(
     from = LONG_STEG,
     yields = false,
     wayClear = false,
-  }: { from?: number | undefined; yields?: boolean | undefined; wayClear?: boolean | undefined } = {},
+    rescue,
+  }: {
+    from?: number | undefined;
+    yields?: boolean | undefined;
+    wayClear?: boolean | undefined;
+    rescue?: ((aside: Aside) => boolean) | undefined;
+  } = {},
 ): Aside {
   const straight = straightCentre(gang, beyond, room);
   const long = straight - gang.end - room.ry;
@@ -163,12 +171,45 @@ export function asideOf(
   if (long <= from && !clash && !blocked) return yields ? { ...plain, clear: true } : plain;
   const reach = blocked ? Math.max(long, WAY_REACH) : clash ? Math.max(long, YIELD_REACH) : long;
   const seek: Seek = { gang, room, mouth, ring, near, free, early, yields, narrow: blocked };
-  const found = seekAside(seek, reach, blocked ? WAY_SIDE : MAX_SIDE);
+  const found = seekAside(seek, reach, blocked ? WAY_SIDE : MAX_SIDE) ?? rescueOf(seek, rescue, blocked, clash, plain);
   // ohne bessere Lage gerade dahinter; eine Welt, die ausweicht, dort fern der späteren nur, wenn ihre Hülle frei ist.
   // War schon der gerade Weg belegt (`blocked`), berührt ihr Land dort eine frühere Welt: gemeldet (`Aside.touches`),
   // damit ein Test es über alle Seeds findet (gemessen 0 von 900, #217 Aufgabe 2)
   const back = yields && !clash ? { ...plain, clear: true as const } : plain;
   return found ?? (blocked ? { ...back, touches: true } : back);
+}
+
+/**
+ * Lage einer Welt, die sonst keine findet (`Region.rescues`, die Wasserwelt, #235 W1; gemessen in W0: Seeds 209, 745 und
+ * 851 berührten gerade dahinter Wüste oder Eis-Welt, in 660 blieb der Grotte kein Platz): fern nur der früheren Welten
+ * (nicht der Grotte), ihr Steg darf schmal sein, die kürzeste Lage neben dem Gang, in der die Grotte noch Platz hat
+ * (`fits`, nur für Lagen gefragt, die sonst passen). Nur, wenn sie gerade dahinter eine frühere Welt berührte
+ * (`blocked`) oder der Grotte dort keinen Platz ließe (`clash` und `fits` mit der Lage gerade dahinter, `plain`, falsch).
+ * Ohne `Aside.clear`: Die Grotte meidet dann ihr Land und rückt (`roomOf` in mitwachsen-world.ts). Wich sie der Grotte
+ * nur nicht aus (nicht `blocked`), rückt sie mindestens um ihre eigene
+ * Breite samt Abstand: So bleibt ihr Platz gerade hinter dem Gang frei, und die Suche fragt die Grotte nicht für jede
+ * Lage gleich daneben, wo sie den Weg der Grotte ebenso versperrte (660: je Frage bis 2 s)
+ */
+function rescueOf(
+  seek: Seek,
+  fits: ((aside: Aside) => boolean) | undefined,
+  blocked: boolean,
+  clash: boolean,
+  plain: Aside,
+): Aside | undefined {
+  if (!fits || !(blocked || (clash && !fits(plain)))) return undefined;
+  const least = blocked ? 1 : seek.room.rx + seek.room.gap;
+  const open: Seek = { ...seek, free: () => true, narrow: true };
+  for (let cost = 1; cost < WAY_REACH; cost++)
+    for (let s = least; s <= Math.min(cost, MAX_SIDE); s++)
+      for (const side of [s, -s]) {
+        const found = asideAt(open, side, seek.gang.end + seek.room.ry + cost - s);
+        if (!found) continue;
+        // ohne `clear`: Die Grotte meidet ihr Land
+        const aside: Aside = { centre: found.centre, side, turn: found.turn, ...(found.narrow && { narrow: true }) };
+        if (fits(aside)) return aside;
+      }
+  return undefined;
 }
 
 /**

@@ -47,7 +47,89 @@ export const WASSER = {
    * Vater anders, wird `WASSER_ROOM` dieser Raum und `WASSER.centre` diese Mitte
    */
   plain: { rx: 41, ry: 47, centre: [0, -1] as Spot },
+  // ——— Grundriss (W1, `wasserPlan` in src/scripts/games/worlds/wasser/mitwachsen-wasser.ts) ———
+  /** Höhe des Landes (Strand, Wiese, Insel, Stege und Brücke); das Wasser des Sees liegt eine Stufe tiefer (0) */
+  floor: 1,
+  /**
+   * Die hinteren Ecken der Fläche abgeschnitten wie in der Wüste: |quer − `at`| + (nach Norden − Mitte) ≤ `k`, um die
+   * Lage des Betts (`at` = quer des Betts). Weiter wären es vom Pfahlhaus aus über 80 Schritte (Konzept: „Längster Weg zu
+   * Fuß höchstens 80 Schritte, gemessen wie in der Wüste“). Was abgeschnitten ist, wird Riff; im Norden reicht der See an
+   * die Klippe
+   */
+  corner: { at: 3, k: 43 },
+  /**
+   * Das Bett im Pfahlhaus am Strand, rechts der Mündung, so nah an ihr, wie der Kreis des Zuhauses (`home`, Wiese + 0,5)
+   * auf der Fläche bleibt (Konzept: 8 bis 10 Schritte hinter dem Gang, höchstens 20; Test). Pfahlhaus, Tröge, Kokosnüsse
+   * und Seegras baut W4; bis dahin stehen dort Bett, Wiese und zwei Tröge
+   */
+  bed: [3, -63] as Spot,
+  home: 6.5,
+  /**
+   * Der See (Konzept „Die Welt: See, Insel und Strand“): eine Ellipse um `at`, im Norden bis an die Klippe (dort fällt
+   * später der Wasserfall, W6), dazu die Bucht vor dem Pfahlhaus (`bay`), in die der lange Steg führt. Tiefes Wasser, nie
+   * begehbar; etwa ein Drittel der Fläche (Test)
+   */
+  lake: { at: [0, -12] as Spot, rx: 20, ry: 28 },
+  bay: { at: [7, -44] as Spot, rx: 6, ry: 9 },
+  /** Die Insel mitten im See (Kreis), mit dem Leuchtturm in der Mitte; Sand am Ufer, innen Wiese */
+  island: { at: [0, -24] as Spot, r: 7, beach: 2 },
+  /** Fußfelder des Leuchtturms (fest; der Leuchtturm selbst kommt mit W6, bis dahin ein Sockel als Platzhalter) */
+  tower: { x0: -1, y0: -25, x1: 1, y1: -23 },
+  /**
+   * Die Plankenbrücke vom Strand im Südwesten zur Insel, zwei Felder breit (Konzept Nr. 4): Planken nur über dem Wasser,
+   * Rechteck mit Grenzen eingeschlossen. Sie kreuzt keine Runde des Glasbodenboots (die liegt im Osten, W8)
+   */
+  bridge: { x0: -6, y0: -40, x1: -5, y1: -28 },
+  /**
+   * Die Stege (`'steg'`, zwei Felder breit, Planken nur über dem Wasser; Konzept: „Stege sind mindestens zwei Felder
+   * breit, wo ein Halt liegt“): der lange Steg vom Pfahlhaus durch die Bucht in den See (Halt 1 des Glasbodenboots, der
+   * Fischschwarm an seinem Ende), der Inselsteg im Osten der Insel (Halt 2), der Steg in der Bucht unter dem Wasserfall
+   * (Halt 3) und der Tauchsteg an der Nordspitze der Insel (schläft bis zum Teil unter Wasser)
+   */
+  stegs: {
+    lang: { x0: 6, y0: -56, x1: 7, y1: -36 },
+    insel: { x0: 6, y0: -25, x1: 12, y1: -24 },
+    bucht: { x0: 14, y0: -9, x1: 21, y1: -8 },
+    tauch: { x0: -1, y0: -18, x1: 0, y1: -14 },
+  },
+  /**
+   * Die Orte der Wasserwelt (Konzept, Plan von oben; Kreise um `at` mit Halbmesser `r`), Plätze für spätere Lieferungen:
+   * Rutschfelsen und Planschbecken am Weststrand (W7), Gezeitenbecken im Westen (W6), Schilf und Lagune im Osten (W6),
+   * der Wasserfall in der Nordostbucht (W6), der Möwenfelsen im See östlich der Insel (die Runde des Glasbodenboots
+   * fährt um ihn, W8), das Ende des langen Stegs (Fischschwarm, W6). Der Grundriss hält sie frei: Land bleibt Land, Wasser
+   * bleibt Wasser (Test)
+   */
+  places: {
+    strand: { at: [-8, -60] as Spot, r: 6 },
+    rutschfelsen: { at: [-20, -52] as Spot, r: 4 },
+    planschbecken: { at: [-13, -55] as Spot, r: 3 },
+    gezeitenbecken: { at: [-27, -32] as Spot, r: 4 },
+    schilf: { at: [25, -30] as Spot, r: 4 },
+    wasserfall: { at: [21, -4] as Spot, r: 3 },
+    moewenfelsen: { at: [13, -18] as Spot, r: 2 },
+    fischschwarm: { at: [6.5, -35] as Spot, r: 2 },
+    insel: { at: [0, -24] as Spot, r: 7 },
+  },
+  /** Platz des Klangsteins des Muscheltors (zweite Fassung der Tor-Geschichte, W11): am Strand gleich hinter der Mündung */
+  gateStone: [-5, -66] as Spot,
 } as const;
+
+/**
+ * Farben der Wasserwelt, Platzhalter bis zu ihren Lieferungen (Konzept: helle Felsen, Holz, Sand; Gold nur für Aktion):
+ * das Riff am Rand als helle Felsen (`riff`, Seite und oben; W2 baut Form, Schaum und Kontrast), die Planken der Stege
+ * und der Brücke (`planks`), der Sockel des Leuchtturms in Weiß (`tower`; W6). Oben gleich der Karte (`WASSER_MAP` in
+ * mitwachsen-map.ts, Test)
+ */
+export const WASSER_COLORS = {
+  riff: ['#b9b2a4', '#d8d2c4'] as const,
+  planks: ['#9a6a3e', '#c08a55'] as const,
+  tower: ['#d9d4cc', '#f2efe8'] as const,
+};
+
+/** Kennung eines Orts der Wasserwelt (`WASSER.places`) */
+export type WasserPlace = keyof typeof WASSER.places;
+/** Kennung eines Stegs der Wasserwelt (`WASSER.stegs`) */
+export type WasserSteg = keyof typeof WASSER.stegs;
 
 /**
  * Der Raum der Wasserwelt (`Region.room` der Gegend `wasser`): Fläche, Riff und freie Fläche für unter Wasser,

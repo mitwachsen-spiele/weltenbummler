@@ -58,10 +58,10 @@ describe('Entwickler-Schalter', () => {
     expect(livesIn('?entwickler=walde')).toEqual([]);
   });
 
-  it('schaltet die Wasserwelt an: `?entwickler=wasser` holt ihr Paket, weckt im Bett der Lichtung (noch kein Pfahlhaus), auch mit Komma (#235 W0)', () => {
+  it('schaltet die Wasserwelt an: `?entwickler=wasser` holt ihr Paket, weckt im Bett am Pfahlhaus (seit W1), auch mit Komma (#235 W0, W1)', () => {
     expect(livesIn('?entwickler=wasser')).toEqual(['wasser']);
-    expect(glimpse('?entwickler=wasser', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'lichtung' });
-    expect(glimpse('?entwickler=wasser&probe=glanz', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'lichtung' });
+    expect(glimpse('?entwickler=wasser', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'wasser' });
+    expect(glimpse('?entwickler=wasser&probe=glanz', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'wasser' });
     expect(livesIn('?entwickler=wasser,sand')).toEqual(['sand', 'wasser']);
     expect(livesIn('?entwickler=wassermann')).toEqual([]);
     expect(devGates(['wasser'], '?entwickler=wasser&tor=1')).toEqual([]); // das Muscheltor bleibt zu (Schlüssel erst W11)

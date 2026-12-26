@@ -4,9 +4,12 @@
 // denen die Gegend `wasser` mit Schalter die Grotte verschiebt (Messung in W0, docs/games/wasserwelt.md). Ändert eine
 // Lieferung von #235 ihn ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter liegen Eis-, Wolken-,
 // Lava-, Wald- und Wüstenwelt, wo sie ohne die Wasserwelt liegen (`Region.yields`), und nichts anderes liegt in ihrem
-// Platz; die freie Fläche für unter Wasser liegt ganz in ihrem Land und bleibt Feld für Feld wie ohne Pakete.
+// Platz; die freie Fläche für unter Wasser liegt ganz in ihrem Land und bleibt Feld für Feld wie ohne Pakete, auch mit
+// dem Paket der Wasserwelt (seit W1 mit Grundriss). Die Seeds ohne Platz (209, 745, 851) und die Grotte ohne Platz (660)
+// aus W0 sind seit W1 gelöst (`Region.rescues`): Dort liegt die Wasserwelt neben ihrem Gang, fern der früheren Welten, und
+// die Grotte rückt; sie bleibt zu Fuß erreichbar.
 // Muster: mitwachsen-sand-live.test.ts (#217 Aufgabe 0), mit denselben Helfern (`roomFrame`, `roomFields`).
-// Plan: docs/games/wasserwelt.md (W0)
+// Plan: docs/games/wasserwelt.md (W0, W1)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
 import {
@@ -28,6 +31,7 @@ import {
   PACKS,
   SAND_PACK,
   WALD_PACK,
+  WASSER_PACK,
   WOLKEN_PACK,
   printOf,
   roomFields,
@@ -44,6 +48,8 @@ const ALL_MET = REGIONS.flatMap((r) => r.animals.map(({ species }) => animalId(r
 const OPEN: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
 /** Die ganze Welt des Kindes: alle Pakete mit eigener Welt samt Wald und Wüste, die Bahn mit ganz gebautem Gleis */
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK] as const;
+/** Die ganze Welt des Kindes samt dem Paket der Wasserwelt (seit W1 mit Grundriss) */
+const WITH_WASSER = [...CHILD, WASSER_PACK] as const;
 /** Die Welten vor der Wasserwelt (und die Lichtung): Sie liegen mit dem Schalter, wo sie ohne ihn liegen */
 const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand'] as const;
 /**
@@ -126,6 +132,14 @@ describe('ohne WASSER_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', 
     expect(printOf(createWorld(seed, CHILD, BUILT))).toBe(print);
   });
 
+  // das Paket der Wasserwelt ändert ohne Schalter nichts: Es baut nur, wenn die Gegend Platz hat (W1)
+  it.each(CHILD_PRINTS.filter(([seed]) => [1, 660, 209].includes(seed)))(
+    'Seed %i mit allen Paketen samt dem der Wasserwelt: derselbe Abdruck',
+    (seed, print) => {
+      expect(printOf(createWorld(seed, WITH_WASSER, BUILT))).toBe(print);
+    },
+  );
+
   it('der Blick hinein ändert die früheren Welten nicht, nur hinter dem Muscheltor liegt ihr Platz', () => {
     const bare = createWorld(1, CHILD, BUILT);
     tryLive('wasser');
@@ -162,7 +176,8 @@ describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für un
     (seed) => {
       const off = createWorld(seed, CHILD, BUILT);
       tryLive('wasser');
-      const on = createWorld(seed, CHILD, BUILT);
+      const on = createWorld(seed, WITH_WASSER, BUILT);
+      expect(on.worlds).toContain('wasser');
       for (const r of EARLIER) expect(on.homes[r].bed, `${seed} ${r}`).toEqual(off.homes[r].bed);
       expect(clashes(on)).toEqual([]);
     },
@@ -172,7 +187,7 @@ describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für un
     'Seed %i: die freie Fläche liegt ganz im Land der Wasserwelt, im Suchfeld, und kein Paket legt dort etwas hin',
     (seed) => {
       tryLive('wasser');
-      const on = createWorld(seed, CHILD, BUILT);
+      const on = createWorld(seed, WITH_WASSER, BUILT);
       const bare = createWorld(seed, []);
       const land = on.gates.get('wasser')!.land!;
       const inner = innerFields(seed);
@@ -182,7 +197,7 @@ describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für un
       for (const [x, y] of inner) {
         expect(land(x, y), `${seed}: ${x},${y} im Land`).toBe(true);
         expect(on.realm(x, y), `${seed}: ${x},${y}`).toBe('lichtung');
-        // Feld für Feld wie ganz ohne Pakete: keine Welt, kein Gleis, kein Weg, keine Deko eines Pakets
+        // Feld für Feld wie ganz ohne Pakete: keine Welt, kein Gleis, kein Weg, keine Deko eines Pakets, auch nicht der Wasserwelt
         expect(on.cell(x, y), `${seed}: ${x},${y}`).toEqual(bare.cell(x, y));
       }
     },
@@ -190,42 +205,47 @@ describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für un
 });
 
 /**
- * Fälle ohne Platz (Messung in W0, docs/games/wasserwelt.md „Fälle ohne Platz“): Mit dem Schalter findet die
- * Wasserwelt in 209, 745 und 851 weder gerade hinter noch neben ihrem Gang (Suche bis `WAY_REACH`, `WAY_SIDE` in
- * mitwachsen-behind.ts) eine Lage fern der früheren Welten (`Aside.touches`); gerade dahinter führt ihr Steg durch die
- * Wüste (209) oder die Eis-Welt (745, 851). Eingeschaltet änderte das eine Welt, die das Kind kennt. Darum `it.fails`:
- * W1 (Grundriss) sucht dort eine Lage, wie Aufgabe 2 der Wüste es für 140, 320 und 628 tat, und macht daraus ein
- * gewöhnliches `it`. Vor dem Freischalten (W12) muss es grün sein
+ * Fälle ohne Platz (Messung in W0, docs/games/wasserwelt.md „Fälle ohne Platz“): Mit dem Schalter fand die Wasserwelt in
+ * 209, 745 und 851 weder gerade hinter noch neben ihrem Gang (Suche bis `WAY_REACH`, `WAY_SIDE` in mitwachsen-behind.ts)
+ * eine Lage fern der früheren Welten und der Grotte (`Aside.touches`); gerade dahinter führte ihr Steg durch die Wüste
+ * (209) oder die Eis-Welt (745, 851), zwischen ihnen und der Grotte war kein Platz, auch nicht mit weiterer Suche (bis 520
+ * Felder Steg, 170 quer). Seit W1 (`Region.rescues`, `rescueOf`): Sie rückt neben ihren Gang, fern nur der früheren
+ * Welten, und die Grotte meidet ihr Land und rückt; die Grotte hat dabei immer Platz (`fitsAfter` in mitwachsen-world.ts)
  */
-describe('mit dem Blick hinein: Fälle ohne Platz (offen für W1)', () => {
-  it.fails.each([209, 745, 851])('Seed %i: kein Feld einer früheren Welt liegt im Land der Wasserwelt', (seed) => {
-    tryLive('wasser');
-    const on = createWorld(seed, CHILD, BUILT);
-    expect(clashes(on)).toEqual([]);
-  });
-
+describe('mit dem Blick hinein: Fälle ohne Platz aus W0 (gelöst in W1)', () => {
   it.each([209, 745, 851])(
-    'Seed %i: die Lage meldet es (`Aside.touches`), das Land liegt gerade hinter dem Gang',
+    'Seed %i: neben dem Gang, kein Feld einer früheren Welt im Land der Wasserwelt, die Grotte zu Fuß erreichbar',
     (seed) => {
       tryLive('wasser');
-      expect(wasserFrame(seed).gang.aside).toMatchObject({ side: 0, touches: true });
+      expect(wasserFrame(seed).gang.aside).not.toHaveProperty('touches');
+      expect(wasserFrame(seed).gang.aside?.side).not.toBe(0);
+      const on = createWorld(seed, WITH_WASSER, BUILT);
+      expect(on.worlds).toContain('wasser');
+      expect(clashes(on)).toEqual([]);
+      const g = on.gates.get('hoehle')!;
+      const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
+      expect(stepsNear(on, OPEN, end, on.homes.hoehle.bed, 60_000)).toBeDefined();
     },
   );
 });
 
 /**
- * Grotte ohne Weg (Messung in W0): Mit der freien Fläche rückt die Grotte in Seed 660 um 734 Felder gerade hinter ihren
- * Gang und ist von dort nicht mehr zu Fuß zu erreichen (ohne die freie Fläche rückt sie dort 266 Felder, 194 Schritte
- * vom Gang). Eingeschaltet wäre das ein Fehler. Darum `it.fails`: Bleibt die freie Fläche (Entscheidung des Vaters nach
- * der Grotten-Liste), löst W1 es und macht daraus ein gewöhnliches `it`; vor dem Freischalten (W12) muss es grün sein
+ * Grotte ohne Platz (Messung in W0): Mit der freien Fläche lag die Wasserwelt in Seed 660 gerade hinter ihrem Gang, und
+ * der Grotte blieb zwischen ihr und der Eis-Welt kein Platz: Sie rückte 734 Felder weit, ohne Weg dorthin (ohne die freie
+ * Fläche 266 Felder, 194 Schritte vom Gang). Seit W1 (`Region.rescues`): Lässt die Lage gerade dahinter der Grotte keinen
+ * Platz, rückt die Wasserwelt mindestens um ihre eigene Breite neben den Gang, so weit, dass die Grotte Platz hat
+ * (gemessen: 50 Felder quer, die Grotte 180 Schritte vom Ende ihres Gangs, vorher 124)
  */
-describe('mit dem Blick hinein: die Grotte bleibt erreichbar (offen für W1)', () => {
-  it.fails('Seed 660: vom Ende des Höhlengangs führt ein Weg zu Fuß zum Höhlenbett', () => {
+describe('mit dem Blick hinein: die Grotte bleibt erreichbar (gelöst in W1)', () => {
+  it('Seed 660: vom Ende des Höhlengangs führt ein Weg zu Fuß zum Höhlenbett', () => {
     tryLive('wasser');
-    const on = createWorld(660, CHILD, BUILT);
+    const on = createWorld(660, WITH_WASSER, BUILT);
+    expect(on.worlds).toContain('wasser');
+    expect(Math.abs(wasserFrame(660).gang.aside?.side ?? 0)).toBeGreaterThanOrEqual(WASSER_ROOM.rx + WASSER_ROOM.gap);
     const g = on.gates.get('hoehle')!;
     const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
     // derselbe Weg zu Fuß wie in den anderen Tests (`stepsNear` in test-worlds.ts): bis gleich neben das Bett
     expect(stepsNear(on, OPEN, end, on.homes.hoehle.bed, 60_000)).toBeDefined();
+    expect(clashes(on)).toEqual([]);
   });
 });
