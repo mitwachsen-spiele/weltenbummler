@@ -22,7 +22,6 @@ import {
   stairLanding,
   stairProblems,
   stepsFrom,
-  type FloorCell,
   type InsideFloor,
 } from '../../mitwachsen-inside';
 import { inSight, planArea, rampProblems } from '../../mitwachsen-inside-zonen';
@@ -60,15 +59,24 @@ const walkBed = (ch: string) => WALK.has(ch);
 const goal = (ch: string) => GOALS.has(ch);
 /** Alle Zeichen der Pläne: Wand, alles Begehbare und das Feste */
 const KNOWN = new Set([...WALK, '#', ...FIXED]);
-const { cellsWhere, cellsOf, walkables, floorById, shortestWay, widthAt, back, stepsBack, arrival, frontOf } =
-  planTools({
-    plans: EISGROTTE_PLANS,
-    stairs: EISGROTTE_STAIRS,
-    door: EISGROTTE_DOOR,
-    walk,
-  });
-/** Vom Text (Spalte, Zeile von oben, wie in `GeheimPlan`) in die Reihe von unten */
-const fromText = (f: InsideFloor, [c, r]: readonly [number, number]): FloorCell => [c, f.rows.length - 1 - r];
+const {
+  cellsWhere,
+  cellsOf,
+  walkables,
+  shortestWay,
+  widthAt,
+  back,
+  stepsBack,
+  arrival,
+  frontOf,
+  inWallProblems,
+  secretWay,
+} = planTools({
+  plans: EISGROTTE_PLANS,
+  stairs: EISGROTTE_STAIRS,
+  door: EISGROTTE_DOOR,
+  walk,
+});
 /** Das Ziel vorn in einer Zone: die Treppe tiefer hinein, im Flockensaal die große Flocke */
 const ahead = (f: InsideFloor) => EISGROTTE_STAIRS.find((s) => s.floors[0] === f.id)?.ch ?? FLOCKE;
 
@@ -292,68 +300,36 @@ describe('Eisgrotte: Bett, Tür und Raus (#255 X3a)', () => {
 });
 
 describe('Eisgrotte: der Geheimweg, die Schmelzwand (#255 X3a)', () => {
-  const saal = floorById(SCHMELZWAND.floor);
-  const kammer = floorById(SCHMELZWAND.toFloor!);
-  const wall = SCHMELZWAND.wall.map((k) => fromText(saal, k));
-  const from = SCHMELZWAND.from.map((k) => fromText(saal, k));
-  const to = SCHMELZWAND.to.map((k) => fromText(kammer, k));
-  const pic = SCHMELZWAND.back.map((k) => fromText(kammer, k));
+  const way = secretWay(SCHMELZWAND, ahead);
 
   it('genau einer, im Flockensaal (dem Schlussraum mit der 9): zwei Felder Schmelzwand in der Wand, davor je ein Feld Boden', () => {
     expect(EISGROTTE_PLANS.map((f) => cellsOf(f, SCHMELZ.wall).length)).toEqual([0, 0, 0, 2]);
     expect(SCHMELZWAND.floor).toBe(FLOCKENSAAL.id);
     expect(cellsOf(FLOCKENSAAL, '9')).toHaveLength(1);
-    expect(cellsOf(FLOCKENSAAL, SCHMELZ.wall)).toEqual(expect.arrayContaining(wall));
-    const [a, b] = wall;
-    expect(Math.abs(a![0] - b![0]) + Math.abs(a![1] - b![1])).toBe(1);
-    wall.forEach(([c, r], i) => {
-      const [fc, fr] = from[i]!;
-      expect(walk(planAt(saal, fc, fr))).toBe(true);
-      expect(Math.abs(c - fc) + Math.abs(r - fr)).toBe(1);
-      // in der Wand: hinter ihr kein Boden, neben ihr in der Reihe der Wand Eis
-      expect(walk(planAt(saal, 2 * c - fc, 2 * r - fr))).toBe(false);
-      expect(frontOf(saal, [c, r])).toEqual([[fc, fr]]);
-    });
+    expect(cellsOf(FLOCKENSAAL, SCHMELZ.wall)).toEqual(expect.arrayContaining(way.wall));
+    // in der Wand, davor Boden, dahinter nichts; drüben Boden vor dem Bild, der Blick in die Kammer (`secretWay`)
+    expect(way.problems).toEqual([]);
   });
 
   it('nie nötig und nah: ohne sie ist alles zu Fuß erreichbar (sie ist Wand), höchstens 30 Schritte von der Ankunft', () => {
-    for (const k of from) expect(stepsBack(saal).get(k.join(','))).toBeLessThanOrEqual(PLAN_LIMITS.wayBack);
+    expect(way.fromSteps).toBeLessThanOrEqual(PLAN_LIMITS.wayBack);
     expect(walk(SCHMELZ.wall)).toBe(false);
   });
 
   it('zurück zur Bettkammer am Spalt: drüben Boden vor dem Bild der Wand, wenige Schritte bis ans Bett und zur Tür', () => {
     expect(SCHMELZWAND.toFloor).toBe(EISGROTTE_DOOR.floor);
     expect(EISGROTTE_PLANS.map((f) => cellsOf(f, SCHMELZ.back).length)).toEqual([2, 0, 0, 0]);
-    expect(cellsOf(kammer, SCHMELZ.back)).toEqual(expect.arrayContaining(pic));
-    to.forEach(([c, r], i) => {
-      expect(planAt(kammer, c, r)).toBe('.');
-      const [pc, pr] = pic[i]!;
-      expect(Math.abs(c - pc) + Math.abs(r - pr)).toBe(1);
-    });
-    const [lc, lr] = SCHMELZWAND.look;
-    expect(walk(planAt(kammer, to[0]![0] + lc, to[0]![1] - lr))).toBe(true); // Blick in die Kammer, nicht in die Wand
-    const toBed = stepsFrom(kammer, (ch) => ch === BED, walkBed);
-    for (const k of to) expect(toBed.get(k.join(','))).toBeLessThanOrEqual(8);
-    for (const k of to) expect(stepsBack(kammer).get(k.join(','))).toBeLessThanOrEqual(15);
+    expect(cellsOf(EISGANG, SCHMELZ.back)).toEqual(expect.arrayContaining(way.pic));
+    expect(way.toBed).toBeLessThanOrEqual(8);
+    expect(way.toBack).toBeLessThanOrEqual(15);
   });
 
   it('er spart den ganzen Weg zurück durch die Zonen (über 80 Schritte zu Fuß)', () => {
-    let walkBack = Math.min(...from.map((k) => stepsBack(saal).get(k.join(','))!));
-    for (const f of EISGROTTE_PLANS.slice(0, -1)) {
-      const steps = stepsBack(f);
-      walkBack += Math.min(...stairLanding(f, ahead(f), walk).map((k) => steps.get(k.join(','))!));
-    }
-    expect(walkBack).toBeGreaterThan(80);
+    expect(way.walkBack).toBeGreaterThan(80);
   });
 
   it('daneben Platz für den Wegweiser mit dem Bett (#255 K3): ein Feld Boden gleich neben der Reihe vor der Wand', () => {
-    const [a, b] = [from[0]!, from.at(-1)!];
-    const along = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
-    const spots = [
-      [a[0] - along[0]!, a[1] - along[1]!],
-      [b[0] + along[0]!, b[1] + along[1]!],
-    ] as const;
-    expect(spots.some(([c, r]) => planAt(saal, c, r) === '.')).toBe(true);
+    expect(way.signSpot).toBe(true);
   });
 });
 
@@ -366,18 +342,8 @@ describe('Eisgrotte: Fenster und Plätze der Wesen (#255 X3a)', () => {
     for (const f of EISGROTTE_PLANS)
       for (const win of windowsOf(f)) {
         expect(win).toHaveLength(2);
-        for (const k of win) {
-          const front = frontOf(f, k);
-          expect(front).toHaveLength(1); // nur von einer Seite zu sehen: es sitzt in der Wand
-          const [fc, fr] = front[0]!;
-          expect(walk(planAt(f, 2 * k[0] - fc, 2 * k[1] - fr))).toBe(false);
-        }
-        // beide Felder schauen in dieselbe Richtung
-        const dirs = win.map((k) => {
-          const [fc, fr] = frontOf(f, k)[0]!;
-          return `${fc - k[0]},${fr - k[1]}`;
-        });
-        expect(new Set(dirs).size).toBe(1);
+        // nur von einer Seite zu sehen (es sitzt in der Wand), davor Boden, beide Felder in dieselbe Richtung
+        expect(inWallProblems(f, win)).toEqual([]);
       }
   });
 
