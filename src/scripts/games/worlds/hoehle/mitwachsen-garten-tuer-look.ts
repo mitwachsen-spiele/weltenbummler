@@ -12,6 +12,10 @@
 // Sonnenblume oben aufgegangen (`keepsakes` enthält 'garten'), liegt um das Höhlenbett ein runder, warmweißer
 // Lichtfleck, als fiele das Licht des Gartens durch den Schacht herab (`andenkenBodies`; flach am Boden, kein Feld
 // ändert sich).
+// Seit #255 X1e (Feinschliff) hängt an der wachen Treppe Toks Seil (Hub-Seite, Geheimweg: „Tok hält das Seil unten am
+// Bett, er selbst kommt nicht herein“): Es kommt von oben aus dem Lichtschacht, wo der Korb-Aufzug hängt, ist an der
+// hohen Wurzel festgebunden und liegt unten auf der obersten Stufe aufgerollt (`seilParts`). Tok selbst bleibt der Bote
+// der Grotte mit seinen eigenen Regeln draußen; sein Seil zeigt, wohin der Korb sinkt.
 // Nur mit dem Schalter `GARTEN_LIVE` (sonst steht keine Treppe und liegt kein Lichtfleck, `tuerOn`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zone 4
 // und die Geschichte (#255 X1d)“)
@@ -38,6 +42,9 @@ export const TUER_COLORS = {
   petal: '#d9a8e8',
   petalLight: '#f4cfe6',
   heart: '#fff3d6',
+  // Toks Seil (#255 X1e): helles Hanfgrau, dunkler gewickelt; kein Gold
+  rope: '#cdbf9e',
+  ropeDark: '#a08f6c',
 } as const;
 const C = TUER_COLORS;
 const BARK: Fine = { skin: 'rinde' };
@@ -93,6 +100,7 @@ export function treppeParts(wach: boolean): Part[] {
   out.push(q(t.f, t.r, steps * rise, t.w, t.w, t.h, C.root[i], C.rootTop[i], BARK));
   out.push(q(0.62, -0.62, steps * rise + 1.5, 0.3, 0.3, 0.12, C.moss, C.mossLight));
   out.push(q(t.f - 0.08, t.r - 0.04, steps * rise + t.h, 0.28, 0.28, 0.12, C.moss, C.mossLight));
+  if (wach) out.push(...seilParts());
   if (!wach)
     // der Vorhang: feine Würzelchen vor der untersten Stufe, verschieden lang
     for (let k = 0; k < 7; k++) {
@@ -100,6 +108,43 @@ export function treppeParts(wach: boolean): Part[] {
       out.push(q(-1.04, -0.84 + k * 0.26, 1.1 - long, 0.05, 0.05, long, k % 2 ? C.root[0] : C.rootDark));
     }
   return out;
+}
+
+/** Toks Seil an der Treppe: wo es hängt (vorn, rechts; neben der hohen Wurzel), wie dick, bis wie hoch hinauf */
+export const SEIL = { f: 0.64, r: 0.62, thick: 0.1, top: 4.6 } as const;
+
+/**
+ * Toks Seil (#255 X1e), nur an der wachen Treppe: ein heller Strang hängt von oben aus dem Schacht herab neben die hohe
+ * Wurzel, ist dort mit zwei Windungen festgebunden (ein kurzes Stück hinüber zur Wurzel) und liegt unten auf der obersten
+ * Stufe in zwei Ringen aufgerollt, links neben der Wurzel. Steht auf den Feldern der Treppe (fest), nie im Weg
+ */
+export function seilParts(): Part[] {
+  const { f, r, thick: t, top } = SEIL;
+  const base = TREPPE.steps * TREPPE.rise;
+  const w = HOHE_WURZEL;
+  const tie = base + 0.9;
+  return [
+    q(f, r, base, t, t, top - base, C.rope, C.rope),
+    // festgebunden: ein Stück hinüber zur hohen Wurzel, zwei Windungen um sie
+    q(f, w.r + w.w - 0.03, tie, w.f + 0.1 - f, r - w.r - w.w + 0.06, t, C.rope),
+    q(w.f - 0.03, w.r - 0.03, tie - 0.05, w.w + 0.06, w.w + 0.06, 0.06, C.ropeDark, C.rope),
+    q(w.f - 0.03, w.r - 0.03, tie + 0.06, w.w + 0.06, w.w + 0.06, 0.06, C.ropeDark, C.rope),
+    // unten zur Rolle hinüber und aufgerollt auf der obersten Stufe: zwei flache Ringe als Rahmen
+    q(f, 0.3, base, t, r - 0.3, t, C.rope),
+    ...ring(f, 0.02, base, 0.3, C.ropeDark),
+    ...ring(f + 0.05, 0.07, base + 0.05, 0.2, C.rope),
+  ];
+}
+
+/** Ein flacher, viereckiger Ring aus vier Stücken (Seil, aufgerollt), Seitenlänge `s` */
+function ring(f: number, r: number, z: number, s: number, color: string): Part[] {
+  const t = 0.06;
+  return [
+    q(f, r, z, t, s, t, color, C.rope),
+    q(f + s - t, r, z, t, s, t, color, C.rope),
+    q(f, r, z, s, t, t, color, C.rope),
+    q(f, r + s - t, z, s, t, t, color, C.rope),
+  ];
 }
 
 /** Mitte eines Felder-Satzes relativ zum Bett (wie die Körper liegen: Mittel der Felder) */

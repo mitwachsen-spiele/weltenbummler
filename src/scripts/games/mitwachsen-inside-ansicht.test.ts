@@ -6,7 +6,7 @@
 // Drehen durch jede Ecke. Dazu Boden, Wände, Laternen und keine Decke.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
-import type { Dir } from '../../lib/games/front';
+import type { Dir, Part } from '../../lib/games/front';
 import {
   CUT_SLOTS,
   SHOULDER,
@@ -25,6 +25,8 @@ import {
   type Shoulder,
 } from './mitwachsen-inside-camera';
 import {
+  CHUNK,
+  chunkParts,
   STEP,
   bandParts,
   floorParts,
@@ -376,5 +378,25 @@ describe('Ansicht drinnen: die gebaute Pyramide', () => {
     // in jeder Etage Licht: jedes Feld höchstens 9 Felder (Schachbrett) von einer Laterne
     const far = grid.floors.filter(([x, y]) => ls.every((l) => Math.max(Math.abs(l.x - x), Math.abs(l.y - y)) > 9));
     expect(far).toEqual([]);
+  });
+});
+
+describe('Stücke für die Ansicht (#255 X1e, `chunkParts`)', () => {
+  it('jedes Teil in genau einem Stück, je Stück ein Block von 16 × 16 Feldern, die Reihe bleibt', () => {
+    const parts: Part[] = Array.from({ length: 400 }, (_, i): Part => {
+      const x = 1000 + ((i * 7) % 90);
+      const y = -100 + ((i * 13) % 70);
+      return [x, y, 0, 1, 1, 1, '#808080', '#808080'];
+    });
+    const chunks = chunkParts(parts);
+    expect(chunks.flat()).toHaveLength(parts.length);
+    expect(new Set(chunks.flat()).size).toBe(parts.length);
+    for (const c of chunks) {
+      const keys = new Set(c.map(([x, y]) => `${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`));
+      expect(keys.size).toBe(1);
+      expect(c.map((p) => parts.indexOf(p))).toEqual([...c.map((p) => parts.indexOf(p))].sort((a, b) => a - b));
+    }
+    expect(chunks.length).toBeGreaterThan(20); // 90 × 70 Felder: viele Stücke
+    expect(chunkParts([])).toEqual([]);
   });
 });

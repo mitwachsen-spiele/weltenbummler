@@ -524,3 +524,22 @@ export const glideLiftStep = (was: number | undefined, target: number, dtSec: nu
  */
 export const liftedHemi = (l: Pick<InsideLook3D['light'], 'hemi' | 'bright'>, lift: number, bright: boolean): number =>
   Math.max(bright ? l.bright : l.hemi, l.hemi + (l.bright - l.hemi) * Math.max(0, Math.min(1, lift)));
+
+/** So viele Felder breit und tief ist ein Stück, in das die großen Teile-Mengen drinnen zerfallen (#255 X1e) */
+export const CHUNK = 16;
+
+/**
+ * Teile nach Stücken von `size` × `size` Feldern (nach der Ecke des Teils; #255 X1e, zweite Messung des Gartens): Die
+ * Ansicht über der Schulter baut je Stück ein eigenes Mesh, so lässt Three.js weg, was nicht im Bild ist (vorher waren alle
+ * Wände aller Zonen ein Mesh und wurden immer gezeichnet). Jedes Teil liegt in genau einem Stück, die Reihe bleibt
+ */
+export function chunkParts(parts: readonly Part[], size: number = CHUNK): Part[][] {
+  const by = new Map<string, Part[]>();
+  for (const p of parts) {
+    const key = `${Math.floor(p[0] / size)},${Math.floor(p[1] / size)}`;
+    const list = by.get(key);
+    if (list) list.push(p);
+    else by.set(key, [p]);
+  }
+  return [...by.values()];
+}

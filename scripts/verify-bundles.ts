@@ -101,8 +101,9 @@ export const RULES: Rule[] = [
     // vorher 73,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %. #197 Aufgabe H3: Die Grotte plant den runden
     // Bogen der Grubenbahn (`slantLine` und `roundPath` aus den gemeinsamen Teilen bend-slant und curve, die das Paket
     // vorher nicht lud) und hält um ihn Platz: 92,9 KB (95 114 Bytes, vorher 85,9 KB) über der Grenze von 88,4 KB,
-    // darum gemessen + 10 %
-    budget: 102.2 * 1024,
+    // darum gemessen + 10 %. #255 X1e: Toks Seil an der wachen Tür zum Garten oben brachte 99,2 KB, 2,9 % Luft unter
+    // der Grenze von 102,2 KB, darum gemessen + 10 %
+    budget: 109.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

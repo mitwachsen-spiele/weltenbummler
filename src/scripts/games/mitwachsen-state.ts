@@ -35,7 +35,7 @@ import { PENGUIN, atHome, makeWay, meadowSpots, shelterPlaces, windOk, type Home
 import { comesHome, homeward, ownSpot, walkHome } from './mitwachsen-arrive';
 import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
-import { lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
+import { full, lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
 import type { InsideEvent, PackEvent, Ride, RideEvent, WorldRules } from './mitwachsen-pack-types';
 import { linkedBy, type MoveCmd, type OnDeck, type RideEngine, type RideRules, type Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
@@ -752,7 +752,9 @@ function sleep(s: State, world: World, events: GameEvent[]) {
   delete s.lamp; // die Laterne steht über Nacht wieder auf ihrem Platz am Bett
   delete s.deck; // im Bett ist niemand mehr oben auf der Krone
   s.player = { x: bx, y: by, dir: 's' };
-  s.packs = wakeDoors(s.packs, s.age ?? 3, s.openGates); // Türen der Stufe wachen über Schlaf auf (#234 P2)
+  // Türen der Stufe wachen über Schlaf auf (#234 P2); ein Ort kann eine volle Leiste verlangen (#255 X1e)
+  const fullRegions = REGIONS.filter((r) => full(s, r)).map((r) => r.id);
+  s.packs = wakeDoors(s.packs, s.age ?? 3, s.openGates, fullRegions);
   events.push({ type: 'sleep' });
 }
 

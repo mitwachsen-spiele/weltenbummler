@@ -9,7 +9,7 @@
 // Welt-Schalter mehr (Grotte und Eis haben keinen).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Spielstufe (#234 P2)“ und „Baukasten für alle (#255 K1)“)
 
-import type { GateId } from './mitwachsen';
+import type { GateId, RegionId } from './mitwachsen';
 import type { InsideId, LiveId } from './mitwachsen-live';
 
 /** Spielstufen, die es gibt (gespeichert je Welt als `age`); ältere Stände und Unbekanntes gelten als 3 */
@@ -44,8 +44,9 @@ export type StageReady = { pack: string; key: string; ids: readonly (number | st
 /**
  * Ein Ort, der eine Stufe braucht: Innenraum `id` mit eigenem Schalter (`insideOn`) hinter dem Tor `gate` seiner Welt;
  * `world`: der Schalter dieser Welt (`liveOn`), ohne ihn ist die Welt immer da (Grotte und Eis, #255 K1); `ready`: was
- * draußen vorher geschafft sein muss (ohne: nichts); `name` und `text` für die Liste im Menü, `wakes` der Satz beim
- * Hochstellen, solange die Stufe nur diesen einen Ort öffnet
+ * draußen vorher geschafft sein muss (ohne: nichts); `full`: die Leiste dieser Gegend muss voll sein, von jeder ihrer
+ * Arten wohnt ein Tier zu Hause (#255 X1e, der Garten oben: „Ist die Höhlen-Leiste voll und Jonas hat geschlafen“);
+ * `name` und `text` für die Liste im Menü, `wakes` der Satz beim Hochstellen, solange die Stufe nur diesen einen Ort öffnet
  */
 export type StagePlace = {
   id: InsideId;
@@ -53,6 +54,7 @@ export type StagePlace = {
   world?: LiveId;
   gate: GateId;
   ready?: StageReady;
+  full?: RegionId;
   name: string;
   text: string;
   wakes: string;
@@ -80,9 +82,12 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     id: 'garten',
     minAge: 4,
     gate: 'hoehle',
+    // die Wurzeltreppe am Höhlenbett wacht erst, wenn die Höhlen-Leiste voll ist (#255 X1e, Hub-Seite „Hinein“)
+    full: 'hoehle',
     name: 'Der Garten oben',
-    text: 'Über der Grotte, wo die Sonne durch den Lichtschacht fällt: gießen und wachsen lassen.',
-    wakes: 'Ab Stufe 4 kann Ihr Kind den Garten oben betreten. Die Tür wacht nach dem nächsten Schlafen auf.',
+    text: 'Über der Grotte, wo die Sonne durch den Lichtschacht fällt: gießen und wachsen lassen. Die Tür wacht, wenn in der Grotte von jeder Art ein Tier zu Hause wohnt.',
+    wakes:
+      'Ab Stufe 4 kann Ihr Kind den Garten oben betreten. Die Tür wacht nach dem nächsten Schlafen auf, wenn in der Grotte von jeder Art ein Tier zu Hause wohnt.',
   },
   {
     id: 'riff',

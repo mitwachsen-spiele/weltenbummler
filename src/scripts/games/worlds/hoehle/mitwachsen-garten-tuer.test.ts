@@ -16,8 +16,11 @@ import {
   ANDENKEN_COLORS,
   HOHE_WURZEL,
   RANKE_TOP,
+  SEIL,
+  TREPPE,
   TUER_COLORS,
   rankeParts,
+  seilParts,
   andenkenBodies,
   treppeParts,
   tuerBodies,
@@ -110,6 +113,30 @@ describe('Tür zum Garten oben (#255 X1b)', () => {
           .map((p) => p[2] + p[5]),
       ),
     ).toBeCloseTo(RANKE_TOP);
+  });
+
+  it('Toks Seil (#255 X1e): nur an der wachen Treppe, von oben herab, an der hohen Wurzel festgebunden, auf der obersten Stufe aufgerollt', () => {
+    expect(colors(treppeParts(false)).has(TUER_COLORS.rope)).toBe(false);
+    expect(colors(treppeParts(true)).has(TUER_COLORS.rope)).toBe(true);
+    const parts = seilParts();
+    const top = TREPPE.steps * TREPPE.rise;
+    // die oberste Stufe beginnt bei 1 - 2 / steps (vorn ist Norden), alles liegt auf ihr und auf den Feldern der Treppe
+    const front = 1 - 2 / TREPPE.steps;
+    for (const [f, r, z, d, w] of parts) {
+      expect(f).toBeGreaterThanOrEqual(front);
+      expect(f + d).toBeLessThanOrEqual(1);
+      expect(r).toBeGreaterThanOrEqual(-1);
+      expect(r + w).toBeLessThanOrEqual(1);
+      expect(z).toBeGreaterThanOrEqual(top);
+    }
+    // der Strang reicht hinauf bis in den Schacht, höher als die Ranke hängt
+    expect(Math.max(...parts.map(([, , z, , , h]) => z + h))).toBe(SEIL.top);
+    expect(SEIL.top).toBeGreaterThan(RANKE_TOP);
+    // festgebunden: ein Stück berührt die hohe Wurzel
+    const w = HOHE_WURZEL;
+    expect(parts.some(([f, r, , d, wd]) => f + d >= w.f && f <= w.f + w.w && r + wd >= w.r && r <= w.r + w.w)).toBe(
+      true,
+    );
   });
 
   it('die Treppe steigt nach Norden (zur Kristallwand hinauf): hinten höher als vorn', () => {

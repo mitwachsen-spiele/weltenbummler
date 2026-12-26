@@ -2,7 +2,7 @@
 
 Der Geheimort der Grotte, X1 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Garten oben“. Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung), Schritt c gebaut (Moosstufen und Kristall-Glashaus mit den Knospis und den Tropfis am Teich, heller mit jeder Zone), Schritt d gebaut (Zone 4, der Garten im Lichtschacht mit der Sonnenblume, die Geschichte, Toks Korb-Aufzug mit dem Wegweiser, das Andenken am Höhlenbett). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1` (mit `&wegweiser=1` auch der Wegweiser am Korb). Es folgen e (Feinschliff mit zweiter Messung), f (Spieltest).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung), Schritt c gebaut (Moosstufen und Kristall-Glashaus mit den Knospis und den Tropfis am Teich, heller mit jeder Zone), Schritt d gebaut (Zone 4, der Garten im Lichtschacht mit der Sonnenblume, die Geschichte, Toks Korb-Aufzug mit dem Wegweiser, das Andenken am Höhlenbett), Schritt e gebaut (Feinschliff: Platz in der Tür-Kette mit voller Höhlen-Leiste, Toks Seil an der Treppe, alle Töne in einer Liste mit Test, die Ansicht zeichnet nur, was im Bild ist, zweite Messung aller Zonen, Anleitung fürs Tablet [garten-messen.md](garten-messen.md)). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1` (mit `&wegweiser=1` auch der Wegweiser am Korb, mit `&messen=1` die Leiste zum Messen). Es folgt f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -211,3 +211,70 @@ Bundle-Gate: „Welt-Paket Garten“ gemessen 82,5 KB (vorher 65,3), Grenze nach
 - **Das Album hat zehn Plätze.** „Jede Blume kommt gepresst ins Album“: je Knospi einer, in ihrer Farbe; die sechs Farben kommen reihum, also manche doppelt.
 - **Glitzi zeigt im Garten noch nicht den Weg** (Sehenswürdigkeiten wie in der Pyramide): kommt mit dem Feinschliff, wenn der Spieltest zeigt, wo Jonas sucht.
 - **Hinter dem Wurzelstumpf** steht die Kamera die ersten zwei, drei Schritte steil über der Figur (die neutrale Kamera weicht dem Mauerwerk des Stumpfs hinter ihr aus); ein Punkt für den Feinschliff.
+
+## Schritt e: Feinschliff mit zweiter Messung
+
+Spec: Abschnitt „Garten oben: Feinschliff (#255 X1e)“. Hub-Seite, Schritt e: „Geheimweg mit Wegweiser, Andenken draußen, Töne, Elternmenü, Platz in der Tür-Kette, Vorab-Speicher nach der Regel anheben. Zweite Messung auf dem Tablet, alle Zonen.“ Geheimweg mit Wegweiser und Andenken kamen schon mit Schritt d. Alles hinter `GARTEN_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-garten-live.test.ts` unverändert grün).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Platz in der Tür-Kette | Die Tür wacht erst, wenn die Höhlen-Leiste voll ist (von jeder Art der Grotte wohnt ein Tier zu Hause) und Jonas geschlafen hat (Hub-Seite „Hinein“). Neu neutral `StagePlace.full` (die Gegend, deren Leiste voll sein muss); die vollen Gegenden rechnet `sleep` aus dem Spielstand der Tiere (`full` in mitwachsen-guide.ts) und gibt sie an `wakeDoors` und `chainNext`. Ist die Leiste nicht voll, wird der Garten übersprungen wie ein Ort mit geschlossenem Tor und kommt in einer späteren Nacht dazu; eine wache Tür schläft nicht wieder ein | src/data/games/mitwachsen-stage.ts, mitwachsen-stage-door.ts, mitwachsen-state.ts |
+| Elternmenü | Der Satz zum Garten sagt, worauf die Tür wartet: „… wenn in der Grotte von jeder Art ein Tier zu Hause wohnt“ (Liste unter Stufe 4 und Satz beim Hochstellen) | src/data/games/mitwachsen-stage.ts |
+| Toks Seil | An der wachen Wurzeltreppe hängt Toks Seil aus dem Schacht herab, an der hohen Wurzel festgebunden, auf der obersten Stufe aufgerollt (Hub-Seite: „Tok hält das Seil unten am Bett“). Helles Hanfgrau, kein Gold; nur auf den Feldern der Treppe | worlds/hoehle/mitwachsen-garten-tuer-look.ts (`seilParts`) |
+| Töne | eine Liste für den ganzen Garten (unten), gegen den Code geprüft wie in der Pyramide | worlds/garten/mitwachsen-garten-toene.test.ts |
+| Nur zeichnen, was im Bild ist | Die vier Zonen liegen nebeneinander im Platz; bis Schritt d waren alle Wände, Böden und Dinge des Orts je ein großes Mesh und wurden immer gezeichnet. Neu neutral zerfallen alle Teile der Szene drinnen (Wände, Band, Böden, Mauerwerk, Dinge, Laternen) in Stücke von 16 × 16 Feldern (`chunkParts`, `CHUNK`), je Stück ein Mesh: Three.js lässt weg, was nicht im Bild ist (die Pyramide hat dasselbe) | mitwachsen-inside-look.ts, mitwachsen-inside-3d.ts |
+| Ansehen und Messen | Anleitung für den Vater: [garten-messen.md](garten-messen.md) | – |
+
+### Alle Töne im Garten
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/garten/mitwachsen-garten-toene.test.ts`): Jede Antwort jedes Wesens und jedes Ereignis der Geschichte läuft durch den Ton-Haken des Gartens; klingt es, steht es hier in seiner Zeile mit jeder Note, ein Gleiten um einen Ganzton oder mehr mit seiner Zielnote. Alles aus der C-Pentatonik, höchstens 0,03 laut, nie länger als 1,2 s, nur als Antwort. Melden ist still, von selbst klingt nichts: zehn Minuten im Garten mit offener Sonnenblume ohne Zutun bleiben still (`mitwachsen-garten-geschichte.test.ts`).
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Tropfi „plip“ | als Antwort, wenn Jonas in einen Tropfi läuft, und wenn er nebenan Wasser holt | A5 aufwärts gleitend bis E6, dann E6 aufwärts gleitend bis G6, Sinus, leise (0,03 und 0,018), zusammen unter 0,2 s |
+| Knospi „mmh“ | als Antwort, wenn Jonas in ihren Hügel läuft, und wenn sie nach dem Gießen aufgeht | G4 abwärts gleitend bis E4, dann E4, Sinus, leise (0,024 und 0,016), zusammen unter 0,6 s |
+| Sonnenblume „mmh“ | als Antwort, wenn Jonas in sie läuft | G3 abwärts gleitend bis E3, dann E3, Sinus, leise (0,024 und 0,016), unter 0,8 s |
+| Blüte | eine Knospi ist aufgegangen, nach ihrem Gähnen | E5, dann G5, Sinus, leise (0,024 und 0,02), ab 0,55 s, zusammen unter 1,1 s |
+| Lichtfänger dreht sich | Jonas läuft in einen, der noch nicht gedreht ist | C6 (Dreieck, 0,018), dann G6 (Sinus, 0,012), unter 0,5 s |
+| Lichtfänger glänzt | ein gedrehter, einmal je Annäherung | G6, Sinus, sehr leise (0,01), 0,2 s |
+| Sonnenblume geht auf | einmal, am Ende der Geschichte | C5 E5 G5 C6 nacheinander, Sinus, leise (0,026 bis 0,02), unter 1 s |
+| Wasser holen, gießen | wie überall im Spiel (`fill`, `pour`) | gebaut |
+| Tür hinein | Jonas läuft in die wache Wurzeltreppe am Höhlenbett | tiefer Glockenton G4, Oberton G5 leise (gebaut, `bell`), wie jede Tür |
+| Tür schläft | Jonas läuft gegen die schlafende Wurzeltreppe | sanft anstoßen wie an allem Festen (gebaut, `bump`), kein eigener Ton |
+| Wurzeltreppe | zwischen zwei Zonen, kurzes Abblenden | Pling der Treppe (gebaut) |
+| Tür hinaus zu Fuß, Raus-Knopf | hinaus vor die Tür am Höhlenbett | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`) |
+| Mond-Knopf | am Abend ins Höhlenbett | gebaut wie in der Pyramide |
+| Korb-Aufzug | in Toks Korb treten, er sinkt vor die Tür am Höhlenbett | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`), langes warmes Abblenden (1,6 s) |
+| Morgen-Ruf | Glitzi bringt Jonas am Morgen vor die frisch erwachte Tür | gebaut (#255 K2), still abgeblendet |
+
+### Zweite Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=garten node scripts/measure-inside.ts` an allen sechs Stellen in einem Lauf (Halle, Tunnel bergauf, Tropfquelle, mittlere Moosstufe, Saal des Glashauses, Garten unter dem Schacht). Bilder je Sekunde, je 10 s im Stand und im Gehen; „vorher“ ist derselbe Lauf am selben Tag vor den Stücken (`chunkParts`), „erste Messung“ die Zahl aus dem Schritt der Zone:
+
+| Stelle | erste Messung, 3D fein | vorher, 3D fein | jetzt, 3D fein | vorher, 3D einfach | jetzt, 3D einfach | jetzt, 2D (ms je Bild) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Halle | 20,6 / 25,9 (b) | 17,3 / 20,4 | 17,9 / 20,2 | 44,3 / 21,0 | 60,2 / 26,0 | 60,3 / 59,8 (1,7 und 2,9) |
+| Tunnel bergauf | 7,3 / 8,8 (b) | 4,9 / 5,0 | 5,0 / 5,1 | 13,0 / 13,6 | 15,0 / 16,5 | 57,9 / 59,2 (2,0 und 1,5) |
+| Tropfquelle | 11,1 / 10,2 (b) | 7,5 / 7,7 | 7,7 / 7,8 | 18,2 / 17,9 | 22,3 / 22,2 | 59,9 / 59,9 (1,7 und 1,8) |
+| Moosstufen | 13,4 / 25,0 (c) | 5,8 / 5,4 | 5,8 / 6,0 | 16,9 / 16,4 | 20,2 / 20,0 | 59,2 / 51,4 (2,0 und 2,1) |
+| Saal | 10,7 / 11,1 (c) | 9,2 / 9,3 | 10,5 / 11,1 | 25,5 / 22,4 | 32,5 / 26,8 | 54,5 / 56,9 (2,0 und 1,9) |
+| Garten | 19,4 / 24,2 (d) | 13,6 / 13,1 | 16,3 / 15,7 | 34,4 / 31,8 | 46,7 / 42,2 | 59,9 / 59,9 (1,6 und 1,5) |
+
+Mit erzählter Geschichte (`STORY=1`, vorher, 3D fein): Moosstufen 11,7 / 20,0, Garten 12,1 / 12,1. Die Pyramide im selben Lauf nach den Stücken (3D fein): Halle 17,0 / 10,2, Irrgarten 5,6 / 7,6, Grabkammer 9,3 / 10,8, gleichauf mit P11.
+
+Was die Zahlen sagen: Mit allen vier Zonen ist jede Stelle im Container langsamer als bei ihrer ersten Messung, am meisten Tunnel und Moosstufen. Die Stücke helfen mit einfachen Wänden um 15 bis 35 % (die Halle wieder bei 60), mit feinen Wänden kaum: Dort begrenzt im Container das Füllen der Bildpunkte, nicht die Zahl der Wände. Die Schwankung zwischen zwei Läufen ist groß (die Moosstufen 5,8 ohne und 11,7 mit Geschichte, obwohl mit Geschichte mehr zu zeichnen ist). Wie in der Pyramide gilt: „Feine Wände drinnen: aus“ ist der Rückfall, 2D bleibt bei 60. Die echten Zahlen kommen vom Tablet: [garten-messen.md](garten-messen.md).
+
+### Vorab-Speicher und Bundle
+
+- **Vorab-Speicher:** vorab gespeichert 2 156,6 KiB, ohne Three.js 1 621,6 KiB von 1 677,1 KiB Budget (3,3 % Luft). Der Garten ist seit Schritt b ganz darin (Paket und 3D-Teil). Nach der Regel (`PRECACHE_BUDGET` in scripts/verify-pwa.ts: angehoben erst unter 3 % Luft, dann auf gemessen + 10 %, nie auf Vorrat) bleibt die Grenze, wie sie ist. Die Entscheidung „alles vorab speichern“ gilt; die echte Zahl des Gartens: 36,2 KiB vorab (Paket und 3D-Teil; Hub-Seite: 55 bis 90 KB); Toks Seil kostet im Paket der Grotte 0,6 KiB (84,6 auf 85,2 KiB).
+- **Bundle-Gate:** „Welt-Paket Garten“ 83,3 KB von 90,8 KB. „Welt-Paket Höhle“ mit Toks Seil 99,2 KB, 2,9 % Luft unter 102,2 KB, darum nach der Regel gemessen + 10 % (109,1 KB).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **„Höhlen-Leiste voll“ als Bedingung der Kette, nicht der Tür selbst:** Die Hub-Seite sagt „Ist die Höhlen-Leiste voll und Jonas hat geschlafen, hängt morgens eine Moosranke mit Blüte bis ans Bett“. Gebaut ist das wie die Feuerschalen der Pyramide (`ready`): Die Leiste gehört zu den Bedingungen, unter denen der Garten in der Kette dran ist. Neu ist nur, dass sie aus den Tieren zu Hause kommt (nicht aus dem Spielstand der Pakete), darum ein eigenes Feld `full` statt `ready`.
+- **Die Tür bekommt keinen eigenen Ton:** Schritt b ließ die Töne der Tür für den Feinschliff offen. Hinein klingt die Glocke wie an jeder Tür, schlafend stößt Jonas sanft an wie an allem Festen (der gebaute Ton des Anstoßens), wie an der Pyramide. Die Regeln wollen wenige sanfte Töne, nur als Antwort; ein eigenes Rascheln an der schlafenden Treppe hätte zum Hineinwollen eingeladen, ohne dass es geht.
+- **Toks Seil, nicht Tok:** Tok ist der Bote der Grotte mit eigenen Regeln draußen (er kommt und geht mit der Bahn); ihn fest an die Treppe zu stellen, änderte seine Regeln in Jonas' Welt. Sein Seil zeigt, dass der Korb oben an ihm hängt, und es hängt nur an der wachen Tür.
+- **Die Kamera nach jeder Wurzeltreppe:** Die Bilder zeigen sie in allen vier Zonen für zwei, drei Schritte etwas steiler über der Figur, weil hinter ihr Wurzelwerk steht (Schritt d nannte nur den Wurzelstumpf im Garten). So will es die neutrale Regel der Kamera (P1: lieber steiler als seitlich, nie eine Wand vor der Figur); Rücken, Blickrichtung und das nächste Ziel sind zu sehen. Ob es Jonas stört, zeigt der Spieltest (f), die Anleitung fragt danach.
+- **Glitzi zeigt im Garten noch nicht den Weg:** wie in Schritt d entschieden, erst wenn der Spieltest zeigt, wo Jonas sucht.
+- **Nur zeichnen, was im Bild ist, neutral:** Die zweite Messung zeigte alle Zonen langsamer als bei ihrer ersten Messung; mit jeder Zone kamen Wände dazu, die immer mitgezeichnet wurden. Statt am Garten zu sparen, zerfallen die Teile der Szene für jeden Ort in Stücke; die Pyramide bekommt das mit, ohne dass sich ihr Bild ändert. Es hilft vor allem dem Rückfall „Feine Wände drinnen: aus“; ob das Tablet mit feinen Wänden reicht, zeigt erst die Messung dort.
+

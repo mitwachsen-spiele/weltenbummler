@@ -20,7 +20,7 @@
 // warmem Schein, und das Licht um die Figur kommt von ihm (mitwachsen-inside-begleiter.ts); führt er, zeichnet ihn sein
 // Paket, Schein und Licht folgen ihm. Im Schlaf zeichnet die Szene von oben über dem Bett: die Figur liegt im Himmelbett
 // (`sleeperBoxes` wie in jedem Bett), der Begleiter schläft daneben. Nach dem Aufwachen fällt ein warmer Sonnenstrahl
-// durch die Tür (`morningOf`, `beamCells`), der in 30 s vergeht.
+// durch die Tür (`morningOf`, `beamCells`), der in 30 s vergeht. Seit #255 X1e je Stück von 16 × 16 Feldern ein Mesh.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“, „Feine Muster drinnen (#234 P7)“
 // und „Bettkammer, Mond-Knopf und Glitzi drinnen (#234 P10)“)
 
@@ -68,6 +68,7 @@ import {
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
   bandParts,
+  chunkParts,
   cornersOf,
   driftParts,
   floorParts,
@@ -143,7 +144,7 @@ type Built = {
   grid: LookGrid;
   lanterns: Lantern[];
   objects: Object3D[];
-  walls: Mesh[][];
+  walls: Object3D[][];
   /** Schein je Laterne und das Wand-Feld, an dem sie hängt (fällt die Wand weg, auch er) */
   glows: { sprite: Sprite; x: number; y: number }[];
   /** Tageslicht an der Tür drinnen (von oben schwächer) */
@@ -254,9 +255,9 @@ export class InsideScene {
     this.scene.add(this.hemi, this.near, ...this.lit);
   }
 
-  /** Teile als Mesh */
-  private mesh(parts: readonly Part[], material: MeshLambertMaterial | MeshBasicMaterial): Mesh {
-    return new Mesh(modelGeometry(parts).geo, material);
+  /** Teile als Gruppe, ein Mesh je Stück (`chunkParts`, #255 X1e): Three.js zeichnet nur die Stücke im Bild */
+  private mesh(parts: readonly Part[], material: MeshLambertMaterial | MeshBasicMaterial): Group {
+    return new Group().add(...chunkParts(parts).map((c) => new Mesh(modelGeometry(c).geo, material)));
   }
 
   /** Alles für diese Welt bauen (einmal; eine neue Welt baut neu) */
@@ -264,7 +265,7 @@ export class InsideScene {
     if (this.built)
       for (const m of this.built.objects) {
         this.scene.remove(m);
-        if (m instanceof Mesh) (m.geometry as BufferGeometry).dispose();
+        m.traverse((o) => o instanceof Mesh && (o.geometry as BufferGeometry).dispose());
       }
     const grid = insideGrid(world, way);
     this.eye.regrid(); // neues Gitter: die Kamera neu rechnen
