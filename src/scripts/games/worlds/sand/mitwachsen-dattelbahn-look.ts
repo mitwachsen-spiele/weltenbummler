@@ -29,9 +29,10 @@ import {
 } from '../../../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { TAP_REACH, key, parked, runOf, standOf } from '../../mitwachsen-ride-kit';
+import { key, parked, runOf, standOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
-import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { haltBell, loopFx } from '../../mitwachsen-ride-loop';
+import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { sheetBox } from '../../mitwachsen-sheet';
 import type { State } from '../../mitwachsen-state';
@@ -239,13 +240,8 @@ export function bahnScores(e: RideEvent, state?: Pick<State, 'ride' | 'player'>)
         [E5, 0.12, 'triangle', 0.06, 1, 0],
         [1046.5, 0.24, 'triangle', 0.06, 1, 0.1],
       ];
-    case 'halt': {
-      // leer am Halt angekommen, an dem das Kind wartet (zu Fuß, höchstens `TAP_REACH` Felder vom Sitz): die Glocke;
-      // am Halt unterwegs mit dem Kind und leer an einem anderen Halt still
-      const near =
-        !!state && !state.ride && Math.max(Math.abs(state.player.x - e.x), Math.abs(state.player.y - e.y)) <= TAP_REACH;
-      return near ? [...BELL] : [];
-    }
+    case 'halt': // die Glocke nur, wenn es leer an dem Halt ankommt, an dem das Kind wartet
+      return haltBell(e, state, BELL);
     case 'snore':
       return [[G4, 0.5, 'sine', 0.02, 0.9, 0]];
     default: // ein Tier hüpft beiseite, weiter am Halt: das zeigt das Bild
@@ -254,19 +250,4 @@ export function bahnScores(e: RideEvent, state?: Pick<State, 'ride' | 'player'>)
 }
 
 /** Was die Ansicht zu einem Ereignis der Dattelbahn zeigt (ein anderes Fahrzeug: undefined) */
-export function bahnFx(e: RideEvent, state?: Pick<State, 'ride' | 'player'>): RideFx | undefined {
-  if (e.id !== DATTELBAHN) return undefined;
-  const score = bahnScores(e, state);
-  switch (e.what) {
-    case 'alight':
-      return { score, who: 'player', heart: true };
-    case 'wave':
-      return { score, who: 'player' };
-    case 'shoo':
-      return { score, who: e.who };
-    case 'snore':
-      return { score, zzz: true };
-    default:
-      return { score };
-  }
-}
+export const bahnFx = loopFx(DATTELBAHN, bahnScores);

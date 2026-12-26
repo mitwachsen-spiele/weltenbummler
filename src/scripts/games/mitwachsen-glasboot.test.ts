@@ -11,9 +11,6 @@ import { animalId, type Point } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { WASSER } from '../../data/games/worlds/wasser/mitwachsen-wasser';
 import { BOOT_SPARE } from '../../data/games/worlds/wasser/mitwachsen-glasboot-model';
-import { arcOfBend, bendFor, motionOf, type Bend } from '../../lib/games/bend';
-import { glide, glideFrac, ridePos, type Glide } from '../../lib/games/glide-clock';
-import type { Ride, RideEvent } from './mitwachsen-pack-types';
 import { haltsOf } from './mitwachsen-ride-kit';
 import { ridden } from './mitwachsen-ride-save';
 import type { RideAt } from './mitwachsen-ride-view';
@@ -21,7 +18,7 @@ import type { RideRoute } from './mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { standHeight, type World } from './mitwachsen-world';
 import { FAHRT_PACK, WASSER_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
-import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
+import { haltLoopPicture, haltLoopProblems } from './test-bogen';
 import { rideRules } from './worlds/fahrt/mitwachsen-ride';
 import { HALT_HOLD } from './worlds/fahrt/mitwachsen-ride-halts';
 import { dracheAt } from './worlds/wolken/mitwachsen-drache';
@@ -159,21 +156,33 @@ describe('Glasbodenboot: fahren', () => {
   });
 
   it.each([1, 16])(
-    'Seed %i: Antippen unterwegs, an vielen Stellen der Runde: Die Figur landet nie im Wasser',
+    'Seed %i: Antippen unterwegs, an vielen Stellen der Runde: Die Figur steigt am nächsten Halt auf die Planken seines Stegs aus, nie ins Wasser',
     (seed) => {
       const w = wasserWorld(seed);
       const r = bootRoute(w)!;
+      const len = cellsOf(r);
       const start = onSteg(w, 'lang');
       const bad: string[] = [];
+      let tapped = 0;
       for (const after of [12, 25, 40, 55, 70, 85]) {
         let cur: Run = run(start, w, [{ type: 'move', dir: start.player.dir, fresh: true }]);
         for (let i = 0; i < after && cur.s.ride; i++) cur = run(cur.s, w, [TICK]);
         if (!cur.s.ride || cur.s.ride.stay) continue;
+        // der nächste Halt voraus von der Stelle des Antippens (der erste auch am Ende der Runde); vor der Abfahrt der
+        // Halt, an dem es steht
+        const pos = cur.s.ride.pos;
+        const next = [...haltsOf(r), len].filter((h) => h >= pos).sort((a, b) => a - b)[0]!;
+        const stop = bootStops(w).find((x) => x.at === next % len)!;
         cur = run(cur.s, w, [{ type: 'move', dir: 'n', fresh: true, tap: true, ride: GLASBOOT }]);
         cur = until(cur, w, (s) => !s.ride, 600);
+        tapped++;
         const p: Point = [cur.s.player.x, cur.s.player.y];
-        if (cur.s.ride || standHeight(w, [], ...p) === null || r.on.has(key(p))) bad.push(`${after}: ${key(p)}`);
+        const on = stop.planks.some((q) => key(q) === key(p));
+        if (cur.s.ride || standHeight(w, [], ...p) === null || r.on.has(key(p)))
+          bad.push(`${after}: ${key(p)} im Wasser`);
+        else if (w.cell(...p).deco !== 'steg' || !on) bad.push(`${after}: ${key(p)} nicht auf dem Steg ${stop.halt}`);
       }
+      expect(tapped).toBeGreaterThan(3);
       expect(bad).toEqual([]);
     },
   );
@@ -198,84 +207,19 @@ describe('Glasbodenboot: fahren', () => {
 
 // ── Im Bild: Bild für Bild wie die Spielseite (glatte Uhr, 60 Bilder je s, jeder dritte Takt ein Bild zu spät) ────────
 
-const FPS = 60;
-const TICK_MS = 100;
-
-/** Eine Fahrt ab dem Halt `at` mit der echten Fahr-Engine, gelesen wie die Spielseite */
-function picture(w: World, r: RideRoute, at: number) {
-  const len = r.path.length - 1;
-  const engine = rideRules(glasboot);
-  const stop = bootStops(w).find((s) => s.at === at)!;
-  const s: State = { ...onSteg(w, stop.halt), tick: 0, stand: { [GLASBOOT]: at } };
-  const events: RideEvent[] = [];
-  const push = { push: (...e: unknown[]) => void events.push(...(e as RideEvent[])) };
-  engine.move(s, w, { type: 'move', dir: s.player.dir, fresh: true, tap: true, ride: GLASBOOT }, push);
-  const out: { p: number; stay: boolean }[] = [];
-  let [count, tickAt, k, g, lap, last] = [0, 0, 1, undefined as Glide | undefined, 0, -1];
-  for (let f = 1; f < FPS * 600 && s.ride; f++) {
-    const t = (f * 1000) / FPS;
-    for (let next = k * TICK_MS + (k % 3 === 0 ? 1000 / FPS : 0); next <= t;) {
-      s.tick++;
-      engine.tick(s, w, push);
-      [count, tickAt, k] = [count + 1, next, k + 1];
-      next = k * TICK_MS + (k % 3 === 0 ? 1000 / FPS : 0);
-    }
-    g = glide(g, t, count, tickAt, TICK_MS);
-    const ride: Ride | undefined = s.ride;
-    if (!ride || ride.phase === 'seated') continue;
-    let p = ridePos(ride, { frac: Math.min(1, (t - tickAt) / TICK_MS), glide: glideFrac(g, count) });
-    if (p >= len - 1e-9) p = len;
-    if (last >= 0 && p + lap < last - len / 2) lap += len;
-    if (ride.phase === 'arrive' && p + lap >= last && p + lap - last < 1e-9) break;
-    last = p + lap;
-    out.push({ p: p + lap, stay: !!ride.stay });
-  }
-  return { frames: out, events, s };
-}
-
 describe('Glasbodenboot im Bild: ab jedem Halt geschmeidig über die anderen Halte hinweg', () => {
   it.each(BOOT_HALTS.map((h, i) => [h, i]))(
     'ab dem Halt %s: nie zurück, kein Ruck, nirgends stehen außer an den Halten, Drehung, Sprung und Einfahrt nach den Grenzen des Bogen-Guards',
     (_, i) => {
       const w = wasserWorld(1);
       const r = bootRoute(w)!;
-      const b: Bend = bendFor(r)!;
-      const len = r.path.length - 1;
       const at = haltsOf(r)[i]!;
-      const arc = (p: number) => {
-        const total = arcOfBend(b, len);
-        const laps = Math.floor(p / len + 1e-9);
-        return laps * total + arcOfBend(b, p - laps * len);
-      };
-      const { frames, events, s } = picture(w, r, at);
+      const stop = bootStops(w).find((s) => s.at === at)!;
+      const start: State = { ...onSteg(w, stop.halt), tick: 0, stand: { [GLASBOOT]: at } };
+      const { frames, events, s } = haltLoopPicture(rideRules(glasboot), GLASBOOT, start, w, r);
       expect(s.ride?.phase).toBe('arrive');
-      const problems: string[] = [];
-      const d = frames.slice(1).map((f, j) => arc(f.p) - arc(frames[j]!.p));
-      d.forEach((x, j) => {
-        if (x < -1e-9) problems.push(`zurück bei Bild ${j}: ${x.toFixed(4)}`);
-        if (j > 0 && Math.abs(x - d[j - 1]!) > MAX_JERK)
-          problems.push(`Ruck bei Bild ${j}: ${(x - d[j - 1]!).toFixed(4)}`);
-      });
-      const from = d.findIndex((x) => x > 1e-9);
-      let still = 0;
-      d.forEach((x, j) => {
-        still = j > from && x < 1e-9 && !frames[j + 1]!.stay && !frames[j]!.stay ? still + 1 : 0;
-        if (still > 2 && j < d.length - 2) problems.push(`steht im Bild bei ${j}`);
-      });
-      const parts: number[][] = [[]];
-      frames.forEach((f) => (f.stay ? parts.at(-1)!.length && parts.push([]) : parts.at(-1)!.push(f.p)));
-      const pieces = parts.filter((x) => x.length > 10);
-      expect(pieces.length).toBe(3);
-      for (const piece of pieces) {
-        const base = Math.floor(piece[0]! / len + 1e-9) * len;
-        const m = motionOf(
-          b,
-          piece.filter((_, j) => j % 3 === 0 || j === piece.length - 1).map((p) => p - base),
-        );
-        if (m.turn > MAX_TURN) problems.push(`Drehung ${m.turn.toFixed(3)}`);
-        if (m.jump > MAX_JUMP) problems.push(`Sprung ${m.jump.toFixed(3)}`);
-        if (m.arrive > MAX_ARRIVE) problems.push(`Einfahrt ${m.arrive} Bilder`);
-      }
+      const { problems, pieces } = haltLoopProblems(r, frames);
+      expect(pieces).toBe(3); // von jedem Halt zum nächsten, zuletzt zurück
       expect(problems).toEqual([]);
       expect(events.filter((e) => e.what === 'halt').length).toBe(2);
     },

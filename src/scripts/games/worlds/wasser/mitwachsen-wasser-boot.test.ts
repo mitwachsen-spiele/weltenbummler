@@ -22,7 +22,7 @@ import { TAP_REACH, haltsOf } from '../../mitwachsen-ride-kit';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf, type RideRoute } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
-import { standHeight, type World } from '../../mitwachsen-world';
+import { WATER_TOP, standHeight, type World } from '../../mitwachsen-world';
 import { FAHRT_PACK, WASSER_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { islandAt, wasserPlan } from './mitwachsen-wasser';
 import {
@@ -40,6 +40,7 @@ import {
   BELL,
   BOOT_ID,
   JUMP,
+  ROCK_DOME,
   ROUND_IN,
   WINDOW,
   bootBodies,
@@ -50,6 +51,7 @@ import {
   rockBoxes,
   rockDeco,
   signal,
+  windowBodies,
 } from './mitwachsen-wasser-boot-look';
 import { wasserField } from './mitwachsen-wasser-schwimmer';
 import { DRIFT } from './mitwachsen-wasser-schwimmer-look';
@@ -331,7 +333,7 @@ describe('Glasbodenboot: Bild', () => {
     const cells = bodies.filter((b) => b.id.startsWith(`${GLASBOOT}:fenster:`));
     expect(cells.length).toBeGreaterThan(8);
     for (const b of cells) {
-      expect(openWater(w, [b.x, b.y])).toBe(true);
+      expect(openWater(w, [Math.round(b.x), Math.round(b.y)])).toBe(true);
       expect(b.flat).toBe(true);
     }
     const boat = bodies.find((b) => b.id === BOOT_ID)!;
@@ -341,7 +343,28 @@ describe('Glasbodenboot: Bild', () => {
     expect(core.length).toBeGreaterThan(0);
     const dist = (b: { x: number; y: number }) => Math.hypot(b.x - boat.x, b.y - boat.y);
     expect(Math.max(...core.map(dist))).toBeLessThan(Math.min(...rim.map(dist)) + 1e-9);
-    expect(Math.max(...cells.map(dist))).toBeLessThanOrEqual(WINDOW.r + 1e-9);
+    // weich: nach außen in zwei Stufen durchscheinender (erst Schleier, dann durchscheinend)
+    const veil = rim.filter((b) => b.veil);
+    const sheer = rim.filter((b) => !b.veil);
+    expect([veil.length > 0, sheer.length > 0]).toEqual([true, true]);
+    expect(Math.max(...veil.map(dist))).toBeLessThan(Math.min(...sheer.map(dist)) + 1e-9);
+    // rund: Am Rand liegen Viertel der Felder, deren Mitte im Kreis liegt (kein Kreuz aus ganzen Feldern)
+    const quarters = cells.filter((b) => b.key.endsWith(':viertel'));
+    expect(quarters.length).toBeGreaterThan(8);
+    expect(Math.max(...quarters.map(dist))).toBeLessThanOrEqual(WINDOW.r + 1e-9);
+    for (const b of cells.filter((c) => !quarters.includes(c)))
+      expect(dist(b) + Math.SQRT1_2).toBeLessThanOrEqual(WINDOW.r * WINDOW.veil + 1e-9);
+    // auf offenem See: die Fläche des Fensters (ganze Felder 1, Viertel 1/4) nahe an der des Kreises
+    const lake = bootRoute(w)!.path.find(([x, y]) => {
+      for (let dy = -4; dy <= 4; dy++)
+        for (let dx = -4; dx <= 4; dx++) if (!openWater(w, [x + dx, y + dy])) return false;
+      return true;
+    })!;
+    const far = windowBodies(s, w, { ...AT, now: 5000 }, { x: lake[0] + 0.3, y: lake[1] + 0.1 }, s.ride!).filter((b) =>
+      b.id.includes(':fenster:'),
+    );
+    const area = far.reduce((a, b) => a + (b.key.endsWith(':viertel') ? 0.25 : 1), 0);
+    expect(Math.abs(area / (Math.PI * WINDOW.r ** 2) - 1)).toBeLessThan(0.15);
     // in 2D zuerst das Fenster, dann das Boot
     expect(bodies.findIndex((b) => b.id === BOOT_ID)).toBeGreaterThan(bodies.findIndex((b) => b === cells[0]));
     // weich auf und zu
@@ -414,6 +437,63 @@ describe('Glasbodenboot: Bild', () => {
       const middle = u === WASSER.boot.rock.at[0] && v === WASSER.boot.rock.at[1];
       if (corner) expect(base![3] * base![4]).toBeLessThan(0.6);
       if (middle) expect(base![3] * base![4]).toBeCloseTo(1);
+    }
+  });
+
+  it('der Möwenfelsen ist ein Fels, nicht neun: Lagen ohne Spalt zum Nachbarn, in einem Ton, zur Mitte eine Kuppel, warmgrau', () => {
+    const w = wasserWorld(1);
+    const at = wasserField(w)!;
+    const [cu, cv] = WASSER.boot.rock.at;
+    // Höhe über der Mitte eines Felds
+    const top = (u: number, v: number) => {
+      const [x, y] = at(u, v);
+      const [mx, my] = [x + 0.5, y + 0.5];
+      const over = rockBoxes(w, w.cell(x, y), x, y).filter(
+        (b) => b[0] <= mx && mx <= b[0] + b[3] && b[1] <= my && my <= b[1] + b[4],
+      );
+      return Math.max(...over.map((b) => b[2] + b[5]));
+    };
+    // eine Kuppel: Mitte höher als die Seiten, Seiten höher als die Ecken
+    expect(top(cu, cv)).toBeCloseTo(ROCK_H.top);
+    expect(top(cu + 1, cv)).toBeLessThan(top(cu, cv));
+    expect(top(cu + 1, cv + 1)).toBeLessThan(top(cu + 1, cv));
+    // je Lage: An jeder Seite zu einem Feld des Felsens reicht sie bis an die Kante (kein Spalt), dort hat der Nachbar
+    // dieselbe Lage in derselben Höhe und demselben Ton
+    const gaps: string[] = [];
+    for (const [u, v] of rockSpots()) {
+      const [x, y] = at(u, v);
+      const layers = rockBoxes(w, w.cell(x, y), x, y).filter((b) => b[2] > WATER_TOP);
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ] as const) {
+        if (w.cell(x + dx, y + dy).deco !== 'moewenfels') continue;
+        const other = rockBoxes(w, w.cell(x + dx, y + dy), x + dx, y + dy).filter((b) => b[2] > WATER_TOP);
+        for (const b of layers) {
+          const edge = dx ? b[0] + b[3] : b[1] + b[4];
+          if (Math.abs(edge - (dx ? x + 1 : y + 1)) > 1e-9) continue; // diese Lage endet vor der Kante (oben schmaler)
+          const meets = other.some(
+            (o) =>
+              Math.abs(o[2] - b[2]) < 1e-9 &&
+              Math.abs((dx ? o[0] : o[1]) - (dx ? x + 1 : y + 1)) < 1e-9 &&
+              Math.abs((dx ? o[1] : o[0]) - (dx ? b[1] : b[0])) < 1e-9 &&
+              Math.abs((dx ? o[4] : o[3]) - (dx ? b[4] : b[3])) < 1e-9 &&
+              o[5] === b[5] &&
+              o[6] === b[6] &&
+              o[7] === b[7],
+          );
+          if (!meets) gaps.push(`${u},${v} → ${dx},${dy} bei ${b[2].toFixed(2)}`);
+        }
+      }
+    }
+    expect(gaps).toEqual([]);
+    expect(ROCK_DOME.map(([, , h]) => h)).toEqual([...ROCK_DOME.map(([, , h]) => h)].sort((a, b) => a - b));
+    // warmgrau, wärmer als die Kuppen des Riffs (mehr Rot als Blau), nicht fast weiß
+    const [x, y] = at(cu, cv);
+    for (const b of rockBoxes(w, w.cell(x, y), x, y).filter((q) => q[2] > WATER_TOP + 0.05)) {
+      const [r, , bl] = [1, 3, 5].map((i) => parseInt(String(b[7]).slice(i, i + 2), 16));
+      expect(r! - bl!).toBeGreaterThan(15);
+      expect(r).toBeLessThan(0xd6);
     }
   });
 });

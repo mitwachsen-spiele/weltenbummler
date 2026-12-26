@@ -647,6 +647,13 @@ export const JOURNEYS: Journey[] = [
  * (`Ride.off`, bremst über `offEase` der `brakeOf` Felder) an einem Feld unterwegs; gemessen an drei Stellen der Runde (ein Drittel, die
  * Hälfte, zwei Drittel), wo immer das Fahrzeug dort halten darf: Jedes Feld muss sanft und zügig erreichbar sein
  */
+/**
+ * Schleife mit Halten (#217 Aufgabe 8, die Dattelbahn; #235 W8, das Glasbodenboot): an jedem weiteren Halt hält sie sanft
+ * (`haltEase`, wie die Fahr-Engine, `offEase` der `brakeOf` Felder) und fährt sanft weiter; geprüft je Halt die Einfahrt
+ * und das Stück davor und danach
+ */
+const haltStops: NonNullable<Journey['stops']> = (r, v) =>
+  (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) }));
 const STOPS: Readonly<Record<string, Journey['stops']>> = {
   'traktor-tor': (r) => {
     const at = holdOf(r);
@@ -657,12 +664,8 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
     const at = seglerHold(r);
     return at === undefined ? [] : [{ at, d: r.ease }];
   },
-  // Schleife mit Halten (#217 Aufgabe 8, die Dattelbahn): an jedem weiteren Halt hält sie sanft (`haltEase`, wie die
-  // Fahr-Engine, `offEase` der `brakeOf` Felder) und fährt sanft weiter; geprüft je Halt die Einfahrt und das Stück davor
-  // und danach
-  dattelbahn: (r, v) => (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) })),
-  // das Glasbodenboot der Wasserwelt (#235 W8), ebenso eine Schleife mit Halten
-  glasboot: (r, v) => (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) })),
+  dattelbahn: haltStops,
+  glasboot: haltStops,
 };
 const offStops: NonNullable<Journey['stops']> = (r, v) => {
   const len = r.path.length - 1;

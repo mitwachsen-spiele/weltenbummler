@@ -285,6 +285,16 @@ export const WASSER_COLORS = {
   riffKuppe: ['#c9c3b5', '#e4dfd3'] as const,
   riffNass: ['#2a3437', '#253033'] as const,
   schaum: '#f4fbfb',
+  /**
+   * Möwenfelsen (W8): ein Fels, wärmer als die hellen Kuppen des Riffs, damit er sich auf dem See nicht weiß liest; von
+   * unten nach oben etwas heller (Seite, Oberseite), oben die Kuppe
+   */
+  moewe: [
+    ['#8e8170', '#a89a86'],
+    ['#9b8d7a', '#b5a690'],
+    ['#a6977f', '#bfae95'],
+  ] as const,
+  moeweKuppe: ['#b09f86', '#c8b79c'] as const,
   planks: ['#9a6a3e', '#c08a55'] as const,
   tower: ['#d9d4cc', '#f2efe8'] as const,
   // ——— Zuhause (W4): Pfahlhaus aus Holz mit Schilfdach, Tröge aus Treibholz, Kokospalmen ———

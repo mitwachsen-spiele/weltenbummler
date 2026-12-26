@@ -31,7 +31,7 @@ export function bootLaid(at: (u: number, v: number) => Point): Laid {
 }
 
 /** Höhe des Möwenfelsens im Bild über dem Grund des Sees (Blöcke): in der Mitte, an den Seiten, an den Ecken (eine Kuppe) */
-export const ROCK_H = { top: 1.75, side: 1.4, corner: 1.1 } as const;
+export const ROCK_H = { top: 2, side: 1.55, corner: 1.2 } as const;
 
 /** Die Felder des Möwenfelsens [quer, nach Norden]: der Kreis um `WASSER.boot.rock` */
 export function rockSpots(): [number, number][] {

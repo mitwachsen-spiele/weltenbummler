@@ -147,6 +147,15 @@ export function tileParts(kind: 'pebble' | 'shell' | 'weed' | 'ripple' | null): 
   ];
 }
 
+/**
+ * Ein Viertel eines Felds des Fensters (Mitte bei 0, ein halbes Feld groß): nur klares Wasser über dem Sand, für den
+ * runden Rand des Kreises
+ */
+export function quarterParts(): Part[] {
+  const [side, top] = BOOT_COLORS.clear;
+  return [[-0.25, -0.25, 0, 0.5, 0.5, FLAT, side, top]];
+}
+
 /** Etwas auf dem Grund im Fenster: Kiesel, Muschel oder Seegras (flach, Mitte bei 0) */
 export function floorParts(kind: 'pebble' | 'shell' | 'weed' | 'ripple'): Part[] {
   const [side, top] = BOOT_COLORS[kind === 'ripple' ? 'sand' : kind];
