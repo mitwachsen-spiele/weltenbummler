@@ -14,16 +14,7 @@ import { createWorld, type World } from '../../mitwachsen-world';
 import { EISGROTTE_PACK, EIS_PACK } from '../../test-worlds';
 import { BED } from '../../mitwachsen-inside';
 import type { Cell } from '../../mitwachsen-cell';
-import {
-  EISGANG,
-  EISGROTTE_PLANS,
-  EISGROTTE_STAIRS,
-  EISSEE,
-  FENSTER,
-  KLANGHALLE,
-  SPIEGEL,
-  WALK,
-} from './mitwachsen-eisgrotte';
+import { EISGROTTE_PLANS, EISGROTTE_STAIRS, FENSTER, SPIEGEL, WALK } from './mitwachsen-eisgrotte';
 import { EISGROTTE_BUILT, ICE, buildEisgrotte, cellOf } from './mitwachsen-eisgrotte-bau';
 import {
   EISGROTTE_COLORS,
@@ -109,23 +100,22 @@ describe('Bau: der Eisgang an der Stelle weit weg (#255 X3b)', () => {
     expect(w.cell(...w.homes.eisgrotte.bed).deco).toBe('bed');
     expect(w.homes.eisgrotte.realm).toBe('eisgrotte');
     // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich); seit
-    // Schritt c sind die Eistreppen `U` und `V` offen (je 2 Felder in beiden Zonen)
+    // Schritt c sind die Eistreppen `U` und `V` offen, seit Schritt d auch `W` (je 2 Felder in beiden Zonen)
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(8);
+    expect(way.stairs.size).toBe(12);
   });
 
-  it('gebaut sind Eisgang, Klingende Halle und Eissee (seit Schritt c); die Eistreppe in den Flockensaal ist zu', () => {
-    expect(EISGROTTE_BUILT.map((f) => f.id)).toEqual(['eisgang', 'klanghalle', 'eissee']);
-    expect(stairsBuilt(EISGROTTE_STAIRS, EISGROTTE_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
-    expect([...stairsClosed(EISGROTTE_STAIRS, EISGROTTE_BUILT)]).toEqual(['W']);
-    expect(stairsBuilt(EISGROTTE_STAIRS, EISGROTTE_PLANS).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
+  it('gebaut sind alle vier Zonen (seit Schritt d), alle Eistreppen offen', () => {
+    expect(EISGROTTE_BUILT.map((f) => f.id)).toEqual(['eisgang', 'klanghalle', 'eissee', 'flockensaal']);
+    expect(stairsBuilt(EISGROTTE_STAIRS, EISGROTTE_BUILT).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
+    expect([...stairsClosed(EISGROTTE_STAIRS, EISGROTTE_BUILT)]).toEqual([]);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('eisgrotte')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    // begehbar wie im Plan, ohne das Bett und ohne die zwei Felder der Eistreppe, die zu ist
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
-    expect(open).toHaveLength(planArea(EISGANG, walk) + planArea(KLANGHALLE, walk) + planArea(EISSEE, walk));
-    for (const p of eisgrotteCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'eisgrotte' });
+    // begehbar wie im Plan, ohne das Bett
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED;
+    expect(open).toHaveLength(EISGROTTE_PLANS.reduce((a, f) => a + planArea(f, walk), 0));
+    for (const p of eisgrotteCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: false, region: 'eisgrotte' });
   });
 
   it('gebaut mit allen vier Zonen ginge es auch (für Schritt c bis e): ein Bett, alle Eistreppen offen', () => {

@@ -1,5 +1,5 @@
 // Eisgrotte, Schritt c „Zonen 2 und 3“ (#255 X3c, Plan docs/games/eisgrotte.md): die Klingende Halle und der Stille
-// Eissee gebaut, über die Eistreppen `U` und `V` zu Fuß erreichbar (die Eistreppe in den Flockensaal `W` bleibt zu), das
+// Eissee gebaut, über die Eistreppen `U` und `V` zu Fuß erreichbar (seit Schritt d auch der Flockensaal über `W`), das
 // Aussehen je Zone (jede in ihrem eigenen Blau), die Dinge (offene Eistreppen, Eiszapfen, das Eis des Sees, Becken und
 // Nest) und die Wesen mit ihren Antworten: der Silberfisch hinter seinem Fenster, die Fische unter dem Eis (Jonas geht über
 // sie, neutral `steppedOn`), die kleinsten Krümel im Kinderzimmer und die klingenden Eiszapfen. Nur mit
@@ -87,7 +87,7 @@ const isLilac = (c: string) => {
 };
 
 describe('Bau: Klingende Halle und Stiller Eissee (#255 X3c)', () => {
-  it('über die Eistreppen zu Fuß hinab und wieder hinauf, mit kurzem Abblenden; die Treppe in den Flockensaal bleibt zu', () => {
+  it('über die Eistreppen zu Fuß hinab und wieder hinauf, mit kurzem Abblenden; seit Schritt d auch in den Flockensaal', () => {
     const w = world();
     const way = w.insides!.get('eisgrotte')!;
     const zones = new Set<string>();
@@ -106,10 +106,10 @@ describe('Bau: Klingende Halle und Stiller Eissee (#255 X3c)', () => {
       expect(zone(w, arrival.to)).not.toBe(zone(w, front.to));
       zones.add(zone(w, arrival.to)!);
     }
-    expect([...zones].sort()).toEqual(['eisgang', 'eissee', 'klanghalle']);
+    expect([...zones].sort()).toEqual(['eisgang', 'eissee', 'flockensaal', 'klanghalle']);
     for (const p of eisgrotteCells(w, 'W')) {
-      expect(way.stairs.has(key(p))).toBe(false);
-      expect(w.cell(...p).solid).toBe(true);
+      expect(way.stairs.has(key(p))).toBe(true);
+      expect(w.cell(...p).solid).toBe(false);
     }
   });
 
@@ -196,7 +196,7 @@ describe('Aussehen: Halle und See, jede Zone in ihrem Blau (#255 X3c)', () => {
     expect(lum(EISGROTTE_NOTES.see.floor[0])).toBeLessThan(lum(EISGROTTE_NOTES.ufer.floor[0]));
   });
 
-  it('Dinge: offene Eistreppen, sieben Eiszapfen über ihren Feldern, Risse nur im Eis, Becken und Nest, die Treppe W zu', () => {
+  it('Dinge: offene Eistreppen (seit Schritt d auch W), sieben Eiszapfen über ihren Feldern, Risse nur im Eis, Becken und Nest', () => {
     const w = world();
     const grid = insideGrid(w, w.insides!.get('eisgrotte')!);
     const parts = eisgrotteThings(w, grid);

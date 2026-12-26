@@ -16,6 +16,7 @@ import {
   BAER_WAVE,
   SPALT_BLOCK,
   SPALT_COLORS,
+  andenkenParts,
   baerParts,
   spaltBodies,
   spaltOf,
@@ -145,5 +146,37 @@ describe('Spalt im Bild (#255 X3b)', () => {
     // die Tatze hebt sich
     const top = (paw: 0 | 1 | 2) => Math.max(...baerParts(true, paw).map((p) => p[2] + p[5]));
     expect(top(2)).toBeGreaterThan(top(0));
+  });
+});
+
+describe('Das Andenken der Eisgrotte (#255 X3d)', () => {
+  it('der Eisfall schimmert türkis, sobald die Geschichte drinnen erzählt ist, für immer; kein Feld ändert sich', () => {
+    const w = world();
+    const gate = spaltOf(w)!.gate.map((p) => ({ ...w.cell(...p) }));
+    const plain = state(w, true);
+    const kept: State = {
+      ...plain,
+      packs: { ...plain.packs, innen: { wach: ['eisgrotte'], andenken: ['eisgrotte'] } },
+    };
+    const ids = (s: State) => spaltBodies(s, w, AT).map((b) => b.id);
+    expect(ids(plain)).not.toContain('eis:andenken');
+    expect(ids(kept)).toContain('eis:andenken');
+    expect(ids(kept)).toHaveLength(ids(plain).length + 1);
+    // auch mit schlafendem Spalt (nur das Andenken ist neu)
+    const asleep: State = { ...state(w, false), packs: { innen: { andenken: ['eisgrotte'] } } };
+    expect(ids(asleep)).toContain('eis:andenken');
+    const parts = andenkenParts();
+    expect(colors(parts)).toContain(SPALT_COLORS.keepsake);
+    // im Fall, hinten bündig mit dem Block, über dem Spalt (der Block ist `SPALT_BLOCK.h` hoch) und links und rechts
+    for (const p of parts) expect(p[0]).toBeLessThanOrEqual(-0.47 + 1e-9);
+    expect(parts.some((p) => p[1] < -1)).toBe(true);
+    expect(parts.some((p) => p[1] > 1)).toBe(true);
+    expect(parts.some((p) => p[2] >= SPALT_BLOCK.h)).toBe(true);
+    for (const p of parts) expect(p[2] + p[5]).toBeLessThan(5);
+    for (const c of [SPALT_COLORS.keepsake, SPALT_COLORS.keepsakeGlint]) expect(c).not.toBe(ACTION_GOLD);
+    expect(spaltOf(w)!.gate.map((p) => ({ ...w.cell(...p) }))).toEqual(gate);
+    // ohne Schalter kein Spalt und kein Andenken
+    tryInside('eisgrotte', false);
+    expect(spaltBodies(kept, w, AT)).toEqual([]);
   });
 });
