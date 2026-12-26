@@ -46,6 +46,13 @@ export type BeingKind = {
   readonly answer: number;
   readonly near?: number;
   readonly roll?: { readonly every: number; readonly spread: number };
+  /**
+   * #255 X3c: Die Figur geht über oder unter dem Wesen hindurch, statt hineinzulaufen (Eisgrotte: die Fische unter dem
+   * Eis des Sees, die Eiszapfen über der Halle). Es hält kein Feld; es antwortet, wenn die Figur auf sein Feld tritt,
+   * einmal je Annäherung (still, bis sie das Feld wieder verlassen hat). Auf seiner Bahn rollt es nach denselben Regeln
+   * wie jedes Wesen (nie näher, nie dahinter, nie, solange die Figur nah ist), also nie unter sie
+   */
+  readonly steppedOn?: true;
 };
 
 /** Die Wesen eines Innenraums aus seinem Paket */
@@ -191,6 +198,9 @@ const spreadOf = (id: string, n: number) => {
 const beingAt = (all: readonly BeingPlan[], st: BeingsState, tick: number, x: number, y: number) =>
   all.find((b) => cellsHeld(b, st, tick).some(([a, c]) => a === x && c === y));
 
+/** Geht die Figur über oder unter diesem Wesen hindurch (`BeingKind.steppedOn`, #255 X3c)? */
+const passable = (b: Beings, being: BeingPlan) => !!b.kinds[being.kind]?.steppedOn;
+
 /** Ist die Figur in der Gegend des Innenraums? */
 const inside = (b: Beings, s: State, world: World) => world.realm(s.player.x, s.player.y) === b.realm;
 
@@ -203,7 +213,13 @@ export function beingsMeet(b: Beings, s: State, world: World, cmd: MoveCmd, even
   const [dx, dy] = DIRS[cmd.dir];
   const [tx, ty] = [s.player.x + dx, s.player.y + dy];
   const st = beingsOf(s.packs, b.pack, s.tick);
-  const hit = beingAt(b.of(world), st, s.tick, tx, ty);
+  const hit = beingAt(
+    b.of(world).filter((x) => !passable(b, x)),
+    st,
+    s.tick,
+    tx,
+    ty,
+  );
   if (!hit) return false;
   s.player.dir = cmd.dir;
   if (st.quiet.includes(hit.id)) return true; // drückt noch dagegen: still
@@ -252,6 +268,8 @@ function reach(world: World, realm: RegionId, from: Point, r: number): Set<strin
 /** Steht die Figur Kante an Kante neben einem der Felder? */
 const touching = (cells: readonly Point[], me: Point) =>
   cells.some((c) => Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]) === 1);
+/** Steht die Figur auf einem der Felder? */
+const standing = (cells: readonly Point[], me: Point) => cells.some((c) => c[0] === me[0] && c[1] === me[1]);
 
 /**
  * Rollt ein Wesen auf seiner Bahn jetzt ein Feld weiter? Nicht, solange es antwortet oder seine Zeit (`every` plus
@@ -284,6 +302,29 @@ function rolled(
 }
 
 /**
+ * #255 X3c: Wer unter oder über der Figur ist (`steppedOn`), antwortet, sobald sie auf sein Feld tritt, einmal (dann
+ * still in `quiet`, das hier ergänzt wird). Die Zeiten der Antworten danach
+ */
+function steppedOnAnswers(
+  b: Beings,
+  s: State,
+  st: BeingsState,
+  all: readonly BeingPlan[],
+  quiet: string[],
+  events: GameEvent[],
+): Record<string, number> {
+  const me: Point = [s.player.x, s.player.y];
+  const said = { ...st.said };
+  for (const being of all) {
+    if (!passable(b, being) || quiet.includes(being.id) || !standing(cellsNow(being, st), me)) continue;
+    said[being.id] = s.tick;
+    quiet.push(being.id);
+    events.push({ type: 'innenwesen', x: me[0], y: me[1], who: being.kind, act: 'antwort' });
+  }
+  return said;
+}
+
+/**
  * Ein Takt (wach, nicht im Fahrzeug): Draußen endet der Besuch (wer sich gemeldet hat, darf es beim nächsten Besuch
  * wieder). Drinnen wird still, wer nicht mehr berührt wird; wer zum ersten Mal in diesem Besuch nah genug ist und eine
  * Art mit `near` hat, meldet sich; rollende Wesen rollen ein Feld weiter, wenn es ruhig erlaubt ist (`mayRoll`), sonst
@@ -302,8 +343,10 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
   const me: Point = [s.player.x, s.player.y];
   const quiet = st.quiet.filter((id) => {
     const being = all.find((x) => x.id === id);
-    return !!being && touching(cellsNow(being, st), me);
+    if (!being) return false;
+    return (passable(b, being) ? standing : touching)(cellsNow(being, st), me);
   });
+  const said = steppedOnAnswers(b, s, st, all, quiet, events);
   const near = { ...st.near };
   const roll = { ...st.roll };
   const walks = new Map<number, Set<string>>(); // Felder in Reichweite zu Fuß, je Weite einmal
@@ -320,15 +363,16 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
         events.push({ type: 'innenwesen', x: cells[0]![0], y: cells[0]![1], who: being.kind, act: 'nah' });
       }
     }
-    const next = rolled(being, kind, s, st, all, roll);
+    const next = rolled(being, kind, s, { ...st, said }, all, roll);
     if (next) roll[being.id] = next;
   }
   const changed =
     st !== raw ||
     quiet.length !== st.quiet.length ||
+    Object.keys(said).some((id) => said[id] !== st.said[id]) ||
     Object.keys(near).length !== Object.keys(st.near).length ||
     Object.keys(roll).some((id) => roll[id] !== st.roll[id]);
-  if (changed) written(s, b.pack, { ...st, quiet, near, roll });
+  if (changed) written(s, b.pack, { ...st, said, quiet, near, roll });
 }
 
 /**

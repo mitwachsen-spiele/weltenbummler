@@ -13,7 +13,16 @@
 // beschlagenen Fenster in der Wand (Milchglas mit Eisrahmen, freigepustet werden sie mit der Geschichte, Schritt d), die
 // Spiegelwand (glattes, helles Eis; das Spiegelbild der Figur kommt später), das Bild der Schmelzwand in der Bettkammer
 // (Milchglas, dort kommt der Geheimweg an, Schritt e). Kein Gold, kein Rot, kein Lila.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
+// Seit Schritt c (#255 X3c) die Zonen 2 und 3, jede in ihrem eigenen Blau: die Klingende Halle hell und türkis (die
+// Eisröhre kühler, die Halle fast weiß mit einem Mosaik aus Reif, die Schal-Nische und das Silberfisch-Becken), der
+// Stille Eissee tiefer und ruhiger blau (der Eisgang am See, das Ufer aus Schnee, der See selbst aus klarem, blauem Eis
+// mit feinen weißen Rissen und Glanzpunkten, der Gang hinab am tiefsten, die Schlitten-Höhle, das Kinderzimmer weich und
+// weiß). Dinge: die offenen Eistreppen (Stufen aus Eis mit türkisen Kanten, an den Seiten Eissäulchen), die sieben
+// Eiszapfen der Halle (hängen von oben, eine Spitze knapp über Jonas' Kopf, darunter ein Kranz aus Reif am Boden, so
+// sieht man, wo es klingt), das Becken des Silberfischs (ein niedriger Rand aus Eis um dunkles Wasser), das Schneenest
+// der kleinsten Krümel im Kinderzimmer; die Eistreppe `W` hinab in den Flockensaal ist bis Schritt d zu.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
+// und 3 (#255 X3c)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import {
@@ -27,10 +36,20 @@ import {
   type NoteAt,
   type WallSpot,
 } from '../../mitwachsen-inside-look';
-import { placeCells, placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { placeCells, placeMap, placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { EISGROTTE_DOOR, EISGROTTE_PLACE, EISGROTTE_STAIRS, FENSTER, SCHMELZ, SPIEGEL } from './mitwachsen-eisgrotte';
-import { EISGROTTE_BUILT } from './mitwachsen-eisgrotte-bau';
+import {
+  EISGROTTE_DOOR,
+  EISGROTTE_PLACE,
+  EISGROTTE_STAIRS,
+  EISSEE,
+  FENSTER,
+  SCHMELZ,
+  SPIEGEL,
+  ZAPFEN,
+} from './mitwachsen-eisgrotte';
+import { EISGROTTE_BUILT, ON_ICE } from './mitwachsen-eisgrotte-bau';
+import { ZAPFEN_TIP } from './mitwachsen-eisgrotte-wesen-look';
 
 /** Farben drinnen: blaues Eis mit türkisen Adern, Schnee, Eiskristall, Milchglas; kein Gold, kein Rot, kein Lila */
 export const EISGROTTE_COLORS = {
@@ -59,6 +78,9 @@ export const EISGROTTE_COLORS = {
   blanket: '#9fd0ee',
   sheet: '#f6fafc',
   drift: '#f2f7fb',
+  water: '#3f7fb4',
+  waterTop: '#5a98c8',
+  crack: '#eef8ff',
 } as const;
 const C = EISGROTTE_COLORS;
 const SHINE: Fine = { halo: true, noShadow: true };
@@ -74,15 +96,54 @@ export const EISGROTTE_NOTES = {
   kammer: { band: '#7fe0e2', floor: ['#a8c4de', '#a2c0dc', '#adc8e0'] },
   iglu: { band: '#9fd4ec', floor: ['#d4e2ee', '#d0dfec', '#d8e5f0'] },
   nische: { band: '#7cc4f0', floor: ['#b8d2ea', '#b2cee8', '#bdd6ec'] },
+  // Zone 2, die Klingende Halle (#255 X3c): hell und türkis
+  roehre: { band: '#3fb4d8', floor: ['#b0cce4', '#aac8e2', '#b6d0e6'] },
+  halle: { band: '#8ef0f0', floor: ['#cde4f2', '#c7e0f0', '#d3e8f4'], mosaic: '#e6f6fc' },
+  schal: { band: '#5fc4e8', floor: ['#bcd4ea', '#b6d0e8', '#c1d8ec'] },
+  becken: { band: '#4aa8d8', floor: ['#a6c2de', '#a0bedc', '#abc6e0'] },
+  // Zone 3, der Stille Eissee (#255 X3c): tiefer und ruhiger blau, der See aus klarem Eis
+  seegang: { band: '#3a9ccc', floor: ['#a4bed8', '#9ebad6', '#a9c2dc'] },
+  ufer: { band: '#58b8dc', floor: ['#c6d8e8', '#c0d4e6', '#cbdcea'] },
+  see: { band: '#58b8dc', floor: ['#8cc0e4', '#86bce2', '#93c5e7'], side: '#6aa2cc' },
+  hinab: { band: '#2f8cc0', floor: ['#9cb6d2', '#96b2d0', '#a1bad6'] },
+  schlitten: { band: '#4fb0d4', floor: ['#b2cae2', '#acc6e0', '#b7cee4'] },
+  kinder: { band: '#9fdcf0', floor: ['#d0e0ee', '#cbddec', '#d5e4f0'] },
 } as const satisfies Record<string, InsideNote>;
 export type EisgrotteOrt = keyof typeof EISGROTTE_NOTES;
 
 /**
- * Welcher Raum ist ein Feld im Plan des Eisgangs (Spalte, Zeile wie im Text)? Oben die Krümel-Kammer (bis Zeile 11),
- * darunter der Eisgang (bis Zeile 18), unten rechts hinter der Eiswand die Iglu-Bettkammer (ab Spalte 19), links die
- * Spiegel-Nische (bis Spalte 6), sonst der Raum am Spalt
+ * Welcher Raum ist ein Feld im Plan der Klingenden Halle (#255 X3c)? Oben bis Zeile 18 die runde Halle, unten links die
+ * Schal-Nische (Zeilen 25 und 26, bis Spalte 18), unten rechts das Silberfisch-Becken (Zeilen 26 und 27, ab Spalte 23),
+ * sonst die Eisröhre
  */
-export function ortOf(c: number, r: number): EisgrotteOrt {
+function hallOrt(c: number, r: number): EisgrotteOrt {
+  if (r <= 18) return 'halle';
+  if (r >= 25 && r <= 26 && c <= 18) return 'schal';
+  if (r >= 26 && r <= 27 && c >= 23) return 'becken';
+  return 'roehre';
+}
+
+/**
+ * Welcher Raum ist ein Feld im Plan des Stillen Eissees (#255 X3c)? Oben bis Zeile 4 der Gang hinab, bis Zeile 20 der
+ * See (sein Eis) und das Ufer ringsum, darunter in den Zeilen 24 und 25 links die Schlitten-Höhle (bis Spalte 17) und
+ * rechts das Kinderzimmer (ab Spalte 21), sonst der Eisgang am See
+ */
+function seeOrt(c: number, r: number): EisgrotteOrt {
+  if (r <= 4) return 'hinab';
+  if (r <= 20) return ON_ICE.has(EISSEE.rows[r]?.[c] ?? '#') ? 'see' : 'ufer';
+  if (r >= 24 && r <= 25 && c <= 17) return 'schlitten';
+  if (r >= 24 && r <= 25 && c >= 21) return 'kinder';
+  return 'seegang';
+}
+
+/**
+ * Welcher Raum ist ein Feld im Plan (Spalte, Zeile wie im Text, Zone)? Im Eisgang oben die Krümel-Kammer (bis Zeile 11),
+ * darunter der Eisgang (bis Zeile 18), unten rechts hinter der Eiswand die Iglu-Bettkammer (ab Spalte 19), links die
+ * Spiegel-Nische (bis Spalte 6), sonst der Raum am Spalt; seit Schritt c die Räume von Halle und See
+ */
+export function ortOf(c: number, r: number, floor = 'eisgang'): EisgrotteOrt {
+  if (floor === 'klanghalle') return hallOrt(c, r);
+  if (floor === 'eissee') return seeOrt(c, r);
   if (r <= 11) return 'kammer';
   if (r <= 18) return 'gang';
   if (c >= 19) return 'iglu';
@@ -182,6 +243,147 @@ function closedStair(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
+/**
+ * Die offenen Eistreppen (seit Schritt c `U` und `V`): auf jedem Feld zwei türkise Kanten über den Stufen der neutralen
+ * Treppe und, wo neben dem Feld Eiswand ist, ein Eissäulchen mit hellem Kopf an der Seite (wie ein Geländer aus Eis)
+ */
+function openStairs(world: World, grid: LookGrid): Part[] {
+  const way = world.insides?.get('eisgrotte');
+  if (!way) return [];
+  const out: Part[] = [];
+  for (const k of way.stairs.keys()) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const h = grid.cell(x, y).h;
+    for (const q of [0.3, 0.65]) out.push([x + 0.1, y + q - 0.01, h + 0.05, 0.8, 0.08, 0.02, C.vein, C.vein]);
+    for (const d of ['n', 'e', 's', 'w'] as const) {
+      if (!grid.cell(x + STEP[d][0], y + STEP[d][1]).wall) continue;
+      const [px, py] = d === 'n' ? [0.43, 0.04] : d === 's' ? [0.43, 0.82] : d === 'w' ? [0.04, 0.43] : [0.82, 0.43];
+      out.push([x + px, y + py, h, 0.14, 0.14, 0.75, C.ice, C.iceTop]);
+      out.push([x + px + 0.03, y + py + 0.03, h + 0.75, 0.08, 0.08, 0.08, C.lamp, C.lamp, undefined, SHINE]);
+    }
+  }
+  return out;
+}
+
+/** Wie ein Eiszapfen der Halle hängt: Oberkante des Eisbrockens oben und Absätze des Zapfens (über dem Boden) */
+export const ZAPFEN_FORM = { top: 2.95, steps: [2.7, 2.42, 2.14, 1.94, ZAPFEN_TIP] } as const;
+
+/**
+ * Ein Eiszapfen der Klingenden Halle über (x, y) auf Boden der Höhe `h`: oben ein Brocken Eis (er hängt am Dunkel über
+ * der Halle), darunter der Zapfen in Absätzen bis zu seiner Spitze knapp über Jonas' Kopf, zwei kleine Nebenzapfen; am
+ * Boden ein Kranz aus Reif (acht Flocken), so sieht man, wo es klingt
+ */
+export function zapfenParts(x: number, y: number, h: number): Part[] {
+  const [mx, my] = [x + 0.5, y + 0.5];
+  const sq = (w: number, z0: number, z1: number, color: string, top: string = color): Part => [
+    mx - w / 2,
+    my - w / 2,
+    h + z0,
+    w,
+    w,
+    z1 - z0,
+    color,
+    top,
+  ];
+  const { top, steps } = ZAPFEN_FORM;
+  const widths = [0.26, 0.19, 0.12, 0.06];
+  const out: Part[] = [sq(0.56, steps[0], top, C.ice, C.iceTop)];
+  for (let i = 0; i < widths.length; i++) out.push(sq(widths[i]!, steps[i + 1]!, steps[i]!, C.ice, C.iceTop));
+  out.push([mx - 0.03, my - 0.03, h + steps[2], 0.06, 0.06, steps[0] - steps[2], C.vein, C.vein]); // türkiser Kern
+  // zwei Nebenzapfen am Brocken, kürzer, fest je Feld versetzt
+  for (const [i, side] of [
+    [0, -1],
+    [1, 1],
+  ] as const) {
+    const long = 0.25 + cellHash(x, y, 80 + i) * 0.2;
+    const off = side * 0.2;
+    out.push([mx + off - 0.04, my - off - 0.04, h + steps[0] - long, 0.08, 0.08, long, C.ice, C.iceTop]);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    out.push([mx + Math.cos(a) * 0.32 - 0.04, my + Math.sin(a) * 0.32 - 0.04, h, 0.08, 0.08, 0.008, C.frost, C.frost]);
+  }
+  return out;
+}
+
+/** Die sieben Eiszapfen der Halle */
+function zapfen(world: World, grid: LookGrid): Part[] {
+  return cellsOn(world, ZAPFEN, 'klanghalle').flatMap(([x, y]) => zapfenParts(x, y, grid.cell(x, y).h));
+}
+
+/** Anteil der Felder des Sees mit einem feinen Riss und mit einem Glanzpunkt im Eis (fest je Feld) */
+export const SEE_LOOK = { crack: 0.22, glint: 0.14 } as const;
+
+/**
+ * Das Eis des Sees: Auf manchen Feldern liegt ein feiner, weißer Riss (zwei schmale Striche über Eck), auf anderen ein
+ * Glanzpunkt; flach auf der Oberfläche, fest je Feld (nichts bricht: die Risse sind tief im dicken Eis)
+ */
+function seeEis(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const ch of ON_ICE)
+    for (const [x, y] of cellsOn(world, ch, 'eissee')) {
+      const h = grid.cell(x, y).h;
+      const a = cellHash(x, y, 90);
+      if (a < SEE_LOOK.crack) {
+        const o = 0.15 + cellHash(x, y, 91) * 0.4;
+        out.push([x + o, y + 0.2, h, 0.5, 0.025, 0.004, C.crack, C.crack]);
+        out.push([x + o + 0.45, y + 0.2, h, 0.025, 0.4, 0.004, C.crack, C.crack]);
+      } else if (a < SEE_LOOK.crack + SEE_LOOK.glint) {
+        const [gx, gy] = [x + 0.2 + cellHash(x, y, 92) * 0.5, y + 0.2 + cellHash(x, y, 93) * 0.5];
+        out.push([gx, gy, h, 0.08, 0.08, 0.005, C.mirrorGlint, C.mirrorGlint, undefined, SHINE]);
+      }
+    }
+  return out;
+}
+
+/**
+ * Das Silberfisch-Becken (`D`): ein niedriger Rand aus Eis um dunkles, stilles Wasser; darin liegt der Silberfisch
+ * (ein Wesen, mitwachsen-eisgrotte-wesen-look.ts)
+ */
+export function beckenParts(x: number, y: number, h: number): Part[] {
+  const [o, w, t, z] = [0.08, 0.84, 0.09, 0.22];
+  return [
+    [x + o + t, y + o + t, h, w - 2 * t, w - 2 * t, 0.1, C.water, C.waterTop],
+    [x + o, y + o, h, w, t, z, C.ice, C.iceTop],
+    [x + o, y + o + w - t, h, w, t, z, C.ice, C.iceTop],
+    [x + o, y + o + t, h, t, w - 2 * t, z, C.ice, C.iceTop],
+    [x + o + w - t, y + o + t, h, t, w - 2 * t, z, C.ice, C.iceTop],
+  ];
+}
+
+/**
+ * Das Schneenest der kleinsten Krümel im Kinderzimmer: auf dem Fund `K` und den Feldern daneben am Ende der Nische ein
+ * weiches Polster aus Schnee mit einem Rand (die Krümel liegen darauf)
+ */
+export function nestParts(x: number, y: number, h: number): Part[] {
+  return [
+    [x + 0.06, y + 0.06, h, 0.88, 0.88, 0.05, C.snowShade, C.snow],
+    [x + 0.02, y + 0.02, h, 0.96, 0.1, 0.12, C.snowShade, C.snow],
+    [x + 0.02, y + 0.88, h, 0.96, 0.1, 0.12, C.snowShade, C.snow],
+  ];
+}
+
+/** Das Nest im Plan des Sees: der Fund `K` am Ende des Kinderzimmers und die zwei Felder darüber und daneben */
+export const NEST: readonly (readonly [number, number])[] = [
+  [26, 25],
+  [26, 24],
+  [25, 24],
+];
+
+/** Becken und Nest auf ihren Feldern */
+function funde(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const [x, y] of cellsOn(world, 'D', 'klanghalle')) out.push(...beckenParts(x, y, grid.cell(x, y).h));
+  const at = placeMap(world, 'eisgrotte', EISGROTTE_PLACE);
+  if (at)
+    for (const [c, r] of NEST) {
+      const [x, y] = at('eissee', c, r);
+      const cell = grid.cell(x, y);
+      if (!cell.wall) out.push(...nestParts(x, y, cell.h));
+    }
+  return out;
+}
+
 /** Höhe des Schneebetts (Oberkante der Decke über dem Boden) und der halben Kuppel des Iglus darüber */
 export const IGLU = { bed: 0.44, dome: 1.3 } as const;
 
@@ -265,10 +467,13 @@ function wallFaces(world: World, grid: LookGrid): Part[] {
 /** Kleine Dinge an den Wänden: Eiskristalle, die von selbst leuchten, und Schneebüschel, fest je Feld */
 export const EISGROTTE_CLUTTER = { share: 0.14, gap: 3 } as const;
 
-/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Bett, Ankunft */
+/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Bett, Eiszapfen, Ankunft */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('eisgrotte');
-  return [...['T', 'U', 'V', 'W', 'S', 'B'].flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
+  return [
+    ...['T', 'U', 'V', 'W', 'S', 'B', 'C', 'D', 'E', 'K', ZAPFEN].flatMap((ch) => cellsOn(world, ch)),
+    ...(way?.landing ?? []),
+  ];
 }
 
 /** Wo Eiskristalle und Schneebüschel stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Treppen, Funden */
@@ -308,6 +513,10 @@ export function eisgrotteClutter(world: World, grid: LookGrid): Part[] {
 export const eisgrotteThings = (world: World, grid: LookGrid): Part[] => [
   ...spaltInside(world, grid),
   ...closedStair(world, grid),
+  ...openStairs(world, grid),
+  ...zapfen(world, grid),
+  ...seeEis(world, grid),
+  ...funde(world, grid),
   ...bedParts(world, grid),
   ...wallFaces(world, grid),
   ...eisgrotteClutter(world, grid),

@@ -7,19 +7,37 @@
 //   Antwort: Er öffnet die Augen (Punkte), rollt einmal einen kleinen Kreis um sein Feld (dreht sich dabei, so sieht man
 //   das Rollen), kommt an seinem Platz an, schließt die Augen und schläft weiter. Das Krümelkind rollt auf seiner Bahn
 //   langsam ein Feld weiter (es dreht sich dabei).
+// Seit Schritt c (#255 X3c):
+// - Silberfisch: ein schlanker, silberner Fisch mit hellem Bauch, blassblauen Flossen und einem geschlossenen Auge je
+//   Seite, er liegt in seinem Becken aus Eis (das Becken malt das Aussehen). Antwort: ein Auge geht auf, die
+//   Schwanzflosse wedelt dreimal, eine Luftblase steigt aus dem Becken; dann schläft er weiter.
+// - Fisch unter dem Eis: ein flacher, dunkelblauer Schatten (Körper, Schwanz, Flossen) dicht unter der Oberfläche,
+//   durchscheinend (`sheer`), ohne Fleck am Boden. Er gleitet von Feld zu Feld wie ein rollendes Wesen. Antwort: ein
+//   kurzer Flossenschlag, ein Ring kleiner Blasen legt sich um ihn unter das Eis und vergeht.
+// - Eiszapfen: hängen fest in der Halle (das Aussehen); klingt einer, leuchtet er von innen hell, ein Ring aus Glitzer
+//   legt sich auf den Boden unter ihm, drei Glitzerkörner rieseln langsam herab.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand; die Antwort mit
-// offenen Augen an seinem Platz), der Ton bleibt. Ton: nur als Antwort ein leises, helles „flöck“ (zwei Sinus, fallend,
-// leise), nichts im Takt.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
+// offenen Augen an seinem Platz), der Ton bleibt. Ton: nur als Antwort, nichts im Takt: der Krümel ein leises, helles
+// „flöck“ (zwei Sinus, fallend), der Silberfisch ein leises „blubb“ (zwei Sinus, steigend), ein Fisch ein kurzes
+// „plopp“, jeder Eiszapfen ein eigener, leiser Glockenton aus der Pentatonik (so passt jeder zu jedem).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
+// und 3 (#255 X3c)“)
 
-import type { Dir, Part } from '../../../../lib/games/front';
+import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import { ROLL_SLIDE, beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { EISGROTTE_ARTEN, EISGROTTE_WESEN, kruemelSize, type EisgrotteArt } from './mitwachsen-eisgrotte-wesen';
+import {
+  EISGROTTE_ARTEN,
+  EISGROTTE_WESEN,
+  ZAPFEN_ARTEN,
+  kruemelSize,
+  type EisgrotteArt,
+  type ZapfenArt,
+} from './mitwachsen-eisgrotte-wesen';
 
 /** Farben der Eiskrümel: Schnee mit einem Hauch Blau, Glitzer, dunkle Augen, hellblaue Bäckchen; kein Rot, kein Gold */
 export const KRUEMEL_COLORS = {
@@ -144,22 +162,249 @@ function kruemel(b: BeingShown, world: World, state: State, at: RideAt): RideBod
   ];
 }
 
-/** Alle Wesen der Eisgrotte im Bild, nur wenn die Figur in der Eisgrotte ist */
-export function eisgrotteWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!world.insides?.has('eisgrotte') || world.realm(state.player.x, state.player.y) !== 'eisgrotte') return [];
-  return beingsShown(EISGROTTE_WESEN, world, state.packs, state.tick).flatMap((b) => kruemel(b, world, state, at));
+/** Farben des Silberfischs und der Fische unter dem Eis: Silber, heller Bauch, blassblaue Flossen; kein Rot, kein Gold */
+export const FISCH_COLORS = {
+  silver: '#c6d4e2',
+  silverTop: '#e6eef6',
+  belly: '#f2f7fb',
+  fin: '#9fbcd6',
+  eye: '#2c3a4c',
+  bubble: '#f4fbff',
+  shadow: '#2f5f8c',
+  shadowFin: '#3f73a2',
+} as const;
+const F = FISCH_COLORS;
+const GLOW: Fine = { halo: true, noShadow: true };
+
+/** Wie der Silberfisch liegt: Länge, Breite, Höhe des Körpers (Felder), Höhe über dem Boden des Beckens */
+export const SILBERFISCH = { l: 0.46, w: 0.14, h: 0.12, z: 0.12 } as const;
+
+/**
+ * Die Teile des Silberfischs: ein schlanker Körper mit hellem Bauch, eine Rückenflosse, hinten die Schwanzflosse (um
+ * `tail` quer ausgelenkt), je Seite ein Auge (`eye` 'zu': ein Strich, 'auf': ein Punkt)
+ * und, wenn `bubble` (0 … 1) läuft, eine Luftblase, die über ihm aufsteigt
+ */
+export function silberfischParts(eye: 'zu' | 'auf', tail = 0, bubble?: number): Part[] {
+  const { l, w, h, z } = SILBERFISCH;
+  const eyeH = eye === 'auf' ? 0.05 : 0.012;
+  const out: Part[] = [
+    bx(0, 0, z, l, w, h * 0.45, F.belly, F.belly),
+    bx(0.02, 0, z + h * 0.45, l * 0.92, w * 0.9, h * 0.55, F.silver, F.silverTop),
+    bx(0.2, 0, z + 0.02, 0.1, w * 0.7, h * 0.8, F.silver, F.silverTop), // Kopf, etwas schmaler
+    bx(-0.02, 0, z + h, 0.16, 0.03, 0.06, F.fin), // Rückenflosse
+    bx(-l / 2 - 0.05, tail, z + 0.01, 0.1, 0.16, h * 0.9, F.fin), // Schwanzflosse
+    // Augen je Seite: zu ein Strich, auf ein Punkt
+    [0.18, -w / 2 - 0.01, z + h * 0.6 - eyeH / 2, 0.05, 0.01, eyeH, F.eye, F.eye],
+    [0.18, w / 2, z + h * 0.6 - eyeH / 2, 0.05, 0.01, eyeH, F.eye, F.eye],
+  ];
+  if (bubble !== undefined) {
+    const r = 0.04 + bubble * 0.03;
+    out.push(bx(0.26, 0, z + h + 0.05 + bubble * 0.6, r, r, r, F.bubble, F.bubble));
+  }
+  return out;
 }
 
 /**
+ * Die Antwort des Silberfischs (`p` 0 … 1): die Augen auf (bis 0,9), die Schwanzflosse wedelt dreimal (von 0,1 bis 0,7),
+ * die Luftblase steigt (von 0,3 bis 0,9). Bei stillem Bild: Augen auf, Flosse still, keine Blase
+ */
+export function silberfischPose(
+  p: number | undefined,
+  quiet: boolean,
+): { eye: 'zu' | 'auf'; tail: number; bubble?: number } {
+  if (p === undefined) return { eye: 'zu', tail: 0 };
+  if (quiet) return { eye: 'auf', tail: 0 };
+  const tail = p >= 0.1 && p < 0.7 ? 0.06 * Math.sin(((p - 0.1) / 0.6) * Math.PI * 6) : 0;
+  const bubble = p >= 0.3 && p < 0.9 ? (p - 0.3) / 0.6 : undefined;
+  return { eye: p < 0.9 ? 'auf' : 'zu', tail, ...(bubble !== undefined && { bubble }) };
+}
+
+/** Der Silberfisch in seinem Becken (er steht fest, dreht sich nie) */
+function silberfisch(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
+  const pose = silberfischPose(answerOf(b, 'silberfisch', state, at), still(at));
+  return [
+    {
+      id: `innen:${b.plan.id}`,
+      key: `innen:silberfisch:${pose.eye}:${pose.tail.toFixed(2)}:${pose.bubble?.toFixed(2) ?? '-'}`,
+      x: b.x,
+      y: b.y,
+      z: world.cell(b.x, b.y).h,
+      dir: b.plan.dir,
+      parts: silberfischParts(pose.eye, pose.tail, pose.bubble),
+      landmark: true,
+      foot: 0,
+    },
+  ];
+}
+
+/** Größe eines Fischs unter dem Eis (Anteil des Grundmaßes): fast ein Feld lang, so sieht man ihn auch von weitem */
+export const FISCH_SIZE = 1.5;
+
+/** Der Ring kleiner Blasen um einen Fisch, der antwortet (Felder vom Fisch, so viele Blasen) */
+export const FISCH_RING = { r: 0.45, n: 8 } as const;
+
+/**
+ * Die Teile eines Fischs unter dem Eis: ein flacher Schatten dicht unter der Oberfläche (Körper, Kopf, Schwanzflosse
+ * um `tail` quer, zwei Seitenflossen); mit `ring` (0 … 1) ein Ring kleiner Blasen um ihn, der wächst und vergeht
+ */
+export function fischParts(tail = 0, ring?: number): Part[] {
+  // knapp über der Oberkante des Eises, flach und durchscheinend: so wirkt er wie ein Schatten darunter
+  const [z, t, k] = [0.004, 0.006, FISCH_SIZE];
+  const out: Part[] = [
+    bx(0, 0, z, 0.42 * k, 0.16 * k, t, F.shadow),
+    bx(0.22 * k, 0, z, 0.08 * k, 0.1 * k, t, F.shadow),
+    bx(-0.26 * k, tail, z, 0.12 * k, 0.2 * k, t, F.shadowFin),
+    bx(0.04 * k, -0.11 * k, z, 0.1 * k, 0.07 * k, t, F.shadowFin),
+    bx(0.04 * k, 0.11 * k, z, 0.1 * k, 0.07 * k, t, F.shadowFin),
+  ];
+  if (ring !== undefined) {
+    const r = FISCH_RING.r * (0.6 + ring * 0.4);
+    for (let i = 0; i < FISCH_RING.n; i++) {
+      const a = (i / FISCH_RING.n) * Math.PI * 2;
+      out.push(bx(Math.cos(a) * r, Math.sin(a) * r, 0.012, 0.05, 0.05, 0.006, F.bubble));
+    }
+  }
+  return out;
+}
+
+/** Ein Fisch unter dem Eis: gleitet von Feld zu Feld (`ROLL_SLIDE`), wedelt leise; Antwort: Flossenschlag, Blasenring */
+function fisch(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
+  const quiet = still(at);
+  const q = quiet ? 1 : clamp01((state.tick - b.at + at.frac) / ROLL_SLIDE);
+  const e = q * q * (3 - 2 * q);
+  const x = b.from[0] + (b.x - b.from[0]) * e;
+  const y = b.from[1] + (b.y - b.from[1]) * e;
+  const p = answerOf(b, 'fisch', state, at);
+  const moved = b.from[0] !== b.x || b.from[1] !== b.y;
+  const dir: Dir = !moved ? b.plan.dir : b.x > b.from[0] ? 'e' : b.x < b.from[0] ? 'w' : b.y > b.from[1] ? 's' : 'n';
+  // leises Wedeln beim Schwimmen (zwei Stellungen), bei der Antwort ein schneller Schlag
+  const swim = quiet ? 0 : Math.sin(at.now / 600 + b.x * 1.7 + b.y) > 0 ? 0.03 : -0.03;
+  const tail = p !== undefined && !quiet ? 0.08 * Math.sin(p * Math.PI * 8) * (1 - p) : swim;
+  const ring = p !== undefined && !quiet && p < 0.8 ? p / 0.8 : undefined;
+  return [
+    {
+      id: `innen:${b.plan.id}`,
+      key: `innen:fisch:${tail.toFixed(2)}:${ring?.toFixed(2) ?? '-'}`,
+      x,
+      y,
+      z: world.cell(Math.round(x), Math.round(y)).h,
+      dir,
+      parts: fischParts(tail, ring),
+      landmark: true,
+      sheer: true, // unter dem Eis: durchscheinend
+      flat: true,
+      foot: 0,
+    },
+  ];
+}
+
+/** Wo ein Eiszapfen endet: Spitze über dem Boden (Felder); gleich im Aussehen (der Zapfen) und in seinem Schimmer */
+export const ZAPFEN_TIP = 1.8;
+
+/**
+ * Der Schimmer eines klingenden Eiszapfens (`p` 0 … 1): ein heller Kern im Zapfen, ein Ring aus Glitzer am Boden, drei
+ * Glitzerkörner rieseln von der Spitze herab. Bei stillem Bild nur der Kern
+ */
+export function zapfenGlanzParts(p: number, quiet: boolean): Part[] {
+  const fade = 1 - p;
+  const out: Part[] = [
+    [-0.03, -0.03, ZAPFEN_TIP + 0.1, 0.06, 0.06, 0.7 * fade + 0.1, F.bubble, F.bubble, undefined, GLOW],
+  ];
+  if (quiet) return out;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + p;
+    const r = 0.22 + p * 0.14;
+    out.push([Math.cos(a) * r - 0.025, Math.sin(a) * r - 0.025, 0.01, 0.05, 0.05, 0.01, F.bubble, F.bubble]);
+  }
+  for (let i = 0; i < 3; i++) {
+    const fall = Math.min(1, p * 1.3 + i * 0.12);
+    const z = ZAPFEN_TIP - fall * (ZAPFEN_TIP - 0.1);
+    out.push([(i - 1) * 0.08 - 0.02, (i % 2) * 0.06 - 0.03, z, 0.04, 0.04, 0.04, F.bubble, F.bubble, undefined, GLOW]);
+  }
+  return out;
+}
+
+/** Ein Eiszapfen im Bild: nur, solange er klingt (der Zapfen selbst hängt fest im Aussehen) */
+function zapfen(b: BeingShown, kind: ZapfenArt, world: World, state: State, at: RideAt): RideBody[] {
+  const p = answerOf(b, kind, state, at);
+  if (p === undefined) return [];
+  const quiet = still(at);
+  return [
+    {
+      id: `innen:${b.plan.id}`,
+      key: `innen:zapfen:${quiet ? 'still' : p.toFixed(2)}`,
+      x: b.x,
+      y: b.y,
+      z: world.cell(b.x, b.y).h,
+      dir: b.plan.dir,
+      parts: zapfenGlanzParts(quiet ? 0 : p, quiet),
+      landmark: true,
+      shine: true,
+      foot: 0,
+    },
+  ];
+}
+
+const isZapfen = (k: string): k is ZapfenArt => (ZAPFEN_ARTEN as readonly string[]).includes(k);
+
+/** Ein Wesen im Bild nach seiner Art */
+function bodyOf(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
+  const k = b.plan.kind;
+  if (k === 'silberfisch') return silberfisch(b, world, state, at);
+  if (k === 'fisch') return fisch(b, world, state, at);
+  if (isZapfen(k)) return zapfen(b, k, world, state, at);
+  return kruemel(b, world, state, at);
+}
+
+/** Alle Wesen der Eisgrotte im Bild, nur wenn die Figur in der Eisgrotte ist */
+export function eisgrotteWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
+  if (!world.insides?.has('eisgrotte') || world.realm(state.player.x, state.player.y) !== 'eisgrotte') return [];
+  return beingsShown(EISGROTTE_WESEN, world, state.packs, state.tick).flatMap((b) => bodyOf(b, world, state, at));
+}
+
+/**
+ * Tonleiter der Eiszapfen: Pentatonik von C5 bis D6 (so passt jeder Ton zu jedem), je Zapfen in der Reihe des Plans
+ * ein Ton, durcheinander (wer die Halle geradeaus quert, hört keine Tonleiter)
+ */
+export const ZAPFEN_TOENE: Readonly<Record<ZapfenArt, number>> = {
+  'zapfen-1': 880,
+  'zapfen-2': 587.33,
+  'zapfen-3': 1174.66,
+  'zapfen-4': 659.25,
+  'zapfen-5': 1046.5,
+  'zapfen-6': 523.25,
+  'zapfen-7': 783.99,
+};
+
+/** Ein leiser Glockenton eines Eiszapfens: Grundton, der nachklingt, und ein sehr leiser Oberton */
+const zapfenTon = (f: number): readonly Scored[] => [
+  [f, 0.7, 'sine', 0.026, 1, 0],
+  [f * 2, 0.25, 'sine', 0.007, 1, 0],
+];
+
+/**
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne in der Eisgrotte“ in docs/games/eisgrotte.md): nur als Antwort.
- * Der Krümel macht „flöck“: ein heller, kurzer Sinus von E6 abwärts, dann ein leiseres H5, zusammen unter 0,3 s. Ein
- * anderes Ereignis: undefined
+ * Der Krümel macht „flöck“: ein heller, kurzer Sinus von E6 abwärts, dann ein leiseres H5, zusammen unter 0,3 s. Der
+ * Silberfisch „blubb“: G4 und C5, beide aufwärts gleitend, leise. Ein Fisch „plopp“: D5 kurz aufwärts, dann ein leises
+ * A5. Jeder Eiszapfen sein Glockenton (`ZAPFEN_TOENE`). Ein anderes Ereignis: undefined
  */
 export const EISGROTTE_WESEN_TOENE: Readonly<Record<EisgrotteArt, readonly Scored[]>> = {
   kruemel: [
     [1318.51, 0.1, 'sine', 0.022, 0.8, 0],
     [987.77, 0.12, 'sine', 0.014, 0.94, 0.12],
   ],
+  silberfisch: [
+    [392, 0.09, 'sine', 0.02, 1.5, 0],
+    [523.25, 0.08, 'sine', 0.013, 1.5, 0.14],
+  ],
+  fisch: [
+    [587.33, 0.07, 'sine', 0.018, 1.6, 0],
+    [880, 0.05, 'sine', 0.01, 1.4, 0.09],
+  ],
+  ...(Object.fromEntries(ZAPFEN_ARTEN.map((a) => [a, zapfenTon(ZAPFEN_TOENE[a])])) as Record<
+    ZapfenArt,
+    readonly Scored[]
+  >),
 };
 
 export function eisgrotteWesenScore(e: PackEvent): Scored[] | undefined {

@@ -10,7 +10,8 @@
 // Halle hinter der Wurzeltreppe, im Tunnel bergauf und an der Tropfquelle bei den Tropfis; seit Schritt c (#255 X1c) auf
 // der mittleren Moosstufe zwischen den Knospis und im Saal des Glashauses vor den Lichtfängern (`SPOTS=stufen,saal`
 // misst nur diese Stellen); seit Schritt d (#255 X1d) im Garten im Lichtschacht vor der Sonnenblume (`SPOTS=garten`).
-// Eisgrotte (#255 X3b, Zone 1): im Raum am Spalt, im Eisgang am ersten Fenster und in der Krümel-Kammer.
+// Eisgrotte (#255 X3b, Zone 1): im Raum am Spalt, im Eisgang am ersten Fenster und in der Krümel-Kammer; seit X3c die Klingende Halle und der Eissee
+// (`SPOTS=halle,see`).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -88,7 +89,9 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   },
   // die Eisgrotte (#255 X3b), Zone 1: der Raum am Spalt (Plan 15, 23), der Eisgang mit dem ersten Fenster (15, 18) und
   // die Krümel-Kammer vor der Eiskrümel-Familie (15, 9, Blick zur Eistreppe); die Tür drinnen liegt im Plan bei (15, 26),
-  // die Zonen liegen in jedem Seed gleich im Platz weit weg
+  // die Zonen liegen in jedem Seed gleich im Platz weit weg. Seit X3c Zone 2, die Klingende Halle zwischen den
+  // Eiszapfen (Plan der Halle 21, 14, Blick zur Eistreppe hinab), und Zone 3, am Ufer des Eissees (Plan des Sees 20, 19,
+  // Blick über das Eis mit den Fischen)
   eisgrotte: {
     url: '?entwickler=eis&innen=1',
     region: 'eisgrotte',
@@ -96,6 +99,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       spalt: { dx: 0, dy: -3, dir: 'n' },
       gang: { dx: 0, dy: -8, dir: 'n' },
       kammer: { dx: 0, dy: -17, dir: 'n' },
+      halle: { dx: 41, dy: -14, dir: 'n' },
+      see: { dx: 5, dy: -44, dir: 'n' },
     },
   },
 };

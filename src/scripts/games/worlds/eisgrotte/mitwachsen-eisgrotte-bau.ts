@@ -1,24 +1,43 @@
-// Die Eisgrotte von innen – Bau (#255 X3, Schritt b „Tür und Zone 1“; Plan docs/games/eisgrotte.md): die Zonen aus den
+// Die Eisgrotte von innen – Bau (#255 X3, Schritte b „Tür und Zone 1“ und c „Zonen 2 und 3“; Plan docs/games/eisgrotte.md): die Zonen aus den
 // Text-Plänen (mitwachsen-eisgrotte.ts) in den Platz der Eisgrotte an der Stelle weit weg (`FAR_SLOTS.eisgrotte`), mit
 // dem neutralen Baukasten (`buildInside` aus mitwachsen-inside.ts) wie die Zonen des Gartens oben. Das Bett steht
 // drinnen (`bed: 'drinnen'`): das Schneebett der Iglu-Bettkammer gleich hinter dem Spalt; Mond-Knopf, Schlaf und
 // Neustart führen dorthin (wie die Bettkammer der Pyramide). Gebaut wird nur, was schon fertig ist (`EISGROTTE_BUILT`):
-// seit Schritt b der Eisgang. Eine Eistreppe, deren andere Zone noch fehlt, ist zu (`stairsClosed`): ein gefrorener
-// Vorhang aus Eiszapfen, gegen den man sanft stößt; so ist es bis Schritt c mit `U` hinab in die Klingende Halle.
+// seit Schritt b der Eisgang, seit Schritt c (#255 X3c) dazu die Klingende Halle und der Stille Eissee; die Eistreppen
+// `U` und `V` sind offen. Eine Eistreppe, deren andere Zone noch fehlt, ist zu (`stairsClosed`): ein gefrorener Vorhang
+// aus Eiszapfen, gegen den man sanft stößt; so ist es bis Schritt d mit `W` hinab in den Flockensaal.
 // Felder: Boden aus festem Schnee (Gelände `snow`, die Schritte knirschen), Höhen aus dem Plan; Wände 2 über dem Boden
 // neben ihnen, aus Eis. Die Stücke in der Wand (Fenster `F`, Spiegelwand `Y`, Schmelzwand `G` und ihr Bild `g`) sind
 // Wand; die Ansicht drinnen malt sie auf die Seite zum Gang. Die große Flocke `X` liegt fest in der Gegend auf der Höhe
-// des Bodens (wie der Sarkophag der Pyramide). Was man sieht, zeichnet die Ansicht drinnen (mitwachsen-eisgrotte-look.ts).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
+// des Bodens (wie der Sarkophag der Pyramide). Der See ist Boden aus Eis (Gelände `ice`), auch seine Mitte `7`: eben auf
+// der Höhe des Ufers, nichts bricht, nichts rutscht (das Eis-Gelände rutscht nur draußen auf Schlittschuhbahnen). Was man sieht, zeichnet die Ansicht drinnen (mitwachsen-eisgrotte-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
+// und 3 (#255 X3c)“)
 
 import type { Cell } from '../../mitwachsen-cell';
 import { BED, buildInside, type InsideFloor } from '../../mitwachsen-inside';
 import { stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
-import { EIS, EISGANG, EISGROTTE_DOOR, EISGROTTE_STAIRS, FLOCKE, WALK, ZONE_GAP } from './mitwachsen-eisgrotte';
+import {
+  EIS,
+  EISGANG,
+  EISGROTTE_DOOR,
+  EISGROTTE_STAIRS,
+  EISSEE,
+  FLOCKE,
+  KLANGHALLE,
+  WALK,
+  ZONE_GAP,
+} from './mitwachsen-eisgrotte';
 
-/** Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Eisgang */
-export const EISGROTTE_BUILT: readonly InsideFloor[] = [EISGANG];
+/**
+ * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Eisgang, seit Schritt c die
+ * Klingende Halle und der Stille Eissee
+ */
+export const EISGROTTE_BUILT: readonly InsideFloor[] = [EISGANG, KLANGHALLE, EISSEE];
+
+/** Felder aus Eis im See: das dicke Eis `e` und die Mitte des Sees (Raum 7, im Plan nur ein Merkfeld) */
+export const ON_ICE: ReadonlySet<string> = new Set([EIS, '7']);
 
 /** Boden der Zonen: fester Schnee, begehbar, Gegend `eisgrotte` */
 const FLOOR: Cell = { h: 1, ground: 'snow', deco: null, region: 'eisgrotte', solid: false, biome: 'eis' };
@@ -35,7 +54,7 @@ export function cellOf(ch: string, level = 0, closed: ReadonlySet<string> = new 
   const h = 1 + level;
   if (ch === BED) return { ...FLOOR, h, deco: 'bed', solid: true };
   if (closed.has(ch) || ch === FLOCKE) return { ...FLOOR, h, solid: true };
-  if (ch === EIS) return { ...FLOOR, h, ground: 'ice' };
+  if (ON_ICE.has(ch)) return { ...FLOOR, h, ground: 'ice' };
   if (WALK.has(ch)) return level ? { ...FLOOR, h } : FLOOR;
   return level ? { ...ICE, h: 3 + level } : ICE;
 }

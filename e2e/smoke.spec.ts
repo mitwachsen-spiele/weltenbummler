@@ -3471,14 +3471,21 @@ test(
 // Eisgrotte (#255 X3b, Plan docs/games/eisgrotte.md), hinter `EISGROTTE_LIVE`; der Test geht über den Entwickler-Schalter
 // `?entwickler=eis&innen=1`: Pakete von Eis-Welt und Eisgrotte (`welt-eisgrotte`) kommen, die Figur wacht im Schneebett
 // der Iglu-Bettkammer auf (das Bett steht drinnen), der Spalt im Eisfall ist wach. Drinnen zeichnet der Eisgang in 2D und
-// 3D ohne Fehler; ein Eiskrümel antwortet, wenn Jonas hineinläuft; der goldene Raus-Knopf bringt die Figur mit einem
-// Tippen vor den Spalt im Tal der Eis-Welt, und vom Becken davor geht es wieder hinein; gespeichert wird nichts
+// 3D ohne Fehler; ein Eiskrümel antwortet, wenn Jonas hineinläuft; seit Schritt c (#255 X3c) über jede Eistreppe (`U`,
+// `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Halle und See zeichnen ohne Fehler; der goldene Raus-Knopf
+// bringt die Figur mit einem Tippen vor den Spalt im Tal der Eis-Welt, und vom Becken davor geht es wieder hinein;
+// gespeichert wird nichts
 test(
-  'Spiel: Eisgrotte, im Iglubett aufwachen, Krümel, Raus und durch den Spalt wieder hinein, ohne Fehler',
+  'Spiel: Eisgrotte, im Iglubett aufwachen, Krümel, Eistreppen, Raus und durch den Spalt wieder hinein, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
-    type Way = { porch: [number, number][]; landing: [number, number][]; outward: string };
+    type Way = {
+      porch: [number, number][];
+      landing: [number, number][];
+      outward: string;
+      stairs: Map<string, { to: [number, number] }>;
+    };
     type Game = {
       world: {
         worlds: string[];
@@ -3532,6 +3539,30 @@ test(
       return { stay: el.state.player.y === -31, said: Object.keys(own?.wesen?.said ?? {}) };
     });
     expect(said).toEqual({ stay: true, said: ['kruemel-gross'] });
+    // jede Eistreppe: vom Absatz davor auf sie treten, an der Ankunft in der anderen Zone stehen (Schritt c)
+    const stairs = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('eisgrotte')!;
+      const out: { realm: string; there: boolean }[] = [];
+      for (const [k, v] of way.stairs) {
+        const [sx, sy] = k.split(',').map(Number) as [number, number];
+        const front = [...way.stairs.values()].find((o) => Math.abs(o.to[0] - sx) + Math.abs(o.to[1] - sy) === 1);
+        if (!front) continue;
+        const [fx, fy] = front.to;
+        const dir = fx < sx ? 'e' : fx > sx ? 'w' : fy < sy ? 's' : 'n';
+        el.state = { ...el.state, player: { x: fx, y: fy, dir } };
+        // über die Schulter heißt der Pfeil nach oben „vor“ (in Blickrichtung), von oben die Himmelsrichtung
+        el.apply({ type: 'move', dir: el.r3d ? 'n' : dir });
+        const { x, y } = el.state.player;
+        out.push({ realm: el.world.realm(x, y), there: x === v.to[0] && y === v.to[1] });
+      }
+      return out;
+    });
+    expect(stairs).toHaveLength(8);
+    expect(stairs.every((r) => r.realm === 'eisgrotte' && r.there)).toBe(true);
+    // in der Halle oder am See (die letzte Ankunft): zeichnet ohne Fehler
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');
     const out = await game.evaluate((node) => {
       const el = node as unknown as Game;

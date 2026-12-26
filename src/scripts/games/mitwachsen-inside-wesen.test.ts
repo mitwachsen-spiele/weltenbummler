@@ -325,3 +325,65 @@ describe('Wesen drinnen nach dem Laden und beim Gleiten (#234 P9 Review)', () =>
     expect(cellsHeld(PLANS[0]!, beingsOf(later.packs, 'test'), later.tick)).toEqual([LANE[1]]);
   });
 });
+
+describe('Wesen drinnen, über die die Figur hinweggeht (`steppedOn`, #255 X3c)', () => {
+  // ein Fisch unter dem Boden mit einer Bahn quer durch den Raum und ein Zapfen über einem Feld
+  const UNDER_LANE: Point[] = [4, 5, 6, 7, 8, 9, 10, 11].map((x) => [x, 5] as Point);
+  const UNDER: Beings = {
+    pack: 'unter',
+    realm: 'raum' as never,
+    kinds: {
+      fisch: { answer: 20, roll: { every: 12, spread: 8 }, steppedOn: true },
+      zapfen: { answer: 15, steppedOn: true },
+    },
+    of: () => [
+      { id: 'fisch', kind: 'fisch', cells: [UNDER_LANE[0]!], dir: 'e', lane: UNDER_LANE },
+      { id: 'zapfen', kind: 'zapfen', cells: [[15, 15]], dir: 'n' },
+    ],
+  };
+  const t = (s: State, events: GameEvent[] = []) => {
+    s.tick++;
+    beingsTick(UNDER, s, world, events);
+    return events;
+  };
+
+  it('hineinlaufen hält nicht an: Die Figur geht auf das Feld (kein Treffer)', () => {
+    const s = state(15, 16, 'n');
+    expect(beingsMeet(UNDER, s, world, { type: 'move', dir: 'n' }, [])).toBe(false);
+    s.player = { x: 3, y: 5, dir: 'e' };
+    expect(beingsMeet(UNDER, s, world, { type: 'move', dir: 'e' }, [])).toBe(false);
+  });
+
+  it('auf seinem Feld antwortet es einmal; stehen bleiben still; herunter und wieder hinauf: neu', () => {
+    const s = state(15, 15, 'n');
+    expect(t(s)).toEqual([{ type: 'innenwesen', x: 15, y: 15, who: 'zapfen', act: 'antwort' }]);
+    for (let i = 0; i < 30; i++) expect(t(s)).toEqual([]);
+    s.player.y = 16;
+    expect(t(s)).toEqual([]);
+    s.player.y = 15;
+    expect(t(s)).toHaveLength(1);
+    expect(beingsOf(s.packs, 'unter').said.zapfen).toBe(s.tick);
+  });
+
+  it('es rollt nie unter die Figur und nie auf sie zu, auch nicht, während sie über die Bahn geht', () => {
+    const fisch = UNDER.of(world)[0]!;
+    for (const x of [6, 8, 10]) {
+      const s = state(x, 5, 'n');
+      for (let i = 0; i < 400; i++) {
+        const before = cellsNow(fisch, beingsOf(s.packs, 'unter'))[0]!;
+        t(s);
+        const after = cellsNow(fisch, beingsOf(s.packs, 'unter'))[0]!;
+        expect(after[0] === s.player.x && after[1] === s.player.y).toBe(false);
+        const d0 = Math.abs(before[0] - x);
+        const d1 = Math.abs(after[0] - x);
+        if (d1 < d0) expect(d1).toBeGreaterThanOrEqual(CALM.far);
+      }
+    }
+  });
+
+  it('ohne `steppedOn` bleibt alles wie bisher: Hineinlaufen trifft, Darauf-Stehen gibt es nicht', () => {
+    const s = state(15, 14, 's');
+    expect(bump(s, 's').hit).toBe(true);
+    expect(BEINGS.kinds.schlaefer?.steppedOn).toBeUndefined();
+  });
+});
