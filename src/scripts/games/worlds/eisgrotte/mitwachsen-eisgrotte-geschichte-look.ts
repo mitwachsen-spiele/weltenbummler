@@ -46,8 +46,9 @@ import {
 /** Farben: klares Glas, Reif, Eisblumen, der Schal, Holz, die Flocke matt und leuchtend, Polarlicht; kein Gold, Rot, Lila */
 export const GESCHICHTE_COLORS = {
   ...FENSTER_COLORS,
-  flakeDim: '#b8d0e4',
-  flakeDimTop: '#d0e2f0',
+  // #255 X3e: matt, aber hell genug, dass sie über der Schulter nicht schiefergrau wirkt (bis Schritt d #b8d0e4)
+  flakeDim: '#d2e6f4',
+  flakeDimTop: '#e8f3fa',
   flakeLit: '#f6fcff',
   flakeLitTop: '#ffffff',
   flakeCore: '#9ff0ec',

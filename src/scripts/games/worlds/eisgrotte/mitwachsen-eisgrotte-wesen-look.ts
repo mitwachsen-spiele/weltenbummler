@@ -408,22 +408,24 @@ const zapfenTon = (f: number): readonly Scored[] => [
 
 /**
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne in der Eisgrotte“ in docs/games/eisgrotte.md): nur als Antwort.
- * Der Krümel macht „flöck“: ein heller, kurzer Sinus von E6 abwärts, dann ein leiseres H5, zusammen unter 0,3 s. Der
+ * Der Krümel macht „flöck“: ein heller, kurzer Sinus von E6 abwärts, dann ein leiseres A5, zusammen unter 0,3 s. Der
  * Silberfisch „blubb“: G4 und C5, beide aufwärts gleitend, leise. Ein Fisch „plopp“: D5 kurz aufwärts, dann ein leises
- * A5. Jeder Eiszapfen sein Glockenton (`ZAPFEN_TOENE`). Ein anderes Ereignis: undefined
+ * A5. Jeder Eiszapfen sein Glockenton (`ZAPFEN_TOENE`). Alles aus der C-Pentatonik (seit #255 X3e mit Test). Ein
+ * anderes Ereignis: undefined
  */
 export const EISGROTTE_WESEN_TOENE: Readonly<Record<EisgrotteArt, readonly Scored[]>> = {
   kruemel: [
     [1318.51, 0.1, 'sine', 0.022, 0.8, 0],
-    [987.77, 0.12, 'sine', 0.014, 0.94, 0.12],
+    [880, 0.12, 'sine', 0.014, 0.94, 0.12], // #255 X3e: A5 statt H5, aus der C-Pentatonik wie alle Töne
   ],
   silberfisch: [
     [392, 0.09, 'sine', 0.02, 1.5, 0],
     [523.25, 0.08, 'sine', 0.013, 1.5, 0.14],
   ],
   fisch: [
-    [587.33, 0.07, 'sine', 0.018, 1.6, 0],
-    [880, 0.05, 'sine', 0.01, 1.4, 0.09],
+    // #255 X3e: in reinen Schritten gleitend, D5 hinauf zur A5, dann A5 hinauf zur D6 (bis dahin ins Ais und Dis)
+    [587.33, 0.07, 'sine', 0.018, 1.5, 0],
+    [880, 0.05, 'sine', 0.01, 1.335, 0.09],
   ],
   ...(Object.fromEntries(ZAPFEN_ARTEN.map((a) => [a, zapfenTon(ZAPFEN_TOENE[a])])) as Record<
     ZapfenArt,

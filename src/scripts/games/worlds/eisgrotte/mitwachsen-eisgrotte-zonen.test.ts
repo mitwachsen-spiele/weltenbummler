@@ -239,7 +239,7 @@ describe('Aussehen: Halle und See, jede Zone in ihrem Blau (#255 X3c)', () => {
 
   it('ein Eiszapfen: Absätze nach unten schmaler, unten die Spitze, am Boden ein flacher Kranz aus Reif', () => {
     const parts = zapfenParts(0, 0, 1);
-    const ice = parts.filter((p) => p[6] === EISGROTTE_COLORS.ice && p[2] > 2);
+    const ice = parts.filter((p) => p[6] === EISGROTTE_COLORS.zapfen && p[2] > 2); // seit #255 X3e heller als die Wände
     const lowest = ice.reduce((a, b) => (b[2] < a[2] ? b : a));
     expect(lowest[2]).toBeCloseTo(1 + ZAPFEN_TIP, 5);
     expect(lowest[3]).toBeLessThan(0.1);

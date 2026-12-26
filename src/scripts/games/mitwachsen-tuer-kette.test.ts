@@ -78,8 +78,8 @@ afterEach(() => {
   for (const id of INSIDE_IDS) tryInside(id, false);
 });
 
-/** Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e) */
-const FULL: readonly RegionId[] = ['hoehle'];
+/** Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e) und des Eises (Eisgrotte, #255 X3e) */
+const FULL: readonly RegionId[] = ['hoehle', 'eis'];
 
 /** Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist; `full`: Gegenden mit voller Leiste */
 function night(
@@ -178,13 +178,36 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
     on('pyramide', 'garten', 'eisgrotte');
     const packs = enter(night(FIRES).packs, 'pyramide');
     expect(STAGE_PLACES.find((p) => p.id === 'garten')!.full).toBe('hoehle');
-    expect(chainNext(packs, 4, ALL, [])).toBe('eisgrotte');
-    expect(chainNext(packs, 4, ALL)).toBe('eisgrotte'); // ohne Angabe ist keine Leiste voll
+    expect(chainNext(packs, 4, ALL, ['eis'])).toBe('eisgrotte');
+    expect(chainNext(packs, 4, ALL)).toBeUndefined(); // ohne Angabe ist keine Leiste voll: Garten und Eisgrotte warten
     const r = night(packs, 4, ALL, ['lichtung', 'eis']); // andere volle Leisten zählen nicht
     expect(r.woke).toEqual(['eisgrotte']);
-    expect(night(enter(r.packs, 'eisgrotte'), 4, ALL, []).woke).toEqual([]);
+    expect(night(enter(r.packs, 'eisgrotte'), 4, ALL, ['eis']).woke).toEqual([]);
     // ist die Höhlen-Leiste später voll, kommt der Garten in einer eigenen Nacht dazu
     expect(night(enter(r.packs, 'eisgrotte')).woke).toEqual(['garten']);
+  });
+
+  it('Eisgrotte (#255 X3e): erst mit voller Eis-Leiste; bis dahin übersprungen, die nächste ist dran', () => {
+    on('pyramide', 'eisgrotte', 'glutkueche');
+    tryLive('lava');
+    try {
+      const packs = enter(night(FIRES).packs, 'pyramide');
+      expect(STAGE_PLACES.find((p) => p.id === 'eisgrotte')!.full).toBe('eis');
+      expect(chainNext(packs, 4, ALL, ['hoehle'])).toBe('glutkueche');
+      const r = night(packs, 4, ALL, ['hoehle', 'lichtung']); // andere volle Leisten zählen nicht
+      expect(r.woke).toEqual(['glutkueche']);
+      expect(night(enter(r.packs, 'glutkueche'), 4, ALL, ['hoehle']).woke).toEqual([]);
+      // ist die Eis-Leiste später voll, kommt die Eisgrotte in einer eigenen Nacht dazu
+      expect(night(enter(r.packs, 'glutkueche')).woke).toEqual(['eisgrotte']);
+    } finally {
+      tryLive('lava', false);
+    }
+  });
+
+  it('Eisgrotte: ein wacher Spalt schläft nicht wieder ein, wenn die Eis-Leiste nicht mehr voll ist', () => {
+    on('pyramide', 'eisgrotte');
+    const awake = { ...FIRES, [DOORS_KEY]: { wach: ['eisgrotte', 'pyramide'], betreten: ['eisgrotte', 'pyramide'] } };
+    expect(wakeDoors(awake, 4, ALL, [])).toBe(awake);
   });
 
   it('Garten oben: eine wache Gartentür schläft nicht wieder ein, wenn die Leiste nicht mehr voll ist', () => {

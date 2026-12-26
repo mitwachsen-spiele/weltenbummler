@@ -55,6 +55,7 @@ import {
 } from './mitwachsen-eisgrotte';
 import { EISGROTTE_BUILT, ON_ICE } from './mitwachsen-eisgrotte-bau';
 import { EISGROTTE_COLORS } from './mitwachsen-eisgrotte-farben';
+import { EISGROTTE_BOUNCE, EISGROTTE_FOG, EISGROTTE_SKY, eisgrotteLift } from './mitwachsen-eisgrotte-licht';
 import { ZAPFEN_TIP } from './mitwachsen-eisgrotte-wesen-look';
 
 // die Farben drinnen liegen seit Schritt d in einer eigenen Datei (die Ansicht der Eisgrotte wuchs über 400 Zeilen)
@@ -268,8 +269,8 @@ export function zapfenParts(x: number, y: number, h: number): Part[] {
   ];
   const { top, steps } = ZAPFEN_FORM;
   const widths = [0.26, 0.19, 0.12, 0.06];
-  const out: Part[] = [sq(0.56, steps[0], top, C.ice, C.iceTop)];
-  for (let i = 0; i < widths.length; i++) out.push(sq(widths[i]!, steps[i + 1]!, steps[i]!, C.ice, C.iceTop));
+  const out: Part[] = [sq(0.56, steps[0], top, C.zapfen, C.iceTop)];
+  for (let i = 0; i < widths.length; i++) out.push(sq(widths[i]!, steps[i + 1]!, steps[i]!, C.zapfen, C.iceTop));
   out.push([mx - 0.03, my - 0.03, h + steps[2], 0.06, 0.06, steps[0] - steps[2], C.vein, C.vein]); // türkiser Kern
   // zwei Nebenzapfen am Brocken, kürzer, fest je Feld versetzt
   for (const [i, side] of [
@@ -278,7 +279,7 @@ export function zapfenParts(x: number, y: number, h: number): Part[] {
   ] as const) {
     const long = 0.25 + cellHash(x, y, 80 + i) * 0.2;
     const off = side * 0.2;
-    out.push([mx + off - 0.04, my - off - 0.04, h + steps[0] - long, 0.08, 0.08, long, C.ice, C.iceTop]);
+    out.push([mx + off - 0.04, my - off - 0.04, h + steps[0] - long, 0.08, 0.08, long, C.zapfen, C.iceTop]);
   }
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -517,11 +518,20 @@ export const EISGROTTE_LOOK: InsideLook3D = {
   floorTones: EISGROTTE_NOTES.spalt.floor,
   drift: C.drift,
   bottom: 0.6,
-  dark: C.dark,
+  dark: EISGROTTE_SKY.dark,
   stair: C.stair,
   // kühles, helles Licht von oben, von unten tiefes Blau (vom Eis zurückgeworfen), etwas gedämpfter als das Tal;
   // Eiskristalle an den Wänden statt Laternen (dieselben Lichtinseln), keine Dunkelheit von oben
-  light: { sky: '#eaf8ff', ground: '#5a90bc', hemi: 1.15, bright: 1.35, near: 1.4, lantern: 0.9, nearColor: '#d8f4ff' },
+  // #255 X3e: in hellen Zonen wirft das Eis Licht zurück (`bounce`, neutral wie im Garten oben): Flocke, Zapfen und
+  // ferne Wände bleiben über der Schulter hell statt schiefergrau
+  light: {
+    ...{ sky: '#eaf8ff', ground: '#5a90bc', hemi: 1.15, bright: 1.35, near: 1.4, lantern: 0.9, nearColor: '#d8f4ff' },
+    bounce: EISGROTTE_BOUNCE,
+  },
+  // #255 X3e: jede Zone in ihrem eigenen Blau, Hintergrund und Dunst hell wie leuchtendes Eis, der Dunst weiter weg
+  lift: eisgrotteLift,
+  open: EISGROTTE_SKY.open,
+  fog: EISGROTTE_FOG,
   lanternGap: 6,
   wallReach: 2,
   things: eisgrotteThings,

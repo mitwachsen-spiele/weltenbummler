@@ -45,7 +45,8 @@ export type StageReady = { pack: string; key: string; ids: readonly (number | st
  * Ein Ort, der eine Stufe braucht: Innenraum `id` mit eigenem Schalter (`insideOn`) hinter dem Tor `gate` seiner Welt;
  * `world`: der Schalter dieser Welt (`liveOn`), ohne ihn ist die Welt immer da (Grotte und Eis, #255 K1); `ready`: was
  * draußen vorher geschafft sein muss (ohne: nichts); `full`: die Leiste dieser Gegend muss voll sein, von jeder ihrer
- * Arten wohnt ein Tier zu Hause (#255 X1e, der Garten oben: „Ist die Höhlen-Leiste voll und Jonas hat geschlafen“);
+ * Arten wohnt ein Tier zu Hause (#255 X1e, der Garten oben: „Ist die Höhlen-Leiste voll und Jonas hat geschlafen“; #255
+ * X3e die Eisgrotte: „Bedingung: Eis-Leiste voll, dann schlafen“);
  * `name` und `text` für die Liste im Menü, `wakes` der Satz beim Hochstellen, solange die Stufe nur diesen einen Ort öffnet
  */
 export type StagePlace = {
@@ -102,9 +103,13 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     id: 'eisgrotte',
     minAge: 4,
     gate: 'eis',
+    // der Spalt im Eisfall wacht erst, wenn die Eis-Leiste voll ist (#255 X3e, Hub-Seite „Hinein“: „Bedingung: Eis-Leiste
+    // voll, dann schlafen“)
+    full: 'eis',
     name: 'Die Eisgrotte',
-    text: 'Im Berg hinter dem Eisfall leuchten die Wände von selbst; Ihr Kind pustet Fenster frei.',
-    wakes: 'Ab Stufe 4 kann Ihr Kind die Eisgrotte betreten. Der Spalt wacht nach dem nächsten Schlafen auf.',
+    text: 'Im Berg hinter dem Eisfall leuchten die Wände von selbst; Ihr Kind pustet Fenster frei. Der Spalt wacht, wenn im Eis von jeder Art ein Tier zu Hause wohnt.',
+    wakes:
+      'Ab Stufe 4 kann Ihr Kind die Eisgrotte betreten. Der Spalt wacht nach dem nächsten Schlafen auf, wenn im Eis von jeder Art ein Tier zu Hause wohnt.',
   },
   {
     id: 'glutkueche',
