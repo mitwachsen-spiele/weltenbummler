@@ -93,7 +93,7 @@ describe('Schalter WASSER_LIVE (W0)', () => {
 
   it('die Gegend `wasser` steht hinter Pyramide und Garten vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `WASSER_ROOM`', () => {
     const ids = REGIONS.map((r) => r.id);
-    expect(ids.slice(ids.indexOf('sand'))).toEqual(['sand', 'pyramide', 'garten', 'wasser', 'hoehle']);
+    expect(ids.slice(ids.indexOf('sand'))).toEqual(['sand', 'pyramide', 'garten', 'eisgrotte', 'wasser', 'hoehle']);
     const wasser = REGIONS.find((r) => r.id === 'wasser') as Region;
     expect(wasser).toMatchObject({
       name: 'Wasserwelt',

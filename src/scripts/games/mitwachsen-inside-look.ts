@@ -102,6 +102,11 @@ export type InsideLook3D = InsideLook & {
      * lesbar. Ohne bleibt `ground`
      */
     readonly bounce?: string;
+    /**
+     * #255 X3b: Farbe des Lichts um die Figur (sonst warmes Laternenlicht, wie in Pyramide und Garten); die Eisgrotte
+     * leuchtet kühl, ohne warmen Fleck um Jonas
+     */
+    readonly nearColor?: string;
   };
   readonly lanternGap: number;
   /** so viele Felder Mauerwerk neben den Gängen werden gezeichnet (steil von oben kein Blick ins Leere) */

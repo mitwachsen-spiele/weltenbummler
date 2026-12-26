@@ -7,11 +7,26 @@
 // Zeichens (`planCells`). Neutral: kein bestimmter Ort in den Typen; die Pyramide reicht ihre Etagen, ein Geheimort
 // seine Zonen. Seit #255 X1a (Garten oben) dazu Prüfungen der Pläne, die nur die Geheimorte nach der Pyramide
 // verlangen (Rampen je eine Stufe hoch, Größe, das nächste Ziel in Sicht); die Prüfungen der Pyramide (P4) stehen in
-// mitwachsen-inside.ts.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Baukasten für alle (#255 K1)“ und „Garten oben: Pläne (#255 X1a)“)
+// mitwachsen-inside.ts. Seit #255 X3b (Eisgrotte, der zweite Ort nach dem Garten oben) dazu, was jeder Ort beim Bauen in
+// Schritten braucht und der Garten bis dahin selbst rechnete: welche Treppen zwischen schon gebauten Zonen offen sind
+// (`stairsBuilt`, `stairsClosed`), die Felder eines Zeichens auf der Karte (`placeCells`), wohin im Plan „oben“ liegt
+// (`placeUp`), der Raum je Feld (`placeRooms`) und die Wesen vom Plan auf die Karte (`beingsOnPlan`).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Baukasten für alle (#255 K1)“, „Garten oben: Pläne (#255 X1a)“
+// und „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
 
+import type { Dir } from '../../lib/games/front';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
-import { VOID, floorSize, levelAt, planAt, type FloorCell, type InsideFloor } from './mitwachsen-inside';
+import {
+  VOID,
+  floorSize,
+  levelAt,
+  planAt,
+  type FloorCell,
+  type InsideFloor,
+  type InsideStair,
+} from './mitwachsen-inside';
+import { dirOf } from './mitwachsen-inside-look';
+import type { BeingPlan } from './mitwachsen-inside-wesen';
 import type { InsideWay } from './mitwachsen-pack-types';
 
 /**
@@ -111,6 +126,129 @@ export function zoneOf(world: Insides, region: RegionId, place: InsidePlace, [x,
     byRegion.set(region, (zones = out));
   }
   return zones.get(`${x},${y}`);
+}
+
+// Bauen in Schritten (#255 X3b, aus dem Garten oben verallgemeinert): Ein Ort baut Zone für Zone (a bis e); was schon
+// gebaut ist, reicht das Paket als Liste seiner Zonen (`floors`), in der Reihe des Hauptwegs.
+
+/** Treppen-Paare zwischen gebauten Zonen (beide Enden gebaut): Nur sie führen hinüber */
+export const stairsBuilt = (stairs: readonly InsideStair[], floors: readonly InsideFloor[]): InsideStair[] =>
+  stairs.filter((s) => s.floors.every((id) => floors.some((f) => f.id === id)));
+
+/**
+ * Zeichen der Treppen, deren andere Zone noch nicht gebaut ist: Sie sind zu (fest, das Paket zeichnet dort etwas, gegen
+ * das man sanft stößt), statt ins Leere zu führen
+ */
+export function stairsClosed(stairs: readonly InsideStair[], floors: readonly InsideFloor[]): Set<string> {
+  const open = new Set(stairsBuilt(stairs, floors).map((s) => s.ch));
+  return new Set(stairs.filter((s) => !open.has(s.ch)).map((s) => s.ch));
+}
+
+/**
+ * Felder mit dem Zeichen `ch` in den gebauten Zonen `floors` der Gegend `region` auf der Karte (mit `floor` nur in dieser
+ * Zone), Zone für Zone, im Plan Zeile für Zeile; ohne Innenraum keine
+ */
+export function placeCells(
+  world: Insides,
+  region: RegionId,
+  place: InsidePlace,
+  floors: readonly InsideFloor[],
+  ch: string,
+  floor?: string,
+): Point[] {
+  const at = placeMap(world, region, place);
+  if (!at) return [];
+  return floors
+    .filter((f) => !floor || f.id === floor)
+    .flatMap((f) => planCells(place, f.id, ch).map(([c, r]) => at(f.id, c, r)));
+}
+
+/**
+ * Richtung auf der Karte, in der im Plan „nach oben“ (Zeile kleiner, fern der Tür) liegt: Darin steigen Stufen, darin
+ * hängen Dinge an Wänden quer zum Gang. Ohne Innenraum Norden
+ */
+export function placeUp(world: Insides, region: RegionId, place: InsidePlace): Dir {
+  const at = placeMap(world, region, place);
+  if (!at) return 'n';
+  return dirOf(at(place.door.floor, 0, 1), at(place.door.floor, 0, 0)) ?? 'n';
+}
+
+const ROOMS = new WeakMap<object, Map<RegionId, ReadonlyMap<string, string>>>();
+/**
+ * Raum je Boden-Feld der gebauten Zonen auf der Karte (aus dem Plan zurückgerechnet; `ortOf` wählt ihn aus Spalte, Zeile
+ * und Zone, `wall` nimmt Wände aus), je Welt und Gegend einmal. Für die Note je Raum (Farbe des Bands, Töne des Bodens)
+ */
+export function placeRooms<T extends string>(
+  world: Insides,
+  region: RegionId,
+  place: InsidePlace,
+  floors: readonly InsideFloor[],
+  wall: (x: number, y: number) => boolean,
+  ortOf: (c: number, r: number, floor: string) => T,
+): ReadonlyMap<string, T> {
+  let byRegion = ROOMS.get(world);
+  if (!byRegion) ROOMS.set(world, (byRegion = new Map<RegionId, ReadonlyMap<string, string>>()));
+  const memo = byRegion.get(region);
+  if (memo) return memo as ReadonlyMap<string, T>;
+  const out = new Map<string, T>();
+  const at = placeMap(world, region, place);
+  if (at)
+    for (const f of floors)
+      f.rows.forEach((row, r) =>
+        [...row].forEach((_, c) => {
+          const [x, y] = at(f.id, c, r);
+          if (!wall(x, y)) out.set(`${x},${y}`, ortOf(c, r, f.id));
+        }),
+      );
+  byRegion.set(region, out);
+  return out;
+}
+
+/**
+ * Ein Wesen im Plan (#255 X3b, aus dem Garten oben): Kennung, Art, Zone, Feld (Spalte, Zeile wie im Text), Blick im Plan
+ * (`look`, ein Schritt Spalte, Zeile); mit `lane` rollt oder hüpft es auf dieser Bahn (das erste Feld ist sein Platz zu
+ * Beginn), `more` sind weitere Felder, die es einnimmt
+ */
+export type BeingOnPlan = {
+  readonly id: string;
+  readonly kind: string;
+  readonly floor: string;
+  readonly at: readonly [number, number];
+  readonly look: readonly [number, number];
+  readonly lane?: readonly (readonly [number, number])[];
+  readonly more?: readonly (readonly [number, number])[];
+};
+
+const BEINGS = new WeakMap<object, Map<RegionId, readonly BeingPlan[]>>();
+/**
+ * Die Wesen der gebauten Gegend `region` auf der Karte, für die neutralen Regeln der Wesen (mitwachsen-inside-wesen.ts):
+ * nur in gebauten Zonen (`floors`), ohne Innenraum keine; je Welt und Gegend einmal gerechnet
+ */
+export function beingsOnPlan(
+  world: Insides,
+  region: RegionId,
+  place: InsidePlace,
+  floors: readonly InsideFloor[],
+  plans: readonly BeingOnPlan[],
+): readonly BeingPlan[] {
+  let byRegion = BEINGS.get(world);
+  if (!byRegion) BEINGS.set(world, (byRegion = new Map<RegionId, readonly BeingPlan[]>()));
+  const memo = byRegion.get(region);
+  if (memo) return memo;
+  const map = placeMap(world, region, place);
+  const out: BeingPlan[] = [];
+  if (map)
+    for (const w of plans) {
+      if (!floors.some((f) => f.id === w.floor)) continue;
+      const here = map(w.floor, w.at[0], w.at[1]);
+      const dir = dirOf(here, map(w.floor, w.at[0] + w.look[0], w.at[1] + w.look[1]));
+      if (!dir) continue;
+      const lane = w.lane?.map(([c, r]) => map(w.floor, c, r));
+      const more = (w.more ?? []).map(([c, r]) => map(w.floor, c, r));
+      out.push({ id: w.id, kind: w.kind, cells: [here, ...more], dir, ...(lane && { lane }) });
+    }
+  byRegion.set(region, out);
+  return out;
 }
 
 // Prüfungen der Pläne für die Geheimorte (#255 X1a). Rein und schnell; die Tests jedes Pakets lassen sie über seine

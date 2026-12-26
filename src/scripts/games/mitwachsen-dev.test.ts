@@ -337,6 +337,7 @@ describe('Entwickler-Schalter', () => {
       'sand',
       'pyramide',
       'garten',
+      'eisgrotte',
       'wasser',
     ]); // seit #235 W0 die Wasserwelt
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
@@ -524,6 +525,21 @@ describe('Garten oben ansehen (#255 X1b, `?entwickler=hoehle&innen=1`)', () => {
     expect(awakeIn('?entwickler=hoehle')).toEqual([]);
     expect(awakeIn('?entwickler=sand&innen=1')).toEqual([]);
     expect(awakeIn('?innen=1')).toEqual([]);
+  });
+});
+
+describe('Eisgrotte ansehen (#255 X3b, `?entwickler=eis&innen=1`)', () => {
+  it('holt Eis-Welt und Eisgrotte, die Figur wacht im Schneebett der Iglu-Bettkammer auf, der Spalt ist wach', () => {
+    expect(insidesIn('?entwickler=eis&innen=1')).toEqual(['eisgrotte']);
+    expect(awakeIn('?entwickler=eis&innen=1')).toEqual(['eisgrotte']);
+    expect(glimpse('?entwickler=eis&innen=1', PACK_IDS)).toEqual({ packs: ['eis', 'eisgrotte'], home: 'eisgrotte' });
+    expect(livesIn('?entwickler=eis&innen=1')).toEqual([]); // die Eis-Welt hat keinen Welt-Schalter
+  });
+
+  it('ohne `&innen=1` nichts davon', () => {
+    expect(insidesIn('?entwickler=eis')).toEqual([]);
+    expect(awakeIn('?entwickler=eis')).toEqual([]);
+    expect(glimpse('?entwickler=eis', PACK_IDS)).toEqual({ packs: ['eis'], home: 'eis' });
   });
 });
 

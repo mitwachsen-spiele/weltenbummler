@@ -3354,6 +3354,110 @@ test(
   },
 );
 
+// Eisgrotte (#255 X3b, Plan docs/games/eisgrotte.md), hinter `EISGROTTE_LIVE`; der Test geht über den Entwickler-Schalter
+// `?entwickler=eis&innen=1`: Pakete von Eis-Welt und Eisgrotte (`welt-eisgrotte`) kommen, die Figur wacht im Schneebett
+// der Iglu-Bettkammer auf (das Bett steht drinnen), der Spalt im Eisfall ist wach. Drinnen zeichnet der Eisgang in 2D und
+// 3D ohne Fehler; ein Eiskrümel antwortet, wenn Jonas hineinläuft; der goldene Raus-Knopf bringt die Figur mit einem
+// Tippen vor den Spalt im Tal der Eis-Welt, und vom Becken davor geht es wieder hinein; gespeichert wird nichts
+test(
+  'Spiel: Eisgrotte, im Iglubett aufwachen, Krümel, Raus und durch den Spalt wieder hinein, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Way = { porch: [number, number][]; landing: [number, number][]; outward: string };
+    type Game = {
+      world: {
+        worlds: string[];
+        realm(x: number, y: number): string;
+        homes: Record<string, { bed: [number, number] }>;
+        insides: Map<string, Way>;
+      };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown> };
+      apply(cmd: { type: string; dir?: string }): void;
+      r3d: unknown;
+      gl3d: { within: unknown } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'eis&innen=1' });
+    const webgl = await expectView(page);
+    const where = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const [bx, by] = el.world.homes.eisgrotte!.bed;
+      return {
+        worlds: el.world.worlds.includes('eisgrotte'),
+        realm: el.world.realm(x, y),
+        bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
+      };
+    });
+    expect(where).toEqual({ worlds: true, realm: 'eisgrotte', bed: true });
+    const raus = page.getByRole('button', { name: 'Raus' });
+    await expect(raus).toBeHidden(); // die Figur schläft im Iglubett
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await expect(raus).toBeVisible();
+    await ticks(page, 10);
+    const drawn = async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    };
+    await expect.poll(drawn).toBe(true);
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // in den großen Krümel der Krümel-Kammer laufen (an der Stelle weit weg in jedem Seed gleich, Plan 10, 3): er antwortet
+    const said = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, player: { x: 1272, y: -31, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' });
+      const own = el.state.packs.eisgrotte as { wesen?: { said?: Record<string, number> } } | undefined;
+      return { stay: el.state.player.y === -31, said: Object.keys(own?.wesen?.said ?? {}) };
+    });
+    expect(said).toEqual({ stay: true, said: ['kruemel-gross'] });
+    await raus.dispatchEvent('pointerdown');
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('eisgrotte')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(out).toEqual({ realm: 'eis', porch: true });
+    // vom Becken vor dem Spalt wieder hinein (der Spalt ist wach): erst ist das Abblenden vorbei (die Test-Uhr geht 1 s
+    // vor); in 3D blinzelt die Ansicht draußen zurück zur Front (der Schritt kommt dann nach 300 ms), darum wird gewartet
+    await ticks(page, 10);
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('eisgrotte')!;
+      const [px, py] = way.porch[0]!;
+      // zum Spalt hin: gegen den Blick hinaus (`inward` ist der Blick drinnen nach der Ankunft)
+      const into = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward as 'n' | 's' | 'e' | 'w'];
+      el.state = { ...el.state, player: { x: px, y: py, dir: into } };
+      el.apply({ type: 'move', dir: into }); // draußen gelten die Himmelsrichtungen, auch in 3D
+    });
+    await expect
+      .poll(() =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const { x, y } = el.state.player;
+          const way = el.world.insides.get('eisgrotte')!;
+          return { realm: el.world.realm(x, y), landing: way.landing.some(([a, b]) => a === x && b === y) };
+        }),
+      )
+      .toEqual({ realm: 'eisgrotte', landing: true });
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach

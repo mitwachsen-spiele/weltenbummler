@@ -25,6 +25,7 @@ import { SLED_ID, rideFx, sledBodies, sledGoodNight, sledMarks } from './mitwach
 import { rinneRails, stepBoxes, tubeBodies, tubeFx } from './mitwachsen-tube-look';
 import { LAMP_SCORE, flagBoxes, flagScore, lampBodies } from './mitwachsen-places-look';
 import { catBodies, catFx, pisteRails } from './mitwachsen-cat-look';
+import { spaltBodies } from './mitwachsen-eisgrotte-tuer-look';
 
 /** Iglu, Eisschale, Eistrog: Quader wie in 3D */
 const look: DrawDeco = (world, c, x, y) => iceBoxes(world, c, x, y);
@@ -138,6 +139,7 @@ export const view: View2D = {
     ...tubeBodies(state, world, at),
     ...catBodies(state, world, at), // die Schneeraupe an ihrem Halt oder auf ihrer Runde
     ...lampBodies(state, world),
+    ...spaltBodies(state, world, at), // der Spalt zur Eisgrotte im Eisfall (#255 X3b), nur mit `EISGROTTE_LIVE`
   ],
   marks: sledMarks,
   goodNight: sledGoodNight, // „Gute Nacht, Fahrzeuge“

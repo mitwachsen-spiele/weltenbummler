@@ -30,7 +30,6 @@ import type { Dir, Part } from '../../../../lib/games/front';
 import {
   STEP,
   cellHash,
-  dirOf,
   insideGrid,
   wallSpots,
   type InsideDark,
@@ -40,7 +39,7 @@ import {
   type NoteAt,
   type WallSpot,
 } from '../../mitwachsen-inside-look';
-import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
+import { placeCells, placeRooms, placeUp } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GARTEN_DOOR, GARTEN_PLACE } from './mitwachsen-garten';
 import { GARTEN_BUILT, builtStairs, closedStairs } from './mitwachsen-garten-bau';
@@ -157,24 +156,9 @@ export function ortOf(c: number, r: number, floor = 'wurzeltunnel'): GartenOrt {
   return 'halle';
 }
 
-const MAPS = new WeakMap<World, Map<string, GartenOrt>>();
-/** Raum je Boden-Feld der Karte (aus dem Plan zurückgerechnet), je Welt einmal */
-export function gartenOrte(world: World, grid: LookGrid): Map<string, GartenOrt> {
-  const memo = MAPS.get(world);
-  if (memo) return memo;
-  const out = new Map<string, GartenOrt>();
-  const at = placeMap(world, 'garten', GARTEN_PLACE);
-  if (at)
-    for (const f of GARTEN_BUILT)
-      f.rows.forEach((row, r) =>
-        [...row].forEach((_, c) => {
-          const [x, y] = at(f.id, c, r);
-          if (!grid.cell(x, y).wall) out.set(`${x},${y}`, ortOf(c, r, f.id));
-        }),
-      );
-  MAPS.set(world, out);
-  return out;
-}
+/** Raum je Boden-Feld der Karte (aus dem Plan zurückgerechnet, neutral `placeRooms`), je Welt einmal */
+export const gartenOrte = (world: World, grid: LookGrid): ReadonlyMap<string, GartenOrt> =>
+  placeRooms(world, 'garten', GARTEN_PLACE, GARTEN_BUILT, (x, y) => grid.cell(x, y).wall, ortOf);
 
 /** Note je Feld für die neutrale Szene (`InsideLook3D.notes`) */
 export function gartenNotes(world: World, grid: LookGrid): NoteAt {
@@ -214,21 +198,12 @@ export function gartenLift(world: World, x: number, y: number): number {
   return o ? GARTEN_LIFT[ZONE_OF[o]] : 0;
 }
 
-/** Felder eines Zeichens in den gebauten Zonen auf der Karte (mit `floor` nur in dieser Zone) */
-function cellsOn(world: World, ch: string, floor?: string): (readonly [number, number])[] {
-  const at = placeMap(world, 'garten', GARTEN_PLACE);
-  if (!at) return [];
-  return GARTEN_BUILT.filter((f) => !floor || f.id === floor).flatMap((f) =>
-    planCells(GARTEN_PLACE, f.id, ch).map(([c, r]) => at(f.id, c, r)),
-  );
-}
+/** Felder eines Zeichens in den gebauten Zonen auf der Karte (mit `floor` nur in dieser Zone; neutral `placeCells`) */
+const cellsOn = (world: World, ch: string, floor?: string) =>
+  placeCells(world, 'garten', GARTEN_PLACE, GARTEN_BUILT, ch, floor);
 
-/** Richtung auf der Karte, in der im Plan „nach oben“ (Zeile kleiner, nach Norden) liegt */
-function upOf(world: World): Dir {
-  const at = placeMap(world, 'garten', GARTEN_PLACE);
-  if (!at) return 'n';
-  return dirOf(at(GARTEN_DOOR.floor, 0, 1), at(GARTEN_DOOR.floor, 0, 0)) ?? 'n';
-}
+/** Richtung auf der Karte, in der im Plan „nach oben“ liegt (neutral `placeUp`) */
+const upOf = (world: World): Dir => placeUp(world, 'garten', GARTEN_PLACE);
 
 /**
  * Stufen aus Wurzelholz auf einem Feld (x, y) ab Höhe `h`: `n` Stufen, die in Richtung `up` steigen (je `rise` hoch),

@@ -23,8 +23,7 @@
 // 2 und 3 (#255 X1c)“ und „Garten oben: Zone 4 und die Geschichte (#255 X1d)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
-import { dirOf } from '../../mitwachsen-inside-look';
-import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
+import { beingsOnPlan, planCells, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GARTEN_PLACE } from './mitwachsen-garten';
 import { GARTEN_BUILT } from './mitwachsen-garten-bau';
@@ -49,20 +48,8 @@ export const GARTEN_ARTEN: Readonly<Record<GartenArt, BeingKind>> = {
  */
 export const KNOSPI_BLUETEN = ['#c9a6ff', '#ffb3dc', '#9fd4ff', '#fff2a8', '#a8f0cf', '#f6f2ff'] as const;
 
-/**
- * Ein Wesen im Plan: Zone, Felder (Spalte, Zeile wie im Text) und Blick im Plan (`look`: wohin es schaut, als Schritt
- * Spalte, Zeile); mit `lane` hüpft es auf dieser Bahn (das erste Feld ist sein Platz zu Beginn)
- */
-export type GartenWesenPlan = {
-  readonly id: string;
-  readonly kind: GartenArt;
-  readonly floor: string;
-  readonly at: readonly [number, number];
-  readonly look: readonly [number, number];
-  readonly lane?: readonly (readonly [number, number])[];
-  /** weitere Felder, die es einnimmt (die Sonnenblume steht auf 2 × 2) */
-  readonly more?: readonly (readonly [number, number])[];
-};
+/** Ein Wesen des Gartens im Plan (neutral `BeingOnPlan`, #255 X3b): seine Art ist eine der Arten des Gartens */
+export type GartenWesenPlan = BeingOnPlan & { readonly kind: GartenArt };
 
 /** Die Knospis: auf jedem Erdhügel `h` der Moosstufen eine, mit dem Gesicht nach unten zur Treppe, woher Jonas kommt */
 const KNOSPIS: readonly GartenWesenPlan[] = planCells(GARTEN_PLACE, 'moosstufen', 'h').map(([c, r], i) => ({
@@ -132,27 +119,9 @@ export function knospiBluete(id: string): string {
   return KNOSPI_BLUETEN[(n - 1) % KNOSPI_BLUETEN.length]!;
 }
 
-const MEMO = new WeakMap<World, readonly BeingPlan[]>();
-
 /** Die Wesen des gebauten Gartens auf der Karte (ohne Innenraum keine; nur in gebauten Zonen; je Welt einmal) */
-export function gartenWesenOf(world: World): readonly BeingPlan[] {
-  const memo = MEMO.get(world);
-  if (memo) return memo;
-  const map = placeMap(world, 'garten', GARTEN_PLACE);
-  const out: BeingPlan[] = [];
-  if (map)
-    for (const w of GARTEN_WESEN_PLAN) {
-      if (!GARTEN_BUILT.some((f) => f.id === w.floor)) continue;
-      const here = map(w.floor, w.at[0], w.at[1]);
-      const dir = dirOf(here, map(w.floor, w.at[0] + w.look[0], w.at[1] + w.look[1]));
-      if (!dir) continue;
-      const lane = w.lane?.map(([c, r]) => map(w.floor, c, r));
-      const more = (w.more ?? []).map(([c, r]) => map(w.floor, c, r));
-      out.push({ id: w.id, kind: w.kind, cells: [here, ...more], dir, ...(lane && { lane }) });
-    }
-  MEMO.set(world, out);
-  return out;
-}
+export const gartenWesenOf = (world: World): readonly BeingPlan[] =>
+  beingsOnPlan(world, 'garten', GARTEN_PLACE, GARTEN_BUILT, GARTEN_WESEN_PLAN);
 
 /** Die Wesen des Gartens für die neutralen Regeln (`withBeings`) und das Bild */
 export const GARTEN_WESEN: Beings = { pack: 'garten', realm: 'garten', kinds: GARTEN_ARTEN, of: gartenWesenOf };
