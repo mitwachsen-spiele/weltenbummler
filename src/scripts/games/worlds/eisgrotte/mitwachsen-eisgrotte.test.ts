@@ -22,7 +22,6 @@ import {
   stairLanding,
   stairProblems,
   stepsFrom,
-  wayBack,
   type FloorCell,
   type InsideFloor,
 } from '../../mitwachsen-inside';
@@ -52,6 +51,7 @@ import {
   ZAPFEN,
   ZONE_GAP,
 } from './mitwachsen-eisgrotte';
+import { groups, NEAR, parse, planTools } from '../../test-inside-plans';
 
 /** Für die Prüfungen der Pläne ist das Bett fest wie in der gebauten Welt: Es darf keinen Gang verengen (wie in der Pyramide) */
 const walk = (ch: string) => ch !== BED && WALK.has(ch);
@@ -60,75 +60,17 @@ const walkBed = (ch: string) => WALK.has(ch);
 const goal = (ch: string) => GOALS.has(ch);
 /** Alle Zeichen der Pläne: Wand, alles Begehbare und das Feste */
 const KNOWN = new Set([...WALK, '#', ...FIXED]);
-const parse = (k: string) => k.split(',').map(Number) as [number, number];
-const NEAR = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-/** Alle Felder einer Zone als [c, r] (Reihe von unten), auf die `keep` passt */
-const cellsWhere = (f: InsideFloor, keep: (ch: string) => boolean): FloorCell[] => {
-  const { w, h } = floorSize(f);
-  const out: FloorCell[] = [];
-  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (keep(planAt(f, c, r))) out.push([c, r]);
-  return out;
-};
-/** Felder eines Zeichens als [c, r] (Reihe von unten) */
-const cellsOf = (f: InsideFloor, ch: string) => cellsWhere(f, (x) => x === ch);
-const walkables = (f: InsideFloor) => cellsWhere(f, walk);
+const { cellsWhere, cellsOf, walkables, floorById, shortestWay, widthAt, back, stepsBack, arrival, frontOf } =
+  planTools({
+    plans: EISGROTTE_PLANS,
+    stairs: EISGROTTE_STAIRS,
+    door: EISGROTTE_DOOR,
+    walk,
+  });
 /** Vom Text (Spalte, Zeile von oben, wie in `GeheimPlan`) in die Reihe von unten */
 const fromText = (f: InsideFloor, [c, r]: readonly [number, number]): FloorCell => [c, f.rows.length - 1 - r];
-const floorById = (id: string) => EISGROTTE_PLANS.find((f) => f.id === id)!;
-
-/** Ein kürzester Weg in der Zone von Feld `from` zum Zeichen `to`, Feld für Feld (Breitensuche rückwärts) */
-const shortestWay = (f: InsideFloor, from: FloorCell, to: string): FloorCell[] => {
-  const steps = stepsFrom(f, (ch) => ch === to, walk);
-  const way: FloorCell[] = [from];
-  for (let here = from; steps.get(here.join(','))! > 0;) {
-    const n = steps.get(here.join(','))!;
-    here = NEAR.map(([dc, dr]) => [here[0] + dc, here[1] + dr] as FloorCell).find(
-      (k) => steps.get(k.join(',')) === n - 1,
-    )!;
-    way.push(here);
-  }
-  return way;
-};
-/** Wie breit der Weg an einem begehbaren Feld ist: das Kürzere aus der Reihe quer und der Spalte längs, die es trägt */
-const widthAt = (f: InsideFloor, c: number, r: number) => {
-  const run = (dc: number, dr: number) => {
-    let n = 0;
-    while (walk(planAt(f, c + dc * (n + 1), r + dr * (n + 1)))) n++;
-    return n;
-  };
-  return Math.min(1 + run(1, 0) + run(-1, 0), 1 + run(0, 1) + run(0, -1));
-};
-const back = (f: InsideFloor) => wayBack(f.id, EISGROTTE_STAIRS, EISGROTTE_DOOR)!;
-/** Schritte in der Zone vom Weg zurück (Tür oder Treppe hinauf) */
-const stepsBack = (f: InsideFloor) => stepsFrom(f, (ch) => ch === back(f), walk);
-/** Die Ankunft in einer Zone: der Absatz vor dem Weg zurück (vor der Tür, am Fuß der Treppe) */
-const arrival = (f: InsideFloor) => stairLanding(f, back(f), walk);
 /** Das Ziel vorn in einer Zone: die Treppe tiefer hinein, im Flockensaal die große Flocke */
 const ahead = (f: InsideFloor) => EISGROTTE_STAIRS.find((s) => s.floors[0] === f.id)?.ch ?? FLOCKE;
-/** Hat das feste Feld [c, r] einen begehbaren Nachbarn (dort steht Jonas zum Anschauen, Freipusten)? */
-const frontOf = (f: InsideFloor, [c, r]: FloorCell) =>
-  NEAR.map(([dc, dr]) => [c + dc, r + dr] as FloorCell).filter(([nc, nr]) => walk(planAt(f, nc, nr)));
-/** Zusammenhängende Stücke (vier Nachbarn) der Felder `cells` */
-const groups = (cells: readonly FloorCell[]): FloorCell[][] => {
-  const left = new Set(cells.map((k) => k.join(',')));
-  const out: FloorCell[][] = [];
-  for (const k of cells) {
-    if (!left.delete(k.join(','))) continue;
-    const group: FloorCell[] = [k];
-    for (let i = 0; i < group.length; i++)
-      for (const [dc, dr] of NEAR) {
-        const n: FloorCell = [group[i]![0] + dc, group[i]![1] + dr];
-        if (left.delete(n.join(','))) group.push(n);
-      }
-    out.push(group);
-  }
-  return out;
-};
 
 describe('Eisgrotte: vier Zonen (#255 X3a)', () => {
   it('vier Zonen in der Größe ihres Platzes, ringsum Wand, nur bekannte Zeichen; sie passen mit Abstand in den Platz weit weg', () => {
@@ -312,7 +254,7 @@ describe('Eisgrotte: Bett, Tür und Raus (#255 X3a)', () => {
     );
   });
 
-  it('die Bettkammer gleich hinter dem Spalt: ringsum ums Bett Boden (Aufwachen in jeder Drehung), höchstens 6 Schritte, nicht am Hauptweg', () => {
+  it('die Bettkammer gleich hinter dem Spalt: ringsum ums Bett Boden (Aufwachen in jeder Drehung), höchstens 5 Schritte, nicht am Hauptweg', () => {
     const [bc, br] = cellsOf(EISGANG, BED)[0]!;
     const around = [-1, 0, 1].flatMap((dc) =>
       [-1, 0, 1].filter((dr) => dc || dr).map((dr) => planAt(EISGANG, bc + dc, br + dr)),

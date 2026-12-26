@@ -109,9 +109,9 @@ export const EISGROTTE_STAIRS: readonly InsideStair[] = [
 /**
  * Grenzen der Pläne (Hub-Seite „Größe und Risiken“: „zusammen etwa 2 000 bis 2 600 begehbare Felder“; Issue #255, X3:
  * 2 000 bis 3 000): von jedem Feld höchstens 30 Schritte bis zum Übergang zurück, Nebenräume höchstens 6 Felder tief,
- * Höhen bis 2, die Bettkammer höchstens 6 Schritte hinter der Tür
+ * Höhen bis 2, die Bettkammer höchstens 5 Schritte hinter der Tür
  */
-export const PLAN_LIMITS = { wayBack: 30, deadEnd: 6, level: 2, size: [2000, 3000], bed: 6 } as const;
+export const PLAN_LIMITS = { wayBack: 30, deadEnd: 6, level: 2, size: [2000, 3000], bed: 5 } as const;
 
 /**
  * Zone 1, der Eisgang (Hub-Seite: „Spalt (1), Eisgang mit erstem Fenster (2), Krümel-Kammer mit Spiegelwand (3)“, dazu
@@ -149,9 +149,9 @@ export const EISGANG: InsideFloor = {
     '#######............#........####',
     '##S................#........####',
     '##.................#........####',
-    '#######.....................g###',
+    '#######.....................####',
     '#######........1............g###',
-    '#######..............B......####',
+    '#######.............B.......g###',
     '#######.....................####',
     '###############TT###........####',
     '################################',
@@ -418,12 +418,12 @@ export const SCHMELZWAND: GeheimPlan = {
   ],
   toFloor: 'eisgang',
   to: [
-    [27, 22],
     [27, 23],
+    [27, 24],
   ],
   back: [
-    [28, 22],
     [28, 23],
+    [28, 24],
   ],
   look: [-1, 0],
 };
