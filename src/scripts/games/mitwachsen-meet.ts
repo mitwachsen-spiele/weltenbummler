@@ -1,7 +1,8 @@
 // Begegnung mit den Tieren einer Welt, gemeinsam für die Welt-Pakete (#235 W5, Wasserwelt) – rein, ohne DOM. Bis W5 bauten
 // Lava-, Wald- und Wüstenwelt dieselbe Begegnung je in ihrem Paket (`MEET_SIGHTS` und `meetScore` in
 // worlds/*/mitwachsen-*-tiere.ts); die Wasserwelt nimmt sie von hier statt einer vierten Kopie (Pakete importieren einander
-// nicht, `world-packs-stay-apart`). Was sie tut, ist dasselbe wie dort:
+// nicht, `world-packs-stay-apart`). Die drei Kopien stellt das Umbau-Issue #286 hierauf um. Was sie tut, ist dasselbe wie
+// dort:
 // - `meetSights`: Zu jeder Art, die das Kind noch nicht getroffen hat, führt Glitzi (sonst der Funkelfreund), je zum
 //   nächsten Tier der Art, wo es gerade frei umherläuft oder wartet (nicht in der Luft, nicht zu Hause; `roams`), ohne
 //   ein solches zum Tagesplatz des ersten Tiers. Gefunden, sobald ein Tier der Art getroffen ist; höchstens ein leiser Ruf

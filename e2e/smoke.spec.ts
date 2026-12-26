@@ -3219,8 +3219,11 @@ test(
       const el = node as unknown as Game;
       const cow = el.rides.find((r) => r.id.startsWith('wasser:seekuh:'))!;
       let best: [number, number] | null = null;
-      for (let y = Math.floor(cow.y) - 3; y <= Math.floor(cow.y) + 3; y++)
-        for (let x = Math.floor(cow.x) - 3; x <= Math.floor(cow.x) + 3; x++)
+      // um ihr Feld gerundet und vier weit: Sie treibt auf ihrem Kreis bis 0,3 Felder neben ihrer Stelle, die Brücke liegt
+      // drei Felder daneben (mit `floor` und drei fehlte sie je nach Lage der Welt und Zeitpunkt)
+      const [cx, cy] = [Math.round(cow.x), Math.round(cow.y)];
+      for (let y = cy - 4; y <= cy + 4; y++)
+        for (let x = cx - 4; x <= cx + 4; x++)
           if (
             el.world.cell(x, y).deco === 'planke' &&
             (!best || Math.hypot(x - cow.x, y - cow.y) < Math.hypot(best[0] - cow.x, best[1] - cow.y))

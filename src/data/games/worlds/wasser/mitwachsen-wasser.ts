@@ -160,7 +160,10 @@ export const WASSER = {
    * Delfin springt in einem ruhigen Bogen vor der Inselspitze und am Ende des langen Stegs“), je vier, wie alle Arten.
    * Jede liegt auf tiefem Wasser in Treffweite (`swimReach`) eines Felds, auf dem das Kind steht: Brücke, Steg oder Ufer
    * (Plan-Test). So trifft ein Kind jede Art zu Fuß, auch ohne Boot (Konzept). Die Seekühe zu beiden Seiten der
-   * Plankenbrücke, die Delfine vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs
+   * Plankenbrücke, die Delfine vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs. Jeder bleibt beim
+   * Treiben mit dem ganzen Körper (Kreis `DRIFT` plus Länge des Modells plus ein halbes Feld) über freiem Wasser, nie
+   * über Sand, Planken oder Seegras (Test; #235 W5 Review: der Delfin bei [10, −35] schwamm mit dem Schwanz über den
+   * Strand, die beiden am Tauchsteg streiften seine Planken)
    */
   swimmers: {
     seekuh: [
@@ -170,9 +173,9 @@ export const WASSER = {
       [-2, -38],
     ] as readonly Spot[],
     delfin: [
-      [2, -13],
-      [-3, -13],
-      [10, -35],
+      [1, -11],
+      [-2, -11],
+      [7, -33],
       [3, -35],
     ] as readonly Spot[],
   },

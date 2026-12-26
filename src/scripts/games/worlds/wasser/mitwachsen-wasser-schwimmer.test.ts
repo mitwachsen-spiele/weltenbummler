@@ -30,8 +30,18 @@ import {
   swimmerKey,
   swimmersIn,
   wasserField,
+  type Swimmer,
 } from './mitwachsen-wasser-schwimmer';
-import { LEAP, LEAPS, SINK, SWIM_PARTS, leapOf, swimBodies, wesenScore } from './mitwachsen-wasser-schwimmer-look';
+import {
+  DRIFT,
+  LEAP,
+  LEAPS,
+  SINK,
+  SWIM_PARTS,
+  leapOf,
+  swimBodies,
+  wesenScore,
+} from './mitwachsen-wasser-schwimmer-look';
 import { meetScore } from './mitwachsen-wasser-tiere';
 import { pack } from '.';
 
@@ -53,6 +63,45 @@ const at = (w: World, p: Point, more: Partial<State> = {}): State => ({
   player: { x: p[0], y: p[1], dir: 's' },
   ...more,
 });
+
+/** Wie weit ein Schwimmer nach hinten (Schwanzspitze, negativ) und vorn (Schnauze) reicht und wie breit er zur Seite */
+const bodySpan = (sp: WasserSwimmer) => {
+  const parts = SWIM_PARTS[sp];
+  return {
+    back: Math.min(...parts.map(([f]) => f)),
+    nose: Math.max(...parts.map(([f, , , l]) => f + l)),
+    side: Math.max(...parts.map(([, rr, , , wd]) => Math.max(Math.abs(rr), Math.abs(rr + wd)))),
+  };
+};
+/** Ein halbes Feld Rand um jeden Punkt des Körpers (Mitte und acht Richtungen) */
+const RIM: readonly Point[] = [
+  [0, 0],
+  ...Array.from({ length: 8 }, (_, i): Point => [0.5 * Math.cos((i * Math.PI) / 4), 0.5 * Math.sin((i * Math.PI) / 4)]),
+];
+/**
+ * Die Felder unter dem Körper eines Schwimmers auf seinem ganzen Kreis (der Kopf voraus, wie `bodyOf` ihn legt: von der
+ * Schwanzspitze bis zur Schnauze, so breit wie das Modell), jeder Punkt mit einem halben Feld Rand
+ */
+function sweptCells(sw: Swimmer): Point[] {
+  const { back, nose, side } = bodySpan(sw.species);
+  const { r } = DRIFT[sw.species];
+  const out: Point[] = [];
+  for (let k = 0; k < 72; k++) {
+    const a = (2 * Math.PI * k) / 72;
+    const [cx, cy, tx, ty] = [sw.x + r * Math.cos(a), sw.y + r * Math.sin(a), -Math.sin(a), Math.cos(a)];
+    for (let i = 0; i <= 8; i++) {
+      const t = back + ((nose - back) * i) / 8;
+      for (const s of [-side, 0, side])
+        out.push(
+          ...RIM.map(([ex, ey]): Point => [
+            Math.round(cx + t * tx - s * ty + ex),
+            Math.round(cy + t * ty + s * tx + ey),
+          ]),
+        );
+    }
+  }
+  return out;
+}
 
 describe('Feste Stellen der Schwimmer (Plan)', () => {
   it('je vier Seekühe und Delfine, alle auf tiefem Wasser, nicht auf Planken oder Seegras, nicht aufeinander', () => {
@@ -115,6 +164,20 @@ describe('Schwimmer in der gebauten Welt', () => {
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
+
+  // #235 W5 Review: Der Delfin am langen Steg lag 1,4 Felder vom Strand und schwamm mit dem Schwanz über den Sand. Hier
+  // fährt der Körper seinen ganzen Kreis ab (`sweptCells`, mit einem halben Feld Rand): Alles darunter ist See ohne Deko
+  // (kein Sand, keine Planken, kein Seegras). Springen und Grüßen heben ihn nur, sie schieben ihn nicht zur Seite
+  it.each(SEEDS)('Seed %i: jeder Schwimmer bleibt beim Treiben mit dem ganzen Körper über freiem Wasser', (seed) => {
+    const w = wasserWorld(seed);
+    const bad = new Set<string>();
+    for (const sw of swimmersIn(w))
+      for (const [x, y] of sweptCells(sw)) {
+        const c = w.cell(x, y);
+        if (c.ground !== 'water' || c.deco) bad.add(`${sw.species} ${sw.n}: ${x},${y} ${c.ground} ${c.deco}`);
+      }
+    expect([...bad], `Seed ${seed}`).toEqual([]);
+  });
 
   it('ohne Wasserwelt keine Schwimmer und kein Feld', () => {
     const w = worldOf(1);

@@ -76,6 +76,24 @@ const both = ([f, r, ...rest]: Part): Part[] => [
   [f, -r - rest[2], ...rest],
 ];
 
+/**
+ * In der Leiste zählt nur die Größe einer Art (`scale`), nicht ihre Länge (mitwachsen-album.ts, `slot`). Damit jedes Bild
+ * in seinem Platz samt Rahmen bleibt und nie an den Rahmen des Nachbarn stößt (#235 W5 Review, Test), reicht kein Tier
+ * der Wasserwelt weiter als `ICON_REACH` nach vorn oder hinten. Die Schwimmer, die längsten Modelle des Spiels, sind dazu
+ * der Länge nach ein wenig gestaucht (`k`, Breite und Höhe bleiben, in 3D fällt es kaum auf) und um ihre Mitte gerückt
+ * (`shift`), der Pelikan mit seinem langen Schnabel nur gerückt
+ */
+export const ICON_FIT = {
+  pelikan: { k: 1, shift: -0.09 },
+  seekuh: { k: 0.93, shift: 0.017 },
+  delfin: { k: 0.94, shift: 0.045 },
+} as const;
+/** So weit (Teile, vor `scale`) reicht ein Tier der Wasserwelt höchstens nach vorn und nach hinten (Test) */
+export const ICON_REACH = 0.436;
+/** Ein Modell der Länge nach gestaucht und gerückt (vorn und Länge; rechts, unten, Breite und Höhe bleiben) */
+const along = (parts: readonly Part[], { k, shift }: { k: number; shift: number }): Part[] =>
+  parts.map(([f, r, z, l, ...rest]): Part => [(f + shift) * k, r, z, l * k, ...rest]);
+
 /** Grundform je Art (wie es stakst, watschelt, trippelt, robbt, flattert oder schwimmt; vorn ist +x) */
 export const WASSER_MODELS: Record<WasserSpeciesId, readonly Part[]> = {
   reiher: [
@@ -92,22 +110,25 @@ export const WASSER_MODELS: Record<WasserSpeciesId, readonly Part[]> = {
     [0.21, -0.02, 0.65, 0.17, 0.04, 0.035, C.heronBeak, C.heronBeak], // langer Schnabel (stumpf vorn)
     ...eyes(0.21, 0.06, 0.66, 0.035, 0.04, 0.025, C.eye), // große Augen
   ],
-  pelikan: [
-    ...both([0.0, -0.08, 0, 0.05, 0.05, 0.1, C.leg]), // kurze Beine
-    ...both([0.0, -0.09, 0, 0.1, 0.07, 0.02, C.leg]), // breite Schwimmfüße
-    [-0.18, -0.13, 0.08, 0.36, 0.26, 0.22, C.white, C.whiteTop], // runder Körper
-    [-0.14, -0.1, 0.3, 0.28, 0.2, 0.04, C.white, C.whiteTop], // runder Rücken
-    ...both([-0.2, -0.15, 0.14, 0.3, 0.02, 0.15, C.wing, C.wingTop]), // graue Flügel an den Seiten …
-    ...both([-0.24, -0.15, 0.16, 0.06, 0.02, 0.1, C.wingTip, C.wing]), // … mit dunkleren Spitzen
-    [-0.3, -0.07, 0.18, 0.12, 0.14, 0.08, C.wing, C.wingTop], // Schwanz
-    [0.1, -0.05, 0.3, 0.08, 0.1, 0.14, C.white, C.whiteTop], // Hals
-    [0.08, -0.08, 0.42, 0.16, 0.16, 0.12, C.white, C.whiteTop], // Kopf
-    [0.04, -0.02, 0.54, 0.08, 0.04, 0.03, C.white, C.whiteTop], // kleiner Schopf
-    [0.24, -0.04, 0.47, 0.24, 0.08, 0.03, C.pelBeak, C.pelBeak], // langer Schnabel …
-    [0.24, -0.045, 0.37, 0.2, 0.09, 0.1, C.pouch, C.pouch], // … mit der Tasche darunter
-    [0.46, -0.03, 0.44, 0.02, 0.06, 0.03, C.pelBeak, C.pelBeak], // stumpfe Spitze
-    ...eyes(0.24, 0.08, 0.46, 0.035, 0.04, 0.045, C.eye), // große Augen
-  ],
+  pelikan: along(
+    [
+      ...both([0.0, -0.08, 0, 0.05, 0.05, 0.1, C.leg]), // kurze Beine
+      ...both([0.0, -0.09, 0, 0.1, 0.07, 0.02, C.leg]), // breite Schwimmfüße
+      [-0.18, -0.13, 0.08, 0.36, 0.26, 0.22, C.white, C.whiteTop], // runder Körper
+      [-0.14, -0.1, 0.3, 0.28, 0.2, 0.04, C.white, C.whiteTop], // runder Rücken
+      ...both([-0.2, -0.15, 0.14, 0.3, 0.02, 0.15, C.wing, C.wingTop]), // graue Flügel an den Seiten …
+      ...both([-0.24, -0.15, 0.16, 0.06, 0.02, 0.1, C.wingTip, C.wing]), // … mit dunkleren Spitzen
+      [-0.3, -0.07, 0.18, 0.12, 0.14, 0.08, C.wing, C.wingTop], // Schwanz
+      [0.1, -0.05, 0.3, 0.08, 0.1, 0.14, C.white, C.whiteTop], // Hals
+      [0.08, -0.08, 0.42, 0.16, 0.16, 0.12, C.white, C.whiteTop], // Kopf
+      [0.04, -0.02, 0.54, 0.08, 0.04, 0.03, C.white, C.whiteTop], // kleiner Schopf
+      [0.24, -0.04, 0.47, 0.24, 0.08, 0.03, C.pelBeak, C.pelBeak], // langer Schnabel …
+      [0.24, -0.045, 0.37, 0.2, 0.09, 0.1, C.pouch, C.pouch], // … mit der Tasche darunter
+      [0.46, -0.03, 0.44, 0.02, 0.06, 0.03, C.pelBeak, C.pelBeak], // stumpfe Spitze
+      ...eyes(0.24, 0.08, 0.46, 0.035, 0.04, 0.045, C.eye), // große Augen
+    ],
+    ICON_FIT.pelikan,
+  ),
   krabbe: [
     ...[-0.08, 0, 0.08].flatMap((f) => both([f, -0.21, 0, 0.04, 0.06, 0.06, C.crabDeep])), // drei Beinchen je Seite
     [-0.13, -0.15, 0.05, 0.24, 0.3, 0.1, C.crab, C.crabTop], // flacher, breiter Panzer
@@ -156,30 +177,36 @@ export const WASSER_MODELS: Record<WasserSpeciesId, readonly Part[]> = {
     [0.22, -0.025, 0.28, 0.1, 0.05, 0.035, C.gullBeak, C.gullBeak], // Schnabel
     ...eyes(0.22, 0.08, 0.31, 0.035, 0.04, 0.035, C.eye), // große Augen
   ],
-  seekuh: [
-    [-0.3, -0.16, 0, 0.5, 0.32, 0.2, C.mana, C.manaTop], // runder Körper wie ein Kissen
-    [-0.26, -0.13, 0.2, 0.42, 0.26, 0.04, C.mana, C.manaTop], // runder Rücken
-    [-0.48, -0.14, 0.06, 0.18, 0.28, 0.05, C.manaDeep, C.mana], // runder Paddelschwanz
-    ...both([0.06, -0.21, 0.04, 0.12, 0.05, 0.04, C.manaDeep, C.mana]), // Flossen
-    [0.2, -0.12, 0.08, 0.16, 0.24, 0.2, C.mana, C.manaTop], // Kopf, ein wenig aus dem Wasser gehoben
-    [0.36, -0.1, 0.08, 0.08, 0.2, 0.11, C.manaLight, C.manaLight], // dicke Schnauze
-    ...both([0.44, -0.07, 0.15, 0.006, 0.02, 0.02, C.manaDeep]), // Nasenlöcher
-    [0.44, -0.04, 0.11, 0.006, 0.08, 0.008, C.smile], // Lächeln
-    ...eyes(0.36, 0.12, 0.2, 0.035, 0.04, 0.04, C.eye), // große Augen
-  ],
-  delfin: [
-    [-0.3, -0.09, 0, 0.5, 0.18, 0.16, C.dol, C.dolTop], // schlanker Körper
-    [-0.26, -0.07, 0.16, 0.4, 0.14, 0.04, C.dol, C.dolTop], // runder Rücken
-    ...both([-0.2, -0.095, 0.01, 0.36, 0.005, 0.05, C.dolBelly]), // heller Bauch an den Seiten
-    [-0.06, -0.02, 0.2, 0.1, 0.04, 0.09, C.dolDeep, C.dol], // Rückenflosse, rund
-    [-0.42, -0.04, 0.04, 0.12, 0.08, 0.07, C.dol, C.dolTop], // Schwanzstiel
-    [-0.5, -0.14, 0.05, 0.08, 0.28, 0.04, C.dolDeep, C.dol], // Fluke
-    ...both([0.06, -0.15, 0.02, 0.1, 0.06, 0.03, C.dolDeep, C.dol]), // Brustflossen
-    [0.2, -0.08, 0.02, 0.1, 0.16, 0.13, C.dol, C.dolTop], // Kopf
-    [0.3, -0.04, 0.03, 0.1, 0.08, 0.055, C.dolBelly, C.dolBelly], // kurze, runde Schnauze
-    [0.4, -0.03, 0.05, 0.006, 0.06, 0.008, C.smile], // Lächeln
-    ...eyes(0.3, 0.08, 0.09, 0.035, 0.04, 0.03, C.eye), // große Augen
-  ],
+  seekuh: along(
+    [
+      [-0.3, -0.16, 0, 0.5, 0.32, 0.2, C.mana, C.manaTop], // runder Körper wie ein Kissen
+      [-0.26, -0.13, 0.2, 0.42, 0.26, 0.04, C.mana, C.manaTop], // runder Rücken
+      [-0.48, -0.14, 0.06, 0.18, 0.28, 0.05, C.manaDeep, C.mana], // runder Paddelschwanz
+      ...both([0.06, -0.21, 0.04, 0.12, 0.05, 0.04, C.manaDeep, C.mana]), // Flossen
+      [0.2, -0.12, 0.08, 0.16, 0.24, 0.2, C.mana, C.manaTop], // Kopf, ein wenig aus dem Wasser gehoben
+      [0.36, -0.1, 0.08, 0.08, 0.2, 0.11, C.manaLight, C.manaLight], // dicke Schnauze
+      ...both([0.44, -0.07, 0.15, 0.006, 0.02, 0.02, C.manaDeep]), // Nasenlöcher
+      [0.44, -0.04, 0.11, 0.006, 0.08, 0.008, C.smile], // Lächeln
+      ...eyes(0.36, 0.12, 0.2, 0.035, 0.04, 0.04, C.eye), // große Augen
+    ],
+    ICON_FIT.seekuh,
+  ),
+  delfin: along(
+    [
+      [-0.3, -0.09, 0, 0.5, 0.18, 0.16, C.dol, C.dolTop], // schlanker Körper
+      [-0.26, -0.07, 0.16, 0.4, 0.14, 0.04, C.dol, C.dolTop], // runder Rücken
+      ...both([-0.2, -0.095, 0.01, 0.36, 0.005, 0.05, C.dolBelly]), // heller Bauch an den Seiten
+      [-0.06, -0.02, 0.2, 0.1, 0.04, 0.09, C.dolDeep, C.dol], // Rückenflosse, rund
+      [-0.42, -0.04, 0.04, 0.12, 0.08, 0.07, C.dol, C.dolTop], // Schwanzstiel
+      [-0.5, -0.14, 0.05, 0.08, 0.28, 0.04, C.dolDeep, C.dol], // Fluke
+      ...both([0.06, -0.15, 0.02, 0.1, 0.06, 0.03, C.dolDeep, C.dol]), // Brustflossen
+      [0.2, -0.08, 0.02, 0.1, 0.16, 0.13, C.dol, C.dolTop], // Kopf
+      [0.3, -0.04, 0.03, 0.1, 0.08, 0.055, C.dolBelly, C.dolBelly], // kurze, runde Schnauze
+      [0.4, -0.03, 0.05, 0.006, 0.06, 0.008, C.smile], // Lächeln
+      ...eyes(0.3, 0.08, 0.09, 0.035, 0.04, 0.03, C.eye), // große Augen
+    ],
+    ICON_FIT.delfin,
+  ),
 };
 
 type WasserFine = { readonly by: Dress; readonly extra: readonly Part[] };
@@ -199,7 +226,7 @@ export const WASSER_ANIMAL_FINE: Readonly<Record<WasserSpeciesId, WasserFine>> =
   },
   pelikan: {
     by: all([C.white, C.wing, C.wingTop], FELL),
-    extra: both([0.14, -0.085, 0.42, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
+    extra: along(both([0.14, -0.085, 0.42, 0.04, 0.005, 0.03, C.cheek]), ICON_FIT.pelikan), // Bäckchen
   },
   krabbe: {
     by: all([C.crab, C.crabTop, C.crabDeep], LACK),
@@ -226,14 +253,17 @@ export const WASSER_ANIMAL_FINE: Readonly<Record<WasserSpeciesId, WasserFine>> =
   },
   seekuh: {
     by: all([C.mana, C.manaTop, C.manaDeep], LACK),
-    extra: [
-      ...both([0.4, -0.105, 0.1, 0.03, 0.005, 0.03, C.manaDeep]), // Schnurrhaare an der Schnauze
-      ...both([0.26, -0.125, 0.12, 0.05, 0.005, 0.035, C.cheek]), // Bäckchen
-    ],
+    extra: along(
+      [
+        ...both([0.4, -0.105, 0.1, 0.03, 0.005, 0.03, C.manaDeep]), // Schnurrhaare an der Schnauze
+        ...both([0.26, -0.125, 0.12, 0.05, 0.005, 0.035, C.cheek]), // Bäckchen
+      ],
+      ICON_FIT.seekuh,
+    ),
   },
   delfin: {
     by: all([C.dol, C.dolTop, C.dolDeep], LACK),
-    extra: both([0.24, -0.085, 0.05, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
+    extra: along(both([0.24, -0.085, 0.05, 0.04, 0.005, 0.03, C.cheek]), ICON_FIT.delfin), // Bäckchen
   },
 };
 

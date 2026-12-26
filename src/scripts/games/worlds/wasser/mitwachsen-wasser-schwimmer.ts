@@ -20,7 +20,7 @@ import { WASSER_SWIMMERS } from '../../../../data/games/mitwachsen-wasser';
 import { WASSER, type WasserSwimmer } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldEvents, HeraldRules } from '../../mitwachsen-herald';
-import { standable } from '../../mitwachsen-reach';
+import { fieldOf, standable } from '../../mitwachsen-reach';
 import type { Rider, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
@@ -33,18 +33,13 @@ export const swimmerKey = (species: WasserSwimmer) => animalId('wasser', species
 
 /**
  * Feld der Wasserwelt [quer, nach Norden] dieser Welt (aus dem Bett im Pfahlhaus und der Richtung des Muscheltors, wie
- * das Raster des Gangs, mitwachsen-world.ts); undefined ohne Wasserwelt
+ * das Raster des Gangs; `fieldOf` aus mitwachsen-reach.ts); undefined ohne Wasserwelt. Die einzige Abbildung im Paket
+ * der Wasserwelt: Orte, Fahrzeuge und Rutsche (W6 bis W8) importieren sie von hier, statt sie noch einmal zu bauen
  */
 export function wasserField(world: World): ((u: number, v: number) => Point) | undefined {
-  const g = world.gates.get('wasser');
   const bed = world.homes.wasser?.bed;
-  if (!g || !bed || world.realm(...bed) !== 'wasser') return undefined;
-  const across: Point = g.out[0] ? [0, 1] : [1, 0];
-  const [bu, bv] = WASSER.bed;
-  return (u, v) => [
-    bed[0] + across[0] * (u - bu) + g.out[0] * (v - bv),
-    bed[1] + across[1] * (u - bu) + g.out[1] * (v - bv),
-  ];
+  if (!bed || world.realm(...bed) !== 'wasser') return undefined;
+  return fieldOf(world, 'wasser', bed, WASSER.bed);
 }
 
 /** Ein Schwimmer dieser Welt: Art, der wievielte (1 … 4), sein Feld */

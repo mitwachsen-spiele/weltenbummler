@@ -26,6 +26,8 @@ import {
 } from '../../../../data/games/mitwachsen-wasser';
 import { WASSER, type WasserHaunt } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import {
+  ICON_FIT,
+  ICON_REACH,
   WASSER_ANIMAL_COLORS,
   WASSER_ANIMAL_FINE,
   WASSER_FINE_MODELS,
@@ -193,6 +195,24 @@ const hull = (all: readonly Q[]) =>
   [0, 1, 2].map((i) => [Math.min(...all.map((p) => lo(p)[i]!)), Math.max(...all.map((p) => hi(p)[i]!))] as const);
 
 describe('Feinheit und Farben der Tiere der Wasserwelt', () => {
+  // #235 W5 Review: Seekuh und Delfin füllten ihren Platz bis an den Rahmen des Nachbarn. In der Leiste (mitwachsen-album.ts,
+  // `slot`) ist ein Feld des Modells `size · 1,15 / (0,9 · scale)` Pixel breit, gezeichnet mit `scale`: Die Größe der Art
+  // fällt heraus, es zählt nur die Länge der Teile. Der Platz ist höchstens 52 px groß (`albumLayout`, `cap`), sein
+  // Pixel-Rahmen 3 px breit, der Rahmen des Nachbarn beginnt gleich dahinter (Abstand 6 px)
+  it('in der Leiste bleibt jedes Tier in seinem Platz samt Rahmen und stößt nie an den Nachbarn', () => {
+    const [SLOT, FRAME, LARGEST] = [1.15 / 0.9, 3, 52];
+    expect(ICON_REACH * SLOT).toBeLessThanOrEqual(0.5 + FRAME / LARGEST);
+    for (const id of WASSER_IDS)
+      for (const parts of [WASSER_FINE_MODELS[id], WASSER_MODELS[id]]) {
+        const back = Math.min(...parts.map(([f]) => f));
+        const nose = Math.max(...parts.map(([f, , , l]) => f + l));
+        expect(-back, `${id} hinten`).toBeLessThanOrEqual(ICON_REACH + 1e-9);
+        expect(nose, `${id} vorn`).toBeLessThanOrEqual(ICON_REACH + 1e-9);
+      }
+    // gestaucht nur ein wenig: Breite und Höhe bleiben, die Länge höchstens 7 % kürzer
+    for (const { k } of Object.values(ICON_FIT)) expect(k).toBeGreaterThanOrEqual(0.93);
+  });
+
   it('Zusatzteile in der Hülle (±0,05), stecken in nichts, berühren ihr Teil; Muster je Material; Grundform bleibt', () => {
     const bad: string[] = [];
     for (const id of WASSER_IDS) {
