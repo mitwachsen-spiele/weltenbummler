@@ -5,7 +5,18 @@ import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
   it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Garten oben, Wasserwelt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'garten', 'wasser', 'hoehle']);
+    expect(REGION_IDS).toEqual([
+      'lichtung',
+      'eis',
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'pyramide',
+      'garten',
+      'wasser',
+      'hoehle',
+    ]);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
     expect(Object.keys(HOMES)).toEqual([...REGION_IDS]);
   });

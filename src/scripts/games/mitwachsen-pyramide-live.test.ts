@@ -36,7 +36,18 @@ const ALL = [...CHILD, SAND_PACK, PYRAMIDE_PACK] as const;
 
 describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
   it('liegt in der Wüste, ohne Tor, ohne Platz, ohne Tiere; ihr Schalter ist aus', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'garten', 'wasser', 'hoehle']);
+    expect(REGION_IDS).toEqual([
+      'lichtung',
+      'eis',
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'pyramide',
+      'garten',
+      'wasser',
+      'hoehle',
+    ]);
     expect(REGIONS.at(-1)?.room?.bend).toBe(true); // die Gegend mit `bend` bleibt die letzte
     expect(PYRAMIDE).toMatchObject({ within: 'sand', inside: 'pyramide', herd: 0, animals: [] });
     expect(PYRAMIDE.behind).toBeUndefined();

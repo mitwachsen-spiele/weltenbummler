@@ -7,10 +7,10 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 /**
- * Die Gegend der Wasserwelt hinter dem Muscheltor, zwischen Wüste (samt der Pyramide von innen) und Höhlenwelt (die
- * Gegend mit `bend` bleibt die letzte). Hinter dem Schalter `WASSER_LIVE`, aus bis W12: ohne Platz (`roomOf`), das
- * Muscheltor geht nie auf. Ohne Import von `Region` (mitwachsen.ts importiert diese Datei, `npm run arch` verbietet
- * Kreise); geprüft wird sie dort in `REGIONS`
+ * Die Gegend der Wasserwelt hinter dem Muscheltor, zwischen Wüste und Höhlenwelt (in der Liste hinter der Pyramide von
+ * innen und dem Garten oben; die Gegend mit `bend` bleibt die letzte). Hinter dem Schalter `WASSER_LIVE`, aus bis W12:
+ * ohne Platz (`roomOf`), das Muscheltor geht nie auf. Ohne Import von `Region` (mitwachsen.ts importiert diese Datei,
+ * `npm run arch` verbietet Kreise); geprüft wird sie dort in `REGIONS`
  */
 export const WASSER_REGION = {
   id: 'wasser',

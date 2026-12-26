@@ -5,7 +5,7 @@
 // rechnet dasselbe, einer mit anderer Welt und anderem Tor fährt nur dort und auf der Lichtung, und die Betten der
 // Fahrt der Öffnung kommen aus seiner Welt (`bedsBefore`). So kann das Muschelboot der Wasserwelt (W10b) beides nutzen.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Point, RegionId } from '../../data/games/mitwachsen';
+import type { Point } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { BED_ORDER } from './mitwachsen-bedside';
 import { STUB, gateAt, groundOf } from './mitwachsen-ride-ground';
@@ -108,14 +108,14 @@ describe('Gemeinsame Fahrt der Öffnung von jedem Bett (#235 W10a)', () => {
     expect(tor.seatAt(w, 'wolken')).toEqual(tor.footSeat(w));
   });
 
-  it('eine Welt, die nicht in `BED_ORDER` steht (das Muschelboot, W10b), wartet an allen Betten', () => {
-    // `wasser` ist ein Tor (`GateId`), aber noch keine Gegend: `RegionId` kennt es erst mit der Wasserwelt (W1),
-    // darum hier der Cast – genau der Fall, den das Muschelboot ohne Änderung an `torOf` braucht
-    const wasser = 'wasser' as RegionId;
-    const ground = groundOf({ gate: 'wasser', region: wasser, soft: SOFT, width: WIDTH, box: BOX });
-    expect(ground.realms).toEqual(['lichtung', wasser]);
+  it('das Muschelboot (W10b) wartet an allen Betten vor der Wasserwelt, sie steht seit W0 zuletzt in `BED_ORDER`', () => {
+    // seit W0 ist `wasser` eine Gegend (`RegionId`) und steht zuletzt in `BED_ORDER`: Das Muschelboot bekommt ohne
+    // Änderung an `torOf` alle Betten davor, die Wüste eingeschlossen
+    const ground = groundOf({ gate: 'wasser', region: 'wasser', soft: SOFT, width: WIDTH, box: BOX });
+    expect(ground.realms).toEqual(['lichtung', 'wasser']);
     const tor = torOf({ ground, spec: SEGLER_SPEC, ease: EASE });
-    expect(tor.beds).toEqual(BED_ORDER);
+    expect(BED_ORDER.at(-1)).toBe('wasser');
+    expect(tor.beds).toEqual(BED_ORDER.slice(0, -1));
     expect(tor.beds).toContain('sand');
   });
 

@@ -226,20 +226,48 @@ export function roomFields(w: World, gate: GateId & PackId, room: Room): Point[]
   return out;
 }
 
-/** Alle Felder, die von `start` aus zu Fuß erreichbar sind (bis `limit` Felder) */
-export function reachable(world: World, open: GateId[], start: readonly [number, number], limit = 30000) {
-  const seen = new Set<string>([`${start[0]},${start[1]}`]);
+/**
+ * Schritte zu Fuß von `start` zu jedem erreichbaren Feld (Breitensuche bis `limit` Felder), als „x,y“ → Schritte. Ein
+ * Bett ist kein Feld zum Stehen: Wer zu einem Bett will, sucht ein Feld daneben (`stepsNear`)
+ */
+export function walkSteps(world: World, open: readonly GateId[], start: readonly [number, number], limit = 30000) {
+  const steps = new Map<string, number>([[`${start[0]},${start[1]}`, 0]]);
   const queue: [number, number][] = [[start[0], start[1]]];
-  for (let i = 0; i < queue.length && seen.size < limit; i++) {
+  for (let i = 0; i < queue.length && steps.size < limit; i++) {
     const [x, y] = queue[i]!; // Index statt shift(): shift kopiert die ganze Schlange, bei 30000 Feldern spürbar
+    const n = steps.get(`${x},${y}`)! + 1;
     for (const [dx, dy] of Object.values(DIRS)) {
       const k = `${x + dx},${y + dy}`;
-      if (seen.has(k) || !canStep(world, open, x, y, x + dx, y + dy)) continue;
-      seen.add(k);
+      if (steps.has(k) || !canStep(world, open, x, y, x + dx, y + dy)) continue;
+      steps.set(k, n);
       queue.push([x + dx, y + dy]);
     }
   }
-  return [...seen].map((k) => k.split(',').map(Number) as [number, number]);
+  return steps;
+}
+
+/** Alle Felder, die von `start` aus zu Fuß erreichbar sind (bis `limit` Felder) */
+export function reachable(world: World, open: GateId[], start: readonly [number, number], limit = 30000) {
+  return [...walkSteps(world, open, start, limit).keys()].map((k) => k.split(',').map(Number) as [number, number]);
+}
+
+/**
+ * Wenigste Schritte von `start` bis gleich neben `goal` (oder auf es), `undefined` ohne Weg (bis `limit` Felder): etwa vom
+ * Ende eines Gangs zum Bett seiner Welt
+ */
+export function stepsNear(
+  world: World,
+  open: readonly GateId[],
+  start: readonly [number, number],
+  goal: readonly [number, number],
+  limit = 30000,
+): number | undefined {
+  let best: number | undefined;
+  for (const [k, n] of walkSteps(world, open, start, limit)) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    if (Math.abs(x - goal[0]) + Math.abs(y - goal[1]) <= 1 && (best === undefined || n < best)) best = n;
+  }
+  return best;
 }
 
 const bare = new Map<number, World>();

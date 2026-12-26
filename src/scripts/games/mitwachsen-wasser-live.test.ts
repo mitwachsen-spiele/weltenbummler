@@ -32,8 +32,9 @@ import {
   printOf,
   roomFields,
   roomFrame,
+  stepsNear,
 } from './test-worlds';
-import { canStep, createWorld, type World } from './mitwachsen-world';
+import { createWorld, type World } from './mitwachsen-world';
 
 afterEach(() => tryLive('wasser', false));
 
@@ -46,7 +47,8 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK
 /** Die Welten vor der Wasserwelt (und die Lichtung): Sie liegen mit dem Schalter, wo sie ohne ihn liegen */
 const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand'] as const;
 /**
- * Abdrücke der ganzen Welt des Kindes, gemessen auf origin/main (e5e12cf) vor W0: 1, 2, 7 und 861 wie in den Tests der
+ * Abdrücke der ganzen Welt des Kindes, gemessen auf origin/main (3006523, mit dem Garten oben #255 X1b; dieselben wie
+ * auf e5e12cf) vor W0: 1, 2, 7 und 861 wie in den Tests der
  * Wüste; 48, 660 und 874: Dort rückt die Grotte mit der Wasserwelt (660 am weitesten); 209: Dort findet die Wasserwelt
  * keinen freien Platz (Messung in W0)
  */
@@ -80,9 +82,9 @@ describe('Schalter WASSER_LIVE (W0)', () => {
     expect(liveOn('wasser')).toBe(false);
   });
 
-  it('die Gegend `wasser` steht hinter der Pyramide vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `WASSER_ROOM`', () => {
+  it('die Gegend `wasser` steht hinter Pyramide und Garten vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `WASSER_ROOM`', () => {
     const ids = REGIONS.map((r) => r.id);
-    expect(ids.slice(ids.indexOf('sand'))).toEqual(['sand', 'pyramide', 'wasser', 'hoehle']);
+    expect(ids.slice(ids.indexOf('sand'))).toEqual(['sand', 'pyramide', 'garten', 'wasser', 'hoehle']);
     const wasser = REGIONS.find((r) => r.id === 'wasser') as Region;
     expect(wasser).toMatchObject({
       name: 'Wasserwelt',
@@ -223,26 +225,7 @@ describe('mit dem Blick hinein: die Grotte bleibt erreichbar (offen für W1)', (
     const on = createWorld(660, CHILD, BUILT);
     const g = on.gates.get('hoehle')!;
     const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
-    const bed = on.homes.hoehle.bed;
-    const seen = new Set<string>([`${bed[0]},${bed[1]}`]);
-    const queue: Point[] = [bed];
-    let reached = false;
-    for (let i = 0; i < queue.length && !reached && seen.size < 60_000; i++) {
-      const [x, y] = queue[i]!;
-      reached = Math.abs(x - end[0]) + Math.abs(y - end[1]) <= 1;
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
-        const k = `${x + dx},${y + dy}`;
-        // vom Bett herunter geht es immer (es steht auf dem Boden der Grotte), sonst nur erlaubte Schritte
-        if (seen.has(k) || (i > 0 && !canStep(on, [...OPEN], x, y, x + dx, y + dy))) continue;
-        seen.add(k);
-        queue.push([x + dx, y + dy]);
-      }
-    }
-    expect(reached).toBe(true);
+    // derselbe Weg zu Fuß wie in den anderen Tests (`stepsNear` in test-worlds.ts): bis gleich neben das Bett
+    expect(stepsNear(on, OPEN, end, on.homes.hoehle.bed, 60_000)).toBeDefined();
   });
 });

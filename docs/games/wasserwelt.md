@@ -64,7 +64,7 @@ Lagen [quer, nach Norden] relativ zur Mitte des Raums, das Tor im Süden:
 
 ### Gemessen: was die Wasserwelt mit Schalter verschiebt (mit und ohne freie Fläche)
 
-Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava-, Wald- und Wüstenwelt (samt ihrem Paket), einmal ohne und einmal mit `?entwickler=wasser`, mit Raum 48 × 74 (mit Fläche) und 41 × 47 (ohne). Verglichen: alle Betten, die Gleisfelder rund um Höhlentor und Grotte, die Felder der Lichtung (± 70 um die Mitte), dazu ob ein Feld einer anderen Welt im Land der Wasserwelt liegt, und der Weg zu Fuß vom Ende des Höhlengangs zum Höhlenbett.
+Seeds 1 bis 900 (Messung `node scripts/measure-wasser-platz.ts`, kein Gate, gut 40 Minuten; gemessen am 26.12.2026 nach dem Rebase auf origin/main 3006523 mit dem Garten oben, #255 X1b), je Seed die ganze Welt des Kindes mit Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava-, Wald- und Wüstenwelt (samt ihrem Paket), einmal ohne und einmal mit `?entwickler=wasser`, mit Raum 48 × 74 (mit Fläche) und 41 × 47 (ohne). Verglichen: alle Betten, die Gleisfelder rund um Höhlentor und Grotte, die Felder der Lichtung (± 70 um die Mitte), dazu ob ein Feld einer anderen Welt im Land der Wasserwelt liegt, und der Weg zu Fuß vom Ende des Höhlengangs zum Höhlenbett.
 
 | Was | mit freier Fläche (48 × 74, gebaut) | ohne freie Fläche (41 × 47) |
 | --- | --- | --- |
@@ -74,11 +74,13 @@ Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit 
 | Gleis der Höhlenbahn (Ausbau 2) | in denselben 12 Seeds | in denselben 12 Seeds |
 | Felder der Lichtung (± 70) | 14 von 900: 10 der 12 durch Gleis und Grotte, dazu in 4 (422, 695, 746, 877) nur die Klippe am Ende des Gangs hinter dem geschlossenen Muscheltor, wie hinter jedem Tor, dessen Welt Platz, aber noch kein Paket hat | gleich |
 | Irgendetwas anders | 16 von 900 | 16 von 900 |
-| **Fälle ohne Platz** | 3 von 900: 209, 745, 851. Die Wasserwelt findet weder gerade hinter noch neben ihrem Gang eine Lage fern der früheren Welten (`Aside.touches`); gerade dahinter führt ihr Land durch die Wüste (209: 88 Felder, jedes zweite gezählt) oder die Eis-Welt (745: 126, 851: 196) | gleich: dieselben 3 Seeds |
+| **Fälle ohne Platz** | 3 von 900: 209, 745, 851. Die Wasserwelt findet weder gerade hinter noch neben ihrem Gang eine Lage fern der früheren Welten (`Aside.touches`); gerade dahinter führt ihr Land durch die Wüste (209: 88 Felder, jedes zweite gezählt) oder die Eis-Welt (745: 126, 851: 196) | gleich: dieselben 3 Seeds (209: 78, 745: 99, 851: 180 Felder) |
 | Lage | gerade hinter dem Gang in 186, daneben in 714 | 184 und 716 |
-| Steg vom Ende des Gangs bis zur Mündung | im Median 42 Reihen, länger als 20 in 699, länger als 40 in 470, höchstens 234 | im Median 34 Reihen, länger als 20 in 653, länger als 40 in 326, höchstens 235 |
+| Steg vom Ende des Gangs bis zum Südrand des Riffs (Felder geradeaus, quer und wieder geradeaus wie `stegOf`) | im Median 39, länger als 20 in 677, länger als 40 in 417, höchstens 231 | im Median 31, länger als 20 in 617, länger als 40 in 262, höchstens 232 |
 
-**Ergebnis für die Entscheidung:** Die freie Fläche kostet keine zusätzliche Verschiebung: In beiden Varianten rückt nur die Grotte, in denselben 12 Seeds, keine andere Welt. Der Preis der Fläche ist **Seed 660**: Dort rückt die Grotte mit der Fläche 734 Felder gerade hinter ihren Gang und ist zu Fuß nicht mehr zu erreichen (ohne Fläche 266 Felder, 194 Schritte); dazu ein im Median 8 Reihen längerer Steg zur Mündung. Die 3 Fälle ohne Platz gibt es in beiden Varianten. Gebaut ist, wie das Konzept empfiehlt, der Raum mit der Fläche; Seed 660 steht als `it.fails` im Abdruck-Test, bis W1 ihn löst (oder der Vater die Variante ohne Fläche wählt: dann wird `WASSER_ROOM` zu `WASSER.plain`).
+**Nach dem Rebase nachgerechnet** (26.12.2026, mit dem Garten oben #255 X1b und W10a #274 auf main): alle Zahlen gleich wie am 25.12.; nur der Steg ist jetzt als Weg in Feldern gezählt (vorher Reihen bis zur Mündung, im Median 42 und 34: derselbe Unterschied von 8). Das Skript rechnet jede Variante in einem eigenen Prozess, weil der Kern die Lage neben dem Gang je Lage der Tore und Stand der Schalter merkt (`asides` in mitwachsen-world.ts), nicht je Größe des Raums.
+
+**Ergebnis für die Entscheidung:** Die freie Fläche kostet keine zusätzliche Verschiebung: In beiden Varianten rückt nur die Grotte, in denselben 12 Seeds, keine andere Welt. Der Preis der Fläche ist **Seed 660**: Dort rückt die Grotte mit der Fläche 734 Felder gerade hinter ihren Gang und ist zu Fuß nicht mehr zu erreichen (ohne Fläche 266 Felder, 194 Schritte); dazu ein im Median 8 Felder längerer Steg zur Mündung. Die 3 Fälle ohne Platz gibt es in beiden Varianten. Gebaut ist, wie das Konzept empfiehlt, der Raum mit der Fläche; Seed 660 steht als `it.fails` im Abdruck-Test, bis W1 ihn löst (oder der Vater die Variante ohne Fläche wählt: dann wird `WASSER_ROOM` zu `WASSER.plain`).
 
 **Die Welt des Kindes:** In 884 von 900 Welten (auch in den Seeds 1, 2, 7, 16, 42, 339, 588 und 861 der Tests) bleibt mit der Wasserwelt alles, wie es ist, in 4 weiteren steht nur hinter dem geschlossenen Muscheltor eine Klippe; in 12 von 900 rückt die Grotte samt Gleis. Ob Jonas' Welt dazugehört, zeigt ihr Welt-Code im Menü: vor dem Freischalten (W12) prüfen.
 
@@ -87,7 +89,7 @@ Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit 
 ### Paketzeile
 
 - **Welt-Paket Wasser** (`welt-wasser` samt `welt-wasser-3d`): neue Zeile in `scripts/verify-bundles.ts`, gemessen 2,2 KB (2 299 Bytes: Einstieg, leere Zeichenteile und die See-Probe), Startgrenze nach gemessen + 10 %: 2,5 KB. Das Paket holt das Spiel für das Kind nie (das Muscheltor hat keinen Schlüssel); vorab gespeichert wird es wie jedes Welt-Paket.
-- **Gemessen auf diesem Stand** (Build im Container, 25.12.2026): vorab gespeichert ohne Three.js 1 578,6 KiB von 1 677,1 KiB (5,9 % Luft). Keine andere Grenze geändert außer `max-lines` von `src/data/games/mitwachsen.ts` (gemessen 694, vorher 682 von 684, weniger als 3 % Luft: nach der Regel auf gemessen + 5 % = 729).
+- **Gemessen auf diesem Stand** (Build im Container, 25.12.2026): vorab gespeichert ohne Three.js 1 578,6 KiB von 1 677,1 KiB (5,9 % Luft). Keine andere Grenze geändert; `max-lines` von `src/data/games/mitwachsen.ts` bleibt nach dem Rebase bei 736 (#255 X1b hob sie für den Garten an; gemessen 704 mit `garten` und `wasser`, über 3 % Luft).
 
 ### See-Probe: Bildrate eines großen Sees
 
@@ -103,6 +105,8 @@ Messung: `node scripts/measure-wasser.ts` (2D: `TWO_D=1`) nach dem Build, 2 CPUs
 | 2D, Zeichnen je Bild im Mittel | 10,1 ms | 10,1–10,2 ms | 10,1–10,2 ms |
 
 Ergebnis: **Glanz und Schaum kosten fast nichts** (3D 0,2 Bilder je s, 2D 0,5). Der See selbst kostet in 3D gut ein Viertel (27 → 20 Bilder je s, der Median springt im Raster der Software-WebGL von 33 auf 50 ms); `render` bleibt unter 0,7 ms, die Zeit geht in die Füllrate der Software-Grafik (eine zweite Fläche über dem ganzen Bild). Das ist eine obere Grenze: Der echte See (W1) ist Gelände, sein Wasser ersetzt den Boden darunter (ein Stück des Gelände-Meshes, halb durchsichtig), statt als zweite Fläche darüber zu liegen. In 2D bleibt alles bei fast 60 Bildern je s. **Folge:** Die Probe war gut genug für W3 (Glanz und Schaum wie geplant); W3 misst am Bett und über dem See mit dem echten Wasser neu, auch auf Jonas' Tablet (`?entwickler=wasser&probe=glanz` mit `&messen=1`, solange es die Probe gibt). Bilder der Probe: im Pull Request.
+
+**2D und 3D zeichnen die Probe verschieden** (beim Nachprüfen der Bilder gesehen, bleibt so, weil die Probe nur misst): In 3D sind die Streifen halb durchsichtig und liegen flach unter Bett, Trögen und Steinen; Gras, das höher liegt, ragt hindurch. In 2D liegen die Streifen deckend über dem Boden und über Bett und Trögen (vom Bett sieht man nur den Rahmen), nur manche Grasfelder und Steinblöcke zeichnet die 2D-Ansicht darüber. Die 2D-Zahl misst also eine **deckende** Fläche über dem Bild, die 3D-Zahl eine **halb durchsichtige** darunter; beide zeigen, was ein See dieser Größe die Ansicht kostet, aber nicht dieselbe Szene. Der echte See (W1) zeichnet in beiden Ansichten Gelände statt Körper; W3 misst dann beide neu.
 
 ### Tests
 
