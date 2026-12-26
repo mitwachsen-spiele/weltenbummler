@@ -22,13 +22,16 @@
 // - Geheimweg (D): Toks Korb-Aufzug am Rand des Gartens. Jonas steigt ein, der Korb sinkt langsam, und er steht wieder
 //   am Höhlenbett (neutral `insideSink`, langes Abblenden). Daneben derselbe Wegweiser wie auf der Lichtung, mit dem Bett.
 // Nichts davon ist nötig, nichts eilt, nichts geht verloren, nichts kommt auf Jonas zu. Gespeichert in
-// `packs.garten.geschichte`; die Takte darin stammen aus `State.tick`, der nach jedem Laden bei 0 beginnt: Ein Takt später
-// als der jetzige gilt als lange her (gewachsen, gedreht, offen).
+// `packs.garten.geschichte`; die Takte darin stammen aus `State.tick`, der nach jedem Laden bei 0 beginnt. Darum räumt
+// jeder Takt auf (`gartenSettle`, wie die Geheimwände der Pyramide): Was fertig ist oder aus einem früheren Laden stammt,
+// steht danach als `DONE` da, sonst holte der neue Takt den alten Wert ein, und der Spross wüchse, der Lichtfänger
+// drehte sich oder die Sonnenblume ginge noch einmal von selbst auf.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Zone 4 und die Geschichte (#255 X1d)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { dirOf } from '../../mitwachsen-inside-look';
+import { settledTick } from '../../mitwachsen-inside-geheim';
 import { insideSink } from '../../mitwachsen-inside-rules';
 import { beingSays, beingsOf, cellsNow } from '../../mitwachsen-inside-wesen';
 import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
@@ -43,6 +46,11 @@ import { GARTEN_WESEN, gartenWesenOf } from './mitwachsen-garten-wesen';
 export const GROW = 20;
 export const TURN = 10;
 export const OPEN = 40;
+/**
+ * Der Takt, der im Spielstand „längst fertig“ heißt (gegossen und gewachsen, gedreht, offen): weit vor jedem Takt eines
+ * Ladens, so gilt er immer als fertig, und kein Takt trifft je wieder genau das Ende des Wachsens
+ */
+export const DONE = -1_000_000;
 /** In so vielen sichtbaren Stufen wächst der Spross (Hub-Seite: „in drei sichtbaren Stufen, in etwa 2 Sekunden“) */
 export const GROW_STEPS = 3;
 
@@ -93,9 +101,38 @@ function written(s: State, next: GartenGeschichte) {
   s.packs = { ...s.packs, garten: { ...(isRecord(own) ? own : {}), geschichte: next } };
 }
 
-/** Wie weit etwas ist, das zum Takt `at` begann (0 … 1); ein Takt aus einem früheren Laden (später als jetzt): fertig */
+/**
+ * Wie weit etwas ist, das zum Takt `at` begann (0 … 1); `DONE` oder ein Takt aus einem früheren Laden (später als jetzt,
+ * noch nicht aufgeräumt): fertig
+ */
 export const progressOf = (at: number | undefined, tick: number, span: number): number =>
-  at === undefined ? 0 : at > tick ? 1 : Math.max(0, Math.min(1, (tick - at) / span));
+  at === undefined ? 0 : at === DONE || at > tick ? 1 : Math.max(0, Math.min(1, (tick - at) / span));
+
+/** Alle Takte eines Eintrags aufgeräumt (`settledTick`); derselbe Eintrag, wenn sich nichts ändert */
+function settledAll(
+  rec: Readonly<Record<string, number>>,
+  tick: number,
+  span: number,
+): Readonly<Record<string, number>> {
+  const stale = Object.entries(rec).filter(([, at]) => settledTick(at, tick, span, DONE) !== at);
+  return stale.length ? { ...rec, ...Object.fromEntries(stale.map(([id]) => [id, DONE])) } : rec;
+}
+
+/**
+ * Je Takt, vor allem anderen: Was fertig ist oder aus einem früheren Laden stammt, auf `DONE` setzen (gegossen, Strahlen,
+ * offen), wie `settle` der Geheimwände. Ein Spross gilt erst nach dem Takt seines Aufgehens als fertig (`GROW + 1`),
+ * damit `gartenTick` das Aufgehen noch sieht. Ändert nichts, wenn alles schon so steht
+ */
+export function gartenSettle(s: State) {
+  const own = s.packs.garten;
+  if (!isRecord(own) || !isRecord(own.geschichte)) return;
+  const st = geschichteOf(s.packs, s.day);
+  const gegossen = settledAll(st.gegossen, s.tick, GROW + 1);
+  const strahlen = settledAll(st.strahlen, s.tick, TURN);
+  const offen = st.offen === undefined ? undefined : settledTick(st.offen, s.tick, OPEN, DONE);
+  if (gegossen === st.gegossen && strahlen === st.strahlen && offen === st.offen) return;
+  written(s, { ...st, gegossen, strahlen, ...(offen !== undefined && { offen }) });
+}
 
 /** Wo die Geschichte auf der Karte spielt */
 export type GartenStory = {
@@ -282,10 +319,11 @@ function catcher(
 }
 
 /**
- * Je Takt im Garten (wach): Ist ein Spross fertig gewachsen, gähnt seine Knospi und geht auf ('bluete'); ist alles
+ * Je Takt (wach): erst aufräumen (`gartenSettle`); dann im Garten: Ist ein Spross fertig gewachsen, gähnt seine Knospi und geht auf ('bluete'); ist alles
  * bereit und die Figur im Garten (Zone 4), geht die Sonnenblume auf, und draußen bleibt das Andenken
  */
 export function gartenTick(s: State, world: World, events: GameEvent[]) {
+  gartenSettle(s);
   if (world.realm(s.player.x, s.player.y) !== 'garten') return;
   const st = geschichteOf(s.packs, s.day);
   const story = gartenStory(world);

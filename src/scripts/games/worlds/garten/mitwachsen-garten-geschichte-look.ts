@@ -26,7 +26,7 @@ import { wayBackBody } from '../../mitwachsen-wegweiser-look';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { PLINTH } from './mitwachsen-garten-look';
-import { TURN, gartenStory, geschichteOf, progressOf, shaftLight } from './mitwachsen-garten-geschichte';
+import { GROW, TURN, gartenStory, geschichteOf, progressOf, shaftLight } from './mitwachsen-garten-geschichte';
 import { GARTEN_WESEN_PLAN, gartenWesenOf, knospiBluete } from './mitwachsen-garten-wesen';
 
 /** Farben: klarer Kristall, lila Kern, warmweißes Licht, Sonnenblatt (hell, nie wie das Gold der Aktionen) */
@@ -214,16 +214,25 @@ export function pressedParts(bloom: string): Part[] {
 
 /**
  * Die Blumen der Knospis im Album (Leiste unten, `View2D.finds`), solange die Figur im Garten steht: je Knospi eine,
- * in ihrer Farbe; gefunden, sobald sie einmal aufgegangen ist
+ * in ihrer Farbe; gefunden, sobald sie einmal aufgegangen ist. Gespeichert wird die Blume schon beim Gießen (so geht
+ * mit Raus nichts verloren), zu sehen ist sie erst, wenn der Spross fertig gewachsen ist und die Knospi aufging
  */
-export function gartenFinds(state: Pick<State, 'packs'>, realm: RegionId): readonly AlbumFind[] | undefined {
+export function gartenFinds(
+  state: Pick<State, 'packs' | 'tick' | 'day'>,
+  realm: RegionId,
+): readonly AlbumFind[] | undefined {
   if (realm !== 'garten') return undefined;
-  const album = new Set(geschichteOf(state.packs).album);
+  const st = geschichteOf(state.packs, state.day);
+  const album = new Set(st.album);
+  const open = (id: string) => {
+    const t = st.gegossen[id];
+    return t === undefined || progressOf(t, state.tick, GROW) >= 1;
+  };
   return GARTEN_WESEN_PLAN.filter((w) => w.kind === 'knospi').map(({ id }) => ({
     id: `garten:${id}`,
     parts: pressedParts(knospiBluete(id)),
     scale: 1.4,
-    found: album.has(id),
+    found: album.has(id) && open(id),
   }));
 }
 

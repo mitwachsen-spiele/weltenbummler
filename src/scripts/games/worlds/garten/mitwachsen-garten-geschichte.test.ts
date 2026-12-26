@@ -16,9 +16,11 @@ import type { RideAt } from '../../mitwachsen-ride-view';
 import { GARTEN_PACK, HOEHLE_PACK } from '../../test-worlds';
 import { GARTEN_PLACE } from './mitwachsen-garten';
 import {
+  DONE,
   GROW,
   GROW_STEPS,
   OPEN,
+  TURN,
   gartenStory,
   geschichteOf,
   progressOf,
@@ -99,6 +101,7 @@ const ticks = (n: number): Cmd[] => Array.from({ length: n }, () => ({ type: 'ti
 const whos = (events: GameEvent[]) =>
   events.flatMap((e) => (e.type === 'innenwesen' && e.act === 'antwort' ? [e.who] : []));
 const story = (st: State) => geschichteOf(st.packs, st.day);
+const xy = (p: Point) => ({ x: p[0], y: p[1] });
 const AT: RideAt = { now: 1000, frac: 0, reduced: false } as RideAt;
 
 /** Ein Stand, in dem alles geschafft ist: alle Blumen im Album, alle Strahlen oben */
@@ -399,10 +402,26 @@ describe('Die Sonnenblume und das Ende der Geschichte (#255 X1d)', () => {
     const w = world();
     const g = gartenStory(w);
     const first = [...g.hills.values()][0]!;
-    const finds = gartenFinds({ packs: { garten: { geschichte: { album: [first] } } } }, 'garten')!;
+    const finds = gartenFinds({ packs: { garten: { geschichte: { album: [first] } } }, tick: 0, day: 0 }, 'garten')!;
     expect(finds).toHaveLength(10);
     expect(finds.filter((f) => f.found).map((f) => f.id)).toEqual([`garten:${first}`]);
-    expect(gartenFinds({ packs: {} }, 'hoehle')).toBeUndefined();
+    expect(gartenFinds({ packs: {}, tick: 0, day: 0 }, 'hoehle')).toBeUndefined();
+  });
+
+  it('Album: gerade gegossen noch nicht zu sehen (gespeichert schon), nach dem Aufgehen gefunden', () => {
+    const w = world();
+    const knospi = gartenStory(w).hills.get(key(on(w, 'moosstufen', 15, 6)))!;
+    const poured = into(w, 'moosstufen', [15, 7], [15, 6], {}, true).s;
+    expect(story(poured).album).toEqual([knospi]); // Raus jetzt: nichts geht verloren
+    const shown = (s: State) =>
+      gartenFinds(s, 'garten')!
+        .filter((f) => f.found)
+        .map((f) => f.id);
+    expect(shown(poured)).toEqual([]);
+    expect(shown(go(w, poured, ...ticks(GROW - 1)).s)).toEqual([]);
+    expect(shown(go(w, poured, ...ticks(GROW)).s)).toEqual([`garten:${knospi}`]);
+    // am nächsten Spieltag schläft die Knospi wieder, die Blume bleibt im Album zu sehen
+    expect(shown({ ...poured, day: poured.day + 1 })).toEqual([`garten:${knospi}`]);
   });
 });
 
@@ -433,6 +452,47 @@ describe('Geheimweg: Toks Korb-Aufzug (#255 X1d)', () => {
     const cell: Point = [Math.floor(b!.x + 0.5), Math.floor(b!.y + 0.5)];
     expect(w.cell(...cell).solid).toBe(false);
     expect(gartenStory(w).korb!.cells.some((p) => key(p) === key(cell))).toBe(false);
+  });
+});
+
+describe('Nach dem Laden (#255 X1d Review): der Takt beginnt bei 0, nichts läuft noch einmal ab', () => {
+  it('gegossen, gedreht und offen bei Takt 500 am selben Tag: von 0 bis 600 kein Ton, alles bleibt fertig', () => {
+    const w = world();
+    const g = gartenStory(w);
+    const hills = [...g.hills.values()];
+    const geschichte: GartenGeschichte = {
+      tag: 0,
+      gegossen: { [hills[0]!]: 500, [hills[1]!]: 500 },
+      album: [hills[0]!, hills[1]!],
+      strahlen: Object.fromEntries(g.licht.map((l) => [l.id, 500])),
+      offen: 500,
+    };
+    let s: State = { ...at(w, on(w, 'garten', 18, 14), 'n', { garten: { geschichte } }), tick: 0, day: 0 };
+    const heard: string[] = [];
+    while (s.tick < 600) {
+      const r = go(w, s, { type: 'tick' });
+      s = r.s;
+      heard.push(...whos(r.events));
+      const st = story(s);
+      for (const t of [...Object.values(st.gegossen)]) expect(progressOf(t, s.tick, GROW)).toBe(1);
+      for (const t of Object.values(st.strahlen)) expect(progressOf(t, s.tick, TURN)).toBe(1);
+      expect(progressOf(st.offen, s.tick, OPEN)).toBe(1);
+    }
+    expect(s.tick).toBeGreaterThanOrEqual(600);
+    expect(heard.filter((x) => ['bluete', 'lichtfaenger', 'sonnenblume-auf'].includes(x))).toEqual([]);
+    // aufgeräumt: im Spielstand steht nur noch „längst fertig“
+    expect(Object.values(story(s).gegossen)).toEqual([DONE, DONE]);
+    expect(story(s).offen).toBe(DONE);
+  });
+
+  it('frisch gegossen: aufgeräumt wird erst nach dem Aufgehen, der Spross geht genau einmal auf', () => {
+    const w = world();
+    const knospi = gartenStory(w).hills.get(key(on(w, 'moosstufen', 15, 6)))!;
+    const poured = into(w, 'moosstufen', [15, 7], [15, 6], {}, true).s;
+    const garden = { ...poured, player: { ...poured.player, ...xy(on(w, 'garten', 18, 14)) } };
+    const r = go(w, garden, ...ticks(GROW + 5));
+    expect(whos(r.events).filter((x) => x === 'bluete')).toHaveLength(1);
+    expect(story(r.s).gegossen[knospi]).toBe(DONE);
   });
 });
 
