@@ -146,6 +146,8 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Portal-Plattform:** Brunnenrand mit Wellensteinen, Muscheln in den Ecken; Bild: Wassertropfen.
 - **Reihenfolge (Stand 11.12.2026, #147; seit 20.12.2026 kommt die Wüste davor, die Wasserwelt ist damit die achte Welt, siehe „Sandwelt“):** Die Wasserwelt ist die **siebte Welt**, nach Wolken, Lava und dem Baumwald. Der Otter kommt als Bote, wenn die Wald-Leiste voll ist (das Merkmal „heimgeflogen“ des Glutballons wird dafür nicht mehr gebraucht). Im Code gibt es ihn noch nicht; Einzelheiten in [waldwelt.md](waldwelt.md), Abschnitt „Der Otter nach dem Wald“.
 
+- **Geplant (23.12.2026, alles wie empfohlen, #235):** Die Wasserwelt kommt als **achte Welt, nach der Wüste**: ein See mit Insel und Leuchtturm, Pfahlhaus am Strand, Plankenbrücke, Riff als Rand; die Otter bringen das Muschelboot, am Muscheltor vier Wellensteine; acht Tierarten (Reiher, Pelikan, Krabbe, Seestern, Zwergflusspferd, Möwe, Seekuh, Delfin), Muschelrutsche und Glasbodenboot; unter Wasser später mit eigenem Issue. Plan mit Lieferungen W0–W12 und Messungen: [wasserwelt.md](wasserwelt.md). Die Ideen oben gelten nur, wo der Plan nichts anderes sagt.
+
 ### Lavaberge
 
 - **Aussehen:** Dunkle Felsen und Berge, dazwischen glühende Lavaflüsse, die warm leuchten, auch nachts. Höher als die anderen Welten, mit viel zum Klettern.
