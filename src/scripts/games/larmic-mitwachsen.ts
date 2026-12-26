@@ -1221,9 +1221,12 @@ class LarmicMitwachsen extends HTMLElement {
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
     if (e.type === 'wesen') {
-      const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h + 0.6 }; // Lavaschwimmer getroffen (#137): Herz, Glutfunken
+      // Lavaschwimmer getroffen (#137): Herz, Glutfunken; Schwimmer der Wasserwelt (#235 W5): Herz, Funken wie ihr Tor
+      const wet = this.world.realm(e.x, e.y) === 'wasser'; // über dem See: über der Wasserlinie (`WATER_TOP`)
+      const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h + (wet ? 1.2 : 0.6) };
       this.floats.push({ who: 'spot', ...at, age: 0, kind: 'heart', color: GAME_COLORS.heart, born: now + 150 });
-      return void (this.burst('', SPARKS.feuer, 14, at), this.save());
+      const sparks = wet ? SPARKS.wasser : SPARKS.feuer;
+      return void (this.burst('', sparks, 14, at), this.save());
     }
     if (e.type === 'cairn') {
       if (!cheers(e)) return; // ein volles Steinmännchen klackt nur (Ton aus dem Paket), ohne Hüpfer und ohne Sichern

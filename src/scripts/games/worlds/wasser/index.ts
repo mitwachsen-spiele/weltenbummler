@@ -4,7 +4,11 @@
 // Lage hinter dem Muscheltor, Sandweg vom Gang, Strand mit dem Bett am Pfahlhaus, See mit Bucht, Insel samt Sockel des
 // Leuchtturms, Plankenbrücke, vier Stege und das Riff als Rand (mitwachsen-wasser.ts) samt Platzhaltern im Bild
 // (view-2d.ts, view-3d.ts). W4 (Zuhause): Pfahlhaus, Tröge aus Treibholz, Kokospalmen und Seegras
-// (mitwachsen-wasser-home-look.ts; Pflücken und Füttern im Kern, mitwachsen-chores.ts). Hinter dem Schalter
+// (mitwachsen-wasser-home-look.ts; Pflücken und Füttern im Kern, mitwachsen-chores.ts). W5 (Tiere): die acht Arten,
+// ihre Modelle (fein, die Grundform als Umriss), Lieblingsorte der sechs Arten an Land (`spawnsOf` im Bau) und ihre
+// Begegnung (`MEET_SIGHTS`, mitwachsen-wasser-tiere.ts), die Schwimmer an festen Stellen im See, getroffen vom Ufer, von
+// Steg und Brücke (`SWIM_RULES`, `SWIM_SIGHTS`, mitwachsen-wasser-schwimmer.ts; vom Boot über `swimPass`, vorbereitet für
+// das Glasbodenboot). Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
 // Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
 // Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build
@@ -21,7 +25,10 @@ import type { Sight } from '../../mitwachsen-sight';
 import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
+import { WASSER_FINE_MODELS, WASSER_MODELS } from '../../../../data/games/worlds/wasser/mitwachsen-wasser-models';
 import { probeOf } from './mitwachsen-wasser-probe';
+import { SWIM_RULES, SWIM_SIGHTS } from './mitwachsen-wasser-schwimmer';
+import { MEET_SIGHTS } from './mitwachsen-wasser-tiere';
 import { viewWith } from './view-2d';
 import { buildWasser, placeWasser } from './mitwachsen-wasser';
 
@@ -30,6 +37,12 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'wasser',
   build: buildWasser,
   place: placeWasser,
+  // die Schwimmer im See, getroffen vom Ufer, von Steg und Brücke (W5; sie brauchen die Welt, die `bump` nicht kennt)
+  rules: { bump: () => false, herald: SWIM_RULES }, // noch nichts zum Anstoßen (Orte, die antworten: W6)
+  // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5)
+  sights: [...MEET_SIGHTS, ...SWIM_SIGHTS],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
+  models: WASSER_FINE_MODELS, // die acht Arten fein (W5)
+  outlines: WASSER_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
 };

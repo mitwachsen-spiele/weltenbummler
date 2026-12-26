@@ -8,6 +8,8 @@
 // Pakete einander nicht importieren (`world-packs-stay-apart`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
+import type { WASSER_SWIMMERS, WasserSpeciesId } from '../../mitwachsen-wasser';
+
 /** Eine Lage [quer, nach Norden] relativ zur Mitte des Raums */
 export type Spot = readonly [number, number];
 /** Ein Rechteck aus Feldern, Grenzen eingeschlossen */
@@ -137,6 +139,48 @@ export const WASSER = {
       [10, -51],
     ] as readonly Spot[],
   },
+  // ——— Tiere (W5) ———
+  /**
+   * Lieblingsorte der sechs Arten an Land (Konzept „Tiere: 8 Arten zu je 4“, Spalte „Wo“): Das erste Tier jeder Art
+   * wohnt dort (`spawnsOf` in worlds/wasser/mitwachsen-wasser-tiere.ts), die anderen drei verteilt der Seed über die ganze
+   * Welt. Reiher und Zwergflusspferd am Schilf der Lagune im Osten, Krabbe und Seestern am Gezeitenbecken im Westen, der
+   * Pelikan am Fuß der Plankenbrücke (dort sitzt er später auf den Pfosten), die Möwe auf der Insel am Leuchtturm. Alle
+   * auf dem Land; das flache Wasser der Becken kommt mit W6 und W7
+   */
+  animals: [
+    { species: 'reiher', place: 'schilf', at: [23, -29] },
+    { species: 'pelikan', place: 'bruecke', at: [-5, -42] },
+    { species: 'krabbe', place: 'gezeitenbecken', at: [-26, -31] },
+    { species: 'seestern', place: 'gezeitenbecken', at: [-28, -34] },
+    { species: 'zwergflusspferd', place: 'schilf', at: [26, -32] },
+    { species: 'moewe', place: 'insel', at: [3, -21] },
+  ],
+  /**
+   * Die festen Stellen der beiden Schwimmer im See (Konzept: „Seekuh treibt an einer festen Stelle neben der Brücke …
+   * Delfin springt in einem ruhigen Bogen vor der Inselspitze und am Ende des langen Stegs“), je vier, wie alle Arten.
+   * Jede liegt auf tiefem Wasser in Treffweite (`swimReach`) eines Felds, auf dem das Kind steht: Brücke, Steg oder Ufer
+   * (Plan-Test). So trifft ein Kind jede Art zu Fuß, auch ohne Boot (Konzept). Die Seekühe zu beiden Seiten der
+   * Plankenbrücke, die Delfine vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs. Jeder bleibt beim
+   * Treiben mit dem ganzen Körper (Kreis `DRIFT` plus Länge des Modells plus ein halbes Feld) über freiem Wasser, nie
+   * über Sand, Planken oder Seegras (Test; #235 W5 Review: der Delfin bei [10, −35] schwamm mit dem Schwanz über den
+   * Strand, die beiden am Tauchsteg streiften seine Planken)
+   */
+  swimmers: {
+    seekuh: [
+      [-9, -35],
+      [-2, -33],
+      [-9, -30],
+      [-2, -38],
+    ] as readonly Spot[],
+    delfin: [
+      [1, -11],
+      [-2, -11],
+      [7, -33],
+      [3, -35],
+    ] as readonly Spot[],
+  },
+  /** So nah (Felder, von Mitte zu Mitte) muss das Kind einem Schwimmer kommen, um ihn zu treffen */
+  swimReach: 3.2,
 } as const;
 
 /**
@@ -184,6 +228,17 @@ export const RUN_X = 4;
 export type WasserPlace = keyof typeof WASSER.places;
 /** Kennung eines Stegs der Wasserwelt (`WASSER.stegs`) */
 export type WasserSteg = keyof typeof WASSER.stegs;
+/**
+ * Lieblingsort einer Art an Land (`WASSER.animals`, W5): ihr Ort (`WASSER.places`, die Plankenbrücke `bruecke`) und der
+ * Platz darin
+ */
+export type WasserHaunt = {
+  species: Exclude<WasserSpeciesId, (typeof WASSER_SWIMMERS)[number]>;
+  place: WasserPlace | 'bruecke';
+  at: Spot;
+};
+/** Ein Schwimmer der Wasserwelt (Seekuh oder Delfin) */
+export type WasserSwimmer = keyof typeof WASSER.swimmers;
 
 /**
  * Der Raum der Wasserwelt (`Region.room` der Gegend `wasser`): Fläche, Riff und freie Fläche für unter Wasser,

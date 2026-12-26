@@ -4,7 +4,9 @@
 // mitwachsen-wasser-look.ts, am Haken `drawDeco` des Kerns); Strand, Wiese und Wasser zeichnet der Kern wie überall.
 // W4 (Zuhause): das Pfahlhaus mit Dielen, Schilfdach, Pfählen und Stufen, Kokospalmen, Seegras am Ufer und die Tröge aus
 // Treibholz (mitwachsen-wasser-home-look.ts, `decos`, mit weichem Fleck `foot`; auf Dielen und Rückwand zuerst das Brett
-// des Bodens) und das Bett aus Treibholz (`bedFrame`).
+// des Bodens) und das Bett aus Treibholz (`bedFrame`). W5 (Tiere): die Schwimmer im See (`bodies`,
+// mitwachsen-wasser-schwimmer-look.ts), der leise Ruf einer Art, die noch niemand getroffen hat, und Stimme samt Klang
+// des ersten Treffens eines Schwimmers (`score`); die Tiere an Land zeichnet der Kern aus ihren Modellen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -12,6 +14,8 @@ import { WASSER_BED } from '../../../../data/games/worlds/wasser/mitwachsen-wass
 import { probeBodies, type WasserProbe } from './mitwachsen-wasser-probe';
 import { WASSER_DECOS, wasserBoxes } from './mitwachsen-wasser-look';
 import { HOME_DECOS, deckPlate, homeBoxes, homeFoot } from './mitwachsen-wasser-home-look';
+import { swimBodies, wesenScore } from './mitwachsen-wasser-schwimmer-look';
+import { meetScore } from './mitwachsen-wasser-tiere';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -23,7 +27,7 @@ export const homeDeco: DrawDeco = (world, c, x, y, at) => homeBoxes(world, c, x,
  */
 export const floored: DrawDeco = (world, c, x, y, at) => [deckPlate(c, x, y), ...(homeBoxes(world, c, x, y, at) ?? [])];
 
-/** Zeichenteile der Wasserwelt; mit `probe` die Körper der See-Probe rund um die Figur */
+/** Zeichenteile der Wasserwelt: die Schwimmer im See (W5); mit `probe` dazu die Körper der See-Probe rund um die Figur */
 export const viewWith = (probe: WasserProbe | null): View2D => ({
   decos: {
     ...Object.fromEntries(WASSER_DECOS.map((d) => [d, look])),
@@ -34,5 +38,10 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
   ground: () => null,
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)
-  ...(probe && { bodies: (state, _world, at) => probeBodies(probe, state.player.x, state.player.y, at) }),
+  bodies: (state, world, at) => [
+    ...swimBodies(state, world, at), // Seekühe und Delfine an ihren festen Stellen (W5)
+    ...probeBodies(probe, state.player.x, state.player.y, at),
+  ],
+  // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste Treffen
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : wesenScore(e)),
 });

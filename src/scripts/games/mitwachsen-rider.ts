@@ -92,6 +92,9 @@ export type RideEvents = {
       | { type: 'step'; climb: number }
       | { type: 'pick'; x: number; y: number; apple: true }
       | SandortEvent
+      // ein Tier, das ein Paket selbst zeichnet, ist vom Fahrzeug aus getroffen (#235 W5: ein Schwimmer der Wasserwelt
+      // vom Glasbodenboot, `Vehicle.pass`; wie `PackEvent` 'wesen')
+      | { type: 'wesen'; x: number; y: number; who: string }
     )[]
   ): unknown;
 };

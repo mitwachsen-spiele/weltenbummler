@@ -32,6 +32,7 @@ import { straightCentre } from '../../mitwachsen-behind';
 import { arrivalOf } from '../../mitwachsen-arrival';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+import { spawnsOf } from './mitwachsen-wasser-tiere';
 
 const [CX, CY] = WASSER.centre;
 const { rx, ry } = WASSER.shape;
@@ -259,8 +260,8 @@ function runs(cell: Cell, c: PlanCell, at: Place['at']): Cell {
 
 /**
  * Die Wasserwelt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Sandweg vom Gang an
- * den Strand, Zuhause im Pfahlhaus (W4). Liefert Bett, Felder (`realm`), Wohnplätze
- * und den Platz des Klangsteins des Tors; noch ohne Tiere (W5) und ohne Portal
+ * den Strand, Zuhause im Pfahlhaus (W4). Liefert Bett, Felder (`realm`), Wohnplätze, Wohnorte der sechs Arten an Land
+ * (W5, `spawnsOf`; Stege und Brücke sind keine Wohnplätze) und den Platz des Klangsteins des Tors; noch ohne Portal
  */
 export function buildWasser(
   seed: number,
@@ -300,7 +301,8 @@ export function buildWasser(
     const [x, y] = k.split(',').map(Number) as [number, number];
     return c.region === 'wasser' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
   });
-  return { bed, realm, spots, spawns: new Map(), stone: at(...WASSER.gateStone) };
+  const spawns = spawnsOf(seed, at, bed, spots); // die sechs Arten an Land (W5): Lieblingsorte, die anderen verteilt
+  return { bed, realm, spots, spawns, stone: at(...WASSER.gateStone) };
 }
 
 /**

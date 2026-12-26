@@ -103,8 +103,19 @@ describe('Schalter WASSER_LIVE (W0)', () => {
       asideFrom: 4,
       yields: true,
       wayClear: true,
-      animals: [], // die acht Arten kommen mit W5
     });
+    // seit W5 die acht Arten, je vier; die Schwimmer laufen nie an Land (ihr Paket zeichnet sie)
+    expect(wasser.animals.map((a) => a.species)).toEqual([
+      'reiher',
+      'pelikan',
+      'krabbe',
+      'seestern',
+      'zwergflusspferd',
+      'moewe',
+      'seekuh',
+      'delfin',
+    ]);
+    expect(wasser.herd).toBe(4);
     expect(roomOf(wasser)).toBeUndefined();
     tryLive('wasser');
     expect(roomOf(wasser)).toEqual(WASSER_ROOM);
