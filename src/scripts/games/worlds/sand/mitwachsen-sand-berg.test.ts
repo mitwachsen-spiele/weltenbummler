@@ -12,7 +12,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LEVEL_H, TILE_D } from '../../../../lib/games/front';
 import { litColor, type Normal } from '../../../../lib/games/light';
 import { vertexShade } from '../../../../lib/games/shade';
-import { PAL_PATH, PAL_SAND, type Palette } from '../../../../lib/voxel/textures';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
@@ -26,6 +25,18 @@ import type { RideAt } from '../../mitwachsen-ride-view';
 import { initialState, step, type GameEvent, type State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import { kesselPlace, type World } from '../../mitwachsen-world';
+import {
+  GROUND_TOPS,
+  contrast,
+  drawnGround,
+  drawnSide as sideOf,
+  drawnTop as topOf,
+  least,
+  lum,
+  mix,
+  rgbOf,
+  type Rgb,
+} from '../../test-contrast';
 import { SAND_PACK, reachable, worldOf } from '../../test-worlds';
 import { SANDBERG, placeSand, sandPlan } from './mitwachsen-sand';
 import { bergHeight, standOn } from './mitwachsen-sand-berg';
@@ -91,28 +102,10 @@ const footToCamera = (w: World, x: number, y: number) => [-1, 0, 1].some((dx) =>
 /** Die vier Viertel des Hangs: glatte Stücke von einem halben Feld */
 const quartersOf = (boxes: readonly Box[]) => boxes.filter((b) => b[10] && b[3] === 0.5 && b[4] === 0.5);
 
-type Rgb = readonly [number, number, number];
-const rgbOf = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
-/** Relative Luminanz wie WCAG */
-const lum = (c: Rgb) => {
-  const [r, g, b] = c.map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as unknown as Rgb;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a: string, b: string) => {
-  const [x, y] = [lum(rgbOf(a)), lum(rgbOf(b))];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-};
-/** Die drei Töne eines Blocks (Hauptton zuerst), wie 2D und 3D ihn zeichnen */
-const tones = (p: Palette) => ['D', 'd', 'e'].map((k) => p[k]![0]![0]);
 /** Begehbarer Sand: die drei Töne des Sandblocks (`PAL_SAND`, dieselben in 2D und 3D) */
-const SAND_2D = tones(PAL_SAND);
+const SAND_2D = GROUND_TOPS.sand;
 /** Sandspur und Ringweg: die drei Töne des Wegs (`PAL_PATH`) */
-const PATH_2D = tones(PAL_PATH);
-/** Kleinster Kontrast von `hex` gegen alle Töne eines Bodens */
-const least = (hex: string, ground: readonly string[]) => Math.min(...ground.map((g) => contrast(hex, g)));
+const PATH_2D = GROUND_TOPS.path;
 const notRed = (hex: string) => rgbOf(hex)[0] - Math.max(rgbOf(hex)[1], rgbOf(hex)[2]) < 90;
 /** CIELAB (D65) aus sRGB */
 const labOf = (hex: string) => {
@@ -509,20 +502,9 @@ describe('Wüstenwelt, Rand: die Figur vorn nie verdeckt', () => {
   });
 });
 
-/** Mischung von `hex` mit `to` (Anteil `a`), wie eine halb durchsichtige Fläche darüber */
-const mix = (hex: string, to: string, a: number) =>
-  `#${rgbOf(hex)
-    .map((v, i) => Math.round(v * (1 - a) + rgbOf(to)[i]! * a))
-    .map((v) => v.toString(16).padStart(2, '0'))
-    .join('')}`;
-/**
- * Wie 2D einen Quader zeichnet (front.ts): oben `box` mit Maler 10 % bis 2 % Weiß (das Hellste zählt), ein glattes Stück
- * (`ribbon`) 5 % Weiß; die Seiten `box` 14 % bis 30 % Schwarz, `ribbon` 18 % (das Hellste zählt)
- */
-const drawnTop = (b: Box) => mix(b[7], '#ffffff', b[10] ? 0.05 : 0.1);
-const drawnSide = (b: Box) => mix(b[6], '#000000', b[10] ? 0.18 : 0.14);
-/** Wie 2D den Boden zeichnet (`frontBlock`: oben 5 % Weiß über den Tönen des Blocks) */
-const drawnGround = (tones: readonly string[]) => tones.map((t) => mix(t, '#ffffff', 0.05));
+/** Wie 2D einen Quader zeichnet (test-contrast.ts): ein glattes Stück (`ribbon`, b[10]) heller als ein `box` */
+const drawnTop = (b: Box) => topOf(b[7], !!b[10]);
+const drawnSide = (b: Box) => sideOf(b[6], !!b[10]);
 
 /**
  * Böden, auf denen man ringsum (auch schräg) neben dem Sandberg bei (x, y) steht: in der Wüste und auf Wegen (die

@@ -6,14 +6,16 @@
 // warmgrau, je Feld abwechselnd zwei Töne. Den Kontrast 3 : 1 zum Boden, auf dem man steht (Sand, Gras, Weg), trägt der
 // nasse, dunkle Fuß an jeder Seite zu einem solchen Feld und zum See (`riffNass`), darauf weiße Schaumflocken
 // (`schaum`). Was vor einem Feld liegt, auf dem man steht (bis `WASSER.riff.front` Reihen in seiner Spalte nach Norden),
-// ist Laub-artig durchscheinend (`see`): Steht die Figur hinter einem Felsen, scheint sie durch (2D `View2D.crowns`, 3D
-// der Durchblick des Shaders), wie die Sandberge der Wüste. Alles bleibt im eigenen Feld; nichts ist golden. Rein (ohne
+// ist über der untersten Lage Laub-artig durchscheinend (`see`): Steht die Figur hinter einem Felsen, scheint sie durch
+// (2D `View2D.crowns`, 3D der Durchblick des Shaders), wie die Sandberge der Wüste. Die unterste Lage (bis `foot` hoch),
+// der nasse Fuß und der Schaum bleiben fest, so bleibt die Linie des Riffs vorn geschlossen, in 3D wie in 2D (#235 W2
+// Review: sonst las sich die Lücke unter der Figur wie ein Weg hinaus). Alles bleibt im eigenen Feld; nichts ist golden. Rein (ohne
 // DOM und Three.js), Teil des Welt-Pakets der Wasserwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
 import { hash } from '../../../../lib/games/rng';
-import { WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { WASSER, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import { frontOf, riffHeight, standsIn, type RiffWorld } from './mitwachsen-wasser-riff';
@@ -114,7 +116,8 @@ function foamBoxes(c: Cell, x: number, y: number, i: number, see: Box[8], stein:
 
 /**
  * Quader eines Felsens des Riffs bei (x, y) mit den offenen Seiten `open` (`openSides`), ist er vor einem Feld, auf dem
- * man steht (`front`), sind sie durchscheinend (`see`): ein Fels aus Lagen, die nach oben schmaler werden (am Rand vier,
+ * man steht (`front`), sind die Lagen über der untersten durchscheinend (`see`; die unterste bis `foot`, der nasse Fuß
+ * und der Schaum bleiben fest): ein Fels aus Lagen, die nach oben schmaler werden (am Rand vier,
  * tief im Riff drei; `RIFF_MASS`), die oberen je Feld etwas versetzt, oben die helle Kuppe; an jeder offenen Seite der
  * nasse Fuß mit Schaum. Alles im eigenen Feld
  */
@@ -138,12 +141,18 @@ export function riffBoxes(c: Cell, x: number, y: number, open: readonly ('stand'
   const ox = (((n >>> 3) % 3) - 1) * 0.04;
   const oy = (((n >>> 5) % 3) - 1) * 0.04;
   const out: Box[] = [];
+  // vor der Figur bleibt die unterste Lage fest und höchstens `foot` hoch (so deckt sie die Figur nie): Die Linie des
+  // Riffs bleibt geschlossen wie in 2D; was sie darüber tragen müsste, trägt die zweite Lage, die durchscheint
+  const heights = tiers.map(([, share]) => H * share);
+  const over = front ? Math.max(0, heights[0]! - WASSER.riff.foot) : 0; // jeder Fels hat mindestens drei Lagen
+  heights[0] = heights[0]! - over;
+  heights[1] = heights[1]! + over;
   let z = c.h;
-  tiers.forEach(([step, share], k) => {
-    const h = H * share;
+  tiers.forEach(([step], k) => {
+    const h = heights[k]!;
     const last = k === tiers.length - 1;
     const [sc, tc] = last ? C.riffKuppe : [side, top];
-    if (k === 0) out.push([x + l, y + b, z, 1 - l - r, 1 - b - f, h, sc, tc, see, fels]);
+    if (k === 0) out.push([x + l, y + b, z, 1 - l - r, 1 - b - f, h, sc, tc, undefined, fels]);
     else out.push([x + step + ox, y + step + oy, z, 1 - 2 * step, 1 - 2 * step, h, sc, tc, see, fels]);
     z += h;
   });
@@ -151,8 +160,8 @@ export function riffBoxes(c: Cell, x: number, y: number, open: readonly ('stand'
   open.forEach((o, i) => {
     if (!o) return;
     const [bx, by, bz, w, d, h] = strip(x, y, i, wet, 0, 1, c.h, wetH);
-    out.push([bx, by, bz, w, d, h, C.riffNass[0], C.riffNass[1], see, stein]);
-    out.push(...foamBoxes(c, x, y, i, see, stein));
+    out.push([bx, by, bz, w, d, h, C.riffNass[0], C.riffNass[1], undefined, stein]);
+    out.push(...foamBoxes(c, x, y, i, undefined, stein));
   });
   return out;
 }

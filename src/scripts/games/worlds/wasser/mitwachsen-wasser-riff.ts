@@ -11,6 +11,8 @@
 import { WASSER } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import { hash } from '../../../../lib/games/rng';
 import type { Cell } from '../../mitwachsen-cell';
+import { standable } from '../../mitwachsen-reach';
+import * as wall from '../../mitwachsen-wall';
 
 const key = (x: number, y: number) => `${x},${y}`;
 /** So weit (Reihen, auch schräg) sucht das Riff nach einem Feld, auf dem man steht; weiter ist es Kamm */
@@ -18,9 +20,6 @@ const DEEP = 3;
 
 /** Was das Riff von der Welt braucht: Felder und die Welt, zu der ein Feld gehört */
 export type RiffWorld = { cell(x: number, y: number): Cell; realm(x: number, y: number): string };
-
-/** Steht man auf dem Feld (nicht fest, kein Wasser, kein Tor)? */
-export const standOn = (c: Cell | undefined): c is Cell => !!c && !c.solid && !c.gate && c.ground !== 'water';
 
 /** Ist das Feld ein Fels des Riffs? */
 export const isRiff = (c: Pick<Cell, 'deco'> | undefined) => c?.deco === 'riff';
@@ -32,16 +31,14 @@ export const riffHeight = (c: Pick<Cell, 'deco' | 'note'>) => (isRiff(c) ? (c.no
  * So hoch muss das Riff bei (x, y) mindestens sein (über seinem Boden): zwei über jedem Nachbarn der Wasserwelt, auf
  * dem man steht (auch schräg), sonst 0 (tiefer im Riff oder nur am Wasser)
  */
-export function needAt(world: RiffWorld, c: Cell, x: number, y: number): number {
-  let need = 0;
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const n = world.cell(x + dx, y + dy);
-      if ((dx || dy) && standOn(n) && world.realm(x + dx, y + dy) === 'wasser')
-        need = Math.max(need, n.h - c.h + WASSER.riff.foot);
-    }
-  return need;
-}
+export const needAt = (world: RiffWorld, c: Cell, x: number, y: number) =>
+  wall.needAt(
+    (px, py) => (world.realm(px, py) === 'wasser' ? world.cell(px, py) : undefined),
+    c,
+    x,
+    y,
+    WASSER.riff.foot,
+  );
 
 /**
  * Kamm des Riffs an der Lage [quer, nach Norden] im Grundriss: im Süden und bis zur Mitte der Fläche `south`, dann weich
@@ -65,16 +62,14 @@ function depthOf(world: RiffWorld, x: number, y: number): number {
 
 /** Steht man auf dem Feld (x, y) der Wasserwelt? */
 export const standsIn = (world: RiffWorld, x: number, y: number) =>
-  standOn(world.cell(x, y)) && world.realm(x, y) === 'wasser';
+  standable(world.cell(x, y)) && world.realm(x, y) === 'wasser';
 
 /**
  * Reihen bis zum nächsten Feld der Wasserwelt nach Norden in derselben Spalte, auf dem man steht (höchstens
  * `WASSER.riff.front`): Nur dort kann ein Fels die Figur verdecken (die Kamera schaut aus Süden)
  */
-export function frontOf(world: RiffWorld, x: number, y: number): number | undefined {
-  for (let s = 1; s <= WASSER.riff.front; s++) if (standsIn(world, x, y - s)) return s;
-  return undefined;
-}
+export const frontOf = (world: RiffWorld, x: number, y: number) =>
+  wall.frontOf((px, py) => standsIn(world, px, py), x, y, WASSER.riff.front);
 
 /**
  * Höhe eines Felsens bei (x, y), Lage im Grundriss `v` nach Norden: die innerste Reihe `foot`, die zweite auf halbem Weg

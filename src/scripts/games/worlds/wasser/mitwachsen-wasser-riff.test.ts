@@ -93,7 +93,7 @@ describe('Riff der Wasserwelt: Höhe', () => {
 
 describe('Riff der Wasserwelt: Bild', () => {
   it.each(SEEDS)(
-    'Seed %i: die Figur vorn nie verdeckt: vor einem Feld, auf dem man steht, niedrig wie die Sichtlinie und durchscheinend, sonst fest; alles im eigenen Feld',
+    'Seed %i: die Figur vorn nie verdeckt: vor einem Feld, auf dem man steht, niedrig wie die Sichtlinie und über der untersten Lage durchscheinend (unterste Lage, nasser Fuß und Schaum fest, höchstens `foot` hoch), sonst fest; alles im eigenen Feld',
     (seed) => {
       const w = wasserWorld(seed);
       const bad: string[] = [];
@@ -105,7 +105,17 @@ describe('Riff der Wasserwelt: Bild', () => {
         if (s !== undefined) {
           front++;
           if (h > WASSER.riff.foot + WASSER.riff.slope * (s - 1) + 1e-9) bad.push(`${x},${y}: ${h} vor der Figur`);
-          if (boxes.some((b) => b[8] !== 'see')) bad.push(`${x},${y}: vorn nicht durchscheinend`);
+          // fest bleiben nur die unterste Lage (bis `foot`), der nasse Fuß und der Schaum: die Linie des Riffs bleibt
+          // geschlossen (in 3D wie in 2D), und sie decken die Figur nie
+          const low = boxes.filter((b) => b[2] < w.cell(x, y).h + 1e-9);
+          for (const b of low) {
+            if (b[8] === 'see') bad.push(`${x},${y}: unten durchscheinend`);
+            if (b[5] > WASSER.riff.foot + 1e-9) bad.push(`${x},${y}: unten ${b[5]} hoch`);
+          }
+          if (!low.some((b) => !isWet(b))) bad.push(`${x},${y}: vorn ohne feste unterste Lage`);
+          for (const b of boxes.filter((q) => q[8] !== 'see'))
+            if (!low.includes(b) && !isFoam(b)) bad.push(`${x},${y}: vorn über der untersten Lage fest`);
+          if (!boxes.some((b) => b[8] === 'see')) bad.push(`${x},${y}: vorn nicht durchscheinend`);
           // durchscheinend ohne Schattenwurf: Die Schattenkarte kennt das Durchscheinen nicht (Bildrate am Bett, im Plan)
           if (boxes.some((b) => !b[9]?.noShadow)) bad.push(`${x},${y}: vorn mit Schatten`);
         } else {

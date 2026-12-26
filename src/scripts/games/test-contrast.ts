@@ -1,6 +1,6 @@
 // Nur für Tests: Kontrast wie WCAG (relative Luminanz) und wie 2D Quader und Böden zeichnet, für die Tests des Rands
-// einer Welt (#235 W2, Riff der Wasserwelt; dieselbe Rechnung wie im Test der Sandberge der Wüste,
-// worlds/sand/mitwachsen-sand-berg.test.ts). Die Töne der Böden kommen aus den Paletten der Blöcke
+// einer Welt: die Sandberge der Wüste (worlds/sand/mitwachsen-sand-berg.test.ts) und das Riff der Wasserwelt (#235 W2,
+// worlds/wasser/mitwachsen-wasser-riff.test.ts) rechnen beide hiermit, eine Rechnung an einer Stelle. Die Töne der Böden kommen aus den Paletten der Blöcke
 // (src/lib/voxel/textures.ts), dieselben in 2D und 3D, nicht abgeschrieben.
 
 import { PAL_GRASS, PAL_PATH, PAL_SAND, type Palette } from '../../lib/voxel/textures';
@@ -8,9 +8,9 @@ import { PAL_GRASS, PAL_PATH, PAL_SAND, type Palette } from '../../lib/voxel/tex
 export type Rgb = readonly [number, number, number];
 export const rgbOf = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
 
-/** Relative Luminanz wie WCAG */
-export const lum = (hex: string) => {
-  const [r, g, b] = rgbOf(hex).map((v) => {
+/** Relative Luminanz wie WCAG (Farbe als Hex oder schon als RGB) */
+export const lum = (hex: string | Rgb) => {
+  const [r, g, b] = (typeof hex === 'string' ? rgbOf(hex) : hex).map((v) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   }) as unknown as Rgb;
@@ -43,10 +43,10 @@ export const GROUND_TOPS = {
 } as const;
 
 /**
- * Wie 2D einen Quader zeichnet (front.ts): oben mit dem Maler 10 % bis 2 % Weiß (das Hellste zählt), die Seiten 14 % bis
- * 30 % Schwarz (das Hellste zählt)
+ * Wie 2D einen Quader zeichnet (front.ts): oben `box` mit dem Maler 10 % bis 2 % Weiß, ein glattes Stück (`flat`,
+ * `ribbon`) 5 % Weiß; die Seiten `box` 14 % bis 30 % Schwarz, `flat` 18 % (je das Hellste zählt)
  */
-export const drawnTop = (hex: string) => mix(hex, '#ffffff', 0.1);
-export const drawnSide = (hex: string) => mix(hex, '#000000', 0.14);
+export const drawnTop = (hex: string, flat = false) => mix(hex, '#ffffff', flat ? 0.05 : 0.1);
+export const drawnSide = (hex: string, flat = false) => mix(hex, '#000000', flat ? 0.18 : 0.14);
 /** Wie 2D den Boden zeichnet (`frontBlock`: oben 5 % Weiß über den Tönen des Blocks) */
 export const drawnGround = (tones: readonly string[]) => tones.map((t) => mix(t, '#ffffff', 0.05));
