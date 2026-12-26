@@ -6238,6 +6238,160 @@ test('Spiel: Dünenrutsche gleitet in der Palmblatt-Schale hinab, ohne Fehler', 
   expect(errors).toEqual([]);
 });
 
+// Die Muschelrutsche der Wasserwelt (#235 W7), über den Entwickler-Schalter (`?entwickler=wasser,fahrt`): oben auf der
+// Treppe vor der Muschelschale einsteigen, auf der Spirale um den Rutschfelsen hinab (immer auf der Bahn, nie bergauf),
+// im Planschbecken aussteigen (flaches Wasser, begehbar) und herauslaufen; in 3D zeichnet der 3D-Teil Fels, Rinne und
+// Becken. Ohne Fehler, nichts gespeichert
+test(
+  'Spiel: Muschelrutsche gleitet um den Rutschfelsen ins Planschbecken, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { h: number; ground: string; solid: boolean; deco: string | null; note?: number; bath?: true };
+    type Body = { id: string; x: number; y: number; z: number; seat?: true };
+    type Game = {
+      world: { cell(x: number, y: number): Cell; homes: { wasser: { bed: [number, number] } } };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { x: number; y: number }[];
+        ride?: { id: string };
+      };
+      rides: readonly Body[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wasser,fahrt' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    const slide = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.wasser.bed;
+      const cells: [number, number, number][] = [];
+      const pool: [number, number][] = [];
+      for (let y = by - 80; y <= by + 80; y++)
+        for (let x = bx - 80; x <= bx + 80; x++) {
+          const c = el.world.cell(x, y);
+          if (c.deco === 'muschelrutsche') cells.push([x, y, c.note ?? -1]);
+          if (c.deco === 'planschbecken') pool.push([x, y]);
+        }
+      cells.sort((a, b) => a[2] - b[2]);
+      const [a, b] = cells;
+      if (!a || !b || !pool.length) return null;
+      const top: [number, number] = [2 * a[0] - b[0], 2 * a[1] - b[1]];
+      const dx = Math.sign(a[0] - top[0]);
+      const dy = Math.sign(a[1] - top[1]);
+      const dir = dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n';
+      const animals = el.state.animals.filter((t) => Math.hypot(t.x - top[0], t.y - top[1]) > 14);
+      el.state = { ...el.state, animals, player: { x: top[0], y: top[1], dir } };
+      el.lift();
+      return {
+        dir,
+        h: el.world.cell(...top).h,
+        stair: el.world.cell(...top).deco,
+        cells: cells.map(([x, y]) => [x, y] as [number, number]),
+        pool,
+      };
+    });
+    expect(slide).not.toBeNull();
+    expect(slide!.stair).toBe('felsstufe');
+    expect(slide!.cells.length).toBeGreaterThan(30);
+    await expect
+      .poll(async () => {
+        await ticks(page, 1);
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game & { state: { dozing?: string[] } };
+          return !el.state.dozing?.length && el.rides.some((r) => r.id === 'ride:muschelrutsche');
+        });
+      })
+      .toBe(true);
+    expect(
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const d = el.gl3d?.views.decos.decos;
+        return el.r3d ? !!d?.muschelrutsche && !!d.rutschfels && !!d.planschbecken && !!d.felsstufe : true;
+      }),
+    ).toBe(true);
+    await game.evaluate(
+      (node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }),
+      slide!.dir,
+    );
+    await ticks(page, 1);
+    await render(page, 2);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id ?? null)).toBe('muschelrutsche');
+    const samples = await sampleRide(page, game, 'ride:muschelrutsche', 1.1);
+    const on = new Set([...slide!.cells, ...slide!.pool].map(([x, y]) => `${x},${y}`));
+    expect(samples.filter((m) => !on.has(`${m.px},${m.py}`))).toEqual([]);
+    for (let i = 0; i < 20 && (await game.evaluate((node) => !!(node as unknown as Game).state.ride)); i++) {
+      await ticks(page, 5);
+      await render(page, 1);
+    }
+    const done = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const p = el.state.player;
+      const bowl = el.rides.find((r) => r.id === 'ride:muschelrutsche');
+      const c = el.world.cell(p.x, p.y);
+      return { ride: el.state.ride?.id ?? null, deco: c.deco, bath: !!c.bath, h: c.h, top: !!bowl && !bowl.seat };
+    });
+    expect(done).toMatchObject({ ride: null, deco: 'planschbecken', bath: true, top: true });
+    expect(done.h).toBeLessThan(slide!.h);
+    // heraus aus dem Becken an den Strand (kein Schwimmen): der kürzeste Weg zu Fuß auf ein Feld ohne Becken
+    const way = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const from: [number, number] = [el.state.player.x, el.state.player.y];
+      const prev = new Map<string, [number, number] | null>([[`${from[0]},${from[1]}`, null]]);
+      const queue: [number, number][] = [from];
+      const D: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (let i = 0; i < queue.length && i < 200; i++) {
+        const [x, y] = queue[i]!;
+        const c = el.world.cell(x, y);
+        if (c.deco !== 'planschbecken') {
+          const dirs: string[] = [];
+          for (let p: [number, number] | null | undefined = [x, y]; p;) {
+            const q = prev.get(`${p[0]},${p[1]}`);
+            if (q) dirs.unshift(D.find(([, dx, dy]) => q[0] + dx === p![0] && q[1] + dy === p![1])![0]);
+            p = q;
+          }
+          return dirs;
+        }
+        for (const [, dx, dy] of D) {
+          const n: [number, number] = [x + dx, y + dy];
+          const nc = el.world.cell(...n);
+          if (prev.has(`${n[0]},${n[1]}`) || nc.solid || nc.ground === 'water' || Math.abs(nc.h - c.h) > 1) continue;
+          prev.set(`${n[0]},${n[1]}`, [x, y]);
+          queue.push(n);
+        }
+      }
+      return null;
+    });
+    expect(way).not.toBeNull();
+    for (const d of way!) {
+      await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), d);
+      await ticks(page, 3);
+    }
+    expect(
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        return el.world.cell(el.state.player.x, el.state.player.y).deco;
+      }),
+    ).not.toBe('planschbecken');
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Orte der Wald-Welt, die antworten (#147 Aufgabe 5), über den Entwickler-Schalter (`?entwickler=wald`): Die Figur läuft
 // über eine Wurzel des Riesenbaums und unter dem Wurzelbogen hindurch (Rückmeldung des Vaters: „man kann nicht über die
 // Wurzeln gehen“), goldene Blätter rieseln; sie springt in einen Laubhaufen (Blätter wirbeln), läuft unter dem tiefsten

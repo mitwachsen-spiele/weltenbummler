@@ -11,7 +11,9 @@
 // Klippe liegt die freie Fläche für unter Wasser: Der Grundriss legt dort nichts hin (Test). Lage wie die Wüste: gerade
 // hinter dem Gang oder daneben (`Gang.aside`). Seit W4 (Zuhause) das Pfahlhaus ums Bett, Tröge aus Treibholz, vier
 // Kokospalmen am Strand und auf der Insel und Seegras im Wasser am Ufer der Bucht (`WASSER.shore`; Pflücken und Füttern in
-// mitwachsen-chores.ts, Bild in mitwachsen-wasser-home-look.ts). Der Grundriss hängt nicht vom Seed ab (`wasserPlan`). Alle Lagen [quer,
+// mitwachsen-chores.ts, Bild in mitwachsen-wasser-home-look.ts). Seit W7 die Muschelrutsche am Weststrand: Rutschfelsen,
+// Treppe aus Felsstufen, Startplatz, Rinne als Spirale um den Felsen und das begehbare Planschbecken
+// (mitwachsen-wasser-rutsche-place.ts). Der Grundriss hängt nicht vom Seed ab (`wasserPlan`). Alle Lagen [quer,
 // nach Norden] relativ zur Mitte des Raums (`WASSER_ROOM`), wie in src/data/games/worlds/wasser/mitwachsen-wasser.ts.
 // Muster: der Grundriss der Wüste (worlds/sand/mitwachsen-sand.ts, #217 Aufgabe 2). Teil des Welt-Pakets (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
@@ -35,6 +37,7 @@ import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-wasser-tiere';
 import { riffHeights } from './mitwachsen-wasser-riff';
+import { placeRutsche } from './mitwachsen-wasser-rutsche-place';
 
 const [CX, CY] = WASSER.centre;
 const { rx, ry } = WASSER.shape;
@@ -297,6 +300,8 @@ export function buildWasser(
   // Gang ab seiner Mitte gehört zur Wasserwelt (dort wechselt die Tieranzeige), wie bei Wald und Wüste
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
+  // die Muschelrutsche am Weststrand (W7): Rutschfelsen, Treppe, Startplatz, Rinne und Planschbecken
+  placeRutsche(at, map, put);
   const home = placeHome('wasser', bed);
   homeGround(home, map, onWay, put);
   const reach = reachOf(home.wake, map);

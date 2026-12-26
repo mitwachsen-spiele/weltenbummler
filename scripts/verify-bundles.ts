@@ -290,16 +290,18 @@ export const RULES: Rule[] = [
       // `?entwickler=wasser&probe=…`), W1 der Grundriss (Strand, See, Insel, Brücke, Stege, Riff) mit Platzhaltern im
       // Bild, W4 das Zuhause (Pfahlhaus, Kokospalmen, Seegras, Tröge aus Treibholz), W5 die Tiere (Modelle der acht Arten,
       // Lieblingsorte, Begegnung samt dem gemeinsamen Modul `mitwachsen-meet.ts`, die Schwimmer im See), W2 das Riff als
-      // Rand (Höhe, Felsen, nasser Fuß mit Schaum); hinter
+      // Rand (Höhe, Felsen, nasser Fuß mit Schaum), W7 die Muschelrutsche (Bau, Fahrt, Bild, Ton samt dem gemeinsamen
+      // Bogen-Modul und dem gemeinsamen Weg der Rutschen `mitwachsen-ride-slide.ts`); hinter
       // `WASSER_LIVE`, bis W11 nur per Entwickler-Schalter geholt
       { chunks: /\/welt-wasser\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wasser-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wasser)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 29,3 KB (30 030 Bytes, 26.12.2026, W2: Riff als Rand mit Höhe, Felsen, nassem Fuß und Schaum, über der
-    // Grenze von 28,6 KB aus W5; davor 25,9 KB, 26 570 Bytes): Grenze nach gemessen + 10 % (die Wüste brauchte am Ende
-    // gut 180 KB; die Wasserwelt wächst mit jeder Lieferung nach der Regel)
-    budget: 32.3 * 1024,
+    // Gemessen 62,1 KB (26.12.2026, W7: die Muschelrutsche bringt wie die Dünenrutsche der Wüste in
+    // Aufgabe 6 das gemeinsame Bogen-Modul mit (bend, curve, bend-pose, band-fine, ribbon, sheet, glide-clock) und den
+    // gemeinsamen Weg der Rutschen; über der Grenze von 32,3 KB aus W2, davor 29,3 KB, 30 030 Bytes): Grenze nach
+    // gemessen + 10 % (die Wüste brauchte am Ende gut 180 KB; die Wasserwelt wächst mit jeder Lieferung nach der Regel)
+    budget: 68.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

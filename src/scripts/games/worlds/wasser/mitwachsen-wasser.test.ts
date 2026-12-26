@@ -15,6 +15,7 @@ import { PACK_IDS } from '../../mitwachsen-packs';
 import { WASSER_PACK, reachable, seedRange, seedsFor, walkSteps, worldOf } from '../../test-worlds';
 import { RIFF, cellOf, islandAt, placeWasser, wasserPlan, walkable } from './mitwachsen-wasser';
 import { WASSER_DECOS, wasserBoxes } from './mitwachsen-wasser-look';
+import { MUSCHEL_DECOS } from './mitwachsen-wasser-rutsche-look';
 import { pack } from '.';
 
 beforeAll(() => tryLive('wasser'));
@@ -23,6 +24,8 @@ afterAll(() => tryLive('wasser', false));
 /** Seeds 1–20 im tiefen Lauf, sonst die üblichen; dazu die Seeds ohne Platz und die Grotte ohne Platz aus W0 */
 const SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), 209, 745, 851, 660])];
 const key = (x: number, y: number) => `${x},${y}`;
+/** Dinge der Muschelrutsche (W7) */
+const SLIDE: ReadonlySet<string> = new Set(MUSCHEL_DECOS);
 /** Die Welt eines Seeds mit der Wasserwelt (nur ihr Paket; bis W12 nur mit Schalter gebaut) */
 const wasserWorld = (seed: number) => worldOf(seed, [WASSER_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, WASSER_PACK) as ReturnType<typeof placeWasser>;
@@ -46,6 +49,8 @@ describe('Wasserwelt: gebaut hinter dem Muscheltor', () => {
       const p = at(c.u, c.v);
       if (nearBed(bed, ...p) || way.has(key(...p))) continue;
       const cell = w.cell(...p);
+      // die Muschelrutsche (W7) setzt Fels, Rinne, Treppe und Becken auf den Strand: geprüft in mitwachsen-wasser-rutsche.test.ts
+      if (SLIDE.has(cell.deco ?? '')) continue;
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
       const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid';
       if (kind !== want || cell.h !== c.h) bad.push(`${c.u},${c.v}: ${kind} ${cell.h} statt ${want} ${c.h}`);
@@ -65,7 +70,8 @@ describe('Wasserwelt: gebaut hinter dem Muscheltor', () => {
       for (const c of wasserPlan().values()) {
         const p = at(c.u, c.v);
         const n = dist.get(key(...p));
-        if (walkable(c) && !nearBed(bed, ...p) && n === undefined) bad.push(`nicht erreicht ${c.u},${c.v}`);
+        const slid = w.cell(...p).solid && SLIDE.has(w.cell(...p).deco ?? ''); // Fels und Rinne der Muschelrutsche (W7)
+        if (walkable(c) && !slid && !nearBed(bed, ...p) && n === undefined) bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (n !== undefined) far = Math.max(far, n);
         if ((c.kind === 'water' || c.kind === 'tower') && standHeight(w, ['wasser'], ...p) !== null)
           bad.push(`Stand auf ${c.kind} ${c.u},${c.v}`);
@@ -140,7 +146,8 @@ describe('Wasserwelt: gebaut hinter dem Muscheltor', () => {
     (seed) => {
       const w = wasserWorld(seed);
       const spots = w.spotsOf('wasser');
-      expect(spots.length).toBeGreaterThan(2400);
+      // seit W7 etwas weniger (2 348 in Seed 1): Fels, Rinne, Treppe und Becken der Muschelrutsche sind keine Wohnplätze
+      expect(spots.length).toBeGreaterThan(2300);
       const bad = spots.filter(([x, y]) => {
         const c = w.cell(x, y);
         return c.region !== 'wasser' || c.ground === 'water' || !!c.deco || !!c.garden || c.solid;
@@ -221,6 +228,11 @@ describe('Wasserwelt: Paket, Entwickler-Schalter und Bild', () => {
       tower: WASSER_COLORS.tower[1],
       schilf: WASSER_COLORS.schilf[1],
       palm: WASSER_COLORS.wedel[0],
+      // die Muschelrutsche (W7), gleich ihren Farben: mitwachsen-wasser-rutsche.test.ts
+      rutsche: WASSER_MAP.rutsche,
+      fels: WASSER_MAP.fels,
+      stufe: WASSER_MAP.stufe,
+      becken: WASSER_MAP.becken,
     });
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'palm', h: 1, ground: 'sand' }))).toBe(WASSER_MAP.palm);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'water', h: 0, grass: true }))).toBe(

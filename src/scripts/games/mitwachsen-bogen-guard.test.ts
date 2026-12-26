@@ -69,8 +69,9 @@ import {
 /** Die Fahrten des Sandseglers: in mitwachsen-bogen-guard-segler.test.ts */
 const SEGLER: ReadonlySet<string> = new Set(['segler', 'segler-tor']);
 
-beforeAll(() => tryLive('sand'));
-afterAll(() => tryLive('sand', false));
+// die Wüste und die Wasserwelt (#235 W7: die Muschelrutsche braucht ihre Welt) mit Schalter
+beforeAll(() => (tryLive('sand'), tryLive('wasser')));
+afterAll(() => (tryLive('sand', false), tryLive('wasser', false)));
 
 describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
   it('jede RideId hat ein Fahrzeug in den Paketen, und jedes Fahrzeug eine RideId', () => {

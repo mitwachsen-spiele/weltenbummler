@@ -7,7 +7,9 @@
 // scripts/measure-wasser.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal. Ergebnis als Tabelle; die Zahlen
 // stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. `PROBES=` (leer) misst nur ohne Probe. Mit `SPOT=rand` (W2)
 // steht die Figur statt am Bett vor der hohen Klippe des Riffs im Norden (zwei Reihen vor dem nördlichsten Feld der
-// Wasserwelt, auf dem man steht). Muster: die Messung der Wüste (scripts/measure-sand.ts).
+// Wasserwelt, auf dem man steht). Mit `SPOT=rutsche` (W7) steht die Figur oben vor der Muschelschale und rutscht immer
+// wieder hinab (unten zurück nach oben und wieder hinein; mit `STILL=1` nur im Stand vor der Schale). Muster: die Messung
+// der Wüste (scripts/measure-sand.ts).
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -21,12 +23,12 @@ const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 
 type Stats = { frames: number; ms: number; maxMs: number };
-type Cell = { solid: boolean; ground: string };
+type Cell = { solid: boolean; ground: string; deco?: string | null; note?: number };
 type El = {
   gl3d: { stats: Stats } | null;
   renderer: { draw(...a: unknown[]): unknown };
-  apply(cmd: { type: 'move'; dir: string }): void;
-  state: { player: { x: number; y: number; dir: string } };
+  apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+  state: { player: { x: number; y: number; dir: string }; ride?: unknown; animals: { x: number; y: number }[] };
   world: {
     cell(x: number, y: number): Cell;
     realm(x: number, y: number): string;
@@ -49,9 +51,60 @@ async function waitServer() {
   throw new Error('Server kommt nicht');
 }
 
+/** `SPOT=rutsche` (W7): oben vor die Muschelschale; ohne `STILL` hinein und unten immer wieder zurück nach oben */
+async function slideSpot(page: Page) {
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node, quiet) => {
+    let still = quiet;
+    const el = node as unknown as El;
+    const bed = el.world.homes.wasser!.bed;
+    const cells: [number, number, number][] = [];
+    for (let y = bed[1] - 80; y <= bed[1] + 80; y++)
+      for (let x = bed[0] - 80; x <= bed[0] + 80; x++) {
+        const c = el.world.cell(x, y);
+        if (c.deco === 'muschelrutsche') cells.push([x, y, c.note ?? 0]);
+      }
+    cells.sort((a, b) => a[2] - b[2]);
+    // ohne Rutsche (ein Bau vor W7, zum Vergleich): dieselbe Stelle aus dem Grundriss, die oberste Stufe [−15, −56]
+    // relativ zum Bett [3, −63], wie das Raster des Gangs
+    const out = el.world.gates.get('wasser')!.out;
+    const across = out[0] ? [0, 1] : [1, 0];
+    const plan = (u: number, v: number) =>
+      [bed[0] + across[0]! * (u - 3) + out[0] * (v + 63), bed[1] + across[1]! * (u - 3) + out[1] * (v + 63), 0] as [
+        number,
+        number,
+        number,
+      ];
+    const [a, b] = (cells.length ? cells : [plan(-15, -55), plan(-15, -54)]) as [
+      [number, number, number],
+      [number, number, number],
+    ];
+    const top = [2 * a[0] - b[0], 2 * a[1] - b[1]] as const;
+    const dir = a[0] > top[0] ? 'e' : a[0] < top[0] ? 'w' : a[1] > top[1] ? 's' : 'n';
+    if (!cells.length) still = true;
+    const up = () => {
+      el.state = {
+        ...el.state,
+        animals: el.state.animals.filter((t) => Math.hypot(t.x - top[0], t.y - top[1]) > 14),
+        player: { x: top[0], y: top[1], dir },
+      };
+      el.lift();
+    };
+    up();
+    if (still) return;
+    setTimeout(() => el.apply({ type: 'move', dir, fresh: true }), 2500);
+    setInterval(() => {
+      if (el.state.ride) return;
+      up();
+      setTimeout(() => el.apply({ type: 'move', dir, fresh: true }), 300);
+    }, 1000);
+  }, !!process.env.STILL);
+  await page.waitForTimeout(1500);
+}
+
 /** Ein Lauf im Stand am Bett der Lichtung, mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
-  await page.goto(`${BASE}/?entwickler=wasser${probe ? `&probe=${probe}` : ''}`);
+  await page.goto(`${BASE}/?entwickler=wasser${SPOT === 'rutsche' ? ',fahrt' : ''}${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible()) await ok.click();
@@ -76,6 +129,7 @@ async function run(page: Page, probe: string) {
     });
     await page.waitForTimeout(1500);
   }
+  if (SPOT === 'rutsche') await slideSpot(page);
   await game.evaluate((node) => {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });

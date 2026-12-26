@@ -44,7 +44,8 @@ export type RideId =
   | 'baumrutsche' // Baumrutsche der Wald-Welt (#168 Aufgabe C4): nur bergab vom Rand der Krone auf den Boden
   | 'duenenrutsche' // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6): nur bergab vom Gipfel der großen Düne in den Sand
   | 'dattelbahn' // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8): eine Schleife mit drei Halten auf dem Bohlengleis
-  | 'segler'; // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9)
+  | 'segler' // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9)
+  | 'muschelrutsche'; // Muschelrutsche der Wasserwelt (#235 W7): nur bergab vom Rutschfelsen ins Planschbecken
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -518,6 +519,22 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pennant: 'pyramide',
     out: 'bereit',
     always: true,
+    perch: true,
+  },
+  // Muschelrutsche der Wasserwelt (#235 W7, Plan docs/games/wasserwelt.md, Konzept Teil B „Die Muschelrutsche“): eine
+  // rosa Muschelschale gleitet auf einer Spirale aus Muschelplatten einmal fast ganz um den Rutschfelsen am Weststrand
+  // und gerade hinaus ins begehbare Planschbecken. Wie die Dünenrutsche (Konzept: „das Tempo ist dasselbe“): `pace` 0,5,
+  // gemessen längs der Rinne samt Höhe (`RideRoute.seen`), sanft an- und auslaufen, keine feste Dauer (`ticks` 5 bis 90
+  // halten nur Ausreißer; die Spirale ist länger als die Düne); Glitzi sitzt auf dem Schoß des Kinds in der Schale
+  // (`perch`). Signal C4 → E5 → G5 (eigene Töne, kein Ruf eines Tiers): der Platsch am Ende jeder Fahrt, der einzige Ton
+  {
+    id: 'muschelrutsche',
+    gate: 'wasser',
+    ticks: [5, 90],
+    pace: 0.5,
+    signal: [261.63, 659.25, 783.99],
+    color: '#e9a0b4',
+    slide: true,
     perch: true,
   },
 ];

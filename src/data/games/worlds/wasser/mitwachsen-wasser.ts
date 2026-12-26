@@ -107,7 +107,7 @@ export const WASSER = {
   places: {
     strand: { at: [-8, -60] as Spot, r: 6 },
     rutschfelsen: { at: [-20, -52] as Spot, r: 4 },
-    planschbecken: { at: [-13, -55] as Spot, r: 3 },
+    planschbecken: { at: [-9.5, -58.5] as Spot, r: 3 },
     gezeitenbecken: { at: [-27, -32] as Spot, r: 4 },
     schilf: { at: [25, -30] as Spot, r: 4 },
     wasserfall: { at: [21, -4] as Spot, r: 3 },
@@ -191,6 +191,37 @@ export const WASSER = {
    * schaut aus Süden), steigt es nur so steil wie die Sichtlinie in 2D (`slope` je Reihe) und ist durchscheinend
    */
   riff: { foot: 2, south: 2.6, north: 5.4, bump: 0.35, slope: 1.1, front: 6 },
+  // ——— Muschelrutsche (W7, worlds/wasser/mitwachsen-wasser-rutsche*.ts) ———
+  /**
+   * Die Muschelrutsche am Weststrand (Konzept Teil B „Die Muschelrutsche“, Skizze 5: „Eine Spirale aus Muschelplatten
+   * windet sich um den Rutschfelsen am westlichen Strand und endet mit einem großen Platsch im Planschbecken“). Der
+   * Rutschfelsen steht um `rock` (alles, was die Spirale umschließt, Höhe im Bild `crag` bis `peak` Blöcke über dem
+   * Strand). Oben am Startplatz `start` (begehbar, `top` Blöcke über dem Strand; dort liegt die Muschelschale) geht es
+   * nach Norden los, dann einmal fast ganz links herum um den Felsen bis in den Süden (je Ecke `corners` [quer, nach
+   * Norden, Halbmesser des Bogens]: von 4,6 auf 6 Felder, nie enger als 4 wie die Dünenrutsche) und gerade nach Osten
+   * ins Planschbecken (`splash`, das letzte Feld der Bahn). Hinauf führt vom Feld hinter dem Startplatz eine Treppe aus
+   * Felsstufen nach Osten (`stair`, je Stufe eins tiefer). Das Planschbecken (`pool`, Kreis): flaches, begehbares Wasser
+   * auf dem Strand (`Cell.bath` wie das warme Becken der Lava-Welt), füllt den Eimer nie
+   */
+  slide: {
+    rock: [-20, -52] as Spot,
+    start: [-15, -55] as Spot,
+    corners: [
+      [-15, -52, 4.6],
+      [-16.3, -48.3, 4.8],
+      [-20, -46.5, 5.1],
+      [-24.1, -47.9, 5.3],
+      [-26, -52, 5.5],
+      [-24.4, -56.4, 5.8],
+      [-20, -58, 6],
+    ] as readonly (readonly [number, number, number])[],
+    splash: [-11, -58] as Spot,
+    top: 4,
+    stair: { from: [-15, -56] as Spot, step: [1, 0] as Spot },
+    crag: 1.8,
+    peak: 3.2,
+    pool: { at: [-9.5, -58.5] as Spot, r: 2.6 },
+  },
 } as const;
 
 /**

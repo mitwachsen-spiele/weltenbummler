@@ -26,7 +26,6 @@ import {
 } from '../../../../data/games/worlds/sand/mitwachsen-sand-rutsche-model';
 import { bandProbes, bandSheets, type BandProbe, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
-import { poseOnBend } from '../../../../lib/games/bend-pose';
 import { arcAt } from '../../../../lib/games/curve';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import { ridePos } from '../../../../lib/games/glide-clock';
@@ -45,11 +44,11 @@ import type { Scored } from '../../sfx';
 import { BED, CUSHION, SLAB } from './mitwachsen-sand-rutsche-place';
 import {
   DUENENRUTSCHE,
+  DUENEN_RUN,
   DUENEN_SPEC,
   duenenRoute,
   slideBend,
   slideCells,
-  slideZ,
   slideZAt,
 } from './mitwachsen-sand-rutsche';
 import { swellSurface } from './mitwachsen-sand-duene-hang';
@@ -301,13 +300,7 @@ function downDir(path: readonly Point[]): Dir {
  * stufenlosem Kurs und Blickrichtung die Rinne hinab
  */
 export function schaleAt(world: World, p: number): { x: number; y: number; z: number; yaw: number; dir: Dir } {
-  const r = duenenRoute(world);
-  const b = r && bendFor(r);
-  const path = slideCells(world);
-  const q = Math.max(0, Math.min(path.length - 1, p));
-  if (!b) return { x: path[0]?.[0] ?? 0, y: path[0]?.[1] ?? 0, z: slideZ(world, q), yaw: 0, dir: 's' };
-  const pose = poseOnBend(b, q);
-  return { x: pose.x, y: pose.y, z: slideZ(world, q), yaw: pose.yaw, dir: pose.dir };
+  return DUENEN_RUN.poseAt(world, p);
 }
 
 /** So viele Körner rieseln hinter der Schale; so weit (Felder längs des Bogens) liegen sie auseinander */

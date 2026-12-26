@@ -9,6 +9,9 @@
 // des ersten Treffens eines Schwimmers (`score`); die Tiere an Land zeichnet der Kern aus ihren Modellen.
 // W2 (Riff als Rand): helle, runde Felsen mit nassem Fuß und Schaum (mitwachsen-wasser-riff-look.ts), durchscheinend,
 // wo sie die Figur oder ein Tier verdecken (`crowns`, wie die Sandberge der Wüste).
+// W7 (Muschelrutsche): Rutschfelsen, Treppe, Startplatz, Rinne aus Muschelplatten und Planschbecken (`decos`), die
+// Muschelschale mit Kind und Glitzi und die Spritzringe im Becken (`bodies`, gleich in 2D und 3D), der Platsch mit
+// aufsteigenden Blasen (`rideFx`, mitwachsen-wasser-rutsche-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -19,6 +22,7 @@ import { HOME_DECOS, deckPlate, homeBoxes, homeFoot } from './mitwachsen-wasser-
 import { swimBodies, wesenScore } from './mitwachsen-wasser-schwimmer-look';
 import { meetScore } from './mitwachsen-wasser-tiere';
 import { riffDeco } from './mitwachsen-wasser-riff-look';
+import { MUSCHEL_DECOS, muschelBodies, muschelDeco, muschelFx } from './mitwachsen-wasser-rutsche-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -38,6 +42,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     diele: floored,
     pfahlhaus: floored,
     riff: riffDeco, // das Riff am Rand: helle, runde Felsen, nasser Fuß mit Schaum (W2)
+    ...Object.fromEntries(MUSCHEL_DECOS.map((d) => [d, muschelDeco])), // Muschelrutsche (W7)
   },
   crowns: true, // Felsen vor Figur, Tieren und Booten scheinen durch (W2, wie die Sandberge der Wüste)
   ground: () => null,
@@ -45,8 +50,10 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)
   bodies: (state, world, at) => [
     ...swimBodies(state, world, at), // Seekühe und Delfine an ihren festen Stellen (W5)
+    ...muschelBodies(state, world, at), // die Muschelschale und die Spritzringe im Planschbecken (W7)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste Treffen
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : wesenScore(e)),
+  rideFx: (e) => muschelFx(e), // der Platsch am Ende der Rutschfahrt (W7)
 });

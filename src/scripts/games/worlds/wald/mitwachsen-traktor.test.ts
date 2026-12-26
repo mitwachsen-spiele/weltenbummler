@@ -179,6 +179,7 @@ describe('Traktor: Eintrag', () => {
       'duenenrutsche', // die Palmblatt-Schale der Dünenrutsche der Wüstenwelt (#217 Aufgabe 6)
       'dattelbahn', // das Sonnendach der Lok der Dattelbahn der Wüstenwelt (#217 Aufgabe 8)
       'segler', // der Ausguck-Korb am Mast des Sandseglers der Wüstenwelt (#217 Aufgabe 9)
+      'muschelrutsche', // die Muschelschale der Muschelrutsche der Wasserwelt (#235 W7)
     ]);
     expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', 'baumrutsche', 'seilzug']);
     expect(pack.sights!.map((x) => x.id)).toContain('halt:traktor');
