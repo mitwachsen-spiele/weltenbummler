@@ -8,8 +8,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { animalId, type Point } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
-import { arcOfBend, bendFor, motionOf, type Bend } from '../../lib/games/bend';
-import { glide, glideFrac, ridePos, type Glide } from '../../lib/games/glide-clock';
 import type { Ride, RideEvent } from './mitwachsen-pack-types';
 import { TAP_REACH, haltsOf } from './mitwachsen-ride-kit';
 import { ridden } from './mitwachsen-ride-save';
@@ -18,7 +16,7 @@ import type { RideRoute } from './mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
 import { FAHRT_PACK, SAND_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
-import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
+import { haltLoopPicture, haltLoopProblems } from './test-bogen';
 import { rideRules } from './worlds/fahrt/mitwachsen-ride';
 import { HALT_HOLD } from './worlds/fahrt/mitwachsen-ride-halts';
 import { dracheAt } from './worlds/wolken/mitwachsen-drache';
@@ -168,84 +166,19 @@ describe('Dattelbahn: fahren', () => {
 
 // ── Im Bild: Bild für Bild wie die Spielseite (glatte Uhr, 60 Bilder je s, jeder dritte Takt ein Bild zu spät) ────────
 
-const FPS = 60;
-const TICK_MS = 100;
-
-/** Eine Fahrt ab dem Halt `at` mit der echten Fahr-Engine, gelesen wie die Spielseite: je Bild die Stelle, über das Ende der Runde fortgezählt */
-function picture(w: World, r: RideRoute, at: number) {
-  const len = r.path.length - 1;
-  const engine = rideRules(dattelbahn);
-  const stop = bahnStops(w).find((s) => s.at === at)!;
-  const s: State = { ...onBoard(w, stop.halt), tick: 0, stand: { [DATTELBAHN]: at } };
-  const events: RideEvent[] = [];
-  const push = { push: (...e: unknown[]) => void events.push(...(e as RideEvent[])) };
-  engine.move(s, w, { type: 'move', dir: s.player.dir, fresh: true, tap: true, ride: DATTELBAHN }, push);
-  const out: { p: number; stay: boolean }[] = [];
-  let [count, tickAt, k, g, lap, last] = [0, 0, 1, undefined as Glide | undefined, 0, -1];
-  for (let f = 1; f < FPS * 600 && s.ride; f++) {
-    const t = (f * 1000) / FPS;
-    for (let next = k * TICK_MS + (k % 3 === 0 ? 1000 / FPS : 0); next <= t;) {
-      s.tick++;
-      engine.tick(s, w, push);
-      [count, tickAt, k] = [count + 1, next, k + 1];
-      next = k * TICK_MS + (k % 3 === 0 ? 1000 / FPS : 0);
-    }
-    g = glide(g, t, count, tickAt, TICK_MS);
-    const ride: Ride | undefined = s.ride;
-    if (!ride || ride.phase === 'seated') continue;
-    let p = ridePos(ride, { frac: Math.min(1, (t - tickAt) / TICK_MS), glide: glideFrac(g, count) });
-    if (p >= len - 1e-9) p = len;
-    if (last >= 0 && p + lap < last - len / 2) lap += len;
-    if (ride.phase === 'arrive' && p + lap >= last && p + lap - last < 1e-9) break;
-    last = p + lap;
-    out.push({ p: p + lap, stay: !!ride.stay });
-  }
-  return { frames: out, events, s };
-}
-
 describe('Dattelbahn im Bild: ab jedem Halt geschmeidig über die anderen Halte hinweg', () => {
   it.each(BAHN_HALTS.map((h, i) => [h, i]))(
     'ab dem Halt %s: nie zurück, kein Ruck, nirgends stehen außer an den Halten, Drehung, Sprung und Einfahrt nach den Grenzen des Bogen-Guards',
     (_, i) => {
       const w = sandWorld(1);
       const r = bahnRoute(w)!;
-      const b: Bend = bendFor(r)!;
-      const len = r.path.length - 1;
       const at = haltsOf(r)[i]!;
-      const arc = (p: number) => {
-        const total = arcOfBend(b, len);
-        const laps = Math.floor(p / len + 1e-9);
-        return laps * total + arcOfBend(b, p - laps * len);
-      };
-      const { frames, events, s } = picture(w, r, at);
+      const stop = bahnStops(w).find((s) => s.at === at)!;
+      const start: State = { ...onBoard(w, stop.halt), tick: 0, stand: { [DATTELBAHN]: at } };
+      const { frames, events, s } = haltLoopPicture(rideRules(dattelbahn), DATTELBAHN, start, w, r);
       expect(s.ride?.phase).toBe('arrive');
-      const problems: string[] = [];
-      const d = frames.slice(1).map((f, j) => arc(f.p) - arc(frames[j]!.p));
-      d.forEach((x, j) => {
-        if (x < -1e-9) problems.push(`zurück bei Bild ${j}: ${x.toFixed(4)}`);
-        if (j > 0 && Math.abs(x - d[j - 1]!) > MAX_JERK)
-          problems.push(`Ruck bei Bild ${j}: ${(x - d[j - 1]!).toFixed(4)}`);
-      });
-      const from = d.findIndex((x) => x > 1e-9);
-      let still = 0;
-      d.forEach((x, j) => {
-        still = j > from && x < 1e-9 && !frames[j + 1]!.stay && !frames[j]!.stay ? still + 1 : 0;
-        if (still > 2 && j < d.length - 2) problems.push(`steht im Bild bei ${j}`);
-      });
-      const parts: number[][] = [[]];
-      frames.forEach((f) => (f.stay ? parts.at(-1)!.length && parts.push([]) : parts.at(-1)!.push(f.p)));
-      const pieces = parts.filter((x) => x.length > 10);
-      expect(pieces.length).toBe(3); // von jedem Halt zum nächsten, zuletzt zurück
-      for (const piece of pieces) {
-        const base = Math.floor(piece[0]! / len + 1e-9) * len;
-        const m = motionOf(
-          b,
-          piece.filter((_, j) => j % 3 === 0 || j === piece.length - 1).map((p) => p - base),
-        );
-        if (m.turn > MAX_TURN) problems.push(`Drehung ${m.turn.toFixed(3)}`);
-        if (m.jump > MAX_JUMP) problems.push(`Sprung ${m.jump.toFixed(3)}`);
-        if (m.arrive > MAX_ARRIVE) problems.push(`Einfahrt ${m.arrive} Bilder`);
-      }
+      const { problems, pieces } = haltLoopProblems(r, frames);
+      expect(pieces).toBe(3); // von jedem Halt zum nächsten, zuletzt zurück
       expect(problems).toEqual([]);
       expect(events.filter((e) => e.what === 'halt').length).toBe(2);
     },

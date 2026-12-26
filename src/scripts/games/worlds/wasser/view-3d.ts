@@ -6,7 +6,8 @@
 // durchscheinend (`see`). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will
 // (`pack.view3d`, index.ts): im Build `_astro/welt-wasser-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // W7: Rutschfelsen, Treppe, Startplatz, Rinne und Planschbecken wie in 2D (mitwachsen-wasser-rutsche-look.ts); die
-// Schale kommt als Körper aus `View2D.bodies`.
+// Schale kommt als Körper aus `View2D.bodies`. W8: der Möwenfelsen wie in 2D (mitwachsen-wasser-boot-look.ts); Boot und
+// Fenster unter Wasser kommen als Körper aus `View2D.bodies`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
@@ -16,6 +17,7 @@ import { WASSER_DECOS, wasserBoxes } from './mitwachsen-wasser-look';
 import { HOME_DECOS, deckFloor, homeBoxes } from './mitwachsen-wasser-home-look';
 import { riffDeco } from './mitwachsen-wasser-riff-look';
 import { MUSCHEL_DECOS, muschelDeco } from './mitwachsen-wasser-rutsche-look';
+import { rockDeco } from './mitwachsen-wasser-boot-look';
 
 const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
 /** Boden des Pfahlhauses (W4): Kachel aus Brettern statt eines Quaders über dem Boden (Füllrate, gemessen im Plan) */
@@ -30,6 +32,7 @@ export const view3d: View3D = {
     ...Object.fromEntries(HOME_DECOS.map((d) => [d, home])),
     riff: riffDeco, // das Riff am Rand wie in 2D (W2), vor der Figur durchscheinend (`see`)
     ...Object.fromEntries(MUSCHEL_DECOS.map((d) => [d, muschelDeco])), // Muschelrutsche (W7)
+    moewenfels: rockDeco, // der Möwenfelsen (W8), wie in 2D
   },
   ground: (c) => (deckFloor(c) ? DECK : null),
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)

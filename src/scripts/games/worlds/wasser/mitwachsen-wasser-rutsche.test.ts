@@ -204,7 +204,7 @@ describe('Muschelrutsche: Eintrag', () => {
     expect(MUSCHEL_SPEC.signal.every(penta)).toBe(true);
     const signals = RIDES.map((r) => r.signal.join());
     expect(new Set(signals).size).toBe(signals.length);
-    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual([MUSCHELRUTSCHE]);
+    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual([MUSCHELRUTSCHE, 'glasboot']); // dazu das Glasbodenboot (W8)
     expect(pack.rules?.more).toContain(muschelrutsche);
     expect([EASE, DEPART_SLIDE]).toEqual([2, 10]); // wie die Dünenrutsche seit dem Review der Wüste
     const w = wasserWorld(1);

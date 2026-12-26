@@ -215,6 +215,7 @@ export type Deco =
   | 'rutschfels' // Rutschfelsen der Muschelrutsche (fest; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W7)
   | 'felsstufe' // Felsstufe der Treppe auf den Rutschfelsen (begehbar; #235 W7)
   | 'planschbecken' // Planschbecken am Fuß der Muschelrutsche: flaches Wasser, begehbar (`bath`), füllt den Eimer nie (#235 W7)
+  | 'moewenfels' // Möwenfelsen im See östlich der Insel, um ihn fährt das Glasbodenboot (fest, im Wasser; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W8)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

@@ -185,6 +185,7 @@ const WASSER_DECO: Partial<Record<Deco, string>> = {
   rutschfels: WASSER_MAP.fels,
   felsstufe: WASSER_MAP.stufe,
   planschbecken: WASSER_MAP.becken,
+  moewenfels: WASSER_MAP.fels, // Möwenfelsen im See (W8): warmgrau wie der Rutschfelsen
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten- oder Wasserwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege); sonst undefined */

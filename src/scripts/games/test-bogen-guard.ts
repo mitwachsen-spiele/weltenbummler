@@ -360,6 +360,8 @@ export const NO_TRACK: Readonly<Record<string, string>> = {
     'Gondel und Station; das Seil zeichnet mitwachsen-gondel-seil-look.ts',
   'scripts/games/worlds/wolken/mitwachsen-blase-look.ts': 'Glitzerblase fliegt ohne Spur, Ring und Zahlensteine',
   'scripts/games/worlds/lava/mitwachsen-topf-look.ts': 'Topfboot schwimmt ohne Spur, Steg, Zahlensteine und Insel',
+  'scripts/games/worlds/wasser/mitwachsen-wasser-boot-look.ts':
+    'Glasbodenboot schwimmt ohne Spur; Möwenfelsen und Fenster unter Wasser liegen im Raster der Karte',
 };
 /** Wo der Guard nach Quellen sucht, die Spuren zeichnen (relativ zu src) */
 export const TRACK_DIRS = ['scripts/games', 'data/games', 'lib/games'];
@@ -645,6 +647,13 @@ export const JOURNEYS: Journey[] = [
  * (`Ride.off`, bremst über `offEase` der `brakeOf` Felder) an einem Feld unterwegs; gemessen an drei Stellen der Runde (ein Drittel, die
  * Hälfte, zwei Drittel), wo immer das Fahrzeug dort halten darf: Jedes Feld muss sanft und zügig erreichbar sein
  */
+/**
+ * Schleife mit Halten (#217 Aufgabe 8, die Dattelbahn; #235 W8, das Glasbodenboot): an jedem weiteren Halt hält sie sanft
+ * (`haltEase`, wie die Fahr-Engine, `offEase` der `brakeOf` Felder) und fährt sanft weiter; geprüft je Halt die Einfahrt
+ * und das Stück davor und danach
+ */
+const haltStops: NonNullable<Journey['stops']> = (r, v) =>
+  (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) }));
 const STOPS: Readonly<Record<string, Journey['stops']>> = {
   'traktor-tor': (r) => {
     const at = holdOf(r);
@@ -655,10 +664,8 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
     const at = seglerHold(r);
     return at === undefined ? [] : [{ at, d: r.ease }];
   },
-  // Schleife mit Halten (#217 Aufgabe 8, die Dattelbahn): an jedem weiteren Halt hält sie sanft (`haltEase`, wie die
-  // Fahr-Engine, `offEase` der `brakeOf` Felder) und fährt sanft weiter; geprüft je Halt die Einfahrt und das Stück davor
-  // und danach
-  dattelbahn: (r, v) => (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) })),
+  dattelbahn: haltStops,
+  glasboot: haltStops,
 };
 const offStops: NonNullable<Journey['stops']> = (r, v) => {
   const len = r.path.length - 1;

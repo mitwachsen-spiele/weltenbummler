@@ -82,6 +82,7 @@ describe('Grubenbähnchen Funkel', () => {
       'dattelbahn', // Dattelbahn der Wüstenwelt (#217 Aufgabe 8)
       'segler', // Sandsegler der Wüstenwelt (#217 Aufgabe 9)
       'muschelrutsche', // Muschelrutsche der Wasserwelt (#235 W7)
+      'glasboot', // Glasbodenboot der Wasserwelt (#235 W8)
     ]);
     expect(funkel.spec).toBe(FUNKEL);
     expect('ready' in funkel).toBe(false); // es erscheint nie von selbst: der Maulwurf gräbt den Gang

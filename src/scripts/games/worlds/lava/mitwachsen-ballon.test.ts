@@ -221,6 +221,7 @@ describe('Glutballon: Eintrag', () => {
       'dattelbahn', // das Sonnendach der Lok der Dattelbahn der Wüstenwelt (#217 Aufgabe 8)
       'segler', // der Ausguck-Korb am Mast des Sandseglers der Wüstenwelt (#217 Aufgabe 9)
       'muschelrutsche', // die Muschelschale der Muschelrutsche der Wasserwelt (#235 W7)
+      'glasboot', // das Glasbodenboot der Wasserwelt (#235 W8)
     ]);
     // samt Topfboot, Hebekran und Obsidianrutsche (`rules.more`, Aufgabe 10)
     expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);

@@ -45,7 +45,8 @@ export type RideId =
   | 'duenenrutsche' // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6): nur bergab vom Gipfel der großen Düne in den Sand
   | 'dattelbahn' // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8): eine Schleife mit drei Halten auf dem Bohlengleis
   | 'segler' // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9)
-  | 'muschelrutsche'; // Muschelrutsche der Wasserwelt (#235 W7): nur bergab vom Rutschfelsen ins Planschbecken
+  | 'muschelrutsche' // Muschelrutsche der Wasserwelt (#235 W7): nur bergab vom Rutschfelsen ins Planschbecken
+  | 'glasboot'; // Glasbodenboot der Wasserwelt (#235 W8): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -535,6 +536,26 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [261.63, 659.25, 783.99],
     color: '#e9a0b4',
     slide: true,
+    perch: true,
+  },
+  // Glasbodenboot der Wasserwelt (#235 W8, Plan docs/games/wasserwelt.md, Konzept Teil B „Boote: die Runde mit dem
+  // Glasbodenboot“): ein weißes Boot mit gestreiftem Sonnendach und einer Scheibe aus Glas im Boden. Eine Schleife mit
+  // drei Halten (`RideRoute.halts`, Fahrart „Schleife mit Halten“ wie die Dattelbahn) an den Enden von langem Steg,
+  // Inselsteg und Buchtsteg, um den Möwenfelsen herum, nie über die Brücke. Wie Dattelbahn und Topfboot: `pace` 0,8 wie
+  // Schlitten und Zug, gemessen längs des Bogens (`RideRoute.seen`), in engen Bögen langsamer, sanft an jedem Halt; keine
+  // feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Schwimmt (`RideRoute.air`), vom ersten Besuch an da
+  // (`always`), Glitzi sitzt oben auf dem Sonnendach (`perch`). Signal: ein weiches, tiefes Tuten A3 → E4 → A4 (eigene
+  // Töne, kein Ruf eines Tiers); die Glocke E5 am Halt sagt es nur, wenn es leer an dem Halt ankommt, an dem das Kind
+  // wartet
+  {
+    id: 'glasboot',
+    gate: 'wasser',
+    ticks: [20, 600],
+    pace: 0.8,
+    signal: [220, 329.63, 440],
+    color: '#4fb3c9',
+    loop: true,
+    always: true,
     perch: true,
   },
 ];

@@ -8,8 +8,10 @@
 // stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. `PROBES=` (leer) misst nur ohne Probe. Mit `SPOT=rand` (W2)
 // steht die Figur statt am Bett vor der hohen Klippe des Riffs im Norden (zwei Reihen vor dem nördlichsten Feld der
 // Wasserwelt, auf dem man steht). Mit `SPOT=rutsche` (W7) steht die Figur oben vor der Muschelschale und rutscht immer
-// wieder hinab (unten zurück nach oben und wieder hinein; mit `STILL=1` nur im Stand vor der Schale). Muster: die Messung
-// der Wüste (scripts/measure-sand.ts).
+// wieder hinab (unten zurück nach oben und wieder hinein; mit `STILL=1` nur im Stand vor der Schale). Mit `SPOT=boot`
+// (W8) steht die Figur auf der Planke am Ende des langen Stegs und fährt mit dem Glasbodenboot (Fenster unter Wasser
+// offen) immer wieder ihre Runde (mit `STILL=1` nur im Stand neben dem wartenden Boot). Muster: die Messung der Wüste
+// (scripts/measure-sand.ts).
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -27,7 +29,7 @@ type Cell = { solid: boolean; ground: string; deco?: string | null; note?: numbe
 type El = {
   gl3d: { stats: Stats } | null;
   renderer: { draw(...a: unknown[]): unknown };
-  apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+  apply(cmd: { type: 'move'; dir: string; fresh?: true; tap?: true; ride?: string }): void;
   state: { player: { x: number; y: number; dir: string }; ride?: unknown; animals: { x: number; y: number }[] };
   world: {
     cell(x: number, y: number): Cell;
@@ -102,9 +104,54 @@ async function slideSpot(page: Page) {
   await page.waitForTimeout(1500);
 }
 
+/**
+ * `SPOT=boot` (W8): auf die Planke am Ende des langen Stegs (Planke des Stegs 0 mit zwei Nachbarn im Wasser, am weitesten
+ * vom Bett); ohne `STILL` das Glasbodenboot antippen und nach jeder Runde wieder
+ */
+async function boatSpot(page: Page) {
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node, quiet) => {
+    const el = node as unknown as El;
+    const bed = el.world.homes.wasser!.bed;
+    let [best, at] = [-1, [0, 0] as [number, number]];
+    for (let y = bed[1] - 80; y <= bed[1] + 80; y++)
+      for (let x = bed[0] - 80; x <= bed[0] + 80; x++) {
+        const c = el.world.cell(x, y);
+        if (c.deco !== 'steg' || ((c.note ?? 0) & 3) !== 0) continue;
+        const wet = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].filter(([dx, dy]) => el.world.cell(x + dx!, y + dy!).ground === 'water').length;
+        const d = Math.hypot(x - bed[0], y - bed[1]);
+        if (wet >= 2 && d > best) [best, at] = [d, [x, y]];
+      }
+    const up = () => {
+      el.state = {
+        ...el.state,
+        animals: el.state.animals.filter((t) => Math.hypot(t.x - at[0], t.y - at[1]) > 14),
+        player: { x: at[0], y: at[1], dir: 's' },
+      };
+      el.lift();
+    };
+    up();
+    if (quiet) return;
+    const tap = () => el.apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: 'glasboot' });
+    setTimeout(tap, 2500);
+    setInterval(() => {
+      if (el.state.ride) return;
+      up();
+      setTimeout(tap, 300);
+    }, 1000);
+  }, !!process.env.STILL);
+  await page.waitForTimeout(1500);
+}
+
 /** Ein Lauf im Stand am Bett der Lichtung, mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
-  await page.goto(`${BASE}/?entwickler=wasser${SPOT === 'rutsche' ? ',fahrt' : ''}${probe ? `&probe=${probe}` : ''}`);
+  const fahrt = SPOT === 'rutsche' || SPOT === 'boot';
+  await page.goto(`${BASE}/?entwickler=wasser${fahrt ? ',fahrt' : ''}${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible()) await ok.click();
@@ -130,6 +177,7 @@ async function run(page: Page, probe: string) {
     await page.waitForTimeout(1500);
   }
   if (SPOT === 'rutsche') await slideSpot(page);
+  if (SPOT === 'boot') await boatSpot(page);
   await game.evaluate((node) => {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });
