@@ -129,6 +129,14 @@ module.exports = {
       to: { path: '^src/scripts/games/mitwachsen-(bay|way-out|bedside|foot)\\.ts$' },
     },
     {
+      name: 'wall-is-for-packs',
+      severity: 'error',
+      comment:
+        'Die Regel am hohen Rand einer Welt (mitwachsen-wall.ts: innerste Reihe `foot` über jedem Nachbarn, auf dem man steht, und wie viele Reihen ein Feld davor liegt) gilt für jeden hohen Rand gleich (Sandberge der Wüste, Riff der Wasserwelt, #235 W2 Review), braucht aber nur Welt-Pakete: Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
+      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-wall\\.ts$' },
+    },
+    {
       name: 'inside-is-for-packs',
       severity: 'error',
       comment:

@@ -5,7 +5,9 @@
 // `render` (`World3D.stats`, in 2D in `Renderer.draw`): ohne Probe (`?entwickler=wasser`), mit dem See allein (`&probe=see`) und mit See, Glanz
 // und Schaum (`&probe=glanz`; worlds/wasser/mitwachsen-wasser-probe.ts). Aufruf: `taskset -c 0,1 node
 // scripts/measure-wasser.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal. Ergebnis als Tabelle; die Zahlen
-// stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die Messung der Wüste (scripts/measure-sand.ts).
+// stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. `PROBES=` (leer) misst nur ohne Probe. Mit `SPOT=rand` (W2)
+// steht die Figur statt am Bett vor der hohen Klippe des Riffs im Norden (zwei Reihen vor dem nördlichsten Feld der
+// Wasserwelt, auf dem man steht). Muster: die Messung der Wüste (scripts/measure-sand.ts).
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -14,14 +16,24 @@ const BASE = `http://localhost:${PORT}`;
 const TWO_D = !!process.env.TWO_D;
 const RUNS = Number(process.env.RUNS ?? 1);
 const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled.three';
-const PROBES = ['', 'see', 'glanz'] as const;
+const PROBES = (process.env.PROBES ?? ',see,glanz').split(',');
+const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 
 type Stats = { frames: number; ms: number; maxMs: number };
+type Cell = { solid: boolean; ground: string };
 type El = {
   gl3d: { stats: Stats } | null;
   renderer: { draw(...a: unknown[]): unknown };
   apply(cmd: { type: 'move'; dir: string }): void;
+  state: { player: { x: number; y: number; dir: string } };
+  world: {
+    cell(x: number, y: number): Cell;
+    realm(x: number, y: number): string;
+    gates: Map<string, { out: readonly [number, number] }>;
+    homes: Record<string, { bed: readonly [number, number] }>;
+  };
+  lift(): void;
 };
 type Probe = { __gaps: number[]; __stop: boolean; __draw: Stats };
 
@@ -45,6 +57,25 @@ async function run(page: Page, probe: string) {
   if (await ok.isVisible()) await ok.click();
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
+  // `SPOT=rand`: vor die hohe Klippe im Norden (zwei Reihen vor dem nördlichsten Feld, auf dem man steht)
+  if (SPOT === 'rand') {
+    await game.evaluate((node) => {
+      const el = node as unknown as El;
+      const out = el.world.gates.get('wasser')!.out;
+      const bed = el.world.homes.wasser!.bed;
+      let [best, at] = [-Infinity, [0, 0]];
+      for (let y = bed[1] - 110; y <= bed[1] + 110; y++)
+        for (let x = bed[0] - 110; x <= bed[0] + 110; x++) {
+          const c = el.world.cell(x, y);
+          const t = x * out[0] + y * out[1];
+          if (!c.solid && c.ground !== 'water' && el.world.realm(x, y) === 'wasser' && t > best)
+            [best, at] = [t, [x - 2 * out[0], y - 2 * out[1]]];
+        }
+      el.state = { ...el.state, player: { x: at[0]!, y: at[1]!, dir: 's' } };
+      el.lift();
+    });
+    await page.waitForTimeout(1500);
+  }
   await game.evaluate((node) => {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });
@@ -117,10 +148,12 @@ try {
         Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
       });
       const page = await ctx.newPage();
-      rows.push({ ansicht: TWO_D ? '2D' : '3D', probe: probe || 'ohne', ...(await run(page, probe)) });
+      rows.push({ ansicht: TWO_D ? '2D' : '3D', ort: SPOT, probe: probe || 'ohne', ...(await run(page, probe)) });
       // mit `SHOTS=<ordner>`: ein Bild je Probe nach dem Messen, zum Ansehen
       if (process.env.SHOTS && n === 0)
-        await page.screenshot({ path: `${process.env.SHOTS}/see-${TWO_D ? '2d' : '3d'}-${probe || 'ohne'}.png` });
+        await page.screenshot({
+          path: `${process.env.SHOTS}/see-${TWO_D ? '2d' : '3d'}-${SPOT}-${probe || 'ohne'}.png`,
+        });
       await ctx.close();
     }
   await browser.close();

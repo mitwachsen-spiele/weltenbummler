@@ -1,12 +1,14 @@
 // Zeichenteile der Wasserwelt für die 2D-Ansicht und die Ebene über 3D, im Welt-Paket der Wasserwelt. W0 (#235): die
 // Körper der See-Probe (mitwachsen-wasser-probe.ts), die beide Ansichten zeichnen (`bodies`), wenn der Entwickler-Schalter
-// sie verlangt. W1 (Grundriss): Platzhalter für Riff, Stege, Plankenbrücke und den Sockel des Leuchtturms (Quader aus
+// sie verlangt. W1 (Grundriss): Platzhalter für Stege, Plankenbrücke und den Sockel des Leuchtturms (Quader aus
 // mitwachsen-wasser-look.ts, am Haken `drawDeco` des Kerns); Strand, Wiese und Wasser zeichnet der Kern wie überall.
 // W4 (Zuhause): das Pfahlhaus mit Dielen, Schilfdach, Pfählen und Stufen, Kokospalmen, Seegras am Ufer und die Tröge aus
 // Treibholz (mitwachsen-wasser-home-look.ts, `decos`, mit weichem Fleck `foot`; auf Dielen und Rückwand zuerst das Brett
 // des Bodens) und das Bett aus Treibholz (`bedFrame`). W5 (Tiere): die Schwimmer im See (`bodies`,
 // mitwachsen-wasser-schwimmer-look.ts), der leise Ruf einer Art, die noch niemand getroffen hat, und Stimme samt Klang
 // des ersten Treffens eines Schwimmers (`score`); die Tiere an Land zeichnet der Kern aus ihren Modellen.
+// W2 (Riff als Rand): helle, runde Felsen mit nassem Fuß und Schaum (mitwachsen-wasser-riff-look.ts), durchscheinend,
+// wo sie die Figur oder ein Tier verdecken (`crowns`, wie die Sandberge der Wüste).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -16,6 +18,7 @@ import { WASSER_DECOS, wasserBoxes } from './mitwachsen-wasser-look';
 import { HOME_DECOS, deckPlate, homeBoxes, homeFoot } from './mitwachsen-wasser-home-look';
 import { swimBodies, wesenScore } from './mitwachsen-wasser-schwimmer-look';
 import { meetScore } from './mitwachsen-wasser-tiere';
+import { riffDeco } from './mitwachsen-wasser-riff-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -34,7 +37,9 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...Object.fromEntries(HOME_DECOS.map((d) => [d, homeDeco])),
     diele: floored,
     pfahlhaus: floored,
+    riff: riffDeco, // das Riff am Rand: helle, runde Felsen, nasser Fuß mit Schaum (W2)
   },
+  crowns: true, // Felsen vor Figur, Tieren und Booten scheinen durch (W2, wie die Sandberge der Wüste)
   ground: () => null,
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)

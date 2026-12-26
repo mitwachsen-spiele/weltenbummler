@@ -11,6 +11,8 @@
 
 import { SAND } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import type { Cell } from '../../mitwachsen-cell';
+import { standable } from '../../mitwachsen-reach';
+import * as wall from '../../mitwachsen-wall';
 
 const key = (x: number, y: number) => `${x},${y}`;
 const AROUND = [
@@ -24,8 +26,8 @@ const AROUND = [
   [-1, -1],
 ] as const;
 
-/** Steht man auf dem Feld (nicht fest, kein Wasser, kein Tor)? */
-export const standOn = (c: Cell | undefined): c is Cell => !!c && !c.solid && !c.gate && c.ground !== 'water';
+/** Steht man auf dem Feld (nicht fest, kein Wasser, kein Tor)? Die Regel des Kerns (`standable`) */
+export const standOn = standable;
 
 /** Ist das Feld ein Sandberg? */
 export const isBerg = (c: Cell | undefined): c is Cell => !!c && c.deco === 'sandberg';
@@ -38,14 +40,8 @@ export const bergHeight = (c: Pick<Cell, 'deco' | 'note'>) => (c.deco === 'sandb
  * (auch schräg; eine Düne der Wüste liegt eine Stufe höher), sonst 0 (tiefer im Wall). `cellAt` liefert nur die Felder
  * der Wüste (die Landschaft draußen hinter dem Wall zählt nicht)
  */
-export function needAt(c: Cell, x: number, y: number, cellAt: (x: number, y: number) => Cell | undefined): number {
-  let need = 0;
-  for (const [dx, dy] of AROUND) {
-    const n = cellAt(x + dx, y + dy);
-    if (standOn(n)) need = Math.max(need, n.h - c.h + SAND.berg.foot);
-  }
-  return need;
-}
+export const needAt = (c: Cell, x: number, y: number, cellAt: (x: number, y: number) => Cell | undefined) =>
+  wall.needAt(cellAt, c, x, y, SAND.berg.foot);
 
 /**
  * Höchste Höhe der Sandberge an der Lage [quer, nach Norden] im Grundriss (`SAND.berg`): im Süden `south`, im Norden
@@ -115,10 +111,7 @@ function rawHeight(u: number, v: number, d: number, e: number, s: number | undef
 }
 
 /** Reihen bis zum nächsten Feld der Wüste nach Norden in derselben Spalte, auf dem man steht (höchstens 6) */
-function frontOf(w: Built, x: number, y: number): number | undefined {
-  for (let s = 1; s <= 6; s++) if (standOn(cellIn(w, x, y - s))) return s;
-  return undefined;
-}
+const frontOf = (w: Built, x: number, y: number) => wall.frontOf((px, py) => standOn(cellIn(w, px, py)), x, y, 6);
 
 /** Runde Formen: Nachbarn höchstens `step` auseinander (schräg 1,4-mal; das Höhere sinkt), bis nichts mehr sinkt */
 function smooth(bergs: readonly [number, number][], heights: Map<string, number>) {

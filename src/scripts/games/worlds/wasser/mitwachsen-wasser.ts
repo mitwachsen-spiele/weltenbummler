@@ -5,7 +5,8 @@
 // Leuchtturms; zu ihr führt vom Strand im Südwesten die Plankenbrücke, an ihrer Ostseite der Inselsteg, an ihrer
 // Nordspitze der Tauchsteg; in der Nordostbucht der Steg unter dem Wasserfall. Rund um den See Strand (Sand nah am
 // Wasser und im Süden) und Wiese. Stege und Brücke sind zwei Felder breit, begehbar auf der Höhe des Landes; das Wasser
-// des Sees liegt eine Stufe tiefer und ist nie begehbar. Ringsum das Riff (`riff`, fest; bis W2 ein Platzhalter), auch
+// des Sees liegt eine Stufe tiefer und ist nie begehbar. Ringsum das Riff (`riff`, fest; seit W2 helle, runde Felsen mit
+// Höhe im Bild in `note`, mitwachsen-wasser-riff.ts), auch
 // in den hinteren Ecken, die abgeschnitten sind, damit kein Feld weiter als 80 Schritte vom Bett liegt. Hinter der
 // Klippe liegt die freie Fläche für unter Wasser: Der Grundriss legt dort nichts hin (Test). Lage wie die Wüste: gerade
 // hinter dem Gang oder daneben (`Gang.aside`). Seit W4 (Zuhause) das Pfahlhaus ums Bett, Tröge aus Treibholz, vier
@@ -33,6 +34,7 @@ import { arrivalOf } from '../../mitwachsen-arrival';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-wasser-tiere';
+import { riffHeights } from './mitwachsen-wasser-riff';
 
 const [CX, CY] = WASSER.centre;
 const { rx, ry } = WASSER.shape;
@@ -223,7 +225,10 @@ const base = (h: number, ground: Ground = 'sand'): Cell => ({
   solid: false,
   biome: 'wasser',
 });
-/** Ein Feld des Riffs am Rand: fest, hier endet die Welt (bis W2 ein Platzhalter aus hellen Felsen) */
+/**
+ * Ein Feld des Riffs am Rand: fest, hier endet die Welt. Seit W2 helle, runde Felsen (Höhe im Bild beim Bau in `note`,
+ * mitwachsen-wasser-riff.ts; Bild in mitwachsen-wasser-riff-look.ts)
+ */
 export const RIFF: Cell = { ...base(WASSER.floor, 'stone'), deco: 'riff', solid: true, region: 'border' };
 
 /** Ein Feld der Wasserwelt aus dem Grundriss */
@@ -277,7 +282,11 @@ export function buildWasser(
     map.set(key(...p), c);
     realm.add(key(...p));
   };
-  for (const c of wasserPlan().values()) put(at(c.u, c.v), runs(cellOf(c), c, at));
+  const plans = new Map<string, readonly [number, number]>(); // Lage im Grundriss je Feld der Karte (Höhe des Riffs)
+  for (const c of wasserPlan().values()) {
+    put(at(c.u, c.v), runs(cellOf(c), c, at));
+    plans.set(key(...at(c.u, c.v)), [c.u, c.v]);
+  }
   // Sandweg vom Ende des Gangs an den Strand, daneben Riff (`arrivalOf`, wie Wald und Wüste)
   const mouth = place.centre + place.lift + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
   const onWay = arrivalOf(gang, place, mouth, passage, map, put, {
@@ -296,6 +305,8 @@ export function buildWasser(
     const c = map.get(k)!;
     if (c.region === 'wasser' && standable(c) && !reach.has(k)) map.set(k, RIFF);
   }
+  // das Riff bekommt seine Höhe im Bild (W2): runde Felsen, die innerste Reihe zwei über dem Boden davor
+  riffHeights(map, realm, (x, y) => plans.get(key(x, y)));
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
     const [x, y] = k.split(',').map(Number) as [number, number];
