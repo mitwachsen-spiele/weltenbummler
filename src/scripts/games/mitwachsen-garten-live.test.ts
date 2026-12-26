@@ -63,6 +63,17 @@ describe('ohne GARTEN_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', 
   ])('Seed %i mit allen Paketen samt Wüste, Pyramide und Garten, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
   });
+
+  // die Welt, die das Kind wirklich hat (Stufe 3: das Paket der Pyramide kommt nie, `insideWanted`): mit dem Paket des
+  // Gartens in der Liste dieselben Abdrücke wie vor #234 P11, also ändert der Garten ohne Schalter dort nichts
+  const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
+  it.each([
+    [7, '2c4f399f'],
+    [861, '38ea1070'],
+    [367, '279235b3'],
+  ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Garten, ohne Pyramide', (seed, print) => {
+    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, GARTEN_PACK], BUILT))).toBe(print);
+  });
 });
 
 describe('mit dem Schalter: nur die Wurzeltreppe in der Grotte, der Garten weit weg', () => {

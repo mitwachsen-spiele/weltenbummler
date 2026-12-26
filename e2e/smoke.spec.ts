@@ -11312,6 +11312,112 @@ test.describe('Welt-Paket nur bei Bedarf', () => {
     },
   );
 
+  // Freischalten der Pyramide (#234 P11) mit dem echten Schalter, ohne Entwickler-Schalter: Ein Spielstand mit offenem
+  // Sandtor auf Stufe 3 holt das Paket der Pyramide nie (`insideWanted`), die Welt hat keine Pyramide von innen. Stellen
+  // die Eltern Stufe 4 ein (`setStage`, wie das Menü nach der Sperre), kommt es im nächsten Takt und wird eingebaut, ohne
+  // Neuladen (`State.age` erreicht `Packs.want`, `World.attach`); die Tür schläft weiter, sie wacht erst über Schlaf.
+  // Neu geladen mit Stufe 4 und der Figur drinnen wartet der Start auf das Paket (`openWorld` gibt die Stufe weiter) und
+  // die Figur wacht im Himmelbett der Bettkammer auf, nicht im Zeltbett der Wüste
+  test('Spiel: Pyramide von innen erst ab Stufe 4 – mit Stufe 3 kein Paket, hochgestellt kommt es ohne Neuladen, die Tür schläft', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    const fetched: string[] = [];
+    page.on('request', (r) => {
+      if (/\/welt-pyramide\.[\w-]+\.js$/.test(r.url())) fetched.push(r.url());
+    });
+    type Game = {
+      world: {
+        worlds: readonly string[];
+        realm(x: number, y: number): string;
+        insides?: Map<string, { stairs: Map<string, { to: [number, number] }> }>;
+        homes: Record<string, { bed: [number, number] } | undefined>;
+      };
+      state: {
+        age?: number;
+        openGates: string[];
+        sleeping: boolean;
+        player: { x: number; y: number; dir: string };
+        packs: { innen?: { wach?: string[] } };
+      };
+      packs: { get(id: string): unknown };
+      setStage(age: number): void;
+      save(): void;
+    };
+    const game = await openGame(page, { clock: true, seed: 3 });
+    const look = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        return {
+          age: el.state.age ?? 3,
+          sand: !!el.packs.get('sand'),
+          pack: !!el.packs.get('pyramide'),
+          worlds: el.world.worlds.includes('pyramide'),
+          inside: !!el.world.insides?.get('pyramide'),
+          wach: (el.state.packs.innen?.wach ?? []).includes('pyramide'),
+        };
+      });
+    // Spielstand wie bei Jonas: Sandtor offen, Stufe 3; gespeichert und neu geladen, so öffnet die Welt damit
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, openGates: ['eis', 'sand'] };
+      el.save();
+    });
+    await reloadGame(page);
+    await ticks(page, 5);
+    expect(await look()).toEqual({ age: 3, sand: true, pack: false, worlds: false, inside: false, wach: false });
+    expect(fetched).toEqual([]);
+    // Stufe 4 wie aus dem Menü: im nächsten Takt kommt das Paket, die Gegend ist da, ohne Neuladen; die Tür schläft
+    await game.evaluate((node) => (node as unknown as Game).setStage(4));
+    await ticks(page, 2);
+    await expect.poll(look).toEqual({ age: 4, sand: true, pack: true, worlds: true, inside: true, wach: false });
+    expect(fetched).toHaveLength(1);
+    // die Figur drinnen (an der ersten Treppe, tief in der Halle), gespeichert, neu geladen: Der Start wartet auf das
+    // Paket, die Figur wacht im Himmelbett der Bettkammer auf, nicht im Zeltbett
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [x, y] = [...el.world.insides!.get('pyramide')!.stairs.values()][0]!.to;
+      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+      el.save();
+    });
+    // das Paket hängt beim Neuladen im Netz: Die Welt öffnet erst, wenn es da ist (`opening` noch nicht `live`); ohne die
+    // Stufe in `Packs.wait` öffnete sie gleich, ohne Pyramide, und fragte es erst im nächsten Takt an
+    fetched.length = 0;
+    let asked = false;
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route(/\/welt-pyramide\.[\w-]+\.js$/, async (route) => {
+      asked = true;
+      await held;
+      await route.continue();
+    });
+    await page.reload();
+    await expect.poll(() => asked).toBe(true);
+    const waiting = await game.evaluate((node) => {
+      const el = node as unknown as { opening: string; live: string };
+      return el.opening !== el.live;
+    });
+    release();
+    expect(waiting).toBe(true);
+    await settled(page);
+    await render(page);
+    const woke = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const at = (b?: { bed: [number, number] }) => !!b && b.bed[0] === x && b.bed[1] === y;
+      return {
+        realm: el.world.realm(x, y),
+        pyramidBed: at(el.world.homes.pyramide),
+        tentBed: at(el.world.homes.sand),
+        sleeping: el.state.sleeping,
+      };
+    });
+    expect(woke).toEqual({ realm: 'pyramide', pyramidBed: true, tentBed: false, sleeping: true });
+    expect(fetched).toHaveLength(1);
+    expect(await look()).toMatchObject({ age: 4, pack: true, worlds: true, wach: false });
+    expect(errors).toEqual([]);
+  });
+
   test('Spiel: 2D mit reduzierter Bewegung zeigt Kessel, Iglu und Fischkisten aus dem Welt-Paket, ohne Fehler', async ({
     page,
   }) => {

@@ -82,8 +82,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // 26.12.2026 an); geholt ab Stufe 4 mit offenem Sandtor (`TRIGGERS`, `insideWanted`), nie mit Stufe 3, dazu der
   // Entwickler-Schalter `?entwickler=sand&innen=1`
   pyramide: () => import('./worlds/pyramide').then((m) => m.pack),
-  // der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg: wie die Pyramide holt ihn kein Bedarf,
-  // nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
+  // der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg: holt kein Bedarf, solange `GARTEN_LIVE`
+  // aus ist (wie die Pyramide bis P11); mit dem Freischalten bekommt er wie sie einen Eintrag in `TRIGGERS` über
+  // `insideWanted`, bis dahin nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
   garten: () => import('./worlds/garten').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12): bis W11 nur per Entwickler-Schalter
 };
