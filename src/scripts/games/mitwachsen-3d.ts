@@ -601,6 +601,14 @@ export class World3D {
     return this.world ? steerArrow(this.views, this.world, state, this.ownView, cmd) : cmd;
   }
 
+  /**
+   * Messung (#255 X1e): Zeichenaufrufe im letzten Bild (`renderer.info`, drinnen wie draußen; die Messung der Bildrate
+   * und die Leiste auf dem Gerät lesen sie, ändert nichts)
+   */
+  drawCalls(): number {
+    return this.renderer.info.render.calls;
+  }
+
   /** Zeichnete im letzten Bild die Ansicht drinnen? Dann gehört nichts von draußen auf die Ebene darüber (#234 P6) */
   inside(): boolean {
     return !!this.within;

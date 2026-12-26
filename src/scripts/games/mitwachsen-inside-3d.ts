@@ -49,7 +49,7 @@ import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { carried, carryKey } from './mitwachsen-carry';
-import { figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
+import { chunkMesh, figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
   SHOULDER,
   boundsOf,
@@ -68,7 +68,6 @@ import {
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
   bandParts,
-  chunkParts,
   cornersOf,
   driftParts,
   floorParts,
@@ -77,7 +76,9 @@ import {
   lanternParts,
   lanternSpots,
   glideLiftStep,
+  liftedGround,
   liftedHemi,
+  liftedNear,
   liftedSky,
   poolOf,
   stairParts,
@@ -255,11 +256,6 @@ export class InsideScene {
     this.scene.add(this.hemi, this.near, ...this.lit);
   }
 
-  /** Teile als Gruppe, ein Mesh je Stück (`chunkParts`, #255 X1e): Three.js zeichnet nur die Stücke im Bild */
-  private mesh(parts: readonly Part[], material: MeshLambertMaterial | MeshBasicMaterial): Group {
-    return new Group().add(...chunkParts(parts).map((c) => new Mesh(modelGeometry(c).geo, material)));
-  }
-
   /** Alles für diese Welt bauen (einmal; eine neue Welt baut neu) */
   private build(world: World, way: InsideWay): Built {
     if (this.built)
@@ -283,13 +279,13 @@ export class InsideScene {
       wallParts(grid, look, fine, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
     const walls = [true, false].map((fine) => [
       add(
-        this.mesh(
+        chunkMesh(
           [...wallParts(grid, look, fine), ...bandParts(grid, look, fine, note)],
           fine ? this.fineMat : this.wallMat,
         ),
       ),
-      add(this.mesh(floorParts(grid, look, fine, note), fine ? this.floorMat : this.plainMat)),
-      add(this.mesh(behind(fine), fine ? this.floorMat : this.wallMat)),
+      add(chunkMesh(floorParts(grid, look, fine, note), fine ? this.floorMat : this.plainMat)),
+      add(chunkMesh(behind(fine), fine ? this.floorMat : this.wallMat)),
     ]);
     // Treppen heller (eine Platte mit zwei Stufenkanten)
     const marks = stairParts(grid, way, look, look.stair);
@@ -300,8 +296,8 @@ export class InsideScene {
     // eine Wand (`thingsCut`), der Boden darunter bleibt
     const tall = tallCells(things);
     const high = (p: Part) => tall.has(`${Math.floor(p[0] + p[3] / 2)},${Math.floor(p[1] + p[4] / 2)}`);
-    add(this.mesh([...marks, ...things.filter((p) => !high(p)), ...drifts], this.plainMat));
-    if (tall.size) add(this.mesh(things.filter(high), this.tallMat));
+    add(chunkMesh([...marks, ...things.filter((p) => !high(p)), ...drifts], this.plainMat));
+    if (tall.size) add(chunkMesh(things.filter(high), this.tallMat));
     // Laternen: Halter, Leuchtkörper, Schein und Lichtfleck auf dem Boden
     const bracket: Part[] = [];
     const lamp: Part[] = [];
@@ -343,8 +339,8 @@ export class InsideScene {
         m.position.set(x + 0.5, grid.cell(x, y).h + 0.016, y + 0.5);
         add(m);
       }
-    add(this.mesh(bracket, this.bracketMat));
-    add(this.mesh(lamp, this.glowMat));
+    add(chunkMesh(bracket, this.bracketMat));
+    add(chunkMesh(lamp, this.glowMat));
     // der Sonnenstrahl am Morgen (P10): schräg durch die Tür, dazu helle Flecken am Boden
     const beam = buildBeam(grid, way, look.light.sky, door, flat, add);
     return (this.built = { world, way, grid, lanterns, objects, walls, glows, door, beam, tall });
@@ -409,6 +405,7 @@ export class InsideScene {
     const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
     const lift = this.glideLift(world, state, sc.now, sc.reduced);
     this.hemi.intensity = liftedHemi(this.look.light, lift, bright);
+    this.hemi.groundColor.setHex(liftedGround(this.look.light, lift)); // #255 X1e: von unten heller, wo es hell ist
     // #255 X1d: oben offen, mit der Helligkeit gleitet der Himmel über den Wänden herein (Hintergrund und Nebel)
     const sky = liftedSky(this.look.dark, this.look.open, lift);
     (this.scene.background as Color).setHex(sky);
@@ -506,7 +503,7 @@ export class InsideScene {
     const g = (this.lightAt ??= to);
     [g[0], g[1], g[2]] = [g[0] + (to[0] - g[0]) * k, g[1] + (to[1] - g[1]) * k, g[2] + (to[2] - g[2]) * k];
     this.near.position.set(...g);
-    this.near.intensity = this.look.light.near;
+    this.near.intensity = liftedNear(this.look.light.near, this.liftNow ?? 0); // #255 X1e: in hellen Zonen schwächer
     const close = nearest(b.lanterns, pose.x, pose.y);
     this.lit.forEach((p, i) => {
       const l = close[i];

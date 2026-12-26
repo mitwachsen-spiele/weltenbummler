@@ -25,8 +25,6 @@ import {
   type Shoulder,
 } from './mitwachsen-inside-camera';
 import {
-  CHUNK,
-  chunkParts,
   STEP,
   bandParts,
   floorParts,
@@ -35,13 +33,19 @@ import {
   wallParts,
   wallsNear,
   type InsideLook,
+  type InsideLook3D,
   type LookGrid,
 } from './mitwachsen-inside-look';
 import { CLOCK, HALF_MS, MAX_TURN_DEG, QUARTER_MS } from './mitwachsen-inside-turn';
 import { ShownTurn, shownAt, steerInside, turnShow, type TurnShow } from './mitwachsen-inside-steer';
 import type { InsideWay } from './mitwachsen-pack-types';
 import { createWorld, type World } from './mitwachsen-world';
-import { PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
+import { GARTEN_PACK, HOEHLE_PACK, PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
+import { MeshBasicMaterial, Mesh, Scene, type BufferGeometry, type Group, type Object3D } from 'three';
+import { modelGeometry } from './mitwachsen-3d';
+import { CHUNK, chunkMesh, chunkParts } from './mitwachsen-inside-body-3d';
+import { GARTEN_LOOK } from './worlds/garten/mitwachsen-garten-look';
+import { PYRAMIDE_LOOK } from './worlds/pyramide/mitwachsen-pyramide-look';
 
 /** Gitter aus Text: `#` Wand (Oberkante 2), `.` Boden 0, Ziffer Boden dieser Höhe */
 function gridOf(rows: readonly string[]): InsideGrid {
@@ -398,5 +402,82 @@ describe('Stücke für die Ansicht (#255 X1e, `chunkParts`)', () => {
     }
     expect(chunks.length).toBeGreaterThan(20); // 90 × 70 Felder: viele Stücke
     expect(chunkParts([])).toEqual([]);
+  });
+});
+
+describe('Stücke für die Ansicht: dasselbe Bild (#255 X1e, `chunkMesh`)', () => {
+  /** Summe der Einträge eines Attributs über die Meshes einer Gruppe (Ecken, Farben, Dreiecke) */
+  const total = (g: Group, name: 'position' | 'color' | 'normal' | 'index') =>
+    g.children.reduce((a, m) => {
+      const geo = (m as Mesh).geometry;
+      return a + (name === 'index' ? geo.index!.count : geo.getAttribute(name).count);
+    }, 0);
+  const one = (parts: readonly Part[]) => modelGeometry(parts).geo;
+  const same = (parts: readonly Part[]) => {
+    const whole = one(parts);
+    const g = chunkMesh(parts, new MeshBasicMaterial());
+    expect(g.children.length).toBe(chunkParts(parts).length);
+    expect(g.children.length).toBeGreaterThan(1);
+    for (const name of ['position', 'color', 'normal'] as const)
+      expect(total(g, name), name).toBe(whole.getAttribute(name).count);
+    expect(total(g, 'index')).toBe(whole.index!.count);
+    // je Stück dieselbe Geometrie wie `modelGeometry` aus seinen Teilen: Ecken und Farben in derselben Reihe
+    const pos = (geo: BufferGeometry) => [...(geo.getAttribute('position').array as Float32Array)];
+    const all = chunkParts(parts).flatMap((c) => pos(one(c)));
+    expect(all.length).toBe(pos(whole).length);
+    return g;
+  };
+  const build = (world: World, region: 'pyramide' | 'garten', look: InsideLook3D) => {
+    const grid = insideGrid(world, world.insides!.get(region)!);
+    const note = look.notes?.(world, grid);
+    return {
+      walls: [...wallParts(grid, look, true), ...bandParts(grid, look, true, note)],
+      floor: floorParts(grid, look, true, note),
+      plain: [...wallParts(grid, look, false), ...floorParts(grid, look, false, note)],
+      things: look.things?.(world, grid) ?? [],
+    };
+  };
+
+  it('Pyramide und Garten: so viele Ecken, Farben und Dreiecke wie ein Mesh aus allen Teilen', () => {
+    tryLive('sand');
+    tryInside('pyramide');
+    tryInside('garten');
+    try {
+      const pyr = build(createWorld(1, [SAND_PACK, PYRAMIDE_PACK]), 'pyramide', PYRAMIDE_LOOK);
+      const gar = build(createWorld(1, [HOEHLE_PACK, GARTEN_PACK]), 'garten', GARTEN_LOOK);
+      for (const set of [pyr, gar]) for (const parts of Object.values(set)) if (parts.length > 50) same(parts);
+    } finally {
+      tryLive('sand', false);
+      tryInside('pyramide', false);
+      tryInside('garten', false);
+    }
+  });
+
+  it('feine oder einfache Wände und Ausblenden: `visible` an der Gruppe gilt für jedes Mesh darin', () => {
+    const parts: Part[] = Array.from({ length: 120 }, (_, i): Part => [
+      (i * 5) % 70,
+      (i * 3) % 50,
+      0,
+      1,
+      1,
+      2,
+      '#808080',
+    ]);
+    const g = chunkMesh(parts, new MeshBasicMaterial());
+    const scene = new Scene().add(g);
+    const shown = () => {
+      const out: Object3D[] = [];
+      scene.traverseVisible((o) => o instanceof Mesh && out.push(o));
+      return out.length;
+    };
+    expect(shown()).toBe(g.children.length);
+    g.visible = false; // so schaltet die Szene die feinen und die einfachen Wände (`b.walls`)
+    expect(shown()).toBe(0);
+    g.visible = true;
+    expect(shown()).toBe(g.children.length);
+    // Wegräumen: jedes Mesh der Gruppe ist zu finden (`traverse` in `build`)
+    let meshes = 0;
+    g.traverse((o) => o instanceof Mesh && meshes++);
+    expect(meshes).toBe(g.children.length);
   });
 });

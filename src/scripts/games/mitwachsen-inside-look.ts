@@ -71,7 +71,13 @@ export type InsideLook = {
  * Note eines Orts drinnen (P7, „eine eigene Note je Kammer“): Farbe des Bands, Töne des Bodens und das Mosaik in seinen
  * Räumen (Spieltest: „Bodenmosaike in Kammern“)
  */
-export type InsideNote = { readonly band?: string; readonly floor?: readonly string[]; readonly mosaic?: string };
+export type InsideNote = {
+  readonly band?: string;
+  readonly floor?: readonly string[];
+  readonly mosaic?: string;
+  /** #255 X1e: Farbe der Seiten des Bodens (Stufenkanten), sonst die des Aussehens */
+  readonly side?: string;
+};
 /** Note je Boden-Feld (keine: die Farben des Aussehens) */
 export type NoteAt = (x: number, y: number) => InsideNote | undefined;
 
@@ -90,6 +96,12 @@ export type InsideLook3D = InsideLook & {
     readonly bright: number;
     readonly near: number;
     readonly lantern: number;
+    /**
+     * #255 X1e: Licht von unten, wo es ganz hell ist (vom hellen Boden zurückgeworfen): Mit der Helligkeit (`lift`)
+     * gleitet die untere Farbe des Grundlichts von `ground` hierhin, so bleiben Seiten (Wesen, Kanten) in hellen Zonen
+     * lesbar. Ohne bleibt `ground`
+     */
+    readonly bounce?: string;
   };
   readonly lanternGap: number;
   /** so viele Felder Mauerwerk neben den Gängen werden gezeichnet (steil von oben kein Blick ins Leere) */
@@ -220,12 +232,14 @@ export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean, note
   for (const [x, y] of grid.floors) {
     const c = grid.cell(x, y);
     const f: Fine | undefined = fine ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
-    const top = toneAt(look, note?.(x, y), x, y, !c.ramp && inRoom(grid, x, y));
+    const here = note?.(x, y);
+    const top = toneAt(look, here, x, y, !c.ramp && inRoom(grid, x, y));
+    const side = here?.side ?? floor;
     if (c.ramp) {
       const low = c.h - 0.5;
-      out.push([x, y, look.bottom, 1, 1, low - look.bottom, floor, top, undefined, f]);
+      out.push([x, y, look.bottom, 1, 1, low - look.bottom, side, top, undefined, f]);
       out.push(rampPart(x, y, low, c.ramp, top, f));
-    } else out.push([x, y, look.bottom, 1, 1, c.h - look.bottom, floor, top, undefined, f]);
+    } else out.push([x, y, look.bottom, 1, 1, c.h - look.bottom, side, top, undefined, f]);
   }
   return out;
 }
@@ -486,16 +500,19 @@ export function insideGrid(world: Pick<World, 'cell'>, way: InsideWay): LookGrid
   return grid;
 }
 
+/** #255 X1e: Wie stark der Himmel mit der Helligkeit in Hintergrund und Nebel kommt (Hochzahl; in X1d 2) */
+export const SKY_CURVE = 1.5;
+
 /**
  * #255 X1d: Farbe von Hintergrund und Nebel bei der Helligkeit `lift` (0 … 1): vom Dunkel `dark` zum offenen Himmel
- * `open` im Quadrat der Helligkeit (die Zonen unten bleiben fast dunkel, ganz hell ist es der Himmel); ohne `open` das
- * Dunkel. Als Zahl 0xRRGGBB
+ * `open` mit der Helligkeit hoch `SKY_CURVE` (die Zonen unten bleiben dunkler, ganz hell ist es der Himmel; seit #255
+ * X1e 1,5 statt 2: auf den Moosstufen lag sonst ein grauer Dunst über allem); ohne `open` das Dunkel. Als Zahl 0xRRGGBB
  */
-export function liftedSky(dark: string, open: string | undefined, lift: number): number {
+export function liftedSky(dark: string, open: string | undefined, lift: number, curve: number = SKY_CURVE): number {
   const d = parseInt(dark.slice(1), 16);
   if (!open) return d;
   const o = parseInt(open.slice(1), 16);
-  const k = Math.max(0, Math.min(1, lift)) ** 2;
+  const k = Math.max(0, Math.min(1, lift)) ** curve;
   const ch = (v: number, s: number) => Math.round(((v >> s) & 255) + (((o >> s) & 255) - ((v >> s) & 255)) * k);
   return (ch(d, 16) << 16) | (ch(d, 8) << 8) | ch(d, 0);
 }
@@ -525,21 +542,15 @@ export const glideLiftStep = (was: number | undefined, target: number, dtSec: nu
 export const liftedHemi = (l: Pick<InsideLook3D['light'], 'hemi' | 'bright'>, lift: number, bright: boolean): number =>
   Math.max(bright ? l.bright : l.hemi, l.hemi + (l.bright - l.hemi) * Math.max(0, Math.min(1, lift)));
 
-/** So viele Felder breit und tief ist ein Stück, in das die großen Teile-Mengen drinnen zerfallen (#255 X1e) */
-export const CHUNK = 16;
-
 /**
- * Teile nach Stücken von `size` × `size` Feldern (nach der Ecke des Teils; #255 X1e, zweite Messung des Gartens): Die
- * Ansicht über der Schulter baut je Stück ein eigenes Mesh, so lässt Three.js weg, was nicht im Bild ist (vorher waren alle
- * Wände aller Zonen ein Mesh und wurden immer gezeichnet). Jedes Teil liegt in genau einem Stück, die Reihe bleibt
+ * #255 X1e: Das warme Licht um die Figur wird in hellen Zonen schwächer: ab halber Helligkeit (`lift` 0,5) bis ganz hell
+ * auf `NEAR_KEEP` seiner Stärke (Review X1e: unter dem Lichtschacht kamen Grundlicht und Licht um die Figur zusammen,
+ * der Boden um sie wurde Weiß). Ohne `lift` (die Pyramide) bleibt es, wie es ist
  */
-export function chunkParts(parts: readonly Part[], size: number = CHUNK): Part[][] {
-  const by = new Map<string, Part[]>();
-  for (const p of parts) {
-    const key = `${Math.floor(p[0] / size)},${Math.floor(p[1] / size)}`;
-    const list = by.get(key);
-    if (list) list.push(p);
-    else by.set(key, [p]);
-  }
-  return [...by.values()];
-}
+export const NEAR_KEEP = 0.4;
+
+/** #255 X1e: untere Farbe des Grundlichts bei der Helligkeit `lift`: von `ground` gerade hin zu `bounce` (ohne: `ground`) */
+export const liftedGround = (l: Pick<InsideLook3D['light'], 'ground' | 'bounce'>, lift: number): number =>
+  liftedSky(l.ground, l.bounce, lift, 1);
+export const liftedNear = (near: number, lift: number): number =>
+  near * (1 - (1 - NEAR_KEEP) * Math.max(0, Math.min(1, (lift - 0.5) / 0.5)));

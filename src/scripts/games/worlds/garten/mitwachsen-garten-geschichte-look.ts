@@ -3,9 +3,10 @@
 // - Lichtfänger im Saal: der hohe, klare Kristall mit lila Kern auf seinem Sockel. Läuft Jonas hinein, dreht er sich in
 //   1 s ein Viertel (in 3D stufenlos, von oben in einem Schritt), auf seiner Vorderseite leuchtet eine warmweiße Fläche
 //   auf, und ein schmaler Sonnenstrahl steigt von seiner Spitze hinauf zum Garten. Er bleibt gedreht.
-// - Licht unter dem Schacht: in der Mitte des Gartens ein runder, warmweißer Lichtfleck am Boden (flach, je Reihe ein
-//   Körper), der mit jeder Blume im Album und jedem Strahl größer wird; ist die Sonnenblume offen, ist er ganz groß, und
-//   Blütenblätter segeln langsam den Schacht hinunter (bei stillem Bild liegen sie im Moos).
+// - Licht unter dem Schacht: in der Mitte des Gartens ein runder, hellgrüner Lichtfleck am Boden (flach, je Reihe ein
+//   Körper; seit #255 X1e nie Weiß, damit nichts blendet), der mit jeder Blume im Album und jedem Strahl größer wird; ist
+//   die Sonnenblume offen, ist er ganz groß, und Blütenblätter segeln langsam um die Figur unter dem Schacht herab, nie
+//   höher als das Auge der Kamera und nie außerhalb des Lichtflecks (bei stillem Bild liegen sie im Moos).
 // - Wegweiser am Korb-Aufzug: derselbe wie auf der Lichtung, mit dem Bett (#255 K3, hinter `WEGWEISER_LIVE`).
 // - Album: Jede Blume einer Knospi kommt gepresst in die Leiste unten (`gartenFinds`, `View2D.finds`), noch nicht
 //   gefunden als Umriss.
@@ -37,8 +38,10 @@ export const GESCHICHTE_COLORS = {
   coreTop: '#e6d8ff',
   warm: '#fff6dc',
   warmTop: '#fffbef',
-  pool: '#c6e8aa',
-  poolMid: '#dcf0c4',
+  // der Lichtfleck unter dem Schacht bleibt hellgrün, nie Weiß (Review X1e: sonst blendet der Boden um die Figur)
+  pool: '#b4dc98',
+  poolMid: '#bde2a2',
+  poolCore: '#c6e6ac',
   petal: '#f8e27a',
   petalTop: '#fbeea6',
 } as const;
@@ -116,7 +119,10 @@ function lichtBodies(world: World, state: State, at: RideAt): RideBody[] {
 /** So groß ist der Lichtfleck unter dem Schacht (Halbmesser in Feldern): zu Beginn klein, ganz offen groß */
 export const POOL = { min: 1.2, max: 4 } as const;
 
-/** Der Lichtfleck in der Mitte des Gartens: rund, drei Lagen, außen helles Moos, innen warmweiß; je Reihe ein Körper */
+/**
+ * Der Lichtfleck in der Mitte des Gartens: rund, drei Lagen, nach innen etwas heller, alle hellgrün wie besonntes Moos
+ * (seit #255 X1e nicht mehr warmweiß: das Licht von oben macht ihn ohnehin hell, Weiß blendete); je Reihe ein Körper
+ */
 function poolBodies(world: World, light: number): RideBody[] {
   const mitte = gartenStory(world).mitte;
   if (!mitte) return [];
@@ -127,18 +133,26 @@ function poolBodies(world: World, light: number): RideBody[] {
   const rects = [
     ...roundFlach(cx, cy, r, 0.01, C.pool, C.pool),
     ...roundFlach(cx, cy, r * 0.66, 0.014, C.poolMid, C.poolMid),
-    ...roundFlach(cx, cy, r * 0.33, 0.018, C.warm, C.warmTop),
+    ...roundFlach(cx, cy, r * 0.33, 0.018, C.poolCore, C.poolCore),
   ];
   return flatRows('garten:licht', `garten:licht:${Math.round(light * 13)}`, rects, h);
 }
 
 /** So viele Blütenblätter segeln den Schacht hinunter, wenn die Sonnenblume offen ist */
 export const PETALS = 9;
-/** Höhe, aus der sie kommen, und wie schnell sie sinken (Felder je Sekunde) */
-export const PETAL_FALL = { from: 6, speed: 0.35 } as const;
+/**
+ * Höhe über dem Boden, aus der sie kommen (Felder), wie schnell sie sinken (Felder je Sekunde) und wie weit von der
+ * Mitte unter dem Schacht (Halbmesser innen und außen, dazu das Wiegen). Review X1e: Sie kamen aus 6 Feldern Höhe bis
+ * 3,8 Felder weit und hingen über der Schulter als braune Latten im Himmel. Nun knapp unter dem Auge der Kamera
+ * (`SHOULDER.up` 2,15) und nah um die Figur unter dem Schacht, klein und hell wie im Sonnenlicht (`shine`)
+ */
+export const PETAL_FALL = { from: 2, speed: 0.25, near: 0.7, far: 1.7, sway: 0.25 } as const;
 
-/** Ein Blütenblatt der Sonnenblume: flach, länglich, hell */
-const petalParts = (tilt: number): Part[] => [bx(0, 0, 0, 0.22, 0.1, 0.03 + tilt * 0.04, C.petal, C.petalTop)];
+/** Ein Blütenblatt der Sonnenblume: flach und spitz zulaufend (breit, dann schmaler), ringsum hellgelb */
+const petalParts = (tilt: number): Part[] => [
+  bx(-0.03, 0, 0, 0.14, 0.1, 0.03 + tilt * 0.02, C.petalTop, C.petalTop),
+  bx(0.08, 0, 0.005, 0.08, 0.06, 0.025 + tilt * 0.02, C.petalTop, C.petalTop),
+];
 
 /**
  * Blütenblätter, die langsam den Schacht hinuntersegeln (nach der Uhr, nie nach dem Takt der Regeln), je Blatt eigener
@@ -149,13 +163,14 @@ function petalBodies(world: World, at: RideAt): RideBody[] {
   if (!mitte) return [];
   const h = world.cell(mitte[0], mitte[1]).h;
   const quiet = still(at);
+  const { from, speed, near, far, sway: swing } = PETAL_FALL;
   const out: RideBody[] = [];
   for (let i = 0; i < PETALS; i++) {
     const ang = (i / PETALS) * Math.PI * 2 + 0.4;
-    const rad = 1.6 + (i % 3) * 1.1;
-    const fall = quiet ? 0 : ((at.now / 1000) * PETAL_FALL.speed + i * 0.73) % PETAL_FALL.from;
-    const z = quiet ? h + 0.02 : h + PETAL_FALL.from - fall;
-    const sway = quiet ? 0 : Math.sin(at.now / 900 + i) * 0.35;
+    const rad = near + ((i % 3) / 2) * (far - near);
+    const fall = quiet ? 0 : ((at.now / 1000) * speed + i * 0.73) % from;
+    const z = quiet ? h + 0.02 : h + from - fall;
+    const sway = quiet ? 0 : Math.sin(at.now / 900 + i) * swing;
     const dirs: Dir[] = ['n', 'e', 's', 'w'];
     out.push({
       id: `innen:garten:blatt${i}`,
@@ -167,6 +182,7 @@ function petalBodies(world: World, at: RideAt): RideBody[] {
       parts: petalParts(i % 2),
       landmark: true,
       foot: 0,
+      shine: true, // von der Sonne im Schacht beschienen: hell, auch von unten (Review X1e: sonst braune Latten)
       ...(!quiet && { aloft: true as const }),
     });
   }

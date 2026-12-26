@@ -11,7 +11,8 @@
 // misst nur diese Stellen); seit Schritt d (#255 X1d) im Garten im Lichtschacht vor der Sonnenblume (`SPOTS=garten`).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
-// (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene). Mit `WALLS=einfach` der Elternschalter
+// (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
+// Zeichenaufrufe je Bild (`World3D.drawCalls`, Mittel und höchstens). Mit `WALLS=einfach` der Elternschalter
 // „Feine Wände drinnen: aus“, mit `CALM=1` „Kamera bewegen: aus“ (3D von oben), mit `STORY=1` ist in der Pyramide die
 // Geschichte geschafft (drei helle Spiegel mit ihren Strahlen, die Sonne, der Lichtschacht: die meisten Körper), im
 // Garten (#255 X1d) alle Knospis offen, alle Lichtfänger gedreht, die Sonnenblume offen und die Blütenblätter im Schacht.
@@ -29,7 +30,7 @@ const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled
 type Point = [number, number];
 type Stats = { frames: number; ms: number; maxMs: number };
 type El = HTMLElement & {
-  gl3d: { stats: Stats } | null;
+  gl3d: { stats: Stats; drawCalls(): number } | null;
   state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown>; tick: number };
   world: {
     insides: Map<
@@ -40,7 +41,7 @@ type El = HTMLElement & {
   renderer: { draw(...a: unknown[]): unknown };
   lift(): void;
 };
-type Probe = { __gaps: number[]; __stop: boolean; __draw: Stats };
+type Probe = { __gaps: number[]; __stop: boolean; __draw: Stats; __calls: number[] };
 
 async function waitServer() {
   for (let i = 0; i < 100; i++) {
@@ -149,6 +150,7 @@ async function measure(page: Page, walk: boolean) {
     const w = window as unknown as Probe;
     w.__draw = { frames: 0, ms: 0, maxMs: 0 };
     w.__gaps = [];
+    w.__calls = [];
     w.__stop = false;
     const r = el.renderer as El['renderer'] & { __wrapped?: true };
     if (!r.__wrapped) {
@@ -167,6 +169,7 @@ async function measure(page: Page, walk: boolean) {
     let last = performance.now();
     const loop = (t: number) => {
       w.__gaps.push(t - last);
+      if (el.gl3d) w.__calls.push(el.gl3d.drawCalls()); // Zeichenaufrufe des letzten Bilds (#255 X1e)
       last = t;
       if (!w.__stop) requestAnimationFrame(loop);
     };
@@ -200,6 +203,8 @@ async function measure(page: Page, walk: boolean) {
       p95: +q(0.95).toFixed(1),
       max: +(gaps.at(-1) ?? 0).toFixed(1),
       renderMs: st ? +(st.ms / Math.max(1, st.frames)).toFixed(2) : '–',
+      calls: w.__calls.length ? Math.round(w.__calls.reduce((a, n) => a + n, 0) / w.__calls.length) : '–',
+      callsMax: w.__calls.length ? Math.max(...w.__calls) : '–',
     };
   }, secs);
 }

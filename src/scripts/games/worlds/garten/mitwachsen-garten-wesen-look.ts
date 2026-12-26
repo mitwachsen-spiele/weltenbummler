@@ -148,9 +148,11 @@ function tropfi(b: BeingShown, world: World, state: State, at: RideAt): RideBody
 
 /** Farben der Knospis: grüne Kelchblätter, Stiel und Blättchen, dunkle Augen, rosa Bäckchen; die Blüte je Knospi */
 export const KNOSPI_COLORS = {
-  sepal: '#6fae5a',
-  sepalTop: '#8cc870',
-  sepalDark: '#5a9448',
+  // seit #255 X1e heller, oben ein heller Rand: auf den Moosstufen sah man sie sonst nur als dunkle Flecken
+  sepal: '#7cbc64',
+  sepalTop: '#a8de88',
+  sepalDark: '#64a04e',
+  rim: '#d2f2b8',
   stem: '#5f9a4c',
   leaf: '#7cc062',
   eye: '#2f3a2a',
@@ -191,8 +193,8 @@ export function knospiParts(bloom: string, eyes: 'zu' | 'auf', yawn: boolean, sw
     lay(0.2, 0.56, 0.1, K.sepalDark, K.sepal, 0.3),
     lay(0.3, 0.86, 0.14, K.sepal, K.sepalTop, 0.5),
     lay(0.44, 1, 0.18, K.sepal, K.sepalTop, 0.7),
-    lay(0.62, 0.86, 0.12, K.sepal, K.sepalTop, 0.9),
-    lay(0.74, 0.6, 0.1, K.sepal, K.sepalTop, 1),
+    lay(0.62, 0.86, 0.12, K.sepal, K.rim, 0.9),
+    lay(0.74, 0.6, 0.1, K.sepalTop, K.rim, 1),
     // oben lugt die Blüte heraus, zwischen den Spitzen der Kelchblätter
     lay(0.84, 0.36, 0.1, bloom, bloom, 1.1),
     lay(0.94, 0.16, 0.06, bloom, bloom, 1.2),

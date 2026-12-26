@@ -13,9 +13,9 @@
 // Lichtfleck, als fiele das Licht des Gartens durch den Schacht herab (`andenkenBodies`; flach am Boden, kein Feld
 // ändert sich).
 // Seit #255 X1e (Feinschliff) hängt an der wachen Treppe Toks Seil (Hub-Seite, Geheimweg: „Tok hält das Seil unten am
-// Bett, er selbst kommt nicht herein“): Es kommt von oben aus dem Lichtschacht, wo der Korb-Aufzug hängt, ist an der
-// hohen Wurzel festgebunden und liegt unten auf der obersten Stufe aufgerollt (`seilParts`). Tok selbst bleibt der Bote
-// der Grotte mit seinen eigenen Regeln draußen; sein Seil zeigt, wohin der Korb sinkt.
+// Bett, er selbst kommt nicht herein“): Es kommt von oben aus dem Lichtschacht über den Wurzelarm der Moosranke, hängt
+// über dem rechten Geländer herab und liegt vorn rechts vor der untersten Stufe dick und hell aufgerollt (`seilParts`).
+// Tok selbst bleibt der Bote der Grotte mit seinen eigenen Regeln draußen; sein Seil zeigt, wohin der Korb sinkt.
 // Nur mit dem Schalter `GARTEN_LIVE` (sonst steht keine Treppe und liegt kein Lichtfleck, `tuerOn`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zone 4
 // und die Geschichte (#255 X1d)“)
@@ -42,9 +42,9 @@ export const TUER_COLORS = {
   petal: '#d9a8e8',
   petalLight: '#f4cfe6',
   heart: '#fff3d6',
-  // Toks Seil (#255 X1e): helles Hanfgrau, dunkler gewickelt; kein Gold
-  rope: '#cdbf9e',
-  ropeDark: '#a08f6c',
+  // Toks Seil (#255 X1e): heller Hanf, damit es im lila Licht der Grotte hell bleibt, etwas dunkler gewickelt; kein Gold
+  rope: '#f2e8cc',
+  ropeDark: '#dccca4',
 } as const;
 const C = TUER_COLORS;
 const BARK: Fine = { skin: 'rinde' };
@@ -110,41 +110,71 @@ export function treppeParts(wach: boolean): Part[] {
   return out;
 }
 
-/** Toks Seil an der Treppe: wo es hängt (vorn, rechts; neben der hohen Wurzel), wie dick, bis wie hoch hinauf */
-export const SEIL = { f: 0.64, r: 0.62, thick: 0.1, top: 4.6 } as const;
+/**
+ * Toks Seil an der Treppe (Review X1e: über der Schulter muss man es als Seil lesen): wo der Strang hängt (rechts, quer
+ * zur Treppe, über dem rechten Geländer), wie dick, und wo die Rolle vorn rechts vor der untersten Stufe am Boden liegt
+ * (Mitte vorn, rechts, Seitenlänge des äußeren Rings; in den Maßen der Treppe)
+ */
+export const SEIL = { r: 0.95, thick: 0.15, coil: { f: -1.5, r: 1.12, s: 0.72 } } as const;
+
+/** So hoch liegt die Rolle höchstens (flach am Boden, nie im Weg) */
+export const SEIL_FLACH = 0.3;
 
 /**
- * Toks Seil (#255 X1e), nur an der wachen Treppe: ein heller Strang hängt von oben aus dem Schacht herab neben die hohe
- * Wurzel, ist dort mit zwei Windungen festgebunden (ein kurzes Stück hinüber zur Wurzel) und liegt unten auf der obersten
- * Stufe in zwei Ringen aufgerollt, links neben der Wurzel. Steht auf den Feldern der Treppe (fest), nie im Weg
+ * Toks Seil an der Treppe (#255 X1e), nur an der wachen Treppe: Es kommt aus dem Schacht über den Wurzelarm der
+ * Moosranke (dort mit einer Windung um den Arm gelegt) und hängt über dem rechten Geländer gerade herab, im Geländer
+ * bis zum Boden und dort nach vorn bis an die unterste Stufe; von da liegt es aufgerollt vor der Treppe (`rolleParts`,
+ * eigener Körper). Dick und hell (Hanf), damit es im lila Licht der Grotte nicht wie ein Pfosten wirkt. Alles auf den
+ * Feldern der Treppe (fest)
  */
 export function seilParts(): Part[] {
-  const { f, r, thick: t, top } = SEIL;
-  const base = TREPPE.steps * TREPPE.rise;
-  const w = HOHE_WURZEL;
-  const tie = base + 0.9;
+  const { r, thick: t } = SEIL;
+  // die Stelle des Wurzelarms über dem rechten Geländer (Arm in den Maßen der Treppe, `armAt`)
+  const off = rankeOffset();
+  const a = armStart();
+  const u = Math.max(0, Math.min(1, (r - off.r - a.r) / -a.r));
+  const arm = armAt(u);
+  const [af, ar] = [arm.f + off.f, arm.r + off.r];
+  const low = arm.z - arm.w / 2; // Unterkante des Arms: bis hierher hängt der Strang
   return [
-    q(f, r, base, t, t, top - base, C.rope, C.rope),
-    // festgebunden: ein Stück hinüber zur hohen Wurzel, zwei Windungen um sie
-    q(f, w.r + w.w - 0.03, tie, w.f + 0.1 - f, r - w.r - w.w + 0.06, t, C.rope),
-    q(w.f - 0.03, w.r - 0.03, tie - 0.05, w.w + 0.06, w.w + 0.06, 0.06, C.ropeDark, C.rope),
-    q(w.f - 0.03, w.r - 0.03, tie + 0.06, w.w + 0.06, w.w + 0.06, 0.06, C.ropeDark, C.rope),
-    // unten zur Rolle hinüber und aufgerollt auf der obersten Stufe: zwei flache Ringe als Rahmen
-    q(f, 0.3, base, t, r - 0.3, t, C.rope),
-    ...ring(f, 0.02, base, 0.3, C.ropeDark),
-    ...ring(f + 0.05, 0.07, base + 0.05, 0.2, C.rope),
+    // der Strang: vom Arm gerade herab über dem rechten Geländer bis zum Boden
+    q(af - t / 2, ar - t / 2, 0, t, t, low, C.rope, C.rope),
+    // um den Arm gelegt: eine Windung, etwas dicker als der Arm
+    q(af - arm.w / 2 - 0.05, ar - t / 2 - 0.01, low - 0.04, arm.w + 0.1, t + 0.02, arm.w + 0.1, C.ropeDark, C.rope),
+    // am Boden im Geländer nach vorn bis an die unterste Stufe, dort kommt es zur Rolle heraus
+    q(-1, ar - t / 2, 0, af + t / 2 + 1, t, 0.1, C.rope),
   ];
 }
 
-/** Ein flacher, viereckiger Ring aus vier Stücken (Seil, aufgerollt), Seitenlänge `s` */
-function ring(f: number, r: number, z: number, s: number, color: string): Part[] {
-  const t = 0.06;
-  return [
-    q(f, r, z, t, s, t, color, C.rope),
-    q(f + s - t, r, z, t, s, t, color, C.rope),
-    q(f, r, z, s, t, t, color, C.rope),
-    q(f, r + s - t, z, s, t, t, color, C.rope),
+/** Die Spirale der Rolle: so viele Stücke, so viele Windungen, Halbmesser innen (Mitte des Seils) */
+export const ROLLE = { pieces: 30, turns: 2.2, inner: 0.06 } as const;
+
+/**
+ * Die Rolle von Toks Seil vor der Treppe, um ihre Mitte (`SEIL.coil`, eigener Körper, damit sie in 2D über ihrem Feld
+ * liegt und nicht unter dem Boden davor): vom Fuß des rechten Geländers kommt das Seil heran und liegt in einer Spirale
+ * von gut zwei Windungen von außen nach innen (runde Stücke, abwechselnd heller und etwas dunkler wie gedreht), so liest
+ * man es als aufgerolltes Seil und nicht als Platte. Flach, nie im Weg
+ */
+export function rolleParts(): Part[] {
+  const { r, thick: t, coil } = SEIL;
+  const outer = coil.s / 2 - t / 2; // Halbmesser der äußeren Windung (Mitte des Seils)
+  const lead = r - coil.r; // quer: dort kommt das Seil aus dem Geländer
+  const a0 = Math.acos(Math.max(-1, Math.min(1, lead / outer))); // dort beginnt die äußere Windung
+  const f0 = Math.sin(a0) * outer;
+  const out: Part[] = [
+    // heran vom Fuß des Geländers (vorn an der untersten Stufe) bis an die äußere Windung
+    q(f0, lead - t / 2, 0, -1 - coil.f - f0 + 0.02, t, 0.1, C.rope),
   ];
+  const n = ROLLE.pieces;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const a = a0 + u * ROLLE.turns * Math.PI * 2;
+    const rad = outer - (outer - ROLLE.inner) * u;
+    const [f, rr] = [Math.sin(a) * rad, Math.cos(a) * rad];
+    const color = i % 2 ? C.ropeDark : C.rope;
+    out.push(q(f - t / 2, rr - t / 2, 0.005 * (i % 2), t, t, 0.1, color, color)); // dicht an dicht, nichts flimmert
+  }
+  return out;
 }
 
 /** Mitte eines Felder-Satzes relativ zum Bett (wie die Körper liegen: Mittel der Felder) */
@@ -169,6 +199,26 @@ export function armStart(): { f: number; r: number; z: number } {
 export const ARM = { pieces: 20, thick: 0.2, thin: 0.13, lift: 0.3 } as const;
 
 /**
+ * Ein Punkt auf dem Wurzelarm (`u` 0 an der hohen Wurzel … 1 an der Ranke), vom Fuß der Ranke aus gesehen: Mitte (vorn,
+ * rechts, Höhe) und Dicke. Die Ranke und Toks Seil, das über dem Arm hängt, rechnen mit derselben Linie
+ */
+export function armAt(u: number, a = armStart()): { f: number; r: number; z: number; w: number } {
+  const w = ARM.thick + (ARM.thin - ARM.thick) * u;
+  return {
+    f: a.f * (1 - u),
+    r: a.r * (1 - u),
+    z: a.z + (RANKE_TOP + 0.06 - a.z) * u + ARM.lift * Math.sin(Math.PI * u),
+    w,
+  };
+}
+
+/** Vom Fuß der Ranke zur Mitte der Treppe (vorn, rechts): so viel kommt zu einem Punkt der Ranke in den Maßen der Treppe */
+export function rankeOffset(): { f: number; r: number } {
+  const [sx, sy] = mid([...GARTEN_TUER.gate, ...GARTEN_TUER.back]);
+  return { f: sy - RANKE[1], r: RANKE[0] - sx };
+}
+
+/**
  * Die Moosranke als Teile um ihren Fuß. Oben hängt sie an einem Arm aus Wurzelholz, der von der Spitze der hohen
  * Wurzel hinten an der Treppe in einem flachen Bogen herüberreicht (Review X1b: nichts schwebt), am Ansatz der Ranke ein
  * Knoten aus Moos; 2D und 3D dieselben Teile. Der Strang hängt ab Höhe 3,6 herab, mit Blättchen; schlafend nur bis
@@ -188,11 +238,8 @@ export function rankeParts(wach: boolean): Part[] {
   const a = armStart();
   const n = ARM.pieces;
   for (let k = 0; k <= n; k++) {
-    const u = k / n;
-    const w = ARM.thick + (ARM.thin - ARM.thick) * u;
-    const f = a.f * (1 - u);
-    const r = a.r * (1 - u);
-    const z = a.z + (top + 0.06 - a.z) * u + ARM.lift * Math.sin(Math.PI * u) - w / 2;
+    const { f, r, z: mz, w } = armAt(k / n, a);
+    const z = mz - w / 2;
     out.push(q(f - w / 2, r - w / 2, z, w, w, w, C.root[i], C.rootTop[i], BARK));
     if (k % 6 === 3) out.push(q(f - 0.1, r - 0.1, z + w, 0.2, 0.2, 0.05, C.moss, C.mossLight)); // Moos auf dem Arm
   }
@@ -242,6 +289,8 @@ export function tuerBodies(state: State, world: World, at: RideAt): RideBody[] {
     body('hoehle:ranke', `hoehle:ranke:${wach}`, bed[0] + RANKE[0], bed[1] + RANKE[1], z, rankeParts(wach)),
   ];
   if (!wach) return out;
+  const { coil } = SEIL;
+  out.push(body('hoehle:seilrolle', 'hoehle:seilrolle', cx + coil.r, cy - coil.f, z, rolleParts()));
   const step = starStep(at.now, at.reduced || !!at.calm, 600);
   const star = body(
     'hoehle:stern',

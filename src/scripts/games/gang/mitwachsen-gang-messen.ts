@@ -2,7 +2,8 @@
 // erledigt melden, wenn sie auf dem Gerät gemessen sind“). Nur mit `?entwickler=sand&innen=1&messen=1` (`messenIn` in
 // mitwachsen-dev.ts) per import() nachgeladen, wie der Test-Gang nie vorab gespeichert und nie für das Kind; die Seite
 // speichert mit dem Entwickler-Schalter nichts. Eine kleine Leiste unten links: „Messen“ misst 15 s an der Stelle, an
-// der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe, mit `GangMeter` aus dem Test-Gang),
+// der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe, mit `GangMeter` aus dem Test-Gang;
+// seit #255 X1e in 3D auch die Zeichenaufrufe je Bild),
 // dazu jedes Tippen auf den Raus-Knopf, bis die Figur draußen steht und das warme Abblenden (`.mw-fade`) vorbei ist, das
 // Bild also klar ist: so lange wartet das Kind; „Kopieren“ legt das Ergebnis in die Zwischenablage.
 // Anleitung für den Vater: docs/games/pyramide-messen.md.
@@ -18,6 +19,8 @@ import { GangMeter, SPOT_MS, spotLine, spotText, viewLabel, wallsLabel, type Spo
 export type MeterHooks = {
   place(): { realm: string; x: number; y: number };
   three(): boolean;
+  /** #255 X1e: Zeichenaufrufe im letzten Bild in 3D (in 2D undefined) */
+  calls?(): number | undefined;
   calm(): boolean;
   plain(): boolean;
 };
@@ -55,7 +58,7 @@ export function openMeter(hooks: MeterHooks): void {
   const meter = new GangMeter();
   const rows: SpotRow[] = [];
   const raus: number[] = [];
-  let run: { until: number; raus: number[] } | null = null;
+  let run: { until: number; raus: number[]; calls: number[] } | null = null;
   let tapped = 0; // Raus-Knopf getippt um diese Zeit; die Messung endet, wenn die Figur draußen und das Bild klar ist
   let shown = 0;
 
@@ -88,7 +91,7 @@ export function openMeter(hooks: MeterHooks): void {
 
   go.addEventListener('click', () => {
     meter.reset();
-    run = { until: performance.now() + SPOT_MS, raus: [] };
+    run = { until: performance.now() + SPOT_MS, raus: [], calls: [] };
   });
   copy.addEventListener('click', () => {
     const text = spotText(rows, raus, {
@@ -112,8 +115,12 @@ export function openMeter(hooks: MeterHooks): void {
       run?.raus.push(t);
       tapped = 0;
     }
+    const calls = hooks.calls?.();
+    if (run && calls !== undefined) run.calls.push(calls);
     if (run && now >= run.until) {
-      rows.push({ place: place(), view: view(), walls: walls(), stats: meter.stats(), raus: run.raus });
+      const c = run.calls;
+      const drawn = c.length ? { calls: { mean: c.reduce((a, n) => a + n, 0) / c.length, max: Math.max(...c) } } : {};
+      rows.push({ place: place(), view: view(), walls: walls(), stats: meter.stats(), raus: run.raus, ...drawn });
       list.textContent = rows.map(spotLine).join('\n');
       run = null;
     }
