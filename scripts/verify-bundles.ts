@@ -243,6 +243,23 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Garten',
+    pages: /^index\.html$/,
+    // Der Garten oben (#255 X1, der Geheimort der Grotte an der Stelle weit weg): seit Schritt b der Wurzeltunnel mit
+    // Aussehen, Regeln drinnen und den Tropfis (das Neutrale aus mitwachsen-inside*.ts teilt es mit der Pyramide), nur mit
+    // `GARTEN_LIVE` oder `?entwickler=hoehle&innen=1`; kein Bedarf holt es. Die Tür draußen liegt im Paket der Grotte
+    parts: [
+      { chunks: /\/welt-garten\.[\w-]+\.js$/ },
+      // 3D-Teil: die eigene Ansicht drinnen über der Schulter und von oben (neutral aus mitwachsen-inside-3d.ts); kommt
+      // erst nach der 3D-Ansicht und dem Paket
+      { chunks: /\/welt-garten-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-garten)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 59,4 KB (25.12.2026, #255 X1b: Wurzeltunnel, Regeln, Tropfis, samt dem Neutralen drinnen), neue Zeile:
+    // Grenze nach gemessen + 10 % (Hub-Seite: der ganze Garten 55 bis 90 KB)
+    budget: 65.4 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Bahn',
     pages: /^index\.html$/,
     parts: [
@@ -312,10 +329,9 @@ export const RULES: Rule[] = [
     // das Kind. Plan, Gehen und Drehen, Kamera, Teile, Messung, Szene und Bedienung; kommt nach Three.js und der
     // 3D-Ansicht (deren Zeichner und feine Muster er mitbenutzt)
     parts: [{ chunks: /\/mitwachsen-gang\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d)\.[\w-]+\.js$/ }],
-    // Gemessen 31,9 KB (32 681 Bytes, #234 P6 nach dem Review: die geteilte Datei mit Kamera, Aussehen, Drehen und nun
-    // auch der Figur, die er mit der Ansicht der Pyramide teilt und ganz mitlädt), unter 3 % Luft zur Grenze 32,7 KB,
-    // darum gemessen + 10 %
-    budget: 35.2 * 1024,
+    // Gemessen 35,3 KB (36 153 Bytes, #255 X1b: die neutralen Helfer für drinnen `dirOf` und `wallSpots`, die er mit
+    // der Pyramide teilt, liegen nun in mitwachsen-inside-look.ts), über der Grenze von 35,2 KB, darum gemessen + 10 %
+    budget: 38.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

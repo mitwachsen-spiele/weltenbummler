@@ -17,6 +17,7 @@ import { pack as lava } from './worlds/lava';
 import { pack as wald } from './worlds/wald';
 import { pack as sand } from './worlds/sand';
 import { pack as pyramide } from './worlds/pyramide';
+import { pack as garten } from './worlds/garten';
 import { DIRS } from '../../lib/games/front';
 import type { GateId } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -77,6 +78,12 @@ export const SAND_PACK = sand;
  * sich die Welt ohne die Schalter; wer sie umlegt, baut mit `createWorld`
  */
 export const PYRAMIDE_PACK = pyramide;
+/**
+ * Das Paket des Gartens oben (#255 X1b, der Geheimort der Grotte an der Stelle weit weg): baut nur mit
+ * `tryInside('garten')` und dem Paket der Grotte (`createWorld(seed, [HOEHLE_PACK, GARTEN_PACK])`); ohne den Schalter
+ * ändert es nichts
+ */
+export const GARTEN_PACK = garten;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

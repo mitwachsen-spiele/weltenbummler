@@ -238,6 +238,16 @@ export const insidesIn = (search: string): InsideId[] => {
 };
 
 /**
+ * Geheimorte, deren Tür der Blick hinein weckt (#255 X1b): mit `&innen=1` jeder genannte Geheimort an der Stelle weit
+ * weg (`Region.far`, etwa `?entwickler=hoehle&innen=1` der Garten oben). Er hat kein Bett drinnen, die Figur wacht im
+ * Bett seiner Welt gleich neben der Tür auf; damit man hineinkann, ist die Tür wach und die Spielstufe 4 (nur im
+ * Arbeitsspeicher, gespeichert wird nichts). Die Pyramide bleibt, wie sie war: Man wacht in ihrer Bettkammer auf, ihre
+ * Tür schläft weiter
+ */
+export const awakeIn = (search: string): InsideId[] =>
+  insidesIn(search).filter((id) => REGIONS.some((r) => r.inside === id && r.far));
+
+/**
  * Wegweiser zu den Geheimorten ansehen (`&wegweiser=1`, #255 K3): schaltet ihren Schalter für diese Seite an
  * (`tryWegweiser`, wie `WEGWEISER_LIVE`); er steht nur, wenn ein Ort an ist (etwa mit `?entwickler=sand&innen=1`).
  * `&wegweiser=alle` schaltet dazu jeden Ort an (`tryInside`), nur um alle Schilder zu sehen: Gebaut ist dann nur, was

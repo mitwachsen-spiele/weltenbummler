@@ -123,6 +123,7 @@ describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
       'wald',
       'sand',
       'pyramide',
+      'garten', // #255 X1b: der Garten oben, eine Gegend in der Grotte an der Stelle weit weg
       'hoehle',
     ]);
     const sand = REGIONS.find((r) => r.id === 'sand') as Region;

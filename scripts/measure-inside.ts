@@ -1,14 +1,18 @@
-// Messung (kein Gate): Bildrate in der echten Pyramide von innen (#234 P11; die echten Zahlen kommen vom Tablet, Anleitung
-// docs/games/pyramide-messen.md). Öffnet die fertige Seite (dist/, vorher `npm run build`) mit `?entwickler=sand&innen=1`
-// in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne WebGL in 2D), Seed 1, Tablet-Größe
-// 1024 × 768, und misst an drei Stellen je 10 s im Stand und 10 s im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand
-// eine Vierteldrehung nach rechts): in der Halle hinter der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem
-// Pharao. Gemessen werden der Abstand der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes)
-// und in 2D die Zeit je Bild im Zeichnen (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene). Mit `WALLS=einfach` der
-// Elternschalter „Feine Wände drinnen: aus“, mit `CALM=1` „Kamera bewegen: aus“ (3D von oben), mit `STORY=1` ist die
+// Messung (kein Gate): Bildrate drinnen in einem Innenraum, seit #255 X1b für jeden Ort (`ORT=pyramide`, Vorgabe, oder
+// `ORT=garten`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen kommen vom Tablet (Anleitung
+// docs/games/pyramide-messen.md, für den Garten docs/games/garten-oben.md). Öffnet die fertige Seite (dist/, vorher
+// `npm run build`) mit dem Entwickler-Schalter des Orts (`?entwickler=sand&innen=1` die Pyramide, `?entwickler=hoehle&innen=1`
+// der Garten oben, dessen Tür dabei wach ist) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
+// WebGL in 2D), Seed 1, Tablet-Größe 1024 × 768, und misst an den Stellen des Orts (`PLACES`) je 10 s im Stand und 10 s
+// im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand eine Vierteldrehung nach rechts). Pyramide: in der Halle hinter
+// der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
+// Halle hinter der Wurzeltreppe, im Tunnel bergauf und an der Tropfquelle bei den Tropfis. Gemessen werden der Abstand
+// der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
+// (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene). Mit `WALLS=einfach` der Elternschalter
+// „Feine Wände drinnen: aus“, mit `CALM=1` „Kamera bewegen: aus“ (3D von oben), mit `STORY=1` ist in der Pyramide die
 // Geschichte geschafft (drei helle Spiegel mit ihren Strahlen, die Sonne, der Lichtschacht: die meisten Körper).
-// Aufruf: `taskset -c 0,1 node scripts/measure-pyramide.ts` (2 CPUs wie gates:ci). Ergebnis als Tabelle; die Zahlen
-// stehen in docs/games/pyramide-innen.md.
+// Aufruf: `ORT=garten taskset -c 0,1 node scripts/measure-inside.ts` (2 CPUs wie gates:ci). Ergebnis als Tabelle; die
+// Zahlen stehen in docs/games/pyramide-innen.md und docs/games/garten-oben.md.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -24,7 +28,10 @@ type El = HTMLElement & {
   gl3d: { stats: Stats } | null;
   state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown>; tick: number };
   world: {
-    insides: Map<string, { landing: Point[]; inward: string; stairs: Map<string, { to: Point; dir: string }> }>;
+    insides: Map<
+      string,
+      { landing: Point[]; inner: Point[]; inward: string; stairs: Map<string, { to: Point; dir: string }> }
+    >;
   };
   renderer: { draw(...a: unknown[]): unknown };
   lift(): void;
@@ -44,14 +51,48 @@ async function waitServer() {
 }
 
 /**
- * Die Figur an eine Stelle drinnen stellen: `halle` hinter der Tür, `irrgarten` an der Ankunft der Treppe, deren Feld der
- * Tür am nächsten liegt, `grabkammer` vier Felder vor dem Pharao
+ * Ein Ort zum Messen: Adresse mit dem Entwickler-Schalter, Gegend und die Stellen, an die die Figur gestellt wird. Eine
+ * Stelle ist entweder eine eigene Regel der Pyramide (`halle`, `irrgarten`, `grabkammer`) oder ein Versatz zur ersten
+ * Tür drinnen (`inner[0]`) mit Blickrichtung, gerechnet aus dem Plan (Zeile kleiner heißt nach Norden)
  */
-async function place(page: Page, spot: string) {
+type Spot = string | { dx: number; dy: number; dir: 'n' | 'e' | 's' | 'w' };
+const PLACES: Record<string, { url: string; region: string; spots: Record<string, Spot> }> = {
+  pyramide: {
+    url: '?entwickler=sand&innen=1',
+    region: 'pyramide',
+    spots: { halle: 'halle', irrgarten: 'irrgarten', grabkammer: 'grabkammer' },
+  },
+  // der Garten oben (#255 X1b), Zone 1: Halle (Plan 16, 23), Tunnel bergauf (17, 11), vor der Tropfquelle (5, 15) mit
+  // Blick zu den Tropfis; die Tür drinnen liegt im Plan bei (16, 28)
+  garten: {
+    url: '?entwickler=hoehle&innen=1',
+    region: 'garten',
+    spots: {
+      halle: { dx: 0, dy: -5, dir: 'n' },
+      tunnel: { dx: 1, dy: -17, dir: 'n' },
+      quelle: { dx: -11, dy: -13, dir: 'n' },
+    },
+  },
+};
+const ORT = process.env.ORT ?? 'pyramide';
+const PLACE = PLACES[ORT];
+if (!PLACE) throw new Error(`unbekannter Ort ${ORT}, bekannt: ${Object.keys(PLACES).join(', ')}`);
+
+/**
+ * Die Figur an eine Stelle drinnen stellen. Pyramide: `halle` hinter der Tür, `irrgarten` an der Ankunft der Treppe,
+ * deren Feld der Tür am nächsten liegt, `grabkammer` vier Felder vor dem Pharao; sonst der Versatz zur Tür drinnen
+ */
+async function place(page: Page, region: string, spot: Spot) {
   await page.locator('larmic-mitwachsen').evaluate(
-    (node, [spot, story]) => {
+    (node, [region, spot, story]) => {
       const el = node as unknown as El;
-      const way = el.world.insides.get('pyramide')!;
+      const way = el.world.insides.get(region)!;
+      if (typeof spot === 'object') {
+        const i = way.inner[0]!;
+        el.state = { ...el.state, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
+        el.lift();
+        return;
+      }
       const door = way.landing[0]!;
       const d = (p: Point) => Math.hypot(p[0] - door[0], p[1] - door[1]);
       const stairs = [...way.stairs.entries()].map(([k, v]) => ({ at: k.split(',').map(Number) as Point, ...v }));
@@ -75,7 +116,7 @@ async function place(page: Page, spot: string) {
       el.state = { ...el.state, packs, player: p };
       el.lift();
     },
-    [spot, !!process.env.STORY] as const,
+    [region, spot, !!process.env.STORY] as const,
   );
 }
 
@@ -157,7 +198,7 @@ try {
     Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
   });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/?entwickler=sand&innen=1`);
+  await page.goto(`${BASE}/${PLACE.url}`);
   await page.locator(SETTLED).waitFor({ timeout: 120_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible().catch(() => false)) await ok.click();
@@ -171,14 +212,14 @@ try {
   );
   const rows: Record<string, unknown>[] = [];
   const view = TWO_D ? '2D' : process.env.CALM ? '3D oben' : '3D Schulter';
-  for (const spot of ['halle', 'irrgarten', 'grabkammer'])
+  for (const [name, spot] of Object.entries(PLACE.spots))
     for (const walk of [false, true]) {
-      await place(page, spot);
+      await place(page, PLACE.region, spot);
       await page.waitForTimeout(2000); // Kamera und Bild kommen an
       rows.push({
         ansicht: view,
         wände: process.env.WALLS ?? 'fein',
-        ort: spot,
+        ort: `${ORT}: ${name}`,
         gehen: walk,
         ...(await measure(page, walk)),
       });

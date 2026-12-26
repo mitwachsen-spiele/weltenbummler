@@ -21,9 +21,19 @@ import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
  * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
  * Verteilen). Die Pyramide von innen (#234 P3) ist eine Gegend in einer Gegend (`Region.within`): ohne Tor und ohne
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
- * mit eigenem Platz bleibt.
+ * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`).
  */
-export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'hoehle'] as const;
+export const REGION_IDS = [
+  'lichtung',
+  'eis',
+  'wolken',
+  'lava',
+  'wald',
+  'sand',
+  'pyramide',
+  'garten',
+  'hoehle',
+] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 export type SpeciesId =
   | 'hase'
@@ -268,6 +278,20 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     herd: 0,
     within: 'sand',
     inside: 'pyramide',
+  },
+  {
+    id: 'garten',
+    name: 'Garten oben',
+    // Der Garten oben (#255 X1, Plan docs/games/garten-oben.md): der Geheimort der Grotte, eine Gegend in einer Gegend
+    // (`within`) an der Stelle weit weg (`far`, sein Platz `FAR_SLOTS.garten`), ohne Tor, ohne Platz, ohne Bett drinnen
+    // (das Höhlenbett unten an der Wurzeltreppe ist das Bett, `homeIn`). Die Grotte meldet seine Tür (`Kessel.doors`),
+    // gebaut wird er nur mit dem Schalter `GARTEN_LIVE` (aus) und seinem Paket (worlds/garten/). Keine Tiere der Leiste:
+    // Seine Wesen (Tropfis, Knospis, die Sonnenblume) bringt das Paket
+    animals: [],
+    herd: 0,
+    within: 'hoehle',
+    inside: 'garten',
+    far: 'garten',
   },
   {
     id: 'hoehle',

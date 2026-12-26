@@ -18,6 +18,7 @@ import {
   messenIn,
   glimpse,
   insidesIn,
+  awakeIn,
   livesIn,
   sandbox,
 } from './mitwachsen-dev';
@@ -315,7 +316,19 @@ describe('Entwickler-Schalter', () => {
   });
 
   it('Höhlenpaket und Bahn gibt es (Lader); das Höhlentor hat seinen Schlüssel Tok, mit und ohne Schalter', () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand', 'pyramide']);
+    expect(PACK_IDS).toEqual([
+      'eis',
+      'hoehle',
+      'bahn',
+      'fahrt',
+      'grube',
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'pyramide',
+      'garten',
+    ]);
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
@@ -485,6 +498,22 @@ describe('Test-Gang der Pyramide (#234 P0)', () => {
     expect(gangIn('?pyramide=1')).toBe(false);
     expect(glimpse('?entwickler=pyramide', PACK_IDS)).toEqual({ packs: [], home: null });
     expect(livesIn('?entwickler=pyramide')).toEqual([]);
+  });
+});
+
+describe('Garten oben ansehen (#255 X1b, `?entwickler=hoehle&innen=1`)', () => {
+  it('holt Grotte und Garten, die Figur wacht im Höhlenbett auf (der Garten hat keins drinnen), seine Tür ist wach', () => {
+    expect(insidesIn('?entwickler=hoehle&innen=1')).toEqual(['garten']);
+    expect(awakeIn('?entwickler=hoehle&innen=1')).toEqual(['garten']);
+    expect(glimpse('?entwickler=hoehle&innen=1', PACK_IDS)).toEqual({ packs: ['hoehle', 'garten'], home: 'garten' });
+    expect(livesIn('?entwickler=hoehle&innen=1')).toEqual([]); // die Grotte hat keinen Welt-Schalter
+  });
+
+  it('ohne `&innen=1` nichts davon; die Pyramide behält ihre schlafende Tür (sie hat ihre Bettkammer)', () => {
+    expect(insidesIn('?entwickler=hoehle')).toEqual([]);
+    expect(awakeIn('?entwickler=hoehle')).toEqual([]);
+    expect(awakeIn('?entwickler=sand&innen=1')).toEqual([]);
+    expect(awakeIn('?innen=1')).toEqual([]);
   });
 });
 

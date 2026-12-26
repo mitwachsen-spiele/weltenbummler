@@ -203,7 +203,19 @@ describe('Welt-Pakete laden (Packs)', () => {
   });
 
   it('je Paket ein Lader (Eis-Welt, Höhlenwelt, Bahn, Fahrzeuge, Grubenbahn, Wolkenwelt, Lava-Welt, Wald-Welt); jedes Paket lädt für sich, nur wenn sein Tor es braucht', async () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand', 'pyramide']);
+    expect(PACK_IDS).toEqual([
+      'eis',
+      'hoehle',
+      'bahn',
+      'fahrt',
+      'grube',
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'pyramide',
+      'garten',
+    ]);
     const asked: string[] = [];
     const hoehle = { ...pack, id: 'hoehle', gate: 'hoehle' } as LoadedPack;
     const packs = new Packs(
@@ -246,6 +258,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             wald: { id: 'wald' } as LoadedPack,
             sand: { id: 'sand' } as LoadedPack,
             pyramide: { id: 'pyramide' } as LoadedPack,
+            garten: { id: 'garten' } as LoadedPack,
           }[id],
         )
       ),
@@ -274,6 +287,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             wald: { id: 'wald' } as LoadedPack,
             sand: { id: 'sand' } as LoadedPack,
             pyramide: { id: 'pyramide' } as LoadedPack,
+            garten: { id: 'garten' } as LoadedPack,
           }[id],
         )
       ),

@@ -2,7 +2,7 @@
 
 Der Geheimort der Grotte, X1 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Garten oben“. Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen). Nur Daten und Tests: keine Gegend, keine Tür in der Grotte, kein Paket in der Welt, nichts zu sehen. Der Schalter `GARTEN_LIVE` bleibt aus. Es folgen b (Tür und Zone 1 mit erster Messung), c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung), f (Spieltest).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung), f (Spieltest).
 
 ## Aus der Hub-Seite
 
@@ -58,3 +58,48 @@ Zeichen: `#` Wand, `.` Boden, `T` Tür (die Wurzeltreppe hinab ans Höhlenbett),
 - **Nebenräume nach Zonen:** Die Hub-Seite (Skizze 8b) legt die Tropfquelle in Zone 1, die Pilzecke in Zone 2 und den Tropfi-Teich in Zone 3; so stehen sie im Plan.
 - **Höhen:** Der Tunnel steigt in drei Stufen bis Höhe 3, die Moosstufen liegen auf 0, 1 und 2, das Glashaus auf 0 und 1, der Garten ist eben. Jede Zone ist eine eigene Karte, die Höhen gelten je Zone.
 - **Raum-Nummern im Plan:** `1` bis `9` stehen als Merkfeld im Plan, damit die Tests den Hauptweg prüfen können; gebaut werden sie als Boden.
+
+## Schritt b: Tür und Zone 1 mit erster Messung
+
+Spec: Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“. Alles hinter `GARTEN_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich, auch mit dem Paket des Gartens in der Liste (`mitwachsen-garten-live.test.ts`).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Gegend | `garten` in `REGIONS`: in der Grotte (`within`), an der Stelle weit weg (`far`), ohne Tor, Platz und Tiere; kein Bett drinnen, ihr Zuhause ist das Höhlenbett (`homeIn`, #255 K1) | src/data/games/mitwachsen.ts |
+| Tür in der Grotte | die Wurzeltreppe links hinter dem Höhlenbett, gleich neben dem Unterstand an der Kristallwand: 2 × 2 Felder fest, davor 2 Felder Mooswiese, 4 bis 6 Schritte vom Bett; alle sechs Felder auf der Mooswiese, am Rand der Wiese (links daneben Grottenfels, rechts der Unterstand); nur mit dem Schalter gelegt und gemeldet (`Kessel.doors.garten`), dann ändern sich draußen genau diese vier Felder. Wach nach der Tür-Kette (Stufe 4, über Schlaf) | worlds/hoehle/mitwachsen-garten-tuer.ts |
+| Bild der Tür | schlafend: dunkle Wurzeln mit einem Vorhang aus Würzelchen, die Moosranke hängt nur ein Stück herab mit geschlossener Knospe. Sie hängt an einem Arm aus Wurzelholz, der von der hohen Wurzel hinten an der Treppe herüberreicht, mit einem Knoten aus Moos (nichts schwebt, 2D und 3D gleich). Wach: warme Wurzeln, der Vorhang offen, die Ranke hängt bis neben das Bett mit offener Blüte in Lila und Rosa, darüber der weiße Wach-Stern wie an jeder wachen Tür | worlds/hoehle/mitwachsen-garten-tuer-look.ts |
+| Zone 1 | der Wurzeltunnel aus dem Plan in seinem Platz weit weg (`buildGarten`, nur die fertigen Zonen `GARTEN_BUILT`); die Wurzeltreppe hinauf zu den Moosstufen ist bis Schritt c zu (Wurzelwerk, fest) | worlds/garten/mitwachsen-garten-bau.ts |
+| Aussehen | Wände aus lila-grauem Grottenfels mit Wurzeln, Boden aus Erde und Moos, ein Band aus Wurzeln mit Leuchtmoos, Leuchtkristalle an den Wänden; je Raum eine Note (Halle moosig, Tunnel wurzelig, Kristallgang lila, Quelle kühl); Sprossen der Wurzeltreppe an der Tür, die Tropfquelle mit Becken und zwei Kristallen, Moosbüschel und Leuchtpilze. Von oben das Dunkel der Grotte, dünner als in der Pyramide | worlds/garten/mitwachsen-garten-look.ts |
+| Erstes Wesen | zwei Tropfis an der Tropfquelle: einer sitzt neben ihr, einer hüpft an der Wand des Nebenraums auf und ab. Läuft Jonas hinein, springt der Tropfi einmal hoch und macht „plip“. Sie hüpfen nie auf Jonas zu, Jonas darf ihnen folgen, gesammelt werden sie nie | worlds/garten/mitwachsen-garten-wesen.ts, -wesen-look.ts |
+| Raus, Mond-Knopf | neutral wie in der Pyramide: Raus aus jedem Feld vor die Tür am Höhlenbett; der Mond-Knopf bringt Jonas am Abend ins Höhlenbett | mitwachsen-inside-rules.ts |
+| Blick hinein | `?entwickler=hoehle&innen=1`: Grotte und Garten kommen, Jonas wacht im Höhlenbett auf, die Tür ist wach (Stufe 4 nur im Arbeitsspeicher), gespeichert wird nichts. Mit `&messen=1` die Leiste zum Messen auf dem Tablet (wie in [pyramide-messen.md](pyramide-messen.md)) | mitwachsen-dev.ts |
+
+### Alle Töne im Garten (Schritt b)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Tropfi „plip“ | nur als Antwort, wenn Jonas in einen Tropfi läuft, einmal je Annäherung | A5 aufwärts gleitend, dann E6, Sinus, leise (0,03 und 0,018), zusammen unter 0,2 s |
+
+Die Tür hat in Schritt b keinen eigenen Ton: Wach geht es beim Hineinlaufen gleich hinein (das warme Abblenden mit dem tiefen Glockenton der Tür, neutral), schlafend stößt Jonas sanft an. Die Töne der Tür kommen mit dem Feinschliff (Schritt e).
+
+### Erste Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=garten node scripts/measure-inside.ts` (die Messung der Pyramide, verallgemeinert). Die echten Zahlen kommen vom Tablet. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Halle Stand / Gehen | Tunnel bergauf Stand / Gehen | Tropfquelle Stand / Gehen |
+| --- | --- | ---: | ---: | ---: |
+| 3D über der Schulter | fein | 20,6 / 25,9 | 7,3 / 8,8 | 11,1 / 10,2 |
+| 3D über der Schulter | einfach | 60,1 / 26,1 | 20,2 / 25,7 | 28,0 / 24,9 |
+| 2D von oben | fein | 59,9 / 59,9 (1,0 ms je Bild) | 60,0 / 59,9 (1,2 ms) | 59,8 / 59,9 (1,0 ms) |
+
+Zum Vergleich die Pyramide im selben Container (P11): fein 16,7 / 10,0 in der Halle, 5,6 / 7,6 im Irrgarten, 9,2 / 10,5 in der Grabkammer. Der Wurzeltunnel liegt gleichauf oder etwas besser; wie in der Pyramide kosten die feinen Wände in 3D im Container etwa zwei Drittel der Bildrate, „Feine Wände drinnen: aus“ ist der Rückfall. Auf dem Tablet misst der Vater mit `?entwickler=hoehle&innen=1&messen=1` (Anleitung wie [pyramide-messen.md](pyramide-messen.md), die Stellen: Halle, Tunnel bergauf, Tropfquelle).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Die Tür steht, sobald der Schalter an ist, und schläft dann:** Die Hub-Seite lässt Ranke und Treppe erst „morgens“ erscheinen. Die Felder einer Welt hängen nicht am Spielstand, darum steht die Wurzeltreppe mit dem Schalter immer da; schlafend ist sie dunkel und mit Würzelchen verhängt, und die Ranke hängt nur oben im Schacht. Erst wach hängt die Ranke mit Blüte bis ans Bett, und der Stern leuchtet.
+- **Die Bedingung „Höhlen-Leiste voll“ kommt mit Schritt e:** Die Tür wacht in Schritt b nach der Tür-Kette (K2: Stufe 4, über Schlaf, nach dem ersten Betreten der Pyramide). Die Bedingung „Höhlen-Leiste voll“ der Hub-Seite gehört zum Platz in der Tür-Kette, den die Hub-Seite in Schritt e nennt; bis dahin ist der Garten ohnehin aus.
+- **Das erste Wesen sind die Tropfis an der Tropfquelle:** Die Hub-Seite setzt Knospis auf die Moosstufen (Zone 2), die Tropfis an den Teich (Zone 3) und die Sonnenblume in den Garten (Zone 4); im Wurzeltunnel wohnt keins. Am nächsten liegen die Tropfis: Die Hub-Seite lässt Jonas „an der Tropfquelle oder am Tropfi-Teich Wasser holen“, und die Tropfquelle (A) liegt im Wurzeltunnel. Ihr Teich bekommt mit Schritt c weitere.
+- **Die Wurzeltreppe hinauf ist bis Schritt c zu:** Die Moosstufen sind noch nicht gebaut. Die Treppe ist darum ein Stück Wurzelwerk, gegen das man sanft stößt, statt ins Leere zu führen; das nächste Ziel bleibt vorn sichtbar.
+- **Der Blick hinein weckt die Tür:** Der Garten hat kein Bett drinnen, man wacht im Höhlenbett auf. Damit der Vater hinein kann (und messen), ist mit `?entwickler=hoehle&innen=1` die Tür wach und die Stufe 4, nur im Arbeitsspeicher. Die Pyramide bleibt, wie sie war (Aufwachen in der Bettkammer, ihre Tür schläft).
+- **Die Messung ist eine:** `scripts/measure-pyramide.ts` heißt jetzt `scripts/measure-inside.ts` und misst jeden Ort (`ORT=pyramide`, Vorgabe, oder `ORT=garten`), statt eine Kopie anzulegen.
+- **Holen nur im Blick hinein:** Wie das Paket der Pyramide holt das Spiel das Paket des Gartens nie von selbst; das Holen bei wacher Tür kommt mit dem Freischalten.

@@ -78,6 +78,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // die Pyramide von innen (#234 P3b), eine Gegend in der Wüste ohne eigenes Tor: Kein Bedarf holt sie (`wantOne`), nur
   // der Entwickler-Schalter `?entwickler=sand&innen=1`; die Tür (P5) bringt später ihren Auslöser
   pyramide: () => import('./worlds/pyramide').then((m) => m.pack),
+  // der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg: wie die Pyramide holt ihn kein Bedarf,
+  // nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
+  garten: () => import('./worlds/garten').then((m) => m.pack),
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

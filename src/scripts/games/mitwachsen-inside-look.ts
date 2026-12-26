@@ -13,7 +13,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
 import type { Dir, Fine, Part } from '../../lib/games/front';
-import type { RegionId } from '../../data/games/mitwachsen';
+import type { Point, RegionId } from '../../data/games/mitwachsen';
 import type { Skin } from '../../lib/games/skins';
 import { CLOCK } from './mitwachsen-inside-turn';
 import type { InsideWay } from './mitwachsen-pack-types';
@@ -21,6 +21,10 @@ import type { World } from './mitwachsen-world';
 
 /** Schritt je Richtung (x, y) */
 export const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+
+/** Richtung auf der Karte von `a` nach `b` (Nachbarn; nur das Vorzeichen zählt), für jeden Ort gleich */
+export const dirOf = (a: Point, b: Point): Dir | undefined =>
+  CLOCK.find((d) => STEP[d][0] === Math.sign(b[0] - a[0]) && STEP[d][1] === Math.sign(b[1] - a[1]));
 
 /**
  * Ein Feld für das Aussehen: Wand (mit Oberkante `h`) oder Boden (Höhe `h`; eine Rampe hat ihre Mitte bei `h` und steigt
@@ -378,6 +382,46 @@ export function lanternSpots(
     if (c.wall || c.ramp) continue;
     const to = wallOf(x, y);
     if (to && free(x, y)) out.push({ x, y, to });
+  }
+  return out;
+}
+
+/** Ein Platz für ein kleines Ding an der Wand: Feld und die Wand dahinter */
+export type WallSpot = { readonly x: number; readonly y: number; readonly to: Dir };
+
+/**
+ * Regel für kleine Dinge an der Wand: Anteil der Felder (`share`, je Feld fest über `cellHash` mit `salt`), Abstand
+ * voneinander (`gap`, schräg gezählt), Felder, an die nichts kommt (`keep`, samt allen Feldern höchstens `near` weit), und
+ * was das Paket sonst ausnimmt (`skip`, etwa die Platte eines Wegweisers)
+ */
+export type WallSpotRule = {
+  readonly share: number;
+  readonly salt: number;
+  readonly gap: number;
+  readonly keep: readonly (readonly [number, number])[];
+  readonly near: number;
+  readonly skip?: (x: number, y: number) => boolean;
+};
+
+/**
+ * Wo kleine Dinge an der Wand stehen (Pyramide #234 P7/P8, Garten #255 X1b): nur auf ebenem, freiem Boden ohne Weg (nie
+ * auf einem Pfad, auch nicht auf dem geheimen Weg zurück), an genau einer Wand (gerade Wand, keine Ecke), fern von `keep`
+ * und mit Abstand voneinander, in der Reihenfolge der Boden-Felder. Was dort steht, bringt das Paket
+ */
+export function wallSpots(grid: LookGrid, world: Pick<World, 'cell'>, rule: WallSpotRule): WallSpot[] {
+  const out: WallSpot[] = [];
+  /** Abstand zweier Felder, schräg gezählt */
+  const dist = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+  for (const [x, y] of grid.floors) {
+    const c = grid.cell(x, y);
+    const w = world.cell(x, y);
+    if (c.ramp || w.solid || w.ground === 'path' || cellHash(x, y, rule.salt) >= rule.share) continue;
+    if (rule.skip?.(x, y)) continue;
+    const walls = CLOCK.filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
+    if (walls.length !== 1) continue;
+    if (rule.keep.some(([a, b]) => dist(a, b, x, y) <= rule.near)) continue;
+    if (out.some((o) => dist(o.x, o.y, x, y) < rule.gap)) continue;
+    out.push({ x, y, to: walls[0]! });
   }
   return out;
 }

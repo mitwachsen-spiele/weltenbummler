@@ -52,6 +52,7 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
       'wald',
       'sand',
       'pyramide',
+      'garten', // #255 X1b: der Garten oben, eine Gegend in der Grotte an der Stelle weit weg
       'hoehle',
     ]); // seit #217 Aufgabe 0 mit der Wüste, seit #234 P3 mit der Pyramide von innen
   });

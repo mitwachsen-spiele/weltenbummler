@@ -4,8 +4,8 @@ import { HOMES } from './mitwachsen-homes';
 import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
-  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'hoehle']);
+  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Garten oben, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
+    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'garten', 'hoehle']);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
     expect(Object.keys(HOMES)).toEqual([...REGION_IDS]);
   });
@@ -19,6 +19,7 @@ describe('Gegenden und Tore', () => {
     // die Pyramide von innen (#234 P3) liegt in der Wüste, hinter deren Tor
     expect(REGIONS.filter((g) => g.within).map((g) => [g.id, g.within, g.behind])).toEqual([
       ['pyramide', 'sand', undefined],
+      ['garten', 'hoehle', undefined], // der Garten oben (#255 X1b): an der Stelle weit weg, hinter dem Tor der Grotte
     ]);
     expect(regionBehind('wasser')).toBeUndefined(); // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0)
   });

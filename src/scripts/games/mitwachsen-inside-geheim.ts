@@ -21,7 +21,7 @@ import { wegweiserOn } from '../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { insideSlip } from './mitwachsen-inside-rules';
 import { CLOCK } from './mitwachsen-inside-turn';
-import { STEP } from './mitwachsen-inside-look';
+import { dirOf } from './mitwachsen-inside-look';
 import { placeMap, type InsidePlace } from './mitwachsen-inside-zonen';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { GameEvent, State } from './mitwachsen-state';
@@ -74,10 +74,6 @@ export type Geheim = {
   /** von `to` in die Wand mit dem Bild */
   readonly backTo: Dir;
 };
-
-/** Richtung auf der Karte von `a` nach `b` (Nachbarn) */
-export const dirOf = (a: Point, b: Point): Dir | undefined =>
-  CLOCK.find((d) => STEP[d][0] === Math.sign(b[0] - a[0]) && STEP[d][1] === Math.sign(b[1] - a[1]));
 
 /**
  * Ein Ort mit Geheimwand: seine Gegend, sein Schlüssel im Spielstand der Pakete (`pack`), seine Zonen (`place`), wo die
