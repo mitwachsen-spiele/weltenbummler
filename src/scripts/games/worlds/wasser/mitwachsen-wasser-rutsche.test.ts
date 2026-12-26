@@ -23,6 +23,7 @@ import {
 } from '../../../../data/games/worlds/wasser/mitwachsen-muschelrutsche-model';
 import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
 import type { Dir } from '../../../../lib/games/front';
+import { rideTicks } from '../../../../lib/games/ramp';
 import { WASSER_MAP, mapColor } from '../../mitwachsen-map';
 import { TAP_REACH, parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -411,6 +412,8 @@ describe('Muschelrutsche: Strecke und Form', () => {
     });
     expect(r.seen!.at(-1)!).toBeGreaterThan(b.arcs.at(-1)! - b.arcs[0]!);
     expect(r.seen!.every((v, i) => i === 0 || v >= r.seen![i - 1]!)).toBe(true);
+    // keine feste Dauer: Die Fahrt nach ihrem Tempo bleibt weit unter der Grenze für Ausreißer (sonst kappte sie sie)
+    expect(rideTicks(MUSCHEL_SPEC, r.seen!.at(-1)!)).toBeLessThanOrEqual(MUSCHEL_SPEC.ticks[1] * 0.75);
   });
 });
 
@@ -651,9 +654,40 @@ describe('Muschelrutsche: Bild', () => {
         .map((bx) => bx[2] + bx[5]);
       expect(Math.max(...tops)).toBeLessThanOrEqual(MUSCHEL_RUN.zAt(w, 0) + 0.05);
       expect(Math.min(...tops)).toBeGreaterThanOrEqual(MUSCHEL_RUN.zAt(w, b.curve.length) - 0.05);
+      // der Sims bleibt unter dem Boden der Rinne in seinem Feld, auch in Kurven (keine Sockel daneben)
+      const plate = new Set<string>([MUSCHEL_COLORS.plate[0], MUSCHEL_COLORS.plateLight[0]]);
+      for (const [k, list] of troughOf(w)) {
+        const floor = list.filter((bx) => plate.has(bx[6]));
+        const [x0, y0] = [Math.min(...floor.map((bx) => bx[0])), Math.min(...floor.map((bx) => bx[1]))];
+        const x1 = Math.max(...floor.map((bx) => bx[0] + bx[3]));
+        const y1 = Math.max(...floor.map((bx) => bx[1] + bx[4]));
+        for (const [x, y, , bw, bd, , side] of list)
+          if (side === MUSCHEL_COLORS.ledge[0] && (x < x0 || y < y0 || x + bw > x1 + 1e-9 || y + bd > y1 + 1e-9))
+            bad.push(`${k}: Sims neben der Rinne`);
+      }
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
+
+  it('der Rutschfelsen: runde Felsen wie im Riff (drei Lagen, nach oben schmaler), je Feld verschieden hoch, alle unter dem Startplatz', () => {
+    const w = wasserWorld(1);
+    const rock = wasserField(w)!(...WASSER.slide.rock);
+    const heights = new Set<number>();
+    for (let dy = -4; dy <= 4; dy++)
+      for (let dx = -4; dx <= 4; dx++) {
+        const [x, y] = [rock[0] + dx, rock[1] + dy];
+        const c = w.cell(x, y);
+        if (c.deco !== 'rutschfels') continue;
+        const boxes = muschelBoxes(w, c, x, y)!;
+        expect(boxes.map((bx) => bx[3])).toEqual([...boxes.map((bx) => bx[3])].sort((a, b) => b - a));
+        expect(boxes).toHaveLength(3);
+        expect(boxes.every((bx) => bx[8] === 'see')).toBe(true);
+        const top = Math.max(...boxes.map((bx) => bx[2] + bx[5]));
+        expect(top).toBeLessThan(WASSER.floor + WASSER.slide.top);
+        heights.add(Math.round(top * 10));
+      }
+    expect(heights.size).toBeGreaterThan(8);
+  });
 
   it('Spritzringe um die Füße nur im Planschbecken (nicht während der Fahrt); bei reduzierter Bewegung still', () => {
     const w = wasserWorld(1);

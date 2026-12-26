@@ -7,7 +7,7 @@
 // Fels unter den Muschelplatten) werden `muschelrutsche` (`note` die Stelle längs der Bahn ab 0 oben), das letzte Feld
 // liegt im Planschbecken. Hinauf führt vom Feld hinter dem Startplatz eine Treppe aus Felsstufen (`felsstufe`,
 // begehbar, je Stufe eins tiefer). Was die Spirale umschließt und der Kern um `WASSER.slide.rock`, wird Rutschfelsen
-// (`rutschfels`, fest: Säulen aus Stein bis `h`, dazu im Bild bis zur Höhe in `note`). Das Planschbecken (`planschbecken`, `Cell.bath`): flaches Wasser auf dem
+// (`rutschfels`, fest: Säulen aus Stein bis `h`, dazu im Bild runde Felsen bis zur Höhe in `note`, je Feld etwas anders). Das Planschbecken (`planschbecken`, `Cell.bath`): flaches Wasser auf dem
 // Strand, begehbar, kein Wasser zum Schöpfen (der Boden bleibt Sand). Nur auf freiem Land; ist ein Feld nicht frei,
 // gibt es keine Rutsche (die Tests prüfen, dass sie in jeder Lage steht und alles ringsum begehbar bleibt).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Muschelrutsche)
@@ -15,6 +15,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { WASSER, type Spot } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Laid } from '../../../../lib/games/bend';
+import { hash } from '../../../../lib/games/rng';
 import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import type { Cell } from '../../mitwachsen-cell';
 import { profileAt } from '../../mitwachsen-ride-slide';
@@ -66,11 +67,16 @@ export function fieldHeight(top: number, foot: number, laid: Pick<Laid, 'arcs' |
   return Math.max(WASSER.floor, Math.floor(profileAt(top, foot, laid.curve.length, s) - BED));
 }
 
-/** Höhe des Rutschfelsens im Bild über dem Strand (Blöcke) im Abstand `d` von seiner Mitte: in der Mitte am höchsten */
-export const cragHeight = (d: number) => {
-  const { crag, peak } = WASSER.slide;
-  return peak - (peak - crag) * Math.min(1, d / (CORE + 2));
+/**
+ * Höhe des Rutschfelsens im Bild über dem Strand (Blöcke) im Abstand `d` von seiner Mitte: in der Mitte am höchsten, je
+ * Feld (x, y) bis `WASSER.slide.bump` höher, gestuft wie die Felsen des Riffs (runde Felsen statt einer glatten Fläche)
+ */
+export const cragHeight = (d: number, x: number, y: number) => {
+  const { crag, peak, bump } = WASSER.slide;
+  return peak - (peak - crag) * Math.min(1, d / (CORE + 2)) + bump * ((hash(235, x, y, 2) % 8) / 7);
 };
+/** So viel Fels liegt mindestens über der Säule aus Stein (`Cell.h`): Genug für die Lagen des runden Felsens */
+export const CRAG_REST = 0.6;
 
 /** Darf die Rutsche auf diesem Feld liegen? Freies Land der Wasserwelt (kein Wasser, kein Weg, kein Ding, nicht das Zuhause) */
 const free = (c: Cell | undefined): c is Cell =>
@@ -173,10 +179,10 @@ export function placeRutsche(
   for (const p of rockSpots(centre, new Set([...path, ...stair].map((q) => key(...q))))) {
     const c = map.get(key(...p));
     if (!free(c)) continue;
-    const h = cragHeight(Math.hypot(p[0] - centre[0], p[1] - centre[1]));
+    const h = cragHeight(Math.hypot(p[0] - centre[0], p[1] - centre[1]), ...p);
     put(p, {
       ...c,
-      h: floor + Math.floor(h),
+      h: floor + Math.max(0, Math.floor(h - CRAG_REST)),
       ground: 'stone',
       deco: 'rutschfels',
       solid: true,

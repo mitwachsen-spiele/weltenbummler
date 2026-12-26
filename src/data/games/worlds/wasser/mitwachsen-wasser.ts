@@ -196,7 +196,8 @@ export const WASSER = {
    * Die Muschelrutsche am Weststrand (Konzept Teil B „Die Muschelrutsche“, Skizze 5: „Eine Spirale aus Muschelplatten
    * windet sich um den Rutschfelsen am westlichen Strand und endet mit einem großen Platsch im Planschbecken“). Der
    * Rutschfelsen steht um `rock` (alles, was die Spirale umschließt, Höhe im Bild `crag` bis `peak` Blöcke über dem
-   * Strand). Oben am Startplatz `start` (begehbar, `top` Blöcke über dem Strand; dort liegt die Muschelschale) geht es
+   * Strand, je Feld bis `bump` höher: runde Felsen wie im Riff, doppelt so unruhig, damit keine glatte Fläche entsteht;
+   * auch die Kuppe bleibt unter dem Startplatz). Oben am Startplatz `start` (begehbar, `top` Blöcke über dem Strand; dort liegt die Muschelschale) geht es
    * nach Norden los, dann einmal fast ganz links herum um den Felsen bis in den Süden (je Ecke `corners` [quer, nach
    * Norden, Halbmesser des Bogens]: von 4,6 auf 6 Felder, nie enger als 4 wie die Dünenrutsche) und gerade nach Osten
    * ins Planschbecken (`splash`, das letzte Feld der Bahn). Hinauf führt vom Feld hinter dem Startplatz eine Treppe aus
@@ -220,6 +221,7 @@ export const WASSER = {
     stair: { from: [-15, -56] as Spot, step: [1, 0] as Spot },
     crag: 1.8,
     peak: 3.2,
+    bump: 0.7,
     pool: { at: [-9.5, -58.5] as Spot, r: 2.6 },
   },
 } as const;

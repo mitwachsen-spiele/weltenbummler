@@ -524,13 +524,13 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Muschelrutsche der Wasserwelt (#235 W7, Plan docs/games/wasserwelt.md, Konzept Teil B „Die Muschelrutsche“): eine
   // rosa Muschelschale gleitet auf einer Spirale aus Muschelplatten einmal fast ganz um den Rutschfelsen am Weststrand
   // und gerade hinaus ins begehbare Planschbecken. Wie die Dünenrutsche (Konzept: „das Tempo ist dasselbe“): `pace` 0,5,
-  // gemessen längs der Rinne samt Höhe (`RideRoute.seen`), sanft an- und auslaufen, keine feste Dauer (`ticks` 5 bis 90
-  // halten nur Ausreißer; die Spirale ist länger als die Düne); Glitzi sitzt auf dem Schoß des Kinds in der Schale
+  // gemessen längs der Rinne samt Höhe (`RideRoute.seen`), sanft an- und auslaufen, keine feste Dauer (`ticks` 5 bis 180
+  // halten nur Ausreißer: rund das Doppelte der gemessenen 88 Takte, wie bei der Düne); Glitzi sitzt auf dem Schoß des Kinds in der Schale
   // (`perch`). Signal C4 → E5 → G5 (eigene Töne, kein Ruf eines Tiers): der Platsch am Ende jeder Fahrt, der einzige Ton
   {
     id: 'muschelrutsche',
     gate: 'wasser',
-    ticks: [5, 90],
+    ticks: [5, 180],
     pace: 0.5,
     signal: [261.63, 659.25, 783.99],
     color: '#e9a0b4',

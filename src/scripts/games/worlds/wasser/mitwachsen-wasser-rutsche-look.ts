@@ -4,8 +4,8 @@
 // Rinne der Dünenrutsche, `bandSheets`, jede Ecke auf der Höhe, die auch die Fahrt liest): ein Boden aus Muschelplatten,
 // rosa und hell wie Perlmutt im Wechsel, mit schmalen Fugen (keine Mittellinie, keine Sprossen), zwei rosa Ränder, darunter
 // ein Sims aus Fels bis auf das Feld (die Spirale windet sich um den Felsen, sie steht nicht auf Pfosten). Der
-// Rutschfelsen (`rutschfels`): Säulen aus Stein bis `Cell.h` (der Boden), darauf hellen Fels und eine runde Kuppe,
-// durchscheinend, die Treppe (`felsstufe`) aus dunklen Felsplatten (mindestens 3 : 1 gegen den Sand), das
+// Rutschfelsen (`rutschfels`): Säulen aus Stein bis `Cell.h` (der Boden), darauf runde Felsen wie im Riff (dessen
+// Lagen, `rockTiers`), durchscheinend, die Treppe (`felsstufe`) aus dunklen Felsplatten (mindestens 3 : 1 gegen den Sand), das
 // Planschbecken (`planschbecken`) als knöcheltiefes, hell türkises Wasser mit einem Saum aus nassem Sand zum Strand.
 // Jedes Feld zeichnet nur sein Stück. Die Muschelschale (Modell in
 // src/data/games/worlds/wasser/mitwachsen-muschelrutsche-model.ts) liegt oben auf der Platte (bis zur ersten Fahrt mit
@@ -38,7 +38,8 @@ import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
-import { WASSER, WASSER_COLORS } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { WASSER } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { RIFF_MASS, rockTiers } from './mitwachsen-wasser-riff-look';
 import { BED, SLAB, WATER } from './mitwachsen-wasser-rutsche-place';
 import { MUSCHELRUTSCHE, MUSCHEL_RUN, MUSCHEL_SPEC, muschelRoute } from './mitwachsen-wasser-rutsche';
 
@@ -60,6 +61,11 @@ const LIPS: readonly Strip[] = [
   { from: TROUGH.half, to: EDGE, kind: 1 },
 ];
 const STONE: Fine = {};
+/**
+ * Sims unter der Rinne: so weit tritt er je Seite hinter den Boden der Rinne in seinem Feld zurück, bis zu so viel mehr,
+ * wo sie schräg läuft (45°), und so schmal (halbe Breite) wird er höchstens
+ */
+export const LEDGE = { inset: 0.04, slant: 0.24, min: 0.14 } as const;
 
 const troughs = new WeakMap<World, Map<string, Box[]>>();
 /**
@@ -94,6 +100,8 @@ export function troughOf(world: World): Map<string, Box[]> {
   const zAt = (s: number) => MUSCHEL_RUN.zAt(world, s);
   // die Muschelplatten, im Wechsel rosa und hell
   const low = inner.map(() => Infinity);
+  // Grundriss des Bodens je Feld [x0, y0, x1, y1]: Darunter liegt der Sims
+  const foot = inner.map((): [number, number, number, number] => [Infinity, Infinity, -Infinity, -Infinity]);
   let n = 0;
   for (let s = a; s < b - 0.02; s += PLATE.length + PLATE.gap, n++) {
     const len = Math.min(PLATE.length, b - s);
@@ -103,6 +111,13 @@ export function troughOf(world: World): Map<string, Box[]> {
         const [x, y] = inner[i]!;
         const box = sheetBox(x, y, -BED, { pts, caps }, BED, side, top, undefined, STONE);
         low[i] = Math.min(low[i]!, box[2]);
+        const f = foot[i]!;
+        foot[i] = [
+          Math.min(f[0], box[0]),
+          Math.min(f[1], box[1]),
+          Math.max(f[2], box[0] + box[3]),
+          Math.max(f[3], box[1] + box[4]),
+        ];
         push(i, box);
       }),
     );
@@ -118,12 +133,19 @@ export function troughOf(world: World): Map<string, Box[]> {
     }),
   );
   // der Sims aus Fels unter der Rinne: je Feld ein schlichter Block vom Feld bis knapp unter den tiefsten Punkt der
-  // Rinne über dem Feld (ein Quader je Feld statt eines Bands längs des Bogens: in 3D weit billiger, gemessen im Plan)
+  // Rinne über dem Feld (ein Quader je Feld statt eines Bands längs des Bogens: in 3D weit billiger, gemessen im Plan),
+  // so groß wie der Boden der Rinne in diesem Feld (`foot`), damit er auch in Kurven unter ihr bleibt; läuft sie dort
+  // schräg, schrumpft er zur Mitte (sein Grundriss ist gerade, der Bogen nicht), bis zu `LEDGE.slant` je Seite
   inner.forEach(([x, y], i) => {
     const h = world.cell(x, y).h;
     const up = low[i]! + 0.04 - h;
-    if (up > 0.01 && up < 20)
-      push(i, [x + 0.14, y + 0.14, h, 0.72, 0.72, up, C.ledge[0], C.ledge[1], undefined, STONE]);
+    const [x0, y0, x1, y1] = foot[i]!;
+    if (!(up > 0.01 && up < 20 && x1 > x0 && y1 > y0)) return;
+    const slant = Math.abs(Math.sin(2 * laid.curve.at(laid.arcs[i + 1] ?? a).yaw)) * LEDGE.slant;
+    const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    const hw = Math.max(LEDGE.min, (x1 - x0) / 2 - LEDGE.inset - slant);
+    const hd = Math.max(LEDGE.min, (y1 - y0) / 2 - LEDGE.inset - slant);
+    push(i, [cx - hw, cy - hd, h, 2 * hw, 2 * hd, up, C.ledge[0], C.ledge[1], undefined, STONE]);
   });
   return out;
 }
@@ -147,16 +169,23 @@ function stairBoxes(c: Cell, x: number, y: number): Box[] {
 /**
  * Ein Feld des Rutschfelsens: Den Felsen trägt der Boden selbst (Säulen aus Stein bis `Cell.h`, wie Klippe und Stufen:
  * nur die Seiten, die man sieht, das ist in 3D weit billiger als Quader je Feld; gemessen im Plan), darauf je Feld der
- * Rest bis zu seiner Höhe im Bild (`note`, Zehntel eines Blocks über dem Strand) in hellem Fels und oben eine helle,
- * runde Kuppe. Beides ist durchscheinend (`see`): Gleitet die Schale hinter dem Felsen, sieht man sie
+ * Rest bis zu seiner Höhe im Bild (`note`, Zehntel eines Blocks über dem Strand, je Feld etwas anders) als runder Fels
+ * des Riffs (`rockTiers` wie tief im Riff: drei Lagen, nach oben schmaler, je Feld versetzt, oben die helle Kuppe). Alles
+ * durchscheinend (`see`): Gleitet die Schale hinter dem Felsen, sieht man sie
  */
 export function rockBoxes(c: Cell, x: number, y: number): Box[] {
-  const rest = WASSER.floor + (c.note ?? 0) / 10 - c.h;
-  const [side, top] = (x + y) % 2 ? WASSER_COLORS.riff : WASSER_COLORS.riffZwei;
-  const out: Box[] = [];
-  if (rest > 0.05) out.push([x + 0.05, y + 0.05, c.h, 0.9, 0.9, rest, side, top, 'see', ROCK]);
-  out.push([x + 0.16, y + 0.16, c.h + Math.max(0, rest), 0.68, 0.68, 0.18, ...WASSER_COLORS.riffKuppe, 'see', ROCK]);
-  return out;
+  const rest = Math.max(0.3, WASSER.floor + (c.note ?? 0) / 10 - c.h);
+  const tiers = RIFF_MASS.deep;
+  return rockTiers(
+    x,
+    y,
+    c.h,
+    tiers,
+    tiers.map(([, share]) => rest * share),
+    [0, 0, 0, 0],
+    ['see', 'see'],
+    ROCK,
+  );
 }
 /** Der Fels ohne helle Oberkante je Lage (wie das Riff) */
 const ROCK: Fine = { plain: true };
