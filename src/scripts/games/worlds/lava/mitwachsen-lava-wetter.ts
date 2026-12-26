@@ -121,8 +121,8 @@ export const lakeBeat = (i: number) => ({
 
 const lakes = new WeakMap<World, readonly Point[]>();
 /**
- * Stellen der Blasen im Glutsee (je Welt einmal): Lava des Sees (nicht Fluss, Pfütze, Insel oder Brücke), ringsum
- * nur Lava (ein Feld vom Saum), gut verteilt; leer ohne Lava-Welt
+ * Stellen der Blasen im Glutsee (je Welt einmal): Lava des Sees (nicht Fluss, Pfütze, Insel, Brücke oder Platte), ringsum
+ * nur Lava (ein Feld vom Saum und von den Platten), gut verteilt; leer ohne Lava-Welt
  */
 export function lakeBubbles(world: World): readonly Point[] {
   const had = lakes.get(world);
@@ -133,7 +133,10 @@ export function lakeBubbles(world: World): readonly Point[] {
   if (!at) return out;
   const { lake } = LAVA;
   const plan = lavaPlan();
-  const glut = (u: number, o: number) => plan.get(`${u},${o}`)?.kind === 'lava';
+  // Lava im Plan und in der gebauten Welt: Die Platten zur Ofenklappe der Glutküche (#255 X4b) bleiben im Plan Lava,
+  // liegen in der Welt aber als Weg darüber; dort steigt keine Blase auf. Ohne Schalter ist die Welt der Plan
+  const glut = (u: number, o: number) =>
+    plan.get(`${u},${o}`)?.kind === 'lava' && world.cell(...at(u, o)).ground === 'lava';
   const inner = [...plan.values()].filter((c) => {
     if (((c.u - lake.at[0]) / lake.rx) ** 2 + ((c.o - lake.at[1]) / lake.ry) ** 2 >= 1) return false;
     for (let dv = -1; dv <= 1; dv++) for (let du = -1; du <= 1; du++) if (!glut(c.u + du, c.o + dv)) return false;

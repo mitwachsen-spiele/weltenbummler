@@ -28,6 +28,8 @@ import {
 } from './test-worlds';
 import { createWorld, type World } from './mitwachsen-world';
 import { lavaPlan } from './worlds/lava/mitwachsen-lava';
+import { lakeBubbles, lavaField } from './worlds/lava/mitwachsen-lava-wetter';
+import { frontBelow } from './mitwachsen-glut-2d';
 import { KLAPPE_CELL, OFENKLAPPE, PLATTE_CELL, PLATTEN, ofenklappeAt } from './worlds/lava/mitwachsen-glutkueche-tuer';
 import { ofenklappeOf } from './worlds/lava/mitwachsen-glutkueche-tuer-look';
 
@@ -213,5 +215,64 @@ describe('mit dem Schalter: nur Ofenklappe und Platten, die Küche weit weg', ()
       [-4, -24],
       [-4, -23],
     ]);
+  });
+});
+
+describe('Blasen im Glutsee (#255 X4b): nie auf den Platten', () => {
+  const near = (p: readonly [number, number], q: readonly [number, number]) =>
+    Math.abs(p[0] - q[0]) <= 1 && Math.abs(p[1] - q[1]) <= 1;
+
+  it.each([1, 42, 96, 7])('Seed %i: mit dem Schalter keine Blase auf einer Platte oder daneben', (seed) => {
+    tryInside('glutkueche');
+    const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+    const at = lavaField(w)!;
+    const plates = PLATTEN.map(([u, o]) => at(u, o));
+    const list = lakeBubbles(w);
+    expect(list.length).toBeGreaterThan(0);
+    for (const b of list) for (const p of plates) expect(near(b, p), `${b.join(',')} bei ${p.join(',')}`).toBe(false);
+  });
+
+  it.each([1, 42, 96, 7])(
+    'Seed %i: ohne Schalter liegt die Lava des Plans gebaut als Lava, die Blasen bleiben',
+    (seed) => {
+      const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+      const at = lavaField(w)!;
+      // die neue Bedingung (Lava auch in der gebauten Welt) schließt ohne Schalter kein Feld aus, das zählt: im See samt
+      // dem Ring eines Felds darum ist jede Lava des Plans gebaut Lava (weiter draußen liegen Krusten und Damm darauf)
+      const { lake } = LAVA;
+      const inLake = (u: number, o: number) =>
+        ((u - lake.at[0]) / (lake.rx + 1.5)) ** 2 + ((o - lake.at[1]) / (lake.ry + 1.5)) ** 2 < 1;
+      for (const c of lavaPlan().values())
+        if (c.kind === 'lava' && inLake(c.u, c.o)) expect(w.cell(...at(c.u, c.o)).ground, `${c.u},${c.o}`).toBe('lava');
+      // und dieselben Stellen wie in der Welt ohne das Paket der Glutküche
+      expect(lakeBubbles(w)).toEqual(lakeBubbles(createWorld(seed, [LAVA_PACK])));
+    },
+  );
+});
+
+describe('Kante der Block-Lava in 2D (#255 X4b): ohne Schalter nirgends', () => {
+  it.each([1, 42, 7])('Seed %i: ohne Schalter vor keinem Lavafeld der Lava-Welt eine Kante', (seed) => {
+    const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+    const bed = w.homes.lava.bed;
+    let lava = 0;
+    for (let y = bed[1] - 70; y <= bed[1] + 70; y++)
+      for (let x = bed[0] - 70; x <= bed[0] + 70; x++) {
+        if (w.cell(x, y).ground !== 'lava') continue;
+        lava++;
+        expect(frontBelow(w, x, y), `${x},${y}`).toBeNull();
+      }
+    expect(lava).toBeGreaterThan(100);
+  });
+
+  it.each([1, 42, 7])('Seed %i: mit dem Schalter nur vor den Platten', (seed) => {
+    tryInside('glutkueche');
+    const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+    const at = lavaField(w)!;
+    const plates = new Set(PLATTEN.map((p) => key(at(...p))));
+    const bed = w.homes.lava.bed;
+    for (let y = bed[1] - 70; y <= bed[1] + 70; y++)
+      for (let x = bed[0] - 70; x <= bed[0] + 70; x++)
+        if (w.cell(x, y).ground === 'lava' && frontBelow(w, x, y) !== null)
+          expect(plates.has(key([x, y + 1])), `${x},${y}`).toBe(true);
   });
 });

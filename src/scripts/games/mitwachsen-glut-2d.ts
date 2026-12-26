@@ -14,12 +14,14 @@ import { LAVA_TOP, surfaceOf, type World } from './mitwachsen-world';
 export const GLUT_Z = LAVA_TOP;
 
 /**
- * Höhe des Bodens vor einem Lavafeld (x, y + 1), wenn er tiefer liegt als die Lava (`GLUT_Z`), sonst null: nicht für
- * Lava, Wasser und Himmel davor (die zeichnen ihre eigene Fläche)
+ * Höhe des Bodens vor einem Lavafeld (x, y + 1), wenn dort eine Platte über die Lava liegt (begehbarer Rundweg-Basalt
+ * auf Höhe 0 in der Lava-Welt, wie die Platten zur Ofenklappe der Glutküche, #255 X4b) und sie tiefer liegt als die
+ * Lava (`GLUT_Z`), sonst null. Nur diese Platten: Die Dampfbank (fest, ohne Rundweg) am Rand der Welt des Kindes und
+ * alles andere davor bleibt, wie es war; ohne Schalter gibt es solche Platten nicht
  */
 export function frontBelow(world: Pick<World, 'cell'>, x: number, y: number): number | null {
   const c = world.cell(x, y + 1);
-  if (c.ground === 'lava' || c.ground === 'water' || c.ground === 'sky') return null;
+  if (c.solid || !c.trail || c.h !== 0 || c.ground !== 'basalt' || c.biome !== 'lava') return null;
   const s = surfaceOf(c);
   return s !== null && s < GLUT_Z ? s : null;
 }
@@ -62,9 +64,9 @@ export class GlutRow {
     const gx = (i: number) => Math.round((ax + ((bx - ax) * i) / 8) * k) / k;
     const gy = (j: number) => Math.round((ay + ((by - ay) * j) / 8) * k) / k;
     this.put(0, pal.base, gx(0), gy(0), gx(8), gy(8));
-    // Vorderseite (#255 X4b): Liegt davor tiefer Boden (die Platten zur Ofenklappe der Glutküche liegen auf Höhe 0, unter
-    // der Lava), zeigt die Lava dorthin ihre Kante; sonst schiene dort der Himmel durch. Bisher lag vor Lava nie Boden
-    // unter ihr (Saum und Ufer stehen eine Stufe höher), dort ändert sich nichts
+    // Vorderseite (#255 X4b): Liegt davor eine der Platten zur Ofenklappe der Glutküche (Höhe 0, unter der Lava), zeigt
+    // die Lava dorthin ihre Kante; sonst schiene dort der Himmel durch. Nur vor diesen Platten (`frontBelow`), die es
+    // ohne Schalter nicht gibt: Vor Dampfbank, Saum und Ufer ändert sich nichts
     const below = frontBelow(world, x, y);
     if (below !== null) {
       const [, fy] = P(x, y + 1, below);

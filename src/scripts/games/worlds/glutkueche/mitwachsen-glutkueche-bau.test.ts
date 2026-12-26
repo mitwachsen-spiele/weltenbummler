@@ -317,6 +317,14 @@ describe('Wesen: die Fünkchen in der Gästestube und die Töpfe der Topf-Orgel 
     // hell: ein heller Kern dazu
     expect(fuenkchenParts(1, 'auf', 1).some((p) => p[6] === WESEN_COLORS.core)).toBe(true);
     expect(fuenkchenParts(1, 'auf', 0).some((p) => p[6] === WESEN_COLORS.core)).toBe(false);
+    // Schein (`halo`) nur an der Spitze und am Kern, nie am Leib der Flamme (sonst in 2D ein heller Würfel ohne Farbe)
+    const halos = (g: number) => fuenkchenParts(1, 'auf', g).filter((p) => p[9]?.halo);
+    expect(halos(0).map((p) => p[6])).toEqual([WESEN_COLORS.tuft]);
+    expect(halos(1).map((p) => p[6])).toEqual([WESEN_COLORS.core, WESEN_COLORS.core]); // Spitze eine Stufe heller, dazu der Kern
+    expect(parts.filter((p) => p[6] === WESEN_COLORS.flame).every((p) => !p[9]?.halo)).toBe(true);
+    // bei der Antwort ist die Flamme heller (auch in 3D zu sehen, wo der Kern in ihr steckt): kein dunkles Orange mehr
+    expect(fuenkchenParts(1, 'auf', 1).some((p) => p[6] === WESEN_COLORS.flame)).toBe(false);
+    expect(fuenkchenParts(1, 'auf', 0.25).some((p) => p[6] === WESEN_COLORS.flame)).toBe(true);
     expect([glowOf(undefined, false), glowOf(0.5, false), glowOf(0.2, true), glowOf(0.99, false)]).toEqual([
       0, 1, 1, 0,
     ]);

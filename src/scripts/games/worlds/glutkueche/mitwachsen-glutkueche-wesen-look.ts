@@ -47,6 +47,8 @@ export const WESEN_COLORS = {
 } as const;
 const C = WESEN_COLORS;
 const GLOW: Fine = { halo: true, noShadow: true };
+/** Der Leib der Flamme ohne Schein: so behält sie in 2D ihr Orange und Honig und ihre Augen wie in 3D (Review X4b) */
+const BODY: Fine = { noShadow: true };
 
 /**
  * Größe eines großen Fünkchens (Felder): knapp ein halbes Feld breit und gut halb so hoch wie Jonas, auf seinem Kissen
@@ -82,10 +84,16 @@ const FLAMME = [
   [0.16, 0.14, 'tuft', 'core'],
 ] as const;
 
+/** Die Farben der Flamme von dunkel nach hell: Bei der Antwort (ab halber Helligkeit) wird jede Lage eine Stufe heller */
+const HELLER = ['flame', 'flameTop', 'tuft', 'core'] as const;
+const brighter = (c: (typeof HELLER)[number], glow: number) =>
+  glow >= 0.5 ? HELLER[Math.min(HELLER.length - 1, HELLER.indexOf(c) + 1)]! : c;
+
 /**
  * Die Teile eines Fünkchens in der Größe `size` (Anteil): ein graues Aschekissen, darauf die Flamme aus sechs Lagen (unten
  * rund, oben spitz), vorn die Augen (`eyes` 'zu': Striche, 'auf': Punkte). `glow` (0 … 1): wie hell es gerade leuchtet
- * (0 dösend, 1 hell bei der Antwort: ein heller Kern, die Flamme höher); `flicker` (0 oder 1) glimmt es sacht
+ * (0 dösend, 1 hell bei der Antwort: ein heller Kern, die Flamme höher und ab halber Helligkeit jede Lage eine Stufe
+ * heller, so sieht man die Antwort auch in 3D, wo der Kern in der Flamme steckt); `flicker` (0 oder 1) glimmt es sacht
  */
 export function fuenkchenParts(size: number, eyes: 'zu' | 'auf', glow = 0, flicker = 0): Part[] {
   const w = FUENKCHEN_SIZE.w * size;
@@ -97,7 +105,10 @@ export function fuenkchenParts(size: number, eyes: 'zu' | 'auf', glow = 0, flick
   let z = z0;
   FLAMME.forEach(([wide, high, side, top], i) => {
     const lean = i >= 4 ? -0.04 * (i - 3) : 0; // die Spitze neigt sich ein wenig nach hinten
-    out.push(bx(lean, 0, z, w * wide, w * wide, h * high, C[side], C[top], GLOW));
+    // Schein nur an der Spitze (und am Kern bei der Antwort), nicht am Leib: sonst wird es in 2D ein heller Würfel wie
+    // die Lampen an der Wand, und Dösen und Antworten sähen gleich aus
+    const fine = i === FLAMME.length - 1 ? GLOW : BODY;
+    out.push(bx(lean, 0, z, w * wide, w * wide, h * high, C[brighter(side, glow)], C[brighter(top, glow)], fine));
     z += h * high;
   });
   // Augen vorn auf dem Bauch
