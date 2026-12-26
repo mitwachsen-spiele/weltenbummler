@@ -2,7 +2,7 @@
 
 Der Geheimort der Grotte, X1 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Garten oben“. Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung), Schritt c gebaut (Moosstufen und Kristall-Glashaus mit den Knospis und den Tropfis am Teich, heller mit jeder Zone). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1`. Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung), f (Spieltest).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Tür in der Grotte, Zone 1 mit Aussehen, Regeln und den Tropfis, erste Messung), Schritt c gebaut (Moosstufen und Kristall-Glashaus mit den Knospis und den Tropfis am Teich, heller mit jeder Zone), Schritt d gebaut (Zone 4, der Garten im Lichtschacht mit der Sonnenblume, die Geschichte, Toks Korb-Aufzug mit dem Wegweiser, das Andenken am Höhlenbett). Der Schalter `GARTEN_LIVE` bleibt aus: Für Jonas ändert sich nichts. Ansehen mit `?entwickler=hoehle&innen=1` (mit `&wegweiser=1` auch der Wegweiser am Korb). Es folgen e (Feinschliff mit zweiter Messung), f (Spieltest).
 
 ## Aus der Hub-Seite
 
@@ -149,3 +149,65 @@ Die Moosstufen liegen gleichauf mit der Halle des Tunnels, der Saal (der größt
 - **Heller als Zahl je Zone, neutral:** „Mit jeder Zone wird die Dunkelheit der Grotte dünner, über 1 bis 2 Sekunden“ ist für alle Orte nutzbar gebaut (`InsideLook3D.lift`), nicht als Ausnahme des Gartens. Der Garten oben (Schritt d) bekommt 1, ganz hell. Die Werte 0,45 und 0,7 sind nach den Bildern gewählt: Auf den Moosstufen ist das Mint-Moos klar zu sehen, die Grotte aber noch zu ahnen.
 - **Die Stufen sind Stufen, keine Rampen:** Die Moosstufen wechseln in den Öffnungen der Mauer um eine Höhe wie die Stücke des Tunnels bergauf (die Figur steigt eine Stufe); die Pläne aus Schritt a prüfen, dass es nur dort geschieht.
 - **Die Rechnung der Helligkeit bleibt außerhalb von `mitwachsen-inside-look.ts`:** `liftedMask` liegt in der Ansicht von oben, `liftedHemi` in der Szene über der Schulter, damit der Test-Gang (der das Aussehen teilt) nicht wächst.
+
+## Schritt d: Zone 4 mit der Geschichte
+
+Spec: Abschnitt „Garten oben: Zone 4 und die Geschichte (#255 X1d)“. Alles hinter `GARTEN_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-garten-live.test.ts` unverändert grün). Tests: `worlds/garten/mitwachsen-garten-geschichte.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `GARTEN_BUILT` mit allen vier Zonen, alle Wurzeltreppen offen (auch `W` in den Garten, im Wurzelstumpf etwas unter der Mitte) | worlds/garten/mitwachsen-garten-bau.ts |
+| Garten im Lichtschacht | ganz hell (`GARTEN_LIFT.garten` 1), Boden aus hellem Mint-Moos mit kleinen Blumen in den Farben der Knospis, am Rand ein Kranz aus lila Kristall (`kranzSpots`), rechts in der Nische Toks Korb-Aufzug: ein Weidenkorb an zwei Seilen unter einem Querholz aus Wurzel. Neu neutral `InsideLook3D.open`: Oben offen gleiten in 3D Hintergrund und Nebel mit der Helligkeit (im Quadrat) vom Dunkel der Grotte zum Himmelblau (`liftedSky`), im Garten sieht man über den Wänden den Himmel | worlds/garten/mitwachsen-garten-look.ts, mitwachsen-inside-3d.ts |
+| Sonnenblume | das dritte Wesen (`sonnenblume`, auf den vier Feldern `O`, Gesicht zur Wurzeltreppe): hoher Stiel mit vier Blättern, oben der Kopf. Schlafend eine runde grüne Knospe mit hellgelben Spitzen, Augen zu, der Kopf etwas gesenkt; antwortet mit Nicken und tiefem „mmh“. Offen ein Kranz aus zwölf hellgelben Blütenblättern (nie wie Aktionsgold) um eine braune Mitte mit Gesicht; antwortet mit Gähnen | worlds/garten/mitwachsen-garten-wesen.ts, -wesen-look.ts |
+| Wasser holen | mit leeren Händen in die Tropfquelle (A) oder in den Tropfi-Teich (C): eine Kanne voll (Ereignis `fill` wie überall, Kanne aus Stein wie in der Grotte); der Tropfi, der am nächsten ist, hüpft einmal (neu neutral `beingSays`). Mit voller Kanne stößt man an der Quelle sanft an, am Teich antwortet der Tropfi | worlds/garten/mitwachsen-garten-geschichte.ts, mitwachsen-inside-wesen.ts, mitwachsen-carry.ts |
+| Gießen | mit voller Kanne in einen Erdhügel, dessen Knospi heute noch schläft: Das Wasser kommt hinein (Ereignis `pour`), der Stiel wächst in drei sichtbaren Stufen in 2 s (`GROW`), dann gähnt die Knospi und geht auf (Blätter in ihrer Farbe um ein helles Gesicht, über dem Kopf der Figur zu sehen), ihre Blume kommt gepresst ins Album (Leiste unten, `gartenFinds`). Am nächsten Spieltag ist sie wieder Knospe und lässt sich wieder gießen; das Album bleibt | ebenda, -wesen-look.ts, -geschichte-look.ts |
+| Lichtfänger | hineinlaufen: Er dreht sich in 1 s ein Viertel (in 3D stufenlos), vorn leuchtet eine warmweiße Fläche, ein schmaler Sonnenstrahl steigt von seiner Spitze hinauf; er bleibt gedreht. Danach glänzt er nur, einmal je Annäherung | ebenda |
+| Licht unter dem Schacht | ein runder Lichtfleck in der Mitte des Gartens (neu neutral `roundFlach`, flach je Reihe `flatRows`, aus der Pyramide in `mitwachsen-inside-flach.ts` gezogen), der mit jeder Blume im Album und jedem Strahl größer wird (`shaftLight`, 1,2 bis 4 Felder Halbmesser) | ebenda |
+| Sonnenblume geht auf | sind alle zehn Blumen im Album und alle drei Strahlen oben, geht sie auf, sobald Jonas im Garten ist (4 s, Ereignis `sonnenblume-auf`); danach segeln neun Blütenblätter langsam den Schacht hinunter (bei stillem Bild liegen sie im Moos) | ebenda |
+| Andenken | im selben Takt merkt der Spielstand das Andenken (neu neutral `markKeepsake`, `keepsakes`, `packs.innen.andenken`): draußen liegt für immer ein runder, warmweißer Lichtfleck um das Höhlenbett, das Bett selbst bleibt frei (`andenkenBodies`); kein Feld ändert sich, kein Tier | worlds/hoehle/mitwachsen-garten-tuer-look.ts, mitwachsen-stage-door.ts |
+| Geheimweg | in Toks Korb treten (von vorn, aus dem Garten): der Korb sinkt, langes Abblenden 1,6 s (neu neutral `insideSink`, `INSIDE_FADE.sinken`, Ereignis `inside` mit `what: 'sinken'`), Jonas steht vor der Tür am Höhlenbett. Daneben derselbe Wegweiser wie auf der Lichtung mit dem Bett (`wayBackSign`, hinter `WEGWEISER_LIVE`) | worlds/garten/mitwachsen-garten-geschichte.ts, -geschichte-look.ts, mitwachsen-inside-rules.ts |
+| Messung | `ORT=garten SPOTS=garten node scripts/measure-inside.ts`, mit `STORY=1` alles erzählt (offene Knospis, gedrehte Lichtfänger, offene Sonnenblume, Blütenblätter) | scripts/measure-inside.ts |
+
+### Alle Töne im Garten (Schritt d)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Tropfi „plip“ | als Antwort, wenn Jonas in einen Tropfi läuft, und seit Schritt d, wenn er nebenan Wasser holt | A5 aufwärts gleitend, dann E6, Sinus, leise (0,03 und 0,018), zusammen unter 0,2 s |
+| Knospi „mmh“ | als Antwort, wenn Jonas in ihren Hügel läuft, und wenn sie nach dem Gießen aufgeht | G4 abwärts gleitend, dann E4, Sinus, leise (0,024 und 0,016), zusammen unter 0,6 s |
+| Blüte | eine Knospi ist aufgegangen, nach ihrem Gähnen | E5, dann G5, Sinus, leise (0,024 und 0,02), ab 0,55 s, zusammen unter 1,1 s |
+| Lichtfänger | er dreht sich | C6 (Dreieck, 0,018), dann G6 (Sinus, 0,012), unter 0,5 s |
+| Lichtfänger glänzt | ein gedrehter, einmal je Annäherung | G6, Sinus, sehr leise (0,01), 0,2 s |
+| Sonnenblume „mmh“ | als Antwort, wenn Jonas in sie läuft | G3 abwärts gleitend, dann E3, Sinus, leise (0,024 und 0,016), unter 0,8 s |
+| Sonnenblume geht auf | einmal, am Ende der Geschichte | C5 E5 G5 C6 nacheinander, Sinus, leise (0,026 bis 0,02), unter 1 s |
+| Wasser holen, gießen | wie überall im Spiel (`fill`, `pour`) | gebaut |
+| Korb-Aufzug | hineintreten | Ton des Aufwachens C5 E5 G5 wie Raus und der Flug der Pyramide (`wake`) |
+
+Von selbst klingt nichts: zehn Minuten im Garten mit offener Sonnenblume ohne Zutun bleiben still (Test).
+
+### Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=garten SPOTS=garten node scripts/measure-inside.ts`, an Raum 9 unter dem Schacht mit Blick zur Sonnenblume. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Geschichte | Stand / Gehen |
+| --- | --- | --- | ---: |
+| 3D über der Schulter | fein | noch nichts | 19,4 / 24,2 |
+| 3D über der Schulter | fein | alles erzählt (`STORY=1`) | 17,7 / 23,5 |
+| 3D über der Schulter | einfach | alles erzählt | 44,1 / 23,7 |
+| 2D von oben | fein | alles erzählt | 59,9 / 59,9 (1,5 und 2,4 ms je Bild) |
+
+Der Garten liegt gleichauf mit der Halle des Tunnels (20,6 / 25,9) und über dem Saal (10,7 / 11,1); die Blütenblätter und das Licht kosten im Container kaum etwas. „Feine Wände drinnen: aus“ bleibt der Rückfall. Die echten Zahlen kommen vom Tablet (`?entwickler=hoehle&innen=1&messen=1`, neue Stelle: Garten unter dem Schacht).
+
+Bundle-Gate: „Welt-Paket Garten“ gemessen 82,5 KB (vorher 65,3), Grenze nach der Regel auf gemessen + 10 % (90,8 KB); die Hub-Seite rechnete für den ganzen Garten mit 55 bis 90 KB.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **„Alle Knospis wach“ heißt: jede einmal aufgegangen.** Die Hub-Seite lässt die Knospis am nächsten Tag wieder schlafen und rechnet für den ganzen Garten mit 3 bis 5 Besuchen; das Issue sagt „Fortschritt bleibt“. Darum zählt für die Sonnenblume das Album (jede Blume einmal gepresst, für immer), nicht, ob heute alle offen sind. Sonst müsste Jonas zehn Kannen an einem Tag tragen, und was er gestern geschafft hat, wäre weg.
+- **Die Sonnenblume geht auf, wenn Jonas im Garten ist.** Sind alle Blumen und Strahlen da, wartet sie, bis Jonas oben ist, damit er sie aufgehen sieht. Nichts eilt, nichts geht verloren.
+- **Das Licht des Schachts ist ein Lichtfleck, keine Zahl je Zone.** Die Helligkeit je Feld (`lift`) kennt den Spielstand nicht; der Garten ist ganz hell (1), und wie weit die Geschichte ist, zeigt der Lichtfleck unter dem Schacht, der mit jeder Blume und jedem Strahl größer wird.
+- **Oben offen als Himmel in 3D:** neu neutral `InsideLook3D.open`. Der „runde Fleck Himmelblau“ ist der Hintergrund über den Wänden; 2D von oben zeigt ohnehin den Boden.
+- **Der Korb sinkt vor die Tür, nicht ins Bett.** Die Tür des Gartens ist die Wurzeltreppe gleich am Höhlenbett (4 bis 6 Schritte); dort steht Jonas wie nach Raus, mit langem Abblenden (1,6 s, etwas länger als der Flug der Pyramide). Toks Seil unten am Bett (Hub-Seite: „Tok hält das Seil unten am Bett, er selbst kommt nicht herein“) kommt mit dem Feinschliff (Schritt e): Tok ist der Bote der Grotte mit eigenen Regeln draußen.
+- **Der Wegweiser schon jetzt:** Die Pläne (Schritt a) legten ihn auf Schritt e; die Aufgabe zu Schritt d nennt ihn, und das Feld neben der Reihe vor dem Korb ist frei. Er steht wie in der Pyramide hinter `WEGWEISER_LIVE`.
+- **Ein Andenken, kein Tier:** der Lichtfleck am Höhlenbett liegt flach um das Bett (das Bett bleibt zu sehen), für immer im Spielstand (`packs.innen.andenken`, neutral für alle Orte).
+- **Das Album hat zehn Plätze.** „Jede Blume kommt gepresst ins Album“: je Knospi einer, in ihrer Farbe; die sechs Farben kommen reihum, also manche doppelt.
+- **Glitzi zeigt im Garten noch nicht den Weg** (Sehenswürdigkeiten wie in der Pyramide): kommt mit dem Feinschliff, wenn der Spieltest zeigt, wo Jonas sucht.
+- **Hinter dem Wurzelstumpf** steht die Kamera die ersten zwei, drei Schritte steil über der Figur (die neutrale Kamera weicht dem Mauerwerk des Stumpfs hinter ihr aus); ein Punkt für den Feinschliff.
