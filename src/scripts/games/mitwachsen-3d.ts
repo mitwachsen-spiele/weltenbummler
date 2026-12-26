@@ -72,7 +72,7 @@ import type { MoveCmd } from './mitwachsen-rider';
 import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
-import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
+import { drawDeco, railed, type DecoAt, type WaterMark } from './mitwachsen-view';
 import {
   Views3D,
   insideDrawn,
@@ -215,6 +215,8 @@ export class World3D {
   private foliage: MeshLambertMaterial;
   // Farbe je Feld (Grotte: türkis, `View3D.water`), sonst blau
   private water = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.8 });
+  // Wasser, das schimmert (Wasserwelt, #235 W3, `View3D.shimmer`): dasselbe Wasser mit Schimmern im Shader, samt Schaum
+  private shine = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.8 });
   private explored: (x: number, y: number) => boolean = () => true;
   /** Ist ein Körper zu sehen? Im Nebel nicht, ein hohes Wegzeichen (`landmark`) immer */
   private shown = (r: RideBody) => !!r.landmark || this.explored(Math.round(r.x), Math.round(r.y));
@@ -238,6 +240,8 @@ export class World3D {
     // Wind: Grasbüschel wiegen sich
     mwTime: { value: 0 },
     mwWind: { value: 0 },
+    // Schimmern des Wassers (`View3D.shimmer`): Zeit in s, steht bei reduzierter Bewegung und „Kamera bewegen: aus“
+    mwWave: { value: 0 },
   };
   private fogDirty = true;
   private fogKey = '';
@@ -328,6 +332,7 @@ export class World3D {
     this.fogTex.minFilter = LinearFilter;
     for (const m of [this.solid, this.water, this.lava, this.glutMat, this.glow]) this.withFog(m, {});
     this.withFog(this.foliage, { sway: true });
+    this.withFog(this.shine, { shimmer: true });
     this.withFog(this.canopy, { see: true });
     this.withFog(this.gateSolid, { see: true });
     this.withFog(this.bright, { fine: true }); // Kristalle sind fein, Zeichen und Wasserfälle der Tore nicht
@@ -406,8 +411,9 @@ export class World3D {
     this.skins.dispose();
     this.contacts.dispose();
     this.airShade.dispose();
-    for (const m of [this.solid, this.foliage, this.water, this.lava, this.canopy, this.entity, this.sheer, this.dark])
+    for (const m of [this.solid, this.foliage, this.water, this.shine, this.lava, this.canopy, this.entity, this.sheer])
       m.dispose();
+    this.dark.dispose();
     this.veil.dispose();
     this.fineSolid.dispose();
     this.fineCanopy.dispose();
@@ -531,6 +537,7 @@ export class World3D {
     this.fogUniforms.mwRoof.value.set(roof.x, roof.y, roof.r, roof.open);
     this.fogUniforms.mwTime.value = sc.now / 1000;
     this.fogUniforms.mwWind.value = sc.wind;
+    this.fogUniforms.mwWave.value = sc.reduced || sc.calm ? 0 : sc.now / 1000;
     // Sonne von links oben vorn, dreht mit der Kamera (ohne Pendeln); Schatten folgen dem Blick, im Lichtraum auf
     // ganze Pixel der Schattenkarte gerastet
     const sunAt = SUN_OFFSET.clone().applyAxisAngle(UP, this.turn?.sun ?? 0);
@@ -789,7 +796,7 @@ export class World3D {
 
   private buildChunk(world: World, cx: number, cy: number): Chunk {
     const geo = () => new Geo();
-    const [solid, leaves, water, lava, bright, glow] = [geo(), geo(), geo(), geo(), geo(), geo()];
+    const [solid, leaves, water, lava, bright, glow, shine] = [geo(), geo(), geo(), geo(), geo(), geo(), geo()];
     const fine = fineSinks(); // Dinge: fein, getrennt vom Gelände (mitwachsen-fine-chunk-3d.ts)
     this.heights = heightGrid((x, y) => world.cell(x, y), cx * CHUNK, cy * CHUNK, CHUNK); // für den Schatten am Boden
     for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)
@@ -799,7 +806,7 @@ export class World3D {
         // dicht (über dem Fuß, nicht durchscheinend), fehlt die Oberseite der Säule darunter: man sähe sie nie (Füllrate)
         const swell = c.swell === undefined ? [] : (this.views.swell(world, c, x, y, this.at) ?? []);
         const covered = c.h > (c.swell ?? c.h) && swell.length > 0 && swell.every((b) => b[8] !== 'see');
-        this.terrain(solid, water, lava, world, c, x, y, fine, covered);
+        this.terrain(solid, water, lava, world, c, x, y, fine, covered, shine);
         fineBoxes(fine, swell);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
         const rails = railed(c) ? this.views.rails(c, x, y, this.at, world) : null; // auch der Schleier einer blassen Regenbogenbrücke
@@ -823,6 +830,7 @@ export class World3D {
     add(fine.tiny, this.fineSolid, false); // winzige Teile ohne Schattenwurf
     add(leaves, this.foliage, false);
     add(water, this.water, false);
+    add(shine, this.shine, false);
     add(lava, this.glutMat, false);
     add(bright, this.bright, false);
     add(glow, this.glow, false);
@@ -831,6 +839,29 @@ export class World3D {
       halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.seeFlat, fine.tiny, bright, glow]),
       tops: fine.tops,
     };
+  }
+
+  /**
+   * Wasser auf einem Feld: Sand am Grund, darüber das Wasser, halb durchsichtig; schimmert es (`View3D.shimmer`,
+   * Wasserwelt), liegt es im Material mit Schimmern (`shine`) samt den Flecken darauf (Schaum am Ufer)
+   */
+  private waterAt(g: Geo, [water, shine]: readonly [Geo, Geo], world: World, c: Cell, x: number, y: number) {
+    g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'sand', new Color('#9db0a0'));
+    // wie bisher 0,02 über `WATER_TOP` (2D), damit flach auf 0,8 Liegendes nicht mit dem Wasser flackert
+    const top = WATER_TOP + 0.02;
+    const marks = this.views.shimmer(world, c, x, y);
+    const flat = (into: Geo, z: number, [u, v, w, d, color]: WaterMark) =>
+      into.quad(
+        [x + u, z, y + v + d],
+        [x + u + w, z, y + v + d],
+        [x + u + w, z, y + v],
+        [x + u, z, y + v],
+        [0, 1, 0],
+        'white',
+        new Color(color),
+      );
+    flat(marks ? shine : water, top, [0, 0, 1, 1, this.views.water(c) ?? GAME_COLORS.water]);
+    for (const m of marks ?? []) flat(shine, top + 0.01, m);
   }
 
   /** Lava auf einem Feld: Basalt am Grund, darüber eine Stufe unter dem Rand die Block-Lava (mitwachsen-glut-3d.ts) */
@@ -849,6 +880,7 @@ export class World3D {
     y: number,
     fine?: FineSinks,
     covered = false,
+    shine = water, // Wasser, das schimmert (`View3D.shimmer`, Wasserwelt)
   ) {
     // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben; unter einem
     // glatten Hang (`Cell.swell`) reicht die Säule nur bis zu dessen Fuß
@@ -856,21 +888,7 @@ export class World3D {
       n.ground === 'sky' ? -4 : n.ground === 'water' || n.ground === 'lava' ? 0 : (n.swell ?? n.h);
     if (c.ground === 'sky') return;
     if (c.ground === 'lava') return this.lavaAt(g, lava, world, x, y);
-    if (c.ground === 'water') {
-      g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'sand', new Color('#9db0a0'));
-      // wie bisher 0,02 über `WATER_TOP` (2D), damit flach auf 0,8 Liegendes nicht mit dem Wasser flackert
-      const top = WATER_TOP + 0.02;
-      water.quad(
-        [x, top, y + 1],
-        [x + 1, top, y + 1],
-        [x + 1, top, y],
-        [x, top, y],
-        [0, 1, 0],
-        'white',
-        new Color(this.views.water(c) ?? GAME_COLORS.water),
-      );
-      return;
-    }
+    if (c.ground === 'water') return this.waterAt(g, [water, shine], world, c, x, y);
     const h = c.swell ?? c.h; // unter einem glatten Hang nur bis zu seinem Fuß, den Hang baut das Paket
     const stone = c.ground === 'stone';
     const own = this.views.ground(c, this.opened, x, y); // Boden einer Welt hinter einem Tor (Eis-Welt: Schnee und Eis, Rutschspur)

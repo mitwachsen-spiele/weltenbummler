@@ -68,11 +68,13 @@ export function skinTexture(): DataTexture {
 }
 
 /** Was ein Material zusammensetzt: Nebel-Maske, Durchblick vor der Figur (Laub), Wind (Grasbüschel), feine Dinge */
-export type Compose = { fog?: boolean; see?: boolean; sway?: boolean; fine?: boolean };
+export type Compose = { fog?: boolean; see?: boolean; sway?: boolean; fine?: boolean; shimmer?: boolean };
 
 /** Schlüssel des Shader-Programms: jede Zusammensetzung ihr eigenes, sonst teilten sich zwei Materialien ein falsches */
 export const shaderKey = (c: Compose): string =>
-  ['mw', c.fog && 'fog', c.see && 'see', c.sway && 'sway', c.fine && 'fine'].filter(Boolean).join('-');
+  ['mw', c.fog && 'fog', c.see && 'see', c.sway && 'sway', c.fine && 'fine', c.shimmer && 'shimmer']
+    .filter(Boolean)
+    .join('-');
 
 const f = (v: number) => v.toFixed(1);
 
@@ -135,6 +137,18 @@ const SWAY_VERTEX = `
   transformed.x += sin(mwTime * 2.3 + transformed.x * 1.7 + transformed.z * 1.3) * mwWind * mwUp * 0.6;
   transformed.z += cos(mwTime * 1.9 + transformed.x * 1.1) * mwWind * mwUp * 0.25;`;
 
+/**
+ * Schimmern (Wasser der Wasserwelt, #235 W3, `View3D.shimmer`): langsam wandernde helle Flecken aus drei Wellen über
+ * Ort und Zeit `mwWave` (steht bei reduzierter Bewegung), ohne Textur und ohne Spiegelung; Schaum (fast weiße
+ * Vertex-Farbe) atmet dazu langsam in seiner Deckkraft, je Stelle versetzt
+ */
+const SHIMMER_FRAGMENT = `
+  vec2 mwP = vMwWorld.xz;
+  float mwA = sin(mwP.x * 1.1 + mwWave * 0.55) + sin(mwP.y * 1.45 - mwWave * 0.4)
+    + sin((mwP.x - mwP.y) * 0.7 + mwWave * 0.3);
+  if (vColor.r > 0.8) diffuseColor.a = 0.88 + 0.1 * sin(mwWave * 0.9 + mwP.x * 2.3 + mwP.y * 1.9);
+  else diffuseColor.rgb += vec3(0.1, 0.13, 0.14) * smoothstep(1.4, 2.6, mwA) - 0.03 * (1.0 - smoothstep(-2.6, -1.0, mwA));`;
+
 /** Nebel: Farbe nach der Beleuchtung je nach Nebel-Maske in die Himmelsfarbe mischen */
 const FOG_FRAGMENT = `float mwSeen = texture2D(mwFogMap, (vMwWorld.xz - mwFogOrigin) / mwFogSize).r;
   gl_FragColor.rgb = mix(mwFogTint, gl_FragColor.rgb, smoothstep(0.08, 0.92, mwSeen));
@@ -170,10 +184,11 @@ export function composeShader(
     if (c.see)
       frag = frag.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + SEE_FRAGMENT);
     if (fine) frag = frag.replace('#include <color_fragment>', '#include <color_fragment>' + FINE_FRAGMENT);
+    if (c.shimmer) frag = frag.replace('#include <color_fragment>', '#include <color_fragment>' + SHIMMER_FRAGMENT);
     if (c.fog) frag = frag.replace('#include <tonemapping_fragment>', FOG_FRAGMENT + '#include <tonemapping_fragment>');
     shader.fragmentShader =
       'uniform sampler2D mwFogMap;\nuniform vec2 mwFogOrigin;\nuniform float mwFogSize;\nuniform vec3 mwFogTint;\n' +
-      'uniform vec3 mwEye;\nuniform vec3 mwTarget;\nuniform vec4 mwRoof;\nvarying vec3 vMwWorld;\n' +
+      'uniform vec3 mwEye;\nuniform vec3 mwTarget;\nuniform vec4 mwRoof;\nuniform float mwWave;\nvarying vec3 vMwWorld;\n' +
       `uniform vec4 mwMore[${SEE_MORE}];\nuniform int mwMoreN;\n` +
       (fine ? 'uniform sampler2D mwSkin;\nvarying vec4 vMwFine;\nvarying vec3 vMwSkin;\n' : '') +
       frag;

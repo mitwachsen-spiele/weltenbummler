@@ -3023,7 +3023,8 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
 // `?entwickler=wasser`: Die Figur wacht im Bett im Pfahlhaus auf, Stege, Plankenbrücke und der Sockel des Leuchtturms
 // (Platzhalter), seit W2 das Riff aus hellen Felsen mit nassem Fuß und Schaum (Höhe in `note`), seit W4 das Pfahlhaus, Kokospalmen, Seegras und die Tröge aus Treibholz werden in 2D und 3D
 // ohne Fehler gezeichnet; an der Kokospalme kommen Kokosnüsse in den Korb (W4); gegen See, Leuchtturm und Riff bleibt sie
-// stehen, gespeichert wird nichts. Wie der Test der Wüste darüber
+// stehen; am Ende des langen Stegs zeichnen Glanz, Schaum und Schimmern ohne Fehler (W3); gespeichert wird nichts. Wie
+// der Test der Wüste darüber
 test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
@@ -3151,6 +3152,26 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
     });
     expect(at, wall).toEqual([spot!.x, spot!.y]);
   }
+  // Wasserbild (W3): ans Ende des langen Stegs, das Bild voll See; Glanz und Schaum (2D) und das Schimmern im Shader (3D)
+  // zeichnen über gut zwei Sekunden ohne Fehler (ein Fehler beim Übersetzen des Shaders stünde in `errors`)
+  const pier = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    let [best, at] = [-1, [0, 0]];
+    for (let y = py - 100; y <= py + 100; y++)
+      for (let x = px - 100; x <= px + 100; x++) {
+        const c = el.world.cell(x, y) as Cell & { note?: number };
+        const d = Math.hypot(x - px, y - py);
+        if (c.deco === 'steg' && ((c.note ?? 0) & 3) === 0 && d > best) [best, at] = [d, [x, y]];
+      }
+    el.state = { ...el.state, player: { x: at[0]!, y: at[1]!, dir: 's' } };
+    el.lift();
+    return best > 0;
+  });
+  expect(pier).toBe(true);
+  await ticks(page, 3);
+  await drawn();
+  await render(page, 5, 500);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);

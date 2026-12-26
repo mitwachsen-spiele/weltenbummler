@@ -10,7 +10,9 @@
 // Wasserwelt, auf dem man steht). Mit `SPOT=rutsche` (W7) steht die Figur oben vor der Muschelschale und rutscht immer
 // wieder hinab (unten zurück nach oben und wieder hinein; mit `STILL=1` nur im Stand vor der Schale). Mit `SPOT=boot`
 // (W8) steht die Figur auf der Planke am Ende des langen Stegs und fährt mit dem Glasbodenboot (Fenster unter Wasser
-// offen) immer wieder ihre Runde (mit `STILL=1` nur im Stand neben dem wartenden Boot). Muster: die Messung der Wüste
+// offen) immer wieder ihre Runde (mit `STILL=1` nur im Stand neben dem wartenden Boot). Mit `SPOT=see` (W3) steht sie
+// im Stand an derselben Stelle über dem See, nachdem sie die Wasserwelt erkundet hat (sonst läge der See im Nebel, und
+// 2D zeichnete dort nichts): das Bild voll Wasser mit Glanz, Schaum und Schimmern. Muster: die Messung der Wüste
 // (scripts/measure-sand.ts).
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
@@ -108,7 +110,7 @@ async function slideSpot(page: Page) {
  * `SPOT=boot` (W8): auf die Planke am Ende des langen Stegs (Planke des Stegs 0 mit zwei Nachbarn im Wasser, am weitesten
  * vom Bett); ohne `STILL` das Glasbodenboot antippen und nach jeder Runde wieder
  */
-async function boatSpot(page: Page) {
+async function boatSpot(page: Page, still = !!process.env.STILL) {
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node, quiet) => {
     const el = node as unknown as El;
@@ -144,13 +146,38 @@ async function boatSpot(page: Page) {
       up();
       setTimeout(tap, 300);
     }, 1000);
-  }, !!process.env.STILL);
+  }, still);
   await page.waitForTimeout(1500);
+}
+
+/**
+ * `SPOT=see` (W3): die Wasserwelt erst erkunden (die Figur alle 5 Felder über ihr Land und Wasser tragen, der Nebel
+ * lichtet sich, wo sie war), dann im Stand ans Ende des langen Stegs wie `SPOT=boot` mit `STILL`
+ */
+async function lakeSpot(page: Page) {
+  const game = page.locator('larmic-mitwachsen');
+  const spots = await game.evaluate((node) => {
+    const el = node as unknown as El;
+    const bed = el.world.homes.wasser!.bed;
+    const out: [number, number][] = [];
+    for (let y = bed[1] - 80; y <= bed[1] + 80; y += 5)
+      for (let x = bed[0] - 80; x <= bed[0] + 80; x += 5) if (el.world.realm(x, y) === 'wasser') out.push([x, y]);
+    return out;
+  });
+  for (const at of spots) {
+    await game.evaluate((node, [x, y]) => {
+      const el = node as unknown as El;
+      el.state = { ...el.state, player: { x, y, dir: 's' } };
+      el.lift();
+    }, at);
+    await page.waitForTimeout(TWO_D ? 30 : 120);
+  }
+  await boatSpot(page, true);
 }
 
 /** Ein Lauf im Stand am Bett der Lichtung, mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
-  const fahrt = SPOT === 'rutsche' || SPOT === 'boot';
+  const fahrt = SPOT === 'rutsche' || SPOT === 'boot' || SPOT === 'see';
   await page.goto(`${BASE}/?entwickler=wasser${fahrt ? ',fahrt' : ''}${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
@@ -177,6 +204,7 @@ async function run(page: Page, probe: string) {
     await page.waitForTimeout(1500);
   }
   if (SPOT === 'rutsche') await slideSpot(page);
+  if (SPOT === 'see') await lakeSpot(page);
   if (SPOT === 'boot') await boatSpot(page);
   await game.evaluate((node) => {
     const el = node as unknown as El;

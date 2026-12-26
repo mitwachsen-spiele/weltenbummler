@@ -7,7 +7,8 @@
 // (`pack.view3d`, index.ts): im Build `_astro/welt-wasser-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // W7: Rutschfelsen, Treppe, Startplatz, Rinne und Planschbecken wie in 2D (mitwachsen-wasser-rutsche-look.ts); die
 // Schale kommt als Körper aus `View2D.bodies`. W8: der Möwenfelsen wie in 2D (mitwachsen-wasser-boot-look.ts); Boot und
-// Fenster unter Wasser kommen als Körper aus `View2D.bodies`.
+// Fenster unter Wasser kommen als Körper aus `View2D.bodies`. W3 (Wasserbild): Das Wasser des Sees schimmert langsam im
+// Shader, am Ufer liegt ein heller Schaumstreifen (`shimmer`, mitwachsen-wasser-bild.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
@@ -18,6 +19,7 @@ import { HOME_DECOS, deckFloor, homeBoxes } from './mitwachsen-wasser-home-look'
 import { riffDeco } from './mitwachsen-wasser-riff-look';
 import { MUSCHEL_DECOS, muschelDeco } from './mitwachsen-wasser-rutsche-look';
 import { rockDeco } from './mitwachsen-wasser-boot-look';
+import { shimmerMarks } from './mitwachsen-wasser-bild';
 
 const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
 /** Boden des Pfahlhauses (W4): Kachel aus Brettern statt eines Quaders über dem Boden (Füllrate, gemessen im Plan) */
@@ -36,5 +38,6 @@ export const view3d: View3D = {
   },
   ground: (c) => (deckFloor(c) ? DECK : null),
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)
+  shimmer: shimmerMarks, // das Wasser schimmert, Schaum am Ufer (W3)
   crowns: true, // die Felsen vorn scheinen auch vor Tieren und Booten durch, wie in 2D (`View2D.crowns`)
 };
