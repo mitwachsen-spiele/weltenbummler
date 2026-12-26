@@ -44,7 +44,7 @@ import {
   towerBoxes,
   towerScore,
 } from './mitwachsen-cave-places-look';
-import { tuerBodies } from './mitwachsen-garten-tuer-look';
+import { andenkenBodies, tuerBodies } from './mitwachsen-garten-tuer-look';
 
 /** Dinge der Grotte: Quader wie in 3D */
 const look: DrawDeco = (world, c, x, y) => caveBoxes(world, c, x, y);
@@ -178,6 +178,7 @@ export const view: View2D & { fx: CaveFx } = {
     ...glowBodies(state, world), // Lichtinseln wacher Pilze und fertiger Türmchen
     ...echoGlow(state, world), // und immer an der Echo-Wand
     ...tuerBodies(state, world, at), // die Wurzeltreppe zum Garten oben (#255 X1b), nur mit `GARTEN_LIVE`
+    ...andenkenBodies(state, world), // das Andenken des Gartens oben am Höhlenbett (#255 X1d), nur mit `GARTEN_LIVE`
   ],
   ajar: (state, reduced) => heaveAjar(state, reduced), // der Rollstein in Dritteln
   // die verschlafene Fledermaus auf ihrer Runde hängt solange nicht an ihrem Sitzplatz

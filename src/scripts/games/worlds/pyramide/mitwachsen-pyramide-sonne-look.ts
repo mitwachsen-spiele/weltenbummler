@@ -27,6 +27,7 @@ import { RAUSCHEN, type Scored } from '../../sfx';
 import { SLIDE, geheimOf, geheimOpen, type Geheim } from './mitwachsen-pyramide-geheim';
 import { wayBackSign } from '../../mitwachsen-inside-geheim';
 import { wayBackBody } from '../../mitwachsen-wegweiser-look';
+import { flatRows, type Flach } from '../../mitwachsen-inside-flach';
 import { floorOf } from './mitwachsen-pyramide-glitzi';
 import { sonneOf, storyOf, type Spiegel } from './mitwachsen-pyramide-sonne';
 
@@ -278,52 +279,8 @@ const body = (
 
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
-/** Ein Rechteck flach am Boden, auf der Karte in Kanten der Felder (ein Feld (x, y) reicht von x bis x + 1) */
-type Flach = {
-  readonly x0: number;
-  readonly x1: number;
-  readonly y0: number;
-  readonly y1: number;
-  readonly h: number;
-  readonly color: string;
-  readonly top: string;
-};
-
-/**
- * Was flach am Boden liegt (Lichtband, Lichtschacht), als ein Körper je Reihe (`flat`), Blick nach Osten (vorn ist
- * Osten, rechts Süden), auf dem westlichsten Feld der Reihe: 2D zeichnet jede Reihe erst ihren Boden, dann was in ihr
- * steht, dann die Figur. Ein Körper über mehrere Reihen läge sonst unter dem Boden der späteren Reihen oder über einer
- * Figur weiter nördlich. Die Teile bleiben dieselben wie in einem Stück, nur auf die Reihen verteilt
- */
-export function flatRows(id: string, key: string, rects: readonly Flach[], z: number, beacon = false): RideBody[] {
-  const y0 = Math.floor(Math.min(...rects.map((q) => q.y0)));
-  const y1 = Math.ceil(Math.max(...rects.map((q) => q.y1)));
-  const x0 = Math.floor(Math.min(...rects.map((q) => q.x0)));
-  const out: RideBody[] = [];
-  for (let y = y0; y < y1; y++) {
-    const parts = rects.flatMap((q): Part[] => {
-      const [a, b] = [Math.max(q.y0, y), Math.min(q.y1, y + 1)];
-      if (b <= a) return [];
-      return [bx(q.x0 - (x0 + 0.5), a - (y + 0.5), 0, q.x1 - q.x0, b - a, q.h, q.color, q.top)];
-    });
-    if (!parts.length) continue;
-    const first = y === y0;
-    out.push(
-      body(
-        first ? id : `${id}:reihe${y - y0}`,
-        `${key}:${JSON.stringify(parts)}`,
-        [x0, y],
-        z,
-        'e',
-        parts,
-        beacon && first,
-        true,
-        true,
-      ),
-    );
-  }
-  return out;
-}
+// Was flach am Boden liegt (Lichtband, Lichtschacht): ein Körper je Reihe, seit #255 X1d neutral für alle Orte
+export { flatRows };
 
 /** Das Lichtband eines hellen Spiegels: über beide Felder des Gangs, die ganze Länge des Strahls, je Reihe ein Körper */
 export function strahlBodies(m: Spiegel, h: number): RideBody[] {

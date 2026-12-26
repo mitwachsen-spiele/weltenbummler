@@ -45,9 +45,20 @@ export {
 /**
  * So lange blendet das Bild warm ab (ms): hinein, zu Fuß hinaus, Treppe, Raus-Knopf (unter 1 s, Plan „Raus“), Mond-Knopf
  * (P10: „Glitzi bringt Jonas mit kurzem Abblenden ins Bett“), seit P11 durch einen offenen Geheimgang (kurz wie eine
- * Treppe) und der Flug am Schluss (Plan: „Glitzi trägt Jonas in einem kurzen, sanften Flug zur Tür“, länger und weich)
+ * Treppe) und der Flug am Schluss (Plan: „Glitzi trägt Jonas in einem kurzen, sanften Flug zur Tür“, länger und weich);
+ * seit #255 X1d das Sinken auf einem Geheimweg hinab vor die Tür (Garten oben: „der Korb sinkt langsam“, noch etwas
+ * länger als der Flug)
  */
-export const INSIDE_FADE = { in: 600, out: 600, stair: 300, raus: 450, mond: 500, geheim: 300, flug: 1400 } as const;
+export const INSIDE_FADE = {
+  in: 600,
+  out: 600,
+  stair: 300,
+  raus: 450,
+  mond: 500,
+  geheim: 300,
+  flug: 1400,
+  sinken: 1600,
+} as const;
 
 /** Index des Felds (x, y) in `list`, sonst -1 */
 const indexAt = (list: readonly Point[], x: number, y: number) => list.findIndex(([a, b]) => a === x && b === y);
@@ -118,7 +129,14 @@ function back(s: State, way: InsideWay, events: GameEvent[]) {
  * wie überall die Wartenden der äußeren Gegend. Was drinnen geschafft ist, bleibt (es steht im Spielstand der Pakete,
  * nichts wird zurückgesetzt)
  */
-function leave(s: State, world: World, way: InsideWay, i: number, what: 'out' | 'raus' | 'flug', events: GameEvent[]) {
+function leave(
+  s: State,
+  world: World,
+  way: InsideWay,
+  i: number,
+  what: 'out' | 'raus' | 'flug' | 'sinken',
+  events: GameEvent[],
+) {
   const want = way.porch[Math.min(i, way.porch.length - 1)]!;
   const outer = world.realm(...want);
   const [x, y] = freeNear(s, world, want, (u, v) => world.realm(u, v) === outer) ?? want;
@@ -192,6 +210,17 @@ export function insideMond(s: State, world: World, events: GameEvent[]): boolean
 export function insideFly(s: State, world: World, events: GameEvent[]): boolean {
   const way = !s.sleeping && !s.ride && wayAt(world, s.player.x, s.player.y);
   return !!way && leave(s, world, way, 0, 'flug', events);
+}
+
+/**
+ * Hinab vor die Tür (#255 X1d, Hub-Seite „Der Garten oben“, Geheimweg D: „Jonas steigt ein, der Korb sinkt langsam, und
+ * er steht wieder am Höhlenbett“): wie der Raus-Knopf vor die Tür, die am Bett der Welt draußen liegt, nur mit eigenem,
+ * langem Abblenden (`sinken`). Wann, entscheidet das Paket (Garten: in Toks Korb-Aufzug steigen). Draußen und im Schlaf
+ * nichts. true: Die Figur steht draußen
+ */
+export function insideSink(s: State, world: World, events: GameEvent[]): boolean {
+  const way = !s.sleeping && !s.ride && wayAt(world, s.player.x, s.player.y);
+  return !!way && leave(s, world, way, 0, 'sinken', events);
 }
 
 /**

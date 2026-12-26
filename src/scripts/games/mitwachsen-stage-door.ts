@@ -32,7 +32,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const placeOf = (id: string): StagePlace | undefined => STAGE_PLACES.find((p) => p.id === id);
 
 /** Bekannte Orte der Liste `packs.innen[key]`, ohne doppelte; ein kaputter Eintrag gilt als leer */
-function placesIn(packs: Packs, key: 'wach' | 'betreten'): InsideId[] {
+function placesIn(packs: Packs, key: 'wach' | 'betreten' | 'andenken'): InsideId[] {
   const entry = packs[DOORS_KEY];
   const list: unknown = isRecord(entry) ? entry[key] : undefined;
   return Array.isArray(list)
@@ -45,6 +45,22 @@ export const awakeDoors = (packs: Packs): InsideId[] => placesIn(packs, 'wach');
 
 /** Orte, die Jonas schon einmal betreten hat (`packs.innen.betreten`, #255 K2); alte Stände: keiner */
 export const enteredPlaces = (packs: Packs): InsideId[] => placesIn(packs, 'betreten');
+
+/**
+ * Orte, deren Geschichte Jonas zu Ende gebracht hat und die darum draußen ihr Andenken hinterlassen
+ * (`packs.innen.andenken`, #255 X1d; Entscheidung vom 24.12.2026: „Je Ort genau ein kleines Andenken draußen, kein neues
+ * Tier“). Für immer; alte Stände: keins
+ */
+export const keepsakes = (packs: Packs): InsideId[] => placesIn(packs, 'andenken');
+
+/**
+ * Das Andenken des Orts `id` merken (#255 X1d, vom Paket des Orts am Ende seiner Geschichte): Es bleibt für immer.
+ * Dasselbe Objekt, wenn es schon da ist
+ */
+export function markKeepsake(packs: Packs, id: InsideId): Packs {
+  const have = keepsakes(packs);
+  return have.includes(id) ? packs : withEntry(packs, { andenken: [...have, id].sort() });
+}
 
 /** Der gemerkte Eintrag `packs.innen.morgen`, wenn er einen bekannten Ort nennt (auch einen schon betretenen) */
 function calledDoor(packs: Packs): InsideId | undefined {

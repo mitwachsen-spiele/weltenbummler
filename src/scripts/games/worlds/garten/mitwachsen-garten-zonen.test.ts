@@ -7,8 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { liftedMask } from '../../mitwachsen-inside-2d';
-import { glideLiftStep, liftedHemi } from '../../mitwachsen-inside-3d';
-import { dirOf, insideGrid } from '../../mitwachsen-inside-look';
+import { dirOf, glideLiftStep, insideGrid, liftedHemi } from '../../mitwachsen-inside-look';
 import { placeMap, planCells } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
@@ -80,11 +79,13 @@ function zoneAt(w: World, p: readonly [number, number]): string | undefined {
   const grid = insideGrid(w, w.insides!.get('garten')!);
   const o = gartenOrtAt(w, grid, p);
   if (!o) return undefined;
-  return ['moos', 'pilzecke'].includes(o)
-    ? 'moosstufen'
-    : ['aufgang', 'saal', 'teich'].includes(o)
-      ? 'glashaus'
-      : 'wurzeltunnel';
+  return o === 'garten'
+    ? 'garten'
+    : ['moos', 'pilzecke'].includes(o)
+      ? 'moosstufen'
+      : ['aufgang', 'saal', 'teich'].includes(o)
+        ? 'glashaus'
+        : 'wurzeltunnel';
 }
 
 describe('Bau: Moosstufen und Glashaus (#255 X1c)', () => {
@@ -105,7 +106,7 @@ describe('Bau: Moosstufen und Glashaus (#255 X1c)', () => {
       for (const p of gartenCells(w, ch, floor)) expect(w.cell(...p), `${ch} ${key(p)}`).toMatchObject({ solid: true });
   });
 
-  it('über die Wurzeltreppen zu Fuß hinauf und wieder hinab, mit kurzem Abblenden; die Treppe in den Garten ist zu', () => {
+  it('über die Wurzeltreppen zu Fuß hinauf und wieder hinab, mit kurzem Abblenden; seit X1d auch in den Garten', () => {
     const w = world();
     const way = w.insides!.get('garten')!;
     // jede Treppe: von ihrem Absatz aus darauf treten, in der anderen Zone ankommen, und dieselbe Treppe zurück
@@ -126,9 +127,9 @@ describe('Bau: Moosstufen und Glashaus (#255 X1c)', () => {
       expect(zoneAt(w, arrival.to)).not.toBe(zoneAt(w, front.to));
       zones.add(zoneAt(w, arrival.to)!);
     }
-    expect([...zones].sort()).toEqual(['glashaus', 'moosstufen', 'wurzeltunnel']);
-    // die Treppe hinauf in den Garten: fest, man stößt sanft an
-    for (const p of gartenCells(w, 'W')) expect(way.stairs.has(key(p))).toBe(false);
+    expect([...zones].sort()).toEqual(['garten', 'glashaus', 'moosstufen', 'wurzeltunnel']);
+    // die Treppe hinauf in den Garten: seit Schritt d offen (#255 X1d)
+    for (const p of gartenCells(w, 'W')) expect(way.stairs.has(key(p))).toBe(true);
   });
 
   it('Raus aus Moosstufen und Glashaus: sofort vor der Tür am Höhlenbett; Mond-Knopf am Abend ins Höhlenbett', () => {
@@ -212,7 +213,7 @@ describe('Aussehen: Moosstufen und Glashaus (#255 X1c)', () => {
     expect(glideLiftStep(undefined, target, 1 / 60, false)).toBe(target); // erstes Bild drinnen: gleich dort
   });
 
-  it('Dinge: Sprossen an U und V in beiden Zonen, Mauern, Hügel, Pilzecke, Lichtfänger, Teich, Wurzelwerk an W', () => {
+  it('Dinge: Sprossen an U, V und W (seit X1d) in beiden Zonen, Mauern, Hügel, Pilzecke, Sockel der Lichtfänger, Teich', () => {
     const w = world();
     const grid = insideGrid(w, w.insides!.get('garten')!);
     const parts = gartenThings(w, grid);

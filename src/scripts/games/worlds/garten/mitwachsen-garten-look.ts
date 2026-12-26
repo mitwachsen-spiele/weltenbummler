@@ -16,9 +16,15 @@
 // mit Moos an den Kanten der Stufen, Erdhügel, auf denen die Knospis schlafen, die Pilzecke mit großen Leuchtpilzen),
 // und Zone 3, das Kristall-Glashaus (heller Boden aus Kristall mit Rauten im Saal, klare Kristalle an den Wänden, drei
 // Lichtfänger aus klarem Kristall auf hellem Sockel, der Tropfi-Teich mit Seerosenblättern). Die Wurzeltreppen zwischen
-// den Zonen haben Sprossen aus Wurzelholz wie die Treppe an der Tür; nur die hinauf in den Garten ist noch zu.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zonen
-// 2 und 3 (#255 X1c)“)
+// den Zonen haben Sprossen aus Wurzelholz wie die Treppe an der Tür.
+// Seit Schritt d (#255 X1d) Zone 4, der Garten im Lichtschacht: ganz hell (`GARTEN_LIFT` 1), Boden aus hellem Mint-Moos
+// mit kleinen Blumen in den Farben der Knospis, am Rand ein Kranz aus lila Kristall (Hub-Seite: „damit es nach Grotte
+// aussieht und nicht nach Lichtung oder Wald“), rechts in der Nische Toks Korb-Aufzug (ein Korb aus Weide an zwei
+// Seilen unter einem Querholz aus Wurzel). Die Sonnenblume, die Lichtfänger, die sich drehen, und das Licht unter dem
+// Schacht sind Körper (mitwachsen-garten-geschichte-look.ts), weil sie sich mit der Geschichte ändern; hier stehen nur
+// ihre festen Sockel.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“, „Garten oben: Zonen
+// 2 und 3 (#255 X1c)“ und „Garten oben: Zone 4 und die Geschichte (#255 X1d)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
 import {
@@ -38,6 +44,7 @@ import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GARTEN_DOOR, GARTEN_PLACE } from './mitwachsen-garten';
 import { GARTEN_BUILT, builtStairs, closedStairs } from './mitwachsen-garten-bau';
+import { blumenParts, korbParts, kranzCrystal, kranzSpots } from './mitwachsen-garten-oben-look';
 
 /** Farben drinnen: Grottenfels mit Wurzeln, Erde und Moos, Wurzelband mit Leuchtmoos, Leuchtkristall, Wurzelholz */
 export const GARTEN_COLORS = {
@@ -125,6 +132,8 @@ export const GARTEN_NOTES = {
   aufgang: { band: '#9a7ad8', floor: ['#8a86a6', '#908caa', '#86829f'] },
   saal: { band: '#cbacff', floor: ['#bcb4d8', '#c4bddf', '#b6aed2'], mosaic: '#e6dcff' },
   teich: { band: '#5b7d8a', floor: ['#6e8e8a', '#749490', '#6a8a86'] },
+  /** Zone 4: der Garten im Lichtschacht, helles Mint-Moos, ein Band aus Moos mit lila Kristall */
+  garten: { band: '#7fb06a', floor: ['#a6d68c', '#addc92', '#9fce86'] },
 } as const satisfies Record<string, InsideNote>;
 export type GartenOrt = keyof typeof GARTEN_NOTES;
 
@@ -133,9 +142,10 @@ export type GartenOrt = keyof typeof GARTEN_NOTES;
  * Plans: oben der Kristallgang (bis Zeile 8, Höhe 3), darunter der Tunnel bergauf (Zeilen 9 bis 16 rechts), links unten
  * die Tropfquelle (Spalten bis 7, Zeilen 13 bis 17), sonst die Halle. Moosstufen: rechts unten hinter dem kurzen Gang die
  * Pilzecke (ab Spalte 37, Zeilen 21 bis 24), sonst Moos. Glashaus: oben der Saal (bis Zeile 11), links unten der Teich
- * (bis Spalte 13, ab Zeile 15), sonst der Aufgang
+ * (bis Spalte 13, ab Zeile 15), sonst der Aufgang. Seit Schritt d der Garten im Lichtschacht: ein Raum
  */
 export function ortOf(c: number, r: number, floor = 'wurzeltunnel'): GartenOrt {
+  if (floor === 'garten') return 'garten';
   if (floor === 'moosstufen') return c >= 37 && r >= 21 && r <= 24 ? 'pilzecke' : 'moos';
   if (floor === 'glashaus') return r <= 11 ? 'saal' : c <= 13 && r >= 15 ? 'teich' : 'aufgang';
   if (r <= 8) return 'kristall';
@@ -175,9 +185,10 @@ export function gartenNotes(world: World, grid: LookGrid): NoteAt {
 /**
  * #255 X1c: Zone je Raum und wie hell es dort schon ist (`InsideLook3D.lift`, 0 … 1): Der Wurzeltunnel bleibt so dunkel
  * wie in Schritt b, auf den Moosstufen ist es knapp auf halbem Weg zu ganz hell, im Glashaus gut zwei Drittel des Wegs
- * (Hub-Seite: „mit jeder Zone wird die Dunkelheit der Grotte dünner“); der Garten oben (Schritt d) wird ganz hell
+ * (Hub-Seite: „mit jeder Zone wird die Dunkelheit der Grotte dünner“); der Garten im Lichtschacht (Schritt d) ist ganz
+ * hell, oben offen
  */
-export const GARTEN_LIFT = { wurzeltunnel: 0, moosstufen: 0.45, glashaus: 0.7 } as const;
+export const GARTEN_LIFT = { wurzeltunnel: 0, moosstufen: 0.45, glashaus: 0.7, garten: 1 } as const;
 const ZONE_OF: Readonly<Record<GartenOrt, keyof typeof GARTEN_LIFT>> = {
   halle: 'wurzeltunnel',
   tunnel: 'wurzeltunnel',
@@ -188,6 +199,7 @@ const ZONE_OF: Readonly<Record<GartenOrt, keyof typeof GARTEN_LIFT>> = {
   aufgang: 'glashaus',
   saal: 'glashaus',
   teich: 'glashaus',
+  garten: 'garten',
 };
 
 /** Wie hell es an einem Feld des Gartens schon ist (außerhalb der gebauten Zonen 0) */
@@ -390,25 +402,19 @@ function pilzParts(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
+/** Höhe des hellen Sockels unter einem Lichtfänger; der Kristall darauf ist ein Körper (er dreht sich, Schritt d) */
+export const PLINTH = 0.18;
+
 /**
- * Die Lichtfänger im Saal des Glashauses (`L`): ein heller Sockel, darauf ein hoher, klarer Kristall in Hellblau, um
- * seine Mitte ein lila Kern (`C.crystal`, rundum zu sehen), daneben zwei kleinere, einer davon lila; noch still (das
- * Drehen gehört zur Geschichte, Schritt d). Klar, Hellblau und Lila, nie Gold
+ * Die Sockel der Lichtfänger im Saal des Glashauses (`L`): hell, flach. Der hohe, klare Kristall darauf (mit lila Kern
+ * und zwei kleinen daneben) ist seit Schritt d ein Körper, weil er sich mit der Geschichte ein Viertel dreht
+ * (`lichtBodies` in mitwachsen-garten-geschichte-look.ts). Klar, Hellblau und Lila, nie Gold
  */
 function catcherParts(world: World, grid: LookGrid): Part[] {
-  const out: Part[] = [];
-  for (const [x, y] of cellsOn(world, 'L')) {
+  return cellsOn(world, 'L').map(([x, y]): Part => {
     const h = grid.cell(x, y).h;
-    out.push(
-      [x + 0.14, y + 0.14, h, 0.72, 0.72, 0.18, C.plinth, C.plinthTop],
-      [x + 0.32, y + 0.32, h + 0.18, 0.36, 0.36, 0.9, C.clear, C.clearTop],
-      [x + 0.29, y + 0.29, h + 0.55, 0.42, 0.42, 0.24, C.crystal, C.crystalLight],
-      [x + 0.4, y + 0.4, h + 1.08, 0.2, 0.2, 0.18, C.clearTop, C.clearTop],
-      [x + 0.18, y + 0.5, h + 0.18, 0.16, 0.16, 0.42, C.clear, C.clearTop],
-      [x + 0.62, y + 0.24, h + 0.18, 0.14, 0.14, 0.32, C.crystal, C.crystalLight],
-    );
-  }
-  return out;
+    return [x + 0.14, y + 0.14, h, 0.72, 0.72, PLINTH, C.plinth, C.plinthTop];
+  });
 }
 
 /**
@@ -432,10 +438,10 @@ function pondParts(world: World, grid: LookGrid): Part[] {
 /** Kleine Dinge an den Wänden: Moosbüschel und Leuchtpilze, fest je Feld, nie an Tür, Treppen und Quelle */
 export const GARTEN_CLUTTER = { share: 0.12, gap: 3 } as const;
 
-/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde der Nebenräume, Ankunft */
+/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde der Nebenräume, Korb-Aufzug, Ankunft */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('garten');
-  return [...['T', 'U', 'V', 'W', 'Q', 'P', 'C'].flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
+  return [...['T', 'U', 'V', 'W', 'Q', 'P', 'C', 'K'].flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
 }
 
 /**
@@ -480,7 +486,9 @@ function clearCrystal(x: number, y: number, h: number, mx: number, my: number): 
  */
 export function gartenClutter(world: World, grid: LookGrid): Part[] {
   const orte = gartenOrte(world, grid);
-  const spots = [...gartenClutterSpots(world, grid), ...saalCrystalSpots(world, grid)];
+  const taken = gartenClutterSpots(world, grid);
+  const kranz = kranzSpots(world, grid, keptCells(world), new Set(taken.map((p) => `${p.x},${p.y}`)));
+  const spots = [...taken, ...saalCrystalSpots(world, grid), ...kranz];
   return spots.flatMap(({ x, y, to }): Part[] => {
     const h = grid.cell(x, y).h;
     const [dx, dy] = STEP[to];
@@ -488,6 +496,7 @@ export function gartenClutter(world: World, grid: LookGrid): Part[] {
     const mx = x + 0.5 + dx * 0.4;
     const my = y + 0.5 + dy * 0.4;
     if (orte.get(`${x},${y}`) === 'saal') return clearCrystal(x, y, h, mx, my);
+    if (orte.get(`${x},${y}`) === 'garten') return kranzCrystal(x, y, h, mx, my);
     if (cellHash(x, y, 37) < 0.5)
       return [
         [mx - 0.08, my - 0.08, h, 0.16, 0.16, 0.06, C.moss, C.mossLight],
@@ -510,8 +519,13 @@ export const gartenThings = (world: World, grid: LookGrid): Part[] => [
   ...pilzParts(world, grid),
   ...catcherParts(world, grid),
   ...pondParts(world, grid),
+  ...korbParts(world, grid),
+  ...blumenParts(world, grid),
   ...gartenClutter(world, grid),
 ];
+
+/** Der Himmel über dem Garten im Lichtschacht: helles Himmelblau, ein wenig Lila wie die Grotte (Hub-Seite) */
+export const GARTEN_SKY = '#b8dcf2';
 
 /** Aussehen des Gartens drinnen für die neutrale Szene */
 export const GARTEN_LOOK: InsideLook3D = {
@@ -530,6 +544,8 @@ export const GARTEN_LOOK: InsideLook3D = {
   notes: gartenNotes,
   top: GARTEN_TOP,
   lift: gartenLift,
+  // seit Schritt d: oben offen (Hub-Seite: „ein runder Fleck Himmelblau“), mit jeder Zone kommt der Himmel näher
+  open: GARTEN_SKY,
 };
 
 /** Für Tests: die Felder eines Zeichens in den gebauten Zonen auf der Karte (mit `floor` nur in dieser Zone) */

@@ -212,6 +212,23 @@ export function beingsMeet(b: Beings, s: State, world: World, cmd: MoveCmd, even
   return true;
 }
 
+/**
+ * Ein Wesen antwortet, weil etwas um es herum geschieht, nicht weil die Figur hineinläuft (#255 X1d: Holt Jonas am Teich
+ * Wasser, hüpft ein Tropfi; geht eine Knospi auf, gähnt sie): wie eine Antwort beim Hineinlaufen, nur ohne Stillsein
+ * danach. Nicht, solange es noch antwortet (so klingt nichts doppelt). true: Es antwortet jetzt
+ */
+export function beingSays(b: Beings, s: State, world: World, id: string, events: GameEvent[]): boolean {
+  const being = b.of(world).find((x) => x.id === id);
+  const kind = being && b.kinds[being.kind];
+  if (!being || !kind) return false;
+  const st = beingsOf(s.packs, b.pack, s.tick);
+  if (s.tick - (st.said[id] ?? -Infinity) < kind.answer) return false;
+  written(s, b.pack, { ...st, said: { ...st.said, [id]: s.tick } });
+  const [x, y] = cellsNow(being, st)[0]!;
+  events.push({ type: 'innenwesen', x, y, who: being.kind, act: 'antwort' });
+  return true;
+}
+
 /** Felder, die die Figur in höchstens `r` Schritten erreicht (zu Fuß in der Gegend, nie durch Wände) */
 function reach(world: World, realm: RegionId, from: Point, r: number): Set<string> {
   const seen = new Set([`${from[0]},${from[1]}`]);

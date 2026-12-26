@@ -8,11 +8,13 @@
 // der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
 // Halle hinter der Wurzeltreppe, im Tunnel bergauf und an der Tropfquelle bei den Tropfis; seit Schritt c (#255 X1c) auf
 // der mittleren Moosstufe zwischen den Knospis und im Saal des Glashauses vor den Lichtfängern (`SPOTS=stufen,saal`
-// misst nur diese Stellen). Gemessen werden der Abstand
+// misst nur diese Stellen); seit Schritt d (#255 X1d) im Garten im Lichtschacht vor der Sonnenblume (`SPOTS=garten`).
+// Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene). Mit `WALLS=einfach` der Elternschalter
 // „Feine Wände drinnen: aus“, mit `CALM=1` „Kamera bewegen: aus“ (3D von oben), mit `STORY=1` ist in der Pyramide die
-// Geschichte geschafft (drei helle Spiegel mit ihren Strahlen, die Sonne, der Lichtschacht: die meisten Körper).
+// Geschichte geschafft (drei helle Spiegel mit ihren Strahlen, die Sonne, der Lichtschacht: die meisten Körper), im
+// Garten (#255 X1d) alle Knospis offen, alle Lichtfänger gedreht, die Sonnenblume offen und die Blütenblätter im Schacht.
 // Aufruf: `ORT=garten taskset -c 0,1 node scripts/measure-inside.ts` (2 CPUs wie gates:ci). Ergebnis als Tabelle; die
 // Zahlen stehen in docs/games/pyramide-innen.md und docs/games/garten-oben.md.
 import { spawn } from 'node:child_process';
@@ -67,7 +69,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // der Garten oben (#255 X1b), Zone 1: Halle (Plan 16, 23), Tunnel bergauf (17, 11), vor der Tropfquelle (5, 15) mit
   // Blick zu den Tropfis; die Tür drinnen liegt im Plan bei (16, 28). Seit X1c auch Zone 2, die mittlere Moosstufe
   // (Plan der Moosstufen 18, 14, Blick auf die obere Stufe), und Zone 3, der Saal des Glashauses (Plan 18, 9, Blick
-  // zur Wurzeltreppe hinauf); die Zonen liegen in jedem Seed gleich im Platz weit weg
+  // zur Wurzeltreppe hinauf); die Zonen liegen in jedem Seed gleich im Platz weit weg. Seit X1d Zone 4, der Garten im
+  // Lichtschacht (Plan 18, 14: Raum 9 unter dem Schacht, Blick zur Sonnenblume)
   garten: {
     url: '?entwickler=hoehle&innen=1',
     region: 'garten',
@@ -77,6 +80,7 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       quelle: { dx: -11, dy: -13, dir: 'n' },
       stufen: { dx: 41, dy: -12, dir: 'n' },
       saal: { dx: 2, dy: -45, dir: 'n' },
+      garten: { dx: 45, dy: -54, dir: 'n' },
     },
   },
 };
@@ -95,7 +99,18 @@ async function place(page: Page, region: string, spot: Spot) {
       const way = el.world.insides.get(region)!;
       if (typeof spot === 'object') {
         const i = way.inner[0]!;
-        el.state = { ...el.state, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
+        // der Garten mit erzählter Geschichte (#255 X1d): Takte aus „einem früheren Laden“ heißen fertig
+        const done = 1e9;
+        const knospis = Array.from({ length: 10 }, (_, n) => `knospi-${n + 1}`);
+        const geschichte = {
+          tag: (el.state as unknown as { day: number }).day,
+          album: knospis,
+          gegossen: Object.fromEntries(knospis.map((k) => [k, done])),
+          strahlen: { 'licht-1': done, 'licht-2': done, 'licht-3': done },
+          offen: done,
+        };
+        const packs = story && region === 'garten' ? { ...el.state.packs, garten: { geschichte } } : el.state.packs;
+        el.state = { ...el.state, packs, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
         el.lift();
         return;
       }

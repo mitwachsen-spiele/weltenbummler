@@ -246,7 +246,8 @@ export const RULES: Rule[] = [
     name: 'Welt-Paket Garten',
     pages: /^index\.html$/,
     // Der Garten oben (#255 X1, der Geheimort der Grotte an der Stelle weit weg): seit Schritt b der Wurzeltunnel mit
-    // Aussehen, Regeln drinnen und den Tropfis, seit Schritt c auch Moosstufen und Glashaus mit Knospis (das Neutrale aus
+    // Aussehen, Regeln drinnen und den Tropfis, seit Schritt c auch Moosstufen und Glashaus mit Knospis, seit Schritt d
+    // der Garten im Lichtschacht mit Sonnenblume, Geschichte und Korb-Aufzug (das Neutrale aus
     // mitwachsen-inside*.ts teilt es mit der Pyramide), nur mit
     // `GARTEN_LIVE` oder `?entwickler=hoehle&innen=1`; kein Bedarf holt es. Die Tür draußen liegt im Paket der Grotte
     parts: [
@@ -255,10 +256,10 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-garten-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-garten)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 65,3 KB (25.12.2026, #255 X1c: dazu Moosstufen und Glashaus mit Knospis und Tropfis am Teich; unter der
-    // Grenze von 65,4 KB blieb weniger als 3 % Luft): Grenze nach gemessen + 10 % (Hub-Seite: der ganze Garten 55 bis
-    // 90 KB)
-    budget: 71.9 * 1024,
+    // Gemessen 82,5 KB (26.12.2026, #255 X1d: dazu Zone 4 mit Sonnenblume, die Geschichte mit Gießen, Lichtfängern,
+    // Album und Blütenblättern, der Korb-Aufzug; über der Grenze von 71,9 KB aus X1c): Grenze nach gemessen + 10 %
+    // (Hub-Seite: der ganze Garten 55 bis 90 KB; davor 65,3 KB in X1c)
+    budget: 90.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
