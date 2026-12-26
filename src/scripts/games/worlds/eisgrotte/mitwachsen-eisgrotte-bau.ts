@@ -1,18 +1,19 @@
-// Die Eisgrotte von innen – Bau (#255 X3, Schritte b „Tür und Zone 1“ und c „Zonen 2 und 3“; Plan docs/games/eisgrotte.md): die Zonen aus den
-// Text-Plänen (mitwachsen-eisgrotte.ts) in den Platz der Eisgrotte an der Stelle weit weg (`FAR_SLOTS.eisgrotte`), mit
+// Die Eisgrotte von innen – Bau (#255 X3, Schritte b „Tür und Zone 1“, c „Zonen 2 und 3“ und d „Zone 4 mit der
+// Geschichte“; Plan docs/games/eisgrotte.md): die Zonen aus den Text-Plänen (mitwachsen-eisgrotte.ts) in den Platz der Eisgrotte an der Stelle weit weg (`FAR_SLOTS.eisgrotte`), mit
 // dem neutralen Baukasten (`buildInside` aus mitwachsen-inside.ts) wie die Zonen des Gartens oben. Das Bett steht
 // drinnen (`bed: 'drinnen'`): das Schneebett der Iglu-Bettkammer gleich hinter dem Spalt; Mond-Knopf, Schlaf und
 // Neustart führen dorthin (wie die Bettkammer der Pyramide). Gebaut wird nur, was schon fertig ist (`EISGROTTE_BUILT`):
-// seit Schritt b der Eisgang, seit Schritt c (#255 X3c) dazu die Klingende Halle und der Stille Eissee; die Eistreppen
-// `U` und `V` sind offen. Eine Eistreppe, deren andere Zone noch fehlt, ist zu (`stairsClosed`): ein gefrorener Vorhang
-// aus Eiszapfen, gegen den man sanft stößt; so ist es bis Schritt d mit `W` hinab in den Flockensaal.
+// seit Schritt b der Eisgang, seit Schritt c (#255 X3c) dazu die Klingende Halle und der Stille Eissee, seit Schritt d
+// (#255 X3d) der Flockensaal: alle vier, alle Eistreppen `U`, `V` und `W` offen. Eine Eistreppe, deren andere Zone noch
+// fehlt, wäre zu (`stairsClosed`): ein gefrorener Vorhang aus Eiszapfen, gegen den man sanft stößt; so war es bis
+// Schritt d mit `W` hinab in den Flockensaal.
 // Felder: Boden aus festem Schnee (Gelände `snow`, die Schritte knirschen), Höhen aus dem Plan; Wände 2 über dem Boden
 // neben ihnen, aus Eis. Die Stücke in der Wand (Fenster `F`, Spiegelwand `Y`, Schmelzwand `G` und ihr Bild `g`) sind
 // Wand; die Ansicht drinnen malt sie auf die Seite zum Gang. Die große Flocke `X` liegt fest in der Gegend auf der Höhe
 // des Bodens (wie der Sarkophag der Pyramide). Der See ist Boden aus Eis (Gelände `ice`), auch seine Mitte `7`: eben auf
 // der Höhe des Ufers, nichts bricht, nichts rutscht (das Eis-Gelände rutscht nur draußen auf Schlittschuhbahnen). Was man sieht, zeichnet die Ansicht drinnen (mitwachsen-eisgrotte-look.ts).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
-// und 3 (#255 X3c)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“, „Eisgrotte: Zonen 2
+// und 3 (#255 X3c)“ und „Eisgrotte: Zone 4 und die Geschichte (#255 X3d)“)
 
 import type { Cell } from '../../mitwachsen-cell';
 import { BED, buildInside, type InsideFloor } from '../../mitwachsen-inside';
@@ -25,6 +26,7 @@ import {
   EISGROTTE_STAIRS,
   EISSEE,
   FLOCKE,
+  FLOCKENSAAL,
   KLANGHALLE,
   WALK,
   ZONE_GAP,
@@ -32,9 +34,9 @@ import {
 
 /**
  * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Eisgang, seit Schritt c die
- * Klingende Halle und der Stille Eissee
+ * Klingende Halle und der Stille Eissee, seit Schritt d der Flockensaal: alle vier
  */
-export const EISGROTTE_BUILT: readonly InsideFloor[] = [EISGANG, KLANGHALLE, EISSEE];
+export const EISGROTTE_BUILT: readonly InsideFloor[] = [EISGANG, KLANGHALLE, EISSEE, FLOCKENSAAL];
 
 /** Felder aus Eis im See: das dicke Eis `e` und die Mitte des Sees (Raum 7, im Plan nur ein Merkfeld) */
 export const ON_ICE: ReadonlySet<string> = new Set([EIS, '7']);

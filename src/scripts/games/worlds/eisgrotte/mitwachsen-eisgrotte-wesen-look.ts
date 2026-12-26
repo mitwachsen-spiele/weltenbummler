@@ -10,7 +10,7 @@
 // Seit Schritt c (#255 X3c):
 // - Silberfisch (Hub-Seite: „der schlafende Silberfisch hinter seinem Fenster“): ein schlanker Fisch von der Seite
 //   hinter dem beschlagenen Fenster am Ende seines Nebenraums, dicht am Glas, bis das Fenster frei ist (Schritt d) nur
-//   als blasser, blauer Schatten (durchscheinend) mit geschlossenem Auge. Antwort: Er kommt ans Glas (deutlich), das
+//   als blasser, blauer Schatten (durchscheinend) mit geschlossenem Auge; ist es frei gepustet, sieht man ihn deutlich. Antwort: Er kommt ans Glas (deutlich), das
 //   Auge geht auf, die Schwanzflosse schlägt dreimal, eine Luftblase steigt am Glas; dann schläft er weiter.
 // - Fisch unter dem Eis: ein flacher, dunkelblauer Schatten (Körper, Schwanz, Flossen) dicht unter der Oberfläche,
 //   durchscheinend (`sheer`), ohne Fleck am Boden. Er gleitet von Feld zu Feld wie ein rollendes Wesen. Antwort: ein
@@ -31,6 +31,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
+import { geschichteOf, isFree } from './mitwachsen-eisgrotte-geschichte';
 import {
   EISGROTTE_ARTEN,
   EISGROTTE_WESEN,
@@ -233,13 +234,14 @@ export function silberfischPose(
 
 /**
  * Der Silberfisch im Bild: Sein Feld ist `D` (dort läuft Jonas hinein), gezeichnet wird er hinter dem Fenster daneben,
- * längs des Glases in dessen anderer Hälfte, die Seite mit dem Auge zum Gang (`look`). Bis das Fenster frei ist (Schritt d), sieht man ihn nur
- * schwach durch das beschlagene Glas (`sheer`); antwortet er, kommt er ans Glas und ist deutlich zu sehen
+ * längs des Glases in dessen anderer Hälfte, die Seite mit dem Auge zum Gang (`look`). Bis das Fenster frei ist (seit
+ * Schritt d: frei gepustet), sieht man ihn nur schwach durch das beschlagene Glas (`sheer`); antwortet er, kommt er ans
+ * Glas und ist deutlich zu sehen; hinter dem freien Fenster immer
  */
 function silberfisch(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
   const p = answerOf(b, 'silberfisch', state, at);
   const pose = silberfischPose(p, still(at));
-  const near = p !== undefined;
+  const near = p !== undefined || isFree(geschichteOf(state.packs), 'silberfisch');
   const dir = CLOCKWISE[(CLOCKWISE.indexOf(b.plan.dir) + 1) % 4]!; // rechts liegt die Wand, gegenüber dem Blick
   const [ax, ay] = DIRS[dir];
   return [

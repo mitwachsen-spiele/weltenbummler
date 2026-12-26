@@ -2,7 +2,7 @@
 
 Der Geheimort der Eis-Welt, X3 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Die Eisgrotte“ (Skizzen 5a und 5b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und der Garten oben ([garten-oben.md](garten-oben.md), X1).
 
-**Status:** Schritte a (Pläne mit Prüfungen), b (Tür und Zone 1 mit erster Messung) und c (Zonen 2 und 3 mit ihren Wesen) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1`. Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritte a (Pläne mit Prüfungen), b (Tür und Zone 1 mit erster Messung), c (Zonen 2 und 3 mit ihren Wesen) und d (Zone 4 mit der Geschichte, dem Geheimweg und dem Andenken) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1` (mit `&wegweiser=1` auch der Wegweiser an der Schmelzwand). Es folgen e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -169,3 +169,63 @@ Zeichenaufrufe in 3D im Mittel 25 bis 42 je Bild, höchstens 119 (im Gehen in de
 - **Die Eiszapfen hängen vom Dunkel:** Drinnen gibt es keine Decke (Spieltest der Pyramide vom 24.12.2026); die Zapfen hängen mit einem Brocken Eis aus dem Dunkel über der Halle, ihre Spitze knapp über Jonas' Kopf. Über der Schulter sieht man sie vor sich hängen; stehen sie über ihm, sieht man den Ring am Boden und das Rieseln.
 - **Schal-Nische und Schlitten-Höhle haben nur ihr Fenster:** Schal und Schlitten stecken nach der Hub-Seite hinter den Fenstern; die Nischen bleiben bis zur Geschichte (Schritt d) leer bis auf ihr beschlagenes Fenster.
 - **Die kleinsten Krümel liegen im Nest:** drei winzige auf einem Schneenest am Ende des Kinderzimmers; sie liegen still (rollen nicht), antworten aber wie die großen.
+
+## Schritt d: Zone 4 mit der Geschichte
+
+Spec: Abschnitt „Eisgrotte: Zone 4 und die Geschichte (#255 X3d)“. Alles hinter `EISGROTTE_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-eisgrotte-live.test.ts` unverändert grün). Tests: `worlds/eisgrotte/mitwachsen-eisgrotte-geschichte.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `EISGROTTE_BUILT` mit allen vier Zonen, alle Eistreppen offen (auch `W` hinab in den Flockensaal, im Eisblock etwas unter der Mitte des Saals) | worlds/eisgrotte/mitwachsen-eisgrotte-bau.ts |
+| Flockensaal | das hellste, klarste Blau der Grotte (Note `saal`: silbriger Boden, türkises Band), rund, oben offen wie jeder Raum drinnen (keine Decke) | worlds/eisgrotte/mitwachsen-eisgrotte-look.ts |
+| Acht Fenster | `FENSTER_PLAN`: zwei je Zone, genau die Fenster `F` der Pläne. Läuft Jonas von einem der zwei Felder davor hinein, pustet er es frei: Klares Glas legt sich in 1,5 s von der Mitte jeder Hälfte darüber, ein paar Reifkörnchen wirbeln zu ihm hin davon, dahinter steckt das Stück Geschichte. Es bleibt frei, für immer; danach glänzt es nur leise | worlds/eisgrotte/mitwachsen-eisgrotte-geschichte.ts, -geschichte-look.ts |
+| Hinter den Fenstern | Eisgang: zweimal Eisblumen (am Gang und in der Krümel-Kammer); Klingende Halle: der Schal des Pinguins (Schal-Nische, türkis-weiß gestreift an einem Haken aus Eis, mit Fransen) und der Silberfisch (Silberfisch-Becken, hinter dem freien Fenster deckend statt als blasser Schatten); Eissee: der alte Schlitten (Schlitten-Höhle, Kufen, Latten und Seil aus Holz) und Eisblumen (Südwand); Flockensaal: zweimal Eisblumen hinter der Flocke. Die Eisblumen sind je Fenster anders verzweigt | ebenda, -wesen-look.ts |
+| Große Flocke | auf einem runden Sockel aus Eis eine flache, hohe Schneeflocke mit sechs Armen und Seitenzweigen (bis knapp 2,5 über dem Boden), Gesicht zur Ankunft, in der Mitte ein türkiser Kern; matt hellblau, solange Fenster fehlen. Am Sockel acht kleine Kristalle, einer je Fenster, die leuchten, sobald ihr Fenster frei ist: So sieht Jonas, wie weit er ist. Sind alle frei und ist Jonas im Saal, leuchtet sie in 3 s auf, weiß mit weichem Schein (Ereignis 'flocke') | ebenda |
+| Polarlicht | sobald die Flocke leuchtet, über dem Saal hinter ihr drei Vorhänge aus türkisen, hellgrünen und hellblauen Bändern über den Wänden, die sich langsam wiegen (16 Bilder in 12 s, nach der Uhr); bei reduzierter Bewegung still | -geschichte-look.ts |
+| Geheimweg | die Schmelzwand `G` in der Ostwand: die neutrale Geheimwand über zwei Zonen (`toFloor`, Schritt a). Hineinlaufen: Das Milchglas schmilzt von oben nach unten (1,2 s, Tropfen fallen, eine Pfütze aus hellem Eis bleibt, dahinter ein türkiser Gang); danach hindurch mit kurzem Abblenden, Jonas steht in der Iglu-Bettkammer vor dem Bild der Wand. Daneben derselbe Wegweiser wie auf der Lichtung mit dem Bett (`wayBackSign`, hinter `WEGWEISER_LIVE`) | -geschichte.ts, -geschichte-look.ts |
+| Andenken | im selben Takt wie die Flocke merkt der Spielstand das Andenken (`markKeepsake`): Draußen ziehen für immer türkise, leuchtende Adern mit hellen Glitzern durch den Eisfall links, rechts und über dem Spalt. Genau eins, nur Bild, kein Feld ändert sich, kein Tier | worlds/eis/mitwachsen-eisgrotte-tuer-look.ts |
+| Messung | `ORT=eisgrotte SPOTS=saal node scripts/measure-inside.ts`, mit `STORY=1` alles erzählt (alle Fenster frei, die Flocke leuchtet, das Polarlicht zieht) | scripts/measure-inside.ts |
+
+### Alle Töne in der Eisgrotte (bis Schritt d)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Eiskrümel „flöck“ | nur als Antwort, wenn Jonas in einen Krümel läuft, einmal je Annäherung | E6 abwärts gleitend, dann H5, Sinus, leise (0,022 und 0,014), zusammen unter 0,3 s |
+| Silberfisch „blubb“ | nur als Antwort, wenn Jonas hineinläuft | G4 und C5, je aufwärts gleitend, Sinus, leise (0,02 und 0,013) |
+| Fisch „plopp“ | nur als Antwort, wenn Jonas über einen Fisch tritt, einmal je Darauftreten | D5 kurz aufwärts, dann A5, Sinus, leise (0,018 und 0,01) |
+| Eiszapfen | nur, wenn Jonas darunter tritt, einmal je Daruntergehen | je Zapfen ein Ton der Pentatonik C5 bis D6, Sinus 0,7 s, leise (0,026), dazu ein sehr leiser Oberton |
+| Freipusten | ein Fenster wird frei | weiches Hauchen (Rauschen um 1,2 kHz, 0,012), dann E6 (Sinus, 0,014), unter 0,7 s |
+| Fenster glänzt | ein freies Fenster, einmal je Annäherung | G6, Sinus, sehr leise (0,01), 0,2 s |
+| Flocke glitzert | Jonas läuft in die Flocke, einmal je Annäherung | E6, dann A6, Sinus, sehr leise (0,01 und 0,008) |
+| Schmelzwand | sie schmilzt | leises Rieseln (Rauschen um 0,7 kHz, 0,014), zwei Tropfen A5 und E5 (Sinus, gleitend), unter 0,9 s |
+| Flocke leuchtet | einmal, am Ende der Geschichte | C5 E5 G5 C6 E6 nacheinander, Sinus, leise (0,026 bis 0,016), unter 1,2 s |
+| Hindurch | durch die offene Schmelzwand | das kurze Abblenden der Treppen (neutral) |
+
+Von selbst klingt nichts: zehn Minuten im Saal mit leuchtender Flocke ohne Zutun bleiben still (Test).
+
+### Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=eisgrotte SPOTS=saal node scripts/measure-inside.ts` (die allgemeine Messung der Orte), im Flockensaal gleich vor der Ankunft mit Blick zur großen Flocke. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Geschichte | Stand / Gehen |
+| --- | --- | --- | ---: |
+| 3D über der Schulter | fein | noch nichts | 20,0 / 10,9 |
+| 3D über der Schulter | fein | alles erzählt (`STORY=1`) | 20,2 / 11,0 |
+| 3D über der Schulter | einfach | alles erzählt | 60,2 / 24,5 |
+| 2D von oben | fein | alles erzählt | 59,9 / 59,9 (1,4 und 1,1 ms je Bild) |
+
+Zeichenaufrufe in 3D im Mittel 18 bis 41 je Bild, höchstens 121 (im Gehen, wenn die Wände neu geschnitten werden). Der Saal liegt gleichauf mit der Klingenden Halle (fein 19,7 / 9,9) und über dem Eissee (8,0 / 8,4); Flocke, Fenster und Polarlicht kosten im Container kaum etwas. „Feine Wände drinnen: aus“ bleibt der Rückfall; die echten Zahlen kommen vom Tablet (neue Stelle: Flockensaal vor der Flocke).
+
+**Bundle:** „Welt-Paket Eisgrotte“ gemessen 85,4 KB, über der Grenze von 78,8 KB; die Grenze steigt nach der Regel auf gemessen + 10 % (94,0 KB). Die Hub-Seite rechnete für die ganze Eisgrotte mit 55 bis 85 KB; mit dem Feinschliff (Schritt e) kommt noch etwas dazu. „Welt-Paket Eis“ mit dem Andenken 135,0 von 140,6 KB, Grenze unverändert. Vorab gespeichert ohne Three.js 1696,4 von 1796,6 KiB, Grenze unverändert.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Freipusten heißt hineinlaufen.** Die Hub-Seite sagt „freipusten“; drinnen läuft alles über Hineinlaufen (wie Gießen und Drehen im Garten oben). Läuft Jonas ins Fenster, pustet er es frei; Glitzi zeigt den Weg zu den Fenstern erst mit dem Feinschliff (Schritt e), wenn der Spieltest zeigt, wo Jonas sucht.
+- **Was hinter den übrigen Fenstern steckt:** Die Hub-Seite nennt vier Stücke Geschichte (Schal, Schlitten, Silberfisch, Eisblumen) für acht Fenster. Schal, Silberfisch und Schlitten stecken hinter dem Fenster des Nebenraums mit ihrem Namen; hinter den übrigen fünf wachsen Eisblumen, jedes Mal anders verzweigt. Kein neues Ding, das die Hub-Seite nicht nennt.
+- **Der Silberfisch bleibt hinter seinem Fenster.** Frei gepustet sieht man ihn deutlich (deckend statt durchscheinend); er schläft weiter und antwortet wie bisher. Ins leere Becken kommt er nicht: Die Hub-Seite nennt ihn „hinter seinem Fenster“.
+- **Fortschritt an der Flocke statt im Album.** Die acht Kristalle am Sockel zeigen, wie viele Fenster schon frei sind; ein Album wie im Garten braucht es nicht, die Fenster selbst bleiben frei.
+- **Die Flocke wartet auf Jonas im Saal.** Sind alle Fenster frei, leuchtet sie erst, wenn er im Flockensaal ist, damit er sie aufleuchten sieht (wie die Sonnenblume des Gartens). Nichts eilt, nichts geht verloren.
+- **Das Polarlicht hängt über den Wänden des Saals,** hinter der Flocke, wo man über der Schulter zur Flocke blickt; oben gibt es drinnen keine Decke. Es ist nur Bild, klingt nicht und wiegt sich nach der Uhr, nie im Takt eines Tons.
+- **Der Eisfall schimmert türkis als Adern.** Der Fall selbst ist Gelände (Block, „Gelände bleibt Block“); das Andenken liegt als leuchtende Adern dicht vor seiner Wand im Bild der Tür, so ändert sich kein Feld.
+- **Schmelzwand, Wegweiser und Andenken schon jetzt:** Der Plan legte die Schmelzwand auf Schritt e; die Aufgabe zu Schritt d nennt den Geheimweg mit dem Wegweiser und das Andenken, wie beim Garten oben. Die Töne der Tür und die knirschenden Schritte bleiben beim Feinschliff.
+

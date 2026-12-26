@@ -3539,7 +3539,7 @@ test(
       return { stay: el.state.player.y === -31, said: Object.keys(own?.wesen?.said ?? {}) };
     });
     expect(said).toEqual({ stay: true, said: ['kruemel-gross'] });
-    // jede Eistreppe: vom Absatz davor auf sie treten, an der Ankunft in der anderen Zone stehen (Schritt c)
+    // jede Eistreppe: vom Absatz davor auf sie treten, an der Ankunft in der anderen Zone stehen (Schritt c, seit d auch W)
     const stairs = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const way = el.world.insides.get('eisgrotte')!;
@@ -3558,9 +3558,9 @@ test(
       }
       return out;
     });
-    expect(stairs).toHaveLength(8);
+    expect(stairs).toHaveLength(12);
     expect(stairs.every((r) => r.realm === 'eisgrotte' && r.there)).toBe(true);
-    // in der Halle oder am See (die letzte Ankunft): zeichnet ohne Fehler
+    // in einer der tieferen Zonen (die letzte Ankunft): zeichnet ohne Fehler
     await ticks(page, 10);
     await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');

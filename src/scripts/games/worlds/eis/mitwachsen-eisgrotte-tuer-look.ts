@@ -9,6 +9,10 @@
 //   winkt langsam mit einer Tatze (zwei Bilder, nie im Takt eines Tons); bei reduzierter Bewegung und „Kamera bewegen:
 //   aus“ hält es die Tatze still oben. Über dem Spalt der weiße Wach-Stern wie an jeder wachen Tür
 //   (mitwachsen-inside-stern.ts).
+// - Das Andenken (#255 X3d, Hub-Seite: „Ruhiges Ende: Andenken draußen: Der Eisfall schimmert von da an türkis“): Hat
+//   Jonas drinnen die große Flocke zum Leuchten gebracht (`keepsakes`), ziehen für immer türkise, leuchtende Adern durch
+//   den Eisfall links, rechts und über dem Spalt, dazwischen ein paar helle Glitzer. Nur Bild, kein Feld ändert sich, kein
+//   Tier.
 // Nur mit dem Schalter `EISGROTTE_LIVE` (sonst gibt es den Spalt nicht, `spaltOn`). Wo er sitzt, sagt die Tür, die die
 // Welt gelegt hat (`World.insides`, `spaltOf`), nicht ein zweites Suchen auf der Karte.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
@@ -19,6 +23,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
+import { keepsakes } from '../../mitwachsen-stage-door';
 import { spaltOn, spaltWach, type Spalt } from './mitwachsen-eisgrotte-tuer';
 
 /** Farben der Tür: Eis des Falls (schlafend blasser), Spalt, Raureif, Schimmer, das Eisbärkind; kein Gold, kein Rot */
@@ -31,6 +36,8 @@ export const SPALT_COLORS = {
   frost: '#f4faff',
   frostDim: '#dbe9f4',
   shimmer: '#8ff0e8',
+  keepsake: '#7fe8e0',
+  keepsakeGlint: '#e8fffc',
   fur: '#f6f4ee',
   furShade: '#e2ded4',
   nose: '#3a4250',
@@ -140,6 +147,34 @@ export function baerParts(wach: boolean, paw: 0 | 1 | 2 = 0): Part[] {
   ];
 }
 
+/**
+ * Die Adern des Andenkens im Eisfall (Felder um die Mitte des Spalts, quer `r`, Unterkante und Höhe): vor allem über
+ * dem Block (dort sieht man den Fall in jeder Ansicht), dazu links und rechts von ihm; verschieden hoch
+ */
+export const ANDENKEN_ADERN: readonly (readonly [r: number, z: number, h: number])[] = [
+  // über dem Block, wo man den Fall von oben und über der Schulter sieht: dicht, verschieden hoch
+  [-0.85, 3.2, 1.2],
+  [-0.5, 3.25, 1.6],
+  [-0.15, 3.15, 1.0],
+  [0.2, 3.3, 1.5],
+  [0.55, 3.2, 1.25],
+  [0.85, 3.3, 1.6],
+  // links und rechts neben dem Block, so weit der Fall dort reicht
+  [-1.6, 0.5, 3.6],
+  [1.6, 0.8, 3.4],
+];
+
+/**
+ * Das Andenken der Eisgrotte (#255 X3d): türkise, leuchtende Adern im Eisfall dicht vor seiner Wand (hinten bündig mit
+ * dem Block, `-0.5`), jede mit einem hellen Glitzer; flach, so liegen sie wie im Eis
+ */
+export function andenkenParts(): Part[] {
+  return ANDENKEN_ADERN.flatMap(([r, z, h], i): Part[] => [
+    q(-0.5, r - 0.09, z, 0.03, 0.18, h, C.keepsake, C.keepsake, GLOW),
+    q(-0.47, r - 0.07, z + h * (0.3 + (i % 3) * 0.2), 0.03, 0.14, 0.14, C.keepsakeGlint, C.keepsakeGlint, GLOW),
+  ]);
+}
+
 /** Wo der Wach-Stern schwebt: über dem Spalt, ein Stück davor (Felder) und so hoch über dem Boden */
 export const STERN_AT = { out: 0.5, z: 2.9 } as const;
 
@@ -165,7 +200,10 @@ const body = (
   parts: readonly Part[],
 ) => ({ id, key, x, y, z, dir, parts, foot: 0, fixed: true }) satisfies RideBody;
 
-/** Die Tür zur Eisgrotte je Bild: der Block mit dem Spalt, das Eisbärkind, wach dazu der Wach-Stern (nur mit `EISGROTTE_LIVE`) */
+/**
+ * Die Tür zur Eisgrotte je Bild: der Block mit dem Spalt, das Eisbärkind, wach dazu der Wach-Stern, nach der Geschichte
+ * das Andenken im Eisfall (alles nur mit `EISGROTTE_LIVE`)
+ */
 export function spaltBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!spaltOn()) return [];
   const spalt = spaltOf(world);
@@ -182,6 +220,9 @@ export function spaltBodies(state: State, world: World, at: RideAt): RideBody[] 
   const paw: 0 | 1 | 2 = !wach ? 0 : still ? 2 : Math.floor(at.now / BAER_WAVE) % 2 ? 1 : 2;
   const bodies: RideBody[] = [
     body('eis:spalt', `eis:spalt:${wach}`, mid, z, out, spaltParts(wach)),
+    ...(keepsakes(state.packs).includes('eisgrotte')
+      ? [body('eis:andenken', 'eis:andenken', mid, z, out, andenkenParts())]
+      : []),
     body(
       'eis:eisbaerkind',
       `eis:eisbaerkind:${wach}:${paw}`,

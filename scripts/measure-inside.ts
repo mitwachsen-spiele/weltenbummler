@@ -11,7 +11,8 @@
 // der mittleren Moosstufe zwischen den Knospis und im Saal des Glashauses vor den Lichtfängern (`SPOTS=stufen,saal`
 // misst nur diese Stellen); seit Schritt d (#255 X1d) im Garten im Lichtschacht vor der Sonnenblume (`SPOTS=garten`).
 // Eisgrotte (#255 X3b, Zone 1): im Raum am Spalt, im Eisgang am ersten Fenster und in der Krümel-Kammer; seit X3c die Klingende Halle und der Eissee
-// (`SPOTS=halle,see`).
+// (`SPOTS=halle,see`); seit Schritt d (#255 X3d) im Flockensaal vor der großen Flocke (`SPOTS=saal`, mit `STORY=1` alle
+// Fenster frei, die Flocke leuchtet, das Polarlicht zieht).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -91,7 +92,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // die Krümel-Kammer vor der Eiskrümel-Familie (15, 9, Blick zur Eistreppe); die Tür drinnen liegt im Plan bei (15, 26),
   // die Zonen liegen in jedem Seed gleich im Platz weit weg. Seit X3c Zone 2, die Klingende Halle zwischen den
   // Eiszapfen (Plan der Halle 21, 14, Blick zur Eistreppe hinab), und Zone 3, am Ufer des Eissees (Plan des Sees 20, 19,
-  // Blick über das Eis mit den Fischen)
+  // Blick über das Eis mit den Fischen). Seit X3d Zone 4, der Flockensaal (Plan 17, 19, gleich vor der Ankunft, Blick
+  // zur großen Flocke)
   eisgrotte: {
     url: '?entwickler=eis&innen=1',
     region: 'eisgrotte',
@@ -101,6 +103,7 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       kammer: { dx: 0, dy: -17, dir: 'n' },
       halle: { dx: 41, dy: -14, dir: 'n' },
       see: { dx: 5, dy: -44, dir: 'n' },
+      saal: { dx: 45, dy: -47, dir: 'n' },
     },
   },
 };
@@ -129,7 +132,19 @@ async function place(page: Page, region: string, spot: Spot) {
           strahlen: { 'licht-1': done, 'licht-2': done, 'licht-3': done },
           offen: done,
         };
-        const packs = story && region === 'garten' ? { ...el.state.packs, garten: { geschichte } } : el.state.packs;
+        // die Eisgrotte mit erzählter Geschichte (#255 X3d): alle Fenster frei, die Flocke leuchtet
+        const fenster = ['eisgang-gang', 'eisgang-kammer', 'schal', 'silberfisch', 'eissee-sued', 'schlitten'];
+        const eis = {
+          frei: Object.fromEntries([...fenster, 'saal-links', 'saal-rechts'].map((f) => [f, done])),
+          flocke: done,
+        };
+        const packs = !story
+          ? el.state.packs
+          : region === 'garten'
+            ? { ...el.state.packs, garten: { geschichte } }
+            : region === 'eisgrotte'
+              ? { ...el.state.packs, eisgrotte: { geschichte: eis } }
+              : el.state.packs;
         el.state = { ...el.state, packs, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
         el.lift();
         return;

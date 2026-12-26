@@ -21,9 +21,12 @@
 // Eiszapfen der Halle (hängen von oben, eine Spitze knapp über Jonas' Kopf, darunter ein Kranz aus Reif am Boden, so
 // sieht man, wo es klingt), das Becken des Silberfischs vor seinem Fenster (ein niedriger Rand aus Eis um dunkles
 // Wasser, leer: der Fisch schläft hinter dem Glas), das Schneenest
-// der kleinsten Krümel im Kinderzimmer; die Eistreppe `W` hinab in den Flockensaal ist bis Schritt d zu.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“ und „Eisgrotte: Zonen 2
-// und 3 (#255 X3c)“)
+// der kleinsten Krümel im Kinderzimmer; die Eistreppe `W` hinab in den Flockensaal war bis Schritt d zu.
+// Seit Schritt d (#255 X3d) der Flockensaal, der große Schlussraum: das hellste, klarste Blau mit silbrigem Boden und
+// einem türkisen Band; die große Flocke, die Schmelzwand und was hinter den freien Fenstern steckt, sind Körper der
+// Geschichte (mitwachsen-eisgrotte-geschichte-look.ts), weil sie sich mit dem Spielstand ändern.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Eisgrotte: Tür und Zone 1 (#255 X3b)“, „Eisgrotte: Zonen 2
+// und 3 (#255 X3c)“ und „Eisgrotte: Zone 4 und die Geschichte (#255 X3d)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import {
@@ -45,44 +48,17 @@ import {
   EISGROTTE_STAIRS,
   EISSEE,
   FENSTER,
+  FLOCKE,
   SCHMELZ,
   SPIEGEL,
   ZAPFEN,
 } from './mitwachsen-eisgrotte';
 import { EISGROTTE_BUILT, ON_ICE } from './mitwachsen-eisgrotte-bau';
+import { EISGROTTE_COLORS } from './mitwachsen-eisgrotte-farben';
 import { ZAPFEN_TIP } from './mitwachsen-eisgrotte-wesen-look';
 
-/** Farben drinnen: blaues Eis mit türkisen Adern, Schnee, Eiskristall, Milchglas; kein Gold, kein Rot, kein Lila */
-export const EISGROTTE_COLORS = {
-  wall: '#8cc8f0',
-  wallTop: '#d4eefc',
-  floor: '#7e9cb8',
-  floorTop: '#c2d6e6',
-  band: '#4fc8d0',
-  bandDot: '#e8fffc',
-  lamp: '#c8fbff',
-  bracket: '#8cc8f0',
-  stair: '#c4e2f4',
-  dark: '#23466e',
-  ice: '#9cc8e4',
-  iceTop: '#dff1fb',
-  deep: '#3f78aa',
-  vein: '#6fe0dc',
-  snow: '#eef4f8',
-  snowShade: '#d4e2ec',
-  frost: '#e6f1f8',
-  pane: '#cfe4f0',
-  paneTop: '#e9f4fa',
-  mirror: '#d8f2ff',
-  mirrorGlint: '#ffffff',
-  day: '#f4fcff',
-  blanket: '#9fd0ee',
-  sheet: '#f6fafc',
-  drift: '#f2f7fb',
-  water: '#3f7fb4',
-  waterTop: '#5a98c8',
-  crack: '#eef8ff',
-} as const;
+// die Farben drinnen liegen seit Schritt d in einer eigenen Datei (die Ansicht der Eisgrotte wuchs über 400 Zeilen)
+export { EISGROTTE_COLORS } from './mitwachsen-eisgrotte-farben';
 const C = EISGROTTE_COLORS;
 const SHINE: Fine = { halo: true, noShadow: true };
 
@@ -109,6 +85,8 @@ export const EISGROTTE_NOTES = {
   hinab: { band: '#2f8cc0', floor: ['#9cb6d2', '#96b2d0', '#a1bad6'] },
   schlitten: { band: '#4fb0d4', floor: ['#b2cae2', '#acc6e0', '#b7cee4'] },
   kinder: { band: '#9fdcf0', floor: ['#d0e0ee', '#cbddec', '#d5e4f0'] },
+  // Zone 4, der Flockensaal (#255 X3d): das hellste, klarste Blau, der Boden silbrig, das Band türkis
+  saal: { band: '#7ff0e8', floor: ['#d6e6f2', '#d0e2f0', '#dbeaf4'] },
 } as const satisfies Record<string, InsideNote>;
 export type EisgrotteOrt = keyof typeof EISGROTTE_NOTES;
 
@@ -140,9 +118,11 @@ function seeOrt(c: number, r: number): EisgrotteOrt {
 /**
  * Welcher Raum ist ein Feld im Plan (Spalte, Zeile wie im Text, Zone)? Im Eisgang oben die Krümel-Kammer (bis Zeile 11),
  * darunter der Eisgang (bis Zeile 18), unten rechts hinter der Eiswand die Iglu-Bettkammer (ab Spalte 19), links die
- * Spiegel-Nische (bis Spalte 6), sonst der Raum am Spalt; seit Schritt c die Räume von Halle und See
+ * Spiegel-Nische (bis Spalte 6), sonst der Raum am Spalt; seit Schritt c die Räume von Halle und See, seit Schritt d
+ * der Flockensaal (ein einziger runder Raum)
  */
 export function ortOf(c: number, r: number, floor = 'eisgang'): EisgrotteOrt {
+  if (floor === 'flockensaal') return 'saal';
   if (floor === 'klanghalle') return hallOrt(c, r);
   if (floor === 'eissee') return seeOrt(c, r);
   if (r <= 11) return 'kammer';
@@ -469,11 +449,16 @@ function wallFaces(world: World, grid: LookGrid): Part[] {
 /** Kleine Dinge an den Wänden: Eiskristalle, die von selbst leuchten, und Schneebüschel, fest je Feld */
 export const EISGROTTE_CLUTTER = { share: 0.14, gap: 3 } as const;
 
-/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Bett, Eiszapfen, Ankunft */
+/**
+ * Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Bett, Eiszapfen, Ankunft; seit Schritt d auch nicht vor
+ * die Fenster (dort steckt die Geschichte), an die Schmelzwand (dort steht der Wegweiser) und an die Flocke
+ */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('eisgrotte');
   return [
-    ...['T', 'U', 'V', 'W', 'S', 'B', 'C', 'D', 'E', 'K', ZAPFEN].flatMap((ch) => cellsOn(world, ch)),
+    ...['T', 'U', 'V', 'W', 'S', 'B', 'C', 'D', 'E', 'K', ZAPFEN, FENSTER, SCHMELZ.wall, FLOCKE].flatMap((ch) =>
+      cellsOn(world, ch),
+    ),
     ...(way?.landing ?? []),
   ];
 }

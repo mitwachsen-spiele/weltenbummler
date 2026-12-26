@@ -277,9 +277,9 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-eisgrotte-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-eisgrotte)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 72,3 KB (26.12.2026, #255 X3c: Eisgang, Klingende Halle und Eissee mit ihren Wesen, samt dem Neutralen
-    // drinnen); Grenze nach gemessen + 10 % beim Anheben in X3c (Hub-Seite: die ganze Eisgrotte 55 bis 85 KB)
-    budget: 78.8 * 1024,
+    // Gemessen 85,4 KB (26.12.2026, #255 X3d: alle vier Zonen mit Wesen, Geschichte, Schmelzwand, samt dem Neutralen
+    // drinnen); Grenze nach gemessen + 10 % beim Anheben in X3d (Hub-Seite: die ganze Eisgrotte 55 bis 85 KB)
+    budget: 94.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
