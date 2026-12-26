@@ -11,7 +11,13 @@ import { needsBlink } from '../src/scripts/games/mitwachsen-turn';
 import { GROTTE, GROTTE_COLORS } from '../src/data/games/worlds/hoehle/mitwachsen-grotte';
 import { REGIONS, animalId } from '../src/data/games/mitwachsen';
 import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
-import { fleckNear } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter-look';
+import {
+  RAND_MARGIN,
+  RAND_REACH,
+  gridOf,
+  randSpots,
+  type RandGrid,
+} from '../src/scripts/games/worlds/wald/test-wald-rand';
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
 import { LAVA } from '../src/data/games/worlds/lava/mitwachsen-lava';
 import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
@@ -3831,7 +3837,12 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; trail?: true; h: number; garden?: true };
   type Game = {
-    world: { seed: number; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    world: {
+      seed: number;
+      realm(x: number, y: number): string;
+      cell(x: number, y: number): Cell;
+      homes: { wald: { bed: [number, number] } };
+    };
     state: { player: { x: number; y: number; dir: string }; animals: unknown[] };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
@@ -3843,69 +3854,33 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   const webgl = await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 10);
-  // ein Feld Waldboden mit Dickicht dahinter (Norden) und freiem Waldboden davor; ein Feld Ringweg mitten im Weg
-  const spots = await game.evaluate((node) => {
+  // ein Feld Waldboden mit Dickicht dahinter (Norden) und freiem Waldboden davor; ein Feld Ringweg mitten im Weg, mit
+  // Waldboden dahinter. Gesucht wird mit `randSpots` (test-wald-rand.ts), derselben Suche wie im Regressionsfall #239
+  // (mitwachsen-wald-wetter.test.ts): Die Seite liefert nur die Felder um die Figur. Dort steht, was zählt (nichts Hohes
+  // davor oder dahinter, kein Sonnenfleck kann hinleuchten, `fleckNear`; #199, #239)
+  const grid = await game.evaluate((node, reach) => {
     const el = node as unknown as Game;
     const { x: px, y: py } = el.state.player;
-    const floor = (x: number, y: number) => {
-      const c = el.world.cell(x, y);
-      return !c.solid && !c.deco && !c.trail && !c.garden && c.ground === 'grass' && el.world.realm(x, y) === 'wald';
-    };
-    // Höhen um jedes gefundene Feld (für die Frage, ob ein Sonnenfleck hineinleuchten kann, `fleckNear`)
-    const heights: Record<string, number> = {};
-    const keep = (x: number, y: number) => {
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -3; dx <= 3; dx++) heights[`${x + dx},${y + dy}`] = el.world.cell(x + dx, y + dy).h;
-    };
-    const rims: { x: number; y: number; h: number }[] = [];
-    const rings: { x: number; y: number; h: number; floor: { y: number; h: number } }[] = [];
-    for (let y = py - 90; y <= py + 90; y++)
-      for (let x = px - 90; x <= px + 90; x++) {
-        const c = el.world.cell(x, y);
-        const around = [-1, 0, 1].flatMap((d) => [el.world.cell(x + d, y - 1), el.world.cell(x + d, y + 1)]);
-        // ohne Ding darauf (auf dem Westbogen liegen seit Aufgabe 5 die Baumscheiben des Zahlenpfads) und ohne etwas
-        // Festes oder Hohes zwischen ihm und der Kamera (vier Reihen davor, dort steht die Figur)
-        const open = [1, 2, 3, 4].every((k) =>
-          [-1, 0, 1].every((d) => {
-            const n = el.world.cell(x + d, y + k);
-            return !n.solid && !n.deco;
-          }),
-        );
-        // Waldboden neben dem Weg, hinter ihm (zwei bis vier Reihen; davor steht die Figur): dort fällt dasselbe Licht
-        const side = [2, 3, 4].find((k) => floor(x, y - k));
-        if (
-          open &&
-          side !== undefined &&
-          c.trail &&
-          !c.deco &&
-          el.world.realm(x, y) === 'wald' &&
-          around.every((n) => n.trail && !n.deco)
-        ) {
-          rings.push({ x, y, h: c.h, floor: { y: y - side, h: el.world.cell(x, y - side).h } });
-          keep(x, y);
-          keep(x, y - side);
-        }
-        if (!floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
-        if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1)) {
-          rims.push({ x, y, h: c.h });
-          keep(x, y + 1);
-        }
+    const [x0, y0, size] = [px - reach, py - reach, 2 * reach + 1];
+    const cells: RandGrid['cells'] = [];
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const c = el.world.cell(x0 + i, y0 + j);
+        cells.push([
+          c.ground,
+          c.solid ? 1 : 0,
+          c.deco,
+          c.trail ? 1 : 0,
+          c.garden ? 1 : 0,
+          c.h,
+          el.world.realm(x0 + i, y0 + j),
+        ]);
       }
-    return { rims, rings, heights, seed: el.world.seed };
-  });
-  // seit Aufgabe 8 wandern Sonnenflecken über freien Waldboden (mitwachsen-wald-wetter.ts, `flecksNear`): gemessen wird
-  // nur, wo keiner je hinleuchten kann (`fleckNear`: seine Runde und seine Größe am Tag und am Abend, aus jedem Feld
-  // ringsum). Das Quadrat der Messung hat die halbe Kante 0,2 Felder quer; längs ist es im Bild gleich hoch, das sind in
-  // 2D und 3D höchstens 0,3 Felder (eine Reihe steht flacher im Bild als ein Feld breit), dazu je 0,05 für das Runden
-  // auf Bildpunkte. Bis #239 galt jedes Feld eines Flecks bis zwei daneben: Das schloss in manchen Welten jeden Weg aus
-  // (Seed 2979050358: alle 31 Felder des Ringwegs), obwohl ein Fleck kein Feld weit über sein eigenes hinaus reicht
-  const ground = { seed: spots.seed, cell: (x: number, y: number) => ({ h: spots.heights[`${x},${y}`] ?? NaN }) };
-  const dark = (x: number, y: number) => !fleckNear(ground, x, y, [0.25, 0.35]);
-  // ein Rand, auf dessen Boden davor (an den drei gemessenen Feldern) kein Fleck leuchten kann
-  const rim0 = spots.rims.find((r) => [-1, 0, 1].every((dx) => dark(r.x + dx, r.y + 1)));
-  // am Weg ebenso: kein Fleck auf ihm und auf dem Boden daneben (#199: einer auf dem Boden daneben machte ihn heller
-  // als den Weg, Seed 3705412249)
-  const ring0 = spots.rings.find((r) => dark(r.x, r.y) && dark(r.x, r.floor.y));
+    return { seed: el.world.seed, bed: el.world.homes.wald.bed, x0, y0, size, cells, at: [px, py] as const };
+  }, RAND_REACH + RAND_MARGIN);
+  const spots = randSpots(gridOf(grid), grid.at[0], grid.at[1]);
+  const [rim0] = spots.rims;
+  const [ring0] = spots.rings;
   expect(rim0).toBeDefined();
   expect(ring0).toBeDefined();
   if (webgl)

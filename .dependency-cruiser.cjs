@@ -226,9 +226,9 @@ module.exports = {
       name: 'no-test-in-production',
       severity: 'error',
       comment:
-        'Tests und ihre Helfer (test-worlds.ts, test-plates.ts, test-canvas.ts, test-bogen.ts, test-bogen-guard.ts) werden nur von Tests importiert (und vom Setup des tiefen Laufs, test-deep-setup.ts; die Maschinerie des Bogen-Guards test-bogen-guard.ts ist selbst Testcode).',
+        'Tests und ihre Helfer (test-worlds.ts, test-plates.ts, test-canvas.ts, test-bogen.ts, test-bogen-guard.ts, worlds/wald/test-wald-rand.ts) werden nur von Tests importiert (und vom Setup des tiefen Laufs, test-deep-setup.ts; die Maschinerie des Bogen-Guards test-bogen-guard.ts ist selbst Testcode).',
       from: { pathNot: '(\\.test\\.ts|/test-deep-setup\\.ts|/test-bogen-guard\\.ts)$' },
-      to: { path: '(\\.test\\.ts|/test-(worlds|plates|canvas|bogen|bogen-guard|deep-setup)\\.ts)$' },
+      to: { path: '(\\.test\\.ts|/test-(worlds|plates|canvas|bogen|bogen-guard|deep-setup|wald-rand)\\.ts)$' },
     },
     {
       name: 'not-to-unresolvable',
