@@ -71,9 +71,17 @@ afterEach(() => {
   for (const id of INSIDE_IDS) tryInside(id, false);
 });
 
-/** Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist */
-function night(packs: Packs, age: Age = 4, open: readonly GateId[] = ALL): { packs: Packs; woke: InsideId[] } {
-  const after = wakeDoors(packs, age, open);
+/** Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e) */
+const FULL: readonly RegionId[] = ['hoehle'];
+
+/** Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist; `full`: Gegenden mit voller Leiste */
+function night(
+  packs: Packs,
+  age: Age = 4,
+  open: readonly GateId[] = ALL,
+  full: readonly RegionId[] = FULL,
+): { packs: Packs; woke: InsideId[] } {
+  const after = wakeDoors(packs, age, open, full);
   return { packs: after, woke: awakeDoors(after).filter((id) => !awakeDoors(packs).includes(id)) };
 }
 /** Jonas geht in den Ort `id` hinein (wie `enter` in mitwachsen-inside-rules.ts, ohne gebaute Gegend) */
@@ -157,6 +165,25 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
     // brennen später alle sechs, kommt die Pyramide in einer eigenen Nacht dazu, sobald der Garten betreten ist
     const lit = { ...enter(r.packs, 'garten'), sand: FIRES.sand };
     expect(night(lit).woke).toEqual(['pyramide']);
+  });
+
+  it('Garten oben (#255 X1e): erst mit voller Höhlen-Leiste; bis dahin übersprungen, die nächste ist dran', () => {
+    on('pyramide', 'garten', 'eisgrotte');
+    const packs = enter(night(FIRES).packs, 'pyramide');
+    expect(STAGE_PLACES.find((p) => p.id === 'garten')!.full).toBe('hoehle');
+    expect(chainNext(packs, 4, ALL, [])).toBe('eisgrotte');
+    expect(chainNext(packs, 4, ALL)).toBe('eisgrotte'); // ohne Angabe ist keine Leiste voll
+    const r = night(packs, 4, ALL, ['lichtung', 'eis']); // andere volle Leisten zählen nicht
+    expect(r.woke).toEqual(['eisgrotte']);
+    expect(night(enter(r.packs, 'eisgrotte'), 4, ALL, []).woke).toEqual([]);
+    // ist die Höhlen-Leiste später voll, kommt der Garten in einer eigenen Nacht dazu
+    expect(night(enter(r.packs, 'eisgrotte')).woke).toEqual(['garten']);
+  });
+
+  it('Garten oben: eine wache Gartentür schläft nicht wieder ein, wenn die Leiste nicht mehr voll ist', () => {
+    on('pyramide', 'garten');
+    const awake = { ...FIRES, [DOORS_KEY]: { wach: ['garten', 'pyramide'], betreten: ['garten', 'pyramide'] } };
+    expect(wakeDoors(awake, 4, ALL, [])).toBe(awake);
   });
 
   it('die Wüste aus (`SAND_LIVE`): Die Pyramide ist nicht dran, der Garten ist der erste', () => {

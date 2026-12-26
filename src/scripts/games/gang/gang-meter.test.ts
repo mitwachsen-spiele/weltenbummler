@@ -133,6 +133,13 @@ describe('Messung auf dem Gerät in der echten Pyramide (#234 P11)', () => {
       '- pyramide (3, 4) · 3D über der Schulter · Wände fein: 41,3 B/s · Bildzeit 23,9/31,2/48,0 ms (Median/95 %/max) · Eingabe 61 ms (max 90, n 4) · 300 Bilder · Raus 312 ms',
     );
     expect(spotLine({ place: 'p', view: '2D von oben', walls: 'einfach', stats, raus: [] })).not.toContain('Raus');
+    // #255 X1e: in 3D dazu die Zeichenaufrufe je Bild (Mittel, höchstens), vor den Zeiten des Raus-Knopfs
+    expect(
+      spotLine({ place: 'p', view: '3D', walls: 'fein', stats, raus: [300], calls: { mean: 41.6, max: 57 } }),
+    ).toMatch(/ · Zeichenaufrufe 42 \(max 57\) · Raus 300 ms$/);
+    expect(spotLine({ place: 'p', view: '2D von oben', walls: 'fein', stats, raus: [] })).not.toContain(
+      'Zeichenaufrufe',
+    );
     expect(SPOT_MS).toBe(15_000);
   });
   it('Text zum Kopieren: Gerät, Zeilen, alle Raus-Zeiten mit der längsten und dem Ziel unter 1 s', () => {

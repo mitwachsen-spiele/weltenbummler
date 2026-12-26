@@ -20,7 +20,7 @@ import {
   withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { FAR_SLOTS, GEHEIMORT_IDS } from '../../data/games/mitwachsen-geheimorte';
-import type { GateId } from '../../data/games/mitwachsen';
+import { REGIONS, animalId, type GateId } from '../../data/games/mitwachsen';
 import { PACK_IDS } from './mitwachsen-packs';
 import {
   AGES,
@@ -53,6 +53,7 @@ import type { World } from './mitwachsen-world';
 
 afterEach(() => {
   tryInside('pyramide', false);
+  tryInside('garten', false);
   tryLive('sand', false);
 });
 
@@ -331,6 +332,34 @@ describe('mit Stufe 3 ändert sich nichts', () => {
 
 /** Alle sechs Feuerschalen der Wüste brennen, der Sturm ist fort (#217 Aufgabe 11): erst dann kann die Tür aufwachen */
 const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+
+describe('Garten oben: die Tür wacht erst mit voller Höhlen-Leiste (#255 X1e, Hub-Seite „Hinein“)', () => {
+  /** von jeder Art der Grotte wohnt eines zu Hause, ohne `ohne` */
+  const cave = (ohne?: string) =>
+    REGIONS.find((r) => r.id === 'hoehle')!
+      .animals.filter(({ species }) => species !== ohne)
+      .map(({ species }) => ({ id: animalId('hoehle', species), species }));
+  const entered = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
+  const open: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
+
+  it('beim Einschlafen: Leiste voll, die Tür wacht; fehlt eine Art, schläft sie weiter', () => {
+    tryInside('pyramide');
+    tryInside('garten');
+    const world = worldOf(1);
+    const missing = cave()[0]!.species;
+    const not = intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden: cave(missing) }), world);
+    expect(not.state.sleeping).toBe(true);
+    expect(awakeDoors(not.state.packs)).toEqual(['pyramide']);
+    const full = intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden: cave() }), world);
+    expect(awakeDoors(full.state.packs)).toEqual(['garten', 'pyramide']);
+  });
+
+  it('der Satz im Menü sagt den Eltern, worauf die Tür wartet', () => {
+    const garten = STAGE_PLACES.find((p) => p.id === 'garten')!;
+    expect(garten.full).toBe('hoehle');
+    expect(garten.wakes).toContain('wenn in der Grotte von jeder Art ein Tier zu Hause wohnt');
+  });
+});
 
 describe('Blick hinein: eine Tür wecken (#255 X1b, `withAwake`, nur der Entwickler-Schalter)', () => {
   it('weckt dazu, was genannt ist, ohne doppelte, der übrige Spielstand bleibt; nichts Neues: dasselbe Objekt', () => {

@@ -148,7 +148,15 @@ export function sweep(base: GangSettings = DEFAULT_SETTINGS): GangSettings[] {
 export const SPOT_MS = 15_000;
 
 /** Eine Messung an einer Stelle des Spiels: Ort, Ansicht, Wände, Werte, dazu die Zeiten des Raus-Knopfs (ms) */
-export type SpotRow = { place: string; view: string; walls: 'fein' | 'einfach'; stats: GangStats; raus: number[] };
+export type SpotRow = {
+  place: string;
+  view: string;
+  walls: 'fein' | 'einfach';
+  stats: GangStats;
+  raus: number[];
+  /** #255 X1e: Zeichenaufrufe je Bild in 3D (Mittel, höchstens); in 2D keine */
+  calls?: { mean: number; max: number };
+};
 
 /**
  * Die Ansicht, wie das Spiel sie zeichnet: ohne 3D von oben; mit 3D über der Schulter, außer „Kamera bewegen: aus“ oder
@@ -163,6 +171,7 @@ export const wallsLabel = (plain: boolean): SpotRow['walls'] => (plain ? 'einfac
 /** Eine Zeile einer Messung an einer Stelle */
 export const spotLine = (r: SpotRow): string =>
   `- ${r.place} · ${r.view} · Wände ${r.walls}: ${statsLine(r.stats)}` +
+  (r.calls ? ` · Zeichenaufrufe ${Math.round(r.calls.mean)} (max ${r.calls.max})` : '') +
   (r.raus.length ? ` · Raus ${r.raus.map((t) => Math.round(t)).join('/')} ms` : '');
 
 /**

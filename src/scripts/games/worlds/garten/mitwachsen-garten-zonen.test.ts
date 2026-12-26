@@ -7,7 +7,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { liftedMask } from '../../mitwachsen-inside-2d';
-import { dirOf, glideLiftStep, insideGrid, liftedHemi } from '../../mitwachsen-inside-look';
+import {
+  NEAR_KEEP,
+  dirOf,
+  glideLiftStep,
+  insideGrid,
+  liftedGround,
+  liftedHemi,
+  liftedNear,
+} from '../../mitwachsen-inside-look';
 import { placeMap, planCells } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
@@ -189,6 +197,17 @@ describe('Aussehen: Moosstufen und Glashaus (#255 X1c)', () => {
     expect(liftedHemi(l, GARTEN_LIFT.glashaus, false)).toBeGreaterThan(liftedHemi(l, GARTEN_LIFT.moosstufen, false));
     expect(liftedHemi(l, 0, true)).toBe(l.bright);
     expect(liftedHemi(l, 1, false)).toBe(l.bright);
+    // #255 X1e: das Licht um die Figur wird erst in den hellen Zonen schwächer, ohne `lift` (Pyramide) bleibt es
+    expect(liftedNear(l.near, 0)).toBe(l.near);
+    expect(liftedNear(l.near, 0.5)).toBe(l.near);
+    expect(liftedNear(l.near, GARTEN_LIFT.glashaus)).toBeLessThan(l.near);
+    expect(liftedNear(l.near, GARTEN_LIFT.garten)).toBeCloseTo(l.near * NEAR_KEEP);
+    // #255 X1e: von unten im Tunnel Nachtlila, im Garten das zurückgeworfene Licht des Mooses; ohne `bounce` (Pyramide) bleibt es
+    const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+    expect(hex(liftedGround(l, 0))).toBe(l.ground);
+    expect(hex(liftedGround(l, 1))).toBe(l.bounce);
+    expect((liftedGround(l, GARTEN_LIFT.moosstufen) >> 8) & 255).toBeGreaterThan(parseInt(l.ground.slice(3, 5), 16));
+    expect(hex(liftedGround({ ground: l.ground }, 1))).toBe(l.ground);
     // es gleitet: von Zone zu Zone gut eine Sekunde, nicht sprunghaft (Hub-Seite: 1 bis 2 Sekunden)
     const step = GARTEN_LIFT.moosstufen * GARTEN_TOP.mask;
     expect((step / (GARTEN_TOP.mask - GARTEN_TOP.bright)) * GARTEN_TOP.fade).toBeGreaterThanOrEqual(1000);

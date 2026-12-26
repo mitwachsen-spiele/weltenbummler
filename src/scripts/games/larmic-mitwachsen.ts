@@ -374,7 +374,8 @@ class LarmicMitwachsen extends HTMLElement {
     const walls = this.dataset;
     const plain = () =>
       walls.walls === undefined ? this.store.getItem('larmic.games.walls') === '1' : walls.walls === 'einfach';
-    openMeter({ place, three: () => !!this.gl3d, calm: () => this.calm(), plain });
+    const calls = () => this.gl3d?.drawCalls(); // #255 X1e: Zeichenaufrufe je Bild in 3D
+    openMeter({ place, three: () => !!this.gl3d, calm: () => this.calm(), plain, calls });
   }
 
   /**

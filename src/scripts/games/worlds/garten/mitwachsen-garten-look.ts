@@ -96,7 +96,7 @@ const C = GARTEN_COLORS;
  * die Grotte, etwas dünner als in der Pyramide (Stärke 0,74 statt 0,82): Hier beginnt der Weg ins Helle. Mit „Dunkle
  * Orte hell“ 0,3 wie überall; Lichtkreis um die Figur 3,4 Felder, an jedem Leuchtkristall 2,2, an der Wurzeltreppe hinab
  * 3,4 (dort fällt das Licht des Lichtschachts am Höhlenbett herein), darüber ein kühler, heller Schein. Die Tropfis
- * glimmen leise. Mit jeder weiteren Zone wird es dünner (seit Schritt c `GARTEN_LIFT`: auf den Moosstufen 0,41, im
+ * glimmen leise. Mit jeder weiteren Zone wird es dünner (seit Schritt c `GARTEN_LIFT`: auf den Moosstufen 0,31, im
  * Glashaus 0,22); damit das sanft geschieht, gleitet es in 2 s über den ganzen Weg vom Dunkel zu „hell“ (von Zone zu
  * Zone 0,8 bis 1,5 s, Hub-Seite: „über 1 bis 2 Sekunden, damit nichts blendet“)
  */
@@ -125,8 +125,11 @@ export const GARTEN_NOTES = {
   tunnel: { band: '#6a4c34', floor: ['#6e6858', '#726b5a', '#6c6a56'] },
   kristall: { band: '#9a7ad8', floor: ['#6e6680', '#766c8c', '#6c6a84'], mosaic: '#9f8ad0' },
   quelle: { band: '#5b7d8a', floor: ['#6a7e76', '#708a80', '#667870'] },
-  /** Zone 2: die drei Moosstufen in Mint-Moos, die Pilzecke kühl und blau */
-  moos: { band: '#5f8a4e', floor: ['#84ae6a', '#8bb672', '#7ea766'] },
+  /**
+   * Zone 2: die drei Moosstufen in Mint-Moos, die Kanten der Stufen in Erde mit Moos statt Nachtlila (seit #255 X1e:
+   * über der Schulter lag sonst ein dunkles Band quer durchs Bild), die Pilzecke kühl und blau
+   */
+  moos: { band: '#6f9a5c', floor: ['#8cb872', '#93be7a', '#86b06e'], side: '#7c8a62' },
   pilzecke: { band: '#4f6a8a', floor: ['#5e6a80', '#64708a', '#5a667c'] },
   /** Zone 3: der Aufgang lila, der Saal aus hellem Kristall mit Rauten, am Teich kühl */
   aufgang: { band: '#9a7ad8', floor: ['#8a86a6', '#908caa', '#86829f'] },
@@ -184,11 +187,12 @@ export function gartenNotes(world: World, grid: LookGrid): NoteAt {
 
 /**
  * #255 X1c: Zone je Raum und wie hell es dort schon ist (`InsideLook3D.lift`, 0 … 1): Der Wurzeltunnel bleibt so dunkel
- * wie in Schritt b, auf den Moosstufen ist es knapp auf halbem Weg zu ganz hell, im Glashaus gut zwei Drittel des Wegs
+ * wie in Schritt b, auf den Moosstufen ist es gut auf halbem Weg zu ganz hell (seit #255 X1e 0,58 statt 0,45: über der
+ * Schulter lag dort ein grauer Dunst), im Glashaus gut zwei Drittel des Wegs
  * (Hub-Seite: „mit jeder Zone wird die Dunkelheit der Grotte dünner“); der Garten im Lichtschacht (Schritt d) ist ganz
  * hell, oben offen
  */
-export const GARTEN_LIFT = { wurzeltunnel: 0, moosstufen: 0.45, glashaus: 0.7, garten: 1 } as const;
+export const GARTEN_LIFT = { wurzeltunnel: 0, moosstufen: 0.58, glashaus: 0.7, garten: 1 } as const;
 const ZONE_OF: Readonly<Record<GartenOrt, keyof typeof GARTEN_LIFT>> = {
   halle: 'wurzeltunnel',
   tunnel: 'wurzeltunnel',
@@ -536,8 +540,10 @@ export const GARTEN_LOOK: InsideLook3D = {
   bottom: 0.6,
   dark: C.dark,
   stair: C.stair,
-  // kühles, helles Licht von oben (der Lichtschacht ist nah), unten Nachtlila; Leuchtkristalle statt Laternen
-  light: { sky: '#e4e0ff', ground: '#2e2848', hemi: 0.55, bright: 1.25, near: 2.4, lantern: 1.4 },
+  // kühles, helles Licht von oben (der Lichtschacht ist nah), unten Nachtlila; Leuchtkristalle statt Laternen. Seit
+  // #255 X1e wirft in den hellen Zonen das Moos Licht zurück (`bounce`, mit der Helligkeit): Knospis, Sonnenblume und
+  // die Kanten der Stufen bleiben über der Schulter lesbar, statt im Nachtlila von unten dunkel zu werden
+  light: { sky: '#e4e0ff', ground: '#2e2848', hemi: 0.55, bright: 1.25, near: 2.4, lantern: 1.4, bounce: '#a4c48e' },
   lanternGap: 6,
   wallReach: 2,
   things: gartenThings,

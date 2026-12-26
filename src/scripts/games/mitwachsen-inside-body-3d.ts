@@ -1,6 +1,7 @@
 // Körper drinnen – kleine Three.js-Bausteine, die der Test-Gang (P0, gang/gang-scene-3d.ts) und die Ansicht drinnen
 // (#234 P6, mitwachsen-inside-3d.ts) teilen, statt sie doppelt zu halten: die Figur wie draußen mit einzeln schwingenden
-// Beinen, die Drehung der Modelle zum Blick und ein weicher, warmer Lichtkreis als Textur. Neutral, ohne Ort; nur diese
+// Beinen, die Drehung der Modelle zum Blick und ein weicher, warmer Lichtkreis als Textur; seit #255 X1e große Teile-Mengen
+// als Gruppe aus Stücken (`chunkMesh`, nur die Ansicht drinnen). Neutral, ohne Ort; nur diese
 // beiden importieren es (Architektur-Regel `inside-body-is-for-inside-views`), so lädt es nur mit ihnen nach.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramiden-Ansicht (#234 P6)“)
 
@@ -64,4 +65,31 @@ export function figureModel(
 export function swingLegs(legs: readonly Mesh[], moving: boolean, now: number) {
   const swing = moving ? Math.sin(now / 75) * SWING : 0;
   legs.forEach((l, i) => (l.rotation.z = i ? -swing : swing));
+}
+
+/** So viele Felder breit und tief ist ein Stück, in das die großen Teile-Mengen drinnen zerfallen (#255 X1e) */
+export const CHUNK = 16;
+
+/**
+ * Teile nach Stücken von `size` × `size` Feldern (nach der Ecke des Teils; #255 X1e, zweite Messung des Gartens): Die
+ * Ansicht über der Schulter baut je Stück ein eigenes Mesh, so lässt Three.js weg, was nicht im Bild ist (vorher waren alle
+ * Wände aller Zonen ein Mesh und wurden immer gezeichnet). Jedes Teil liegt in genau einem Stück, die Reihe bleibt
+ */
+export function chunkParts(parts: readonly Part[], size: number = CHUNK): Part[][] {
+  const by = new Map<string, Part[]>();
+  for (const p of parts) {
+    const key = `${Math.floor(p[0] / size)},${Math.floor(p[1] / size)}`;
+    const list = by.get(key);
+    if (list) list.push(p);
+    else by.set(key, [p]);
+  }
+  return [...by.values()];
+}
+
+/**
+ * Teile als Gruppe, ein Mesh je Stück von `size` × `size` Feldern (`chunkParts`, #255 X1e): Three.js zeichnet nur die
+ * Stücke im Bild. Sichtbar schalten (feine oder einfache Wände) und Wegräumen gehen über die Gruppe
+ */
+export function chunkMesh(parts: readonly Part[], material: Material, size: number = CHUNK): Group {
+  return new Group().add(...chunkParts(parts, size).map((c) => new Mesh(modelGeometry(c).geo, material)));
 }

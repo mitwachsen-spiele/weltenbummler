@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryInside, tryWegweiser } from '../../../../data/games/mitwachsen-live';
 import { dirOf, insideGrid } from '../../mitwachsen-inside-look';
+import { SHOULDER } from '../../mitwachsen-inside-camera';
 import { INSIDE_FADE } from '../../mitwachsen-inside-rules';
 import { liftedSky } from '../../mitwachsen-inside-look';
 import { placeMap } from '../../mitwachsen-inside-zonen';
@@ -31,6 +32,7 @@ import {
 import {
   GESCHICHTE_COLORS,
   GESCHICHTE_TOENE,
+  PETAL_FALL,
   POOL,
   gartenFinds,
   geschichteBodies,
@@ -172,19 +174,19 @@ describe('Bau: Zone 4, der Garten im Lichtschacht (#255 X1d)', () => {
 });
 
 describe('Oben offen (#255 X1d, neutral `InsideLook3D.open`)', () => {
-  it('oben offen: Hintergrund und Nebel gleiten mit der Helligkeit im Quadrat vom Dunkel zum Himmel; ohne `open` dunkel', () => {
+  it('oben offen: Hintergrund und Nebel gleiten mit der Helligkeit (hoch `SKY_CURVE`) vom Dunkel zum Himmel; ohne `open` dunkel', () => {
     const dark = GARTEN_LOOK.dark;
     expect(GARTEN_LOOK.open).toBe(GARTEN_SKY);
     const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
     expect(hex(liftedSky(dark, GARTEN_SKY, 0))).toBe(dark);
     expect(hex(liftedSky(dark, GARTEN_SKY, 1))).toBe(GARTEN_SKY);
     expect(hex(liftedSky(dark, undefined, 1))).toBe(dark);
-    // im Quadrat: auf den Moosstufen (0,45) noch nah am Dunkel, steigend mit jeder Zone
+    // hoch 1,5: auf den Moosstufen noch näher am Dunkel als am Himmel, steigend mit jeder Zone
     const red = (l: number) => liftedSky(dark, GARTEN_SKY, l) >> 16;
     const lifts = [GARTEN_LIFT.wurzeltunnel, GARTEN_LIFT.moosstufen, GARTEN_LIFT.glashaus, GARTEN_LIFT.garten];
     for (let i = 1; i < lifts.length; i++) expect(red(lifts[i]!)).toBeGreaterThan(red(lifts[i - 1]!));
-    expect(red(0.45) - parseInt(dark.slice(1, 3), 16)).toBeLessThan(
-      (parseInt(GARTEN_SKY.slice(1, 3), 16) - parseInt(dark.slice(1, 3), 16)) * 0.25,
+    expect(red(GARTEN_LIFT.moosstufen) - parseInt(dark.slice(1, 3), 16)).toBeLessThan(
+      (parseInt(GARTEN_SKY.slice(1, 3), 16) - parseInt(dark.slice(1, 3), 16)) * 0.5,
     );
   });
 });
@@ -383,6 +385,13 @@ describe('Die Sonnenblume und das Ende der Geschichte (#255 X1d)', () => {
     };
     expect(span({})).toBeLessThan(span(allDone(w)));
     expect(POOL.max).toBeGreaterThan(POOL.min);
+    // der Lichtfleck bleibt hellgrün, nie Weiß (Review X1e: der Boden um die Figur blendete)
+    for (const c of [GESCHICHTE_COLORS.pool, GESCHICHTE_COLORS.poolMid, GESCHICHTE_COLORS.poolCore]) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      expect(g).toBeGreaterThan(r! + 15);
+      expect(g).toBeGreaterThan(b! + 30);
+      expect(Math.max(r!, b!)).toBeLessThan(210);
+    }
     const open = { garten: { geschichte: { gegossen: {}, album: [], strahlen: {}, offen: 0 } } };
     const petals = (a: RideAt) =>
       geschichteBodies({ ...s, packs: open }, w, a).filter((b) => b.id.startsWith('innen:garten:blatt'));
@@ -390,6 +399,18 @@ describe('Die Sonnenblume und das Ende der Geschichte (#255 X1d)', () => {
     const h = w.cell(...on(w, 'garten', 18, 14)).h;
     expect(Math.max(...petals(AT).map((b) => b.z))).toBeGreaterThan(h + 1);
     for (const b of petals({ ...AT, reduced: true })) expect(b.z).toBeLessThan(h + 0.1);
+    // Review X1e: nie höher als das Auge der Kamera über der Schulter (sonst hängen sie als Latten im Himmel) und nie
+    // außerhalb des Lichtflecks unter dem Schacht, zu jeder Zeit
+    const [mx, my] = gartenStory(w).mitte!;
+    for (let now = 0; now < 40_000; now += 1300)
+      for (const b of petals({ ...AT, now })) {
+        expect(b.z).toBeLessThanOrEqual(h + PETAL_FALL.from + 1e-9);
+        expect(b.z).toBeGreaterThanOrEqual(h);
+        expect(Math.hypot(b.x - mx, b.y - my)).toBeLessThanOrEqual(POOL.min + 1);
+        expect(Math.max(...b.parts.map((p) => p[2] + p[5]))).toBeLessThan(0.1);
+        expect(b.shine).toBe(true); // hell wie im Sonnenlicht, auch von unten
+      }
+    expect(PETAL_FALL.from).toBeLessThan(SHOULDER.up);
     // ohne offene Sonnenblume keine Blätter; nicht in den anderen Zonen
     expect(geschichteBodies(s, w, AT).filter((b) => b.id.startsWith('innen:garten:blatt'))).toEqual([]);
     const below = at(w, on(w, 'glashaus', 18, 7));

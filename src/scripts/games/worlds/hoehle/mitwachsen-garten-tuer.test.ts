@@ -16,8 +16,16 @@ import {
   ANDENKEN_COLORS,
   HOHE_WURZEL,
   RANKE_TOP,
+  SEIL,
+  SEIL_FLACH,
+  armAt,
+  armStart,
+  rankeOffset,
+  ROLLE,
+  rolleParts,
   TUER_COLORS,
   rankeParts,
+  seilParts,
   andenkenBodies,
   treppeParts,
   tuerBodies,
@@ -55,7 +63,12 @@ describe('Tür zum Garten oben (#255 X1b)', () => {
   it('wach (Stufe 4, über Schlaf): Ranke bis neben das Bett mit offener Blüte, darüber der weiße Wach-Stern', () => {
     const w = world();
     const bodies = tuerBodies(state(w, true), w, AT);
-    expect(bodies.map((b) => b.id)).toEqual(['hoehle:gartentreppe', 'hoehle:ranke', 'hoehle:stern']);
+    expect(bodies.map((b) => b.id)).toEqual([
+      'hoehle:gartentreppe',
+      'hoehle:ranke',
+      'hoehle:seilrolle',
+      'hoehle:stern',
+    ]);
     const star = bodies.find((b) => b.id === 'hoehle:stern')!;
     expect(colors(star.parts).has(STERN_COLORS.arm)).toBe(true);
     const low = Math.min(...rankeParts(true).map((p) => p[2]));
@@ -110,6 +123,57 @@ describe('Tür zum Garten oben (#255 X1b)', () => {
           .map((p) => p[2] + p[5]),
       ),
     ).toBeCloseTo(RANKE_TOP);
+  });
+
+  it('Toks Seil (#255 X1e): nur an der wachen Treppe, dick und hell, über den Wurzelarm gelegt, vorn rechts vor der Treppe am Boden aufgerollt', () => {
+    expect(colors(treppeParts(false)).has(TUER_COLORS.rope)).toBe(false);
+    expect(colors(treppeParts(true)).has(TUER_COLORS.rope)).toBe(true);
+    const parts = seilParts();
+    // dick genug, um es über der Schulter als Seil zu lesen (Review X1e), und hell (Hanf, kein Gold)
+    expect(SEIL.thick).toBeGreaterThanOrEqual(0.14);
+    expect(SEIL.thick).toBeLessThanOrEqual(0.16);
+    const light = (hex: string) => [1, 3, 5].reduce((a, i) => a + parseInt(hex.slice(i, i + 2), 16), 0) / 3;
+    expect(light(TUER_COLORS.rope)).toBeGreaterThan(215);
+    expect(light(TUER_COLORS.ropeDark)).toBeGreaterThan(185);
+    // Strang und Windung stehen auf den Feldern der Treppe
+    for (const [f, r, z, d, w] of parts) {
+      expect(z).toBeGreaterThanOrEqual(0);
+      expect(f).toBeGreaterThanOrEqual(-1);
+      expect(f + d).toBeLessThanOrEqual(1);
+      expect(r).toBeGreaterThanOrEqual(-1);
+      expect(r + w).toBeLessThanOrEqual(1.04); // knapp neben dem rechten Geländer (bis 1), so sieht man den Strang
+    }
+    // die Rolle liegt vor der untersten Stufe (vorn ist Norden, die Treppe beginnt bei −1), flach am Boden, wo die
+    // Kamera sie sieht; eine Spirale von außen nach innen
+    const { coil } = SEIL;
+    const rolle = rolleParts().map(([f, r, z, d, w, h]) => [f + coil.f, r + coil.r, z, d, w, h] as const);
+    expect(rolle.length).toBe(ROLLE.pieces + 1);
+    const ring = rolleParts()
+      .slice(1)
+      .map(([f, r, , d, w]) => Math.hypot(f + d / 2, r + w / 2));
+    for (let i = 1; i < ring.length; i++) expect(ring[i]!).toBeLessThan(ring[i - 1]!); // immer weiter nach innen
+    expect(ROLLE.turns).toBeGreaterThanOrEqual(2);
+    for (const [f, , z, d, , h] of rolle) {
+      expect(f + d).toBeLessThanOrEqual(-0.97);
+      expect(z).toBeGreaterThanOrEqual(0);
+      expect(z + h).toBeLessThanOrEqual(SEIL_FLACH);
+    }
+    // sie schließt an das Seil im Geländer an (dessen vorderes Ende liegt an der untersten Stufe)
+    const run = parts.find(([f, , z, , , h]) => f === -1 && z === 0 && h < 0.2)!;
+    expect(rolle.some(([f, r, , d, w]) => f + d >= -1 && r < run[1] + run[4] && r + w > run[1])).toBe(true);
+    // der Strang hängt vom Boden bis an den Wurzelarm der Ranke: ein Stück umschließt den Arm an dieser Stelle
+    const strand = parts.find(([, , z, , , h]) => z === 0 && h > 2)!;
+    const off = rankeOffset();
+    const u = 1 - (strand[1] + strand[4] / 2 - off.r) / armStart().r;
+    const arm = armAt(u);
+    const [af, ar] = [arm.f + off.f, arm.r + off.r];
+    expect(strand[2] + strand[5]).toBeCloseTo(arm.z - arm.w / 2);
+    expect(
+      parts.some(
+        ([f, r, z, d, w, h]) => f <= af && f + d >= af && r <= ar && r + w >= ar && z <= arm.z && z + h >= arm.z,
+      ),
+    ).toBe(true);
+    expect(arm.z).toBeLessThan(RANKE_TOP + 0.4); // nicht hoch oben im ausgeblendeten Fels
   });
 
   it('die Treppe steigt nach Norden (zur Kristallwand hinauf): hinten höher als vorn', () => {
