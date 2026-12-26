@@ -10,7 +10,7 @@ import { STERN_COLORS } from '../../mitwachsen-inside-stern';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
-import { EIS_PACK } from '../../test-worlds';
+import { EISGROTTE_PACK, EIS_PACK } from '../../test-worlds';
 import { SPALT, isFall, placeSpalt, spaltAt } from './mitwachsen-eisgrotte-tuer';
 import {
   BAER_WAVE,
@@ -28,7 +28,7 @@ const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: true };
 let on: World | undefined;
 const world = () => {
   tryInside('eisgrotte');
-  return (on ??= createWorld(1, [EIS_PACK]));
+  return (on ??= createWorld(1, [EIS_PACK, EISGROTTE_PACK]));
 };
 const state = (w: World, wach: boolean, age: 3 | 4 = 4): State =>
   initialState(w, { openGates: ['eis'], packs: wach ? { innen: { wach: ['eisgrotte'] } } : {} }, 1, age);

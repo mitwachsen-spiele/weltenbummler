@@ -1,6 +1,7 @@
 // Die Gegend der Eisgrotte (#255 X3b, der Geheimort der Eis-Welt an der Stelle weit weg, Plan docs/games/eisgrotte.md).
 // Solange ihr Schalter `EISGROTTE_LIVE` aus ist, ändert sich an der Welt des Kindes nichts: dieselben Abdrücke wie in
-// mitwachsen-garten-live.test.ts (auf origin/main gemessen), auch mit dem Paket der Eisgrotte in der Liste. Ändert eine
+// mitwachsen-garten-live.test.ts (auf origin/main 0833897 gemessen, seit #234 P11 mit der Pyramide), auch mit dem Paket
+// der Eisgrotte in der Liste. Ändert eine
 // Lieferung von X3 sie ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur das
 // Tal der Eis-Welt, und dort nur die zwei Felder des Spalts im Fuß des Eisfalls gleich hinter dem Eis-Portal (davor das
 // gefrorene Becken, Boden geprüft); die Grotte selbst liegt im Platz weit weg.
@@ -28,7 +29,7 @@ import {
   seedsFor,
 } from './test-worlds';
 import { createWorld, type World } from './mitwachsen-world';
-import { SPALT, SPALT_CELL, isFall } from './worlds/eis/mitwachsen-eisgrotte-tuer';
+import { SPALT, SPALT_CELL, isFall, spaltAt } from './worlds/eis/mitwachsen-eisgrotte-tuer';
 import { spaltOf } from './worlds/eis/mitwachsen-eisgrotte-tuer-look';
 
 afterEach(() => tryInside('eisgrotte', false));
@@ -68,12 +69,25 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
     expect(printOf(createWorld(seed, [...PACKS, EISGROTTE_PACK]))).toBe(print);
   });
 
+  // dieselben Abdrücke wie „mit allen Paketen“ in mitwachsen-garten-live.test.ts: seit #234 P11 (26.12.2026) ist die
+  // Pyramide an und mit ihrem Paket in der Liste gebaut (vorher 2c4f399f, 38ea1070, 279235b3)
+  it.each([
+    [7, '17e37781'],
+    [861, 'd02bdf4e'],
+    [367, 'f5f79232'],
+  ])('Seed %i mit allen Paketen samt Wüste, Pyramide, Garten und Eisgrotte, ganz gebautem Gleis', (seed, print) => {
+    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+  });
+
+  // die Welt, die das Kind wirklich hat (Stufe 3: das Paket der Pyramide kommt nie, `insideWanted`): mit dem Paket der
+  // Eisgrotte in der Liste dieselben Abdrücke wie vor #234 P11, also ändert die Eisgrotte ohne Schalter dort nichts
+  const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
   it.each([
     [7, '2c4f399f'],
     [861, '38ea1070'],
     [367, '279235b3'],
-  ])('Seed %i mit allen Paketen samt Wüste, Pyramide, Garten und Eisgrotte, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+  ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Eisgrotte, ohne Pyramide', (seed, print) => {
+    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, EISGROTTE_PACK], BUILT))).toBe(print);
   });
 
   it('ohne Schalter kein Spalt, auch mit dem Paket: Die Eis-Welt meldet keine Tür', () => {
@@ -128,8 +142,11 @@ describe('mit dem Schalter: nur der Spalt im Eisfall, die Grotte weit weg', () =
         expect(d).toBeGreaterThanOrEqual(SPALT.from);
         expect(d).toBeLessThanOrEqual(SPALT.to + 1);
       }
-      // die Ansicht findet denselben Spalt, gebaut wird die Grotte in ihrem Platz
-      expect(spaltOf(after)).toMatchObject({ gate: way.gate, porch: way.porch });
+      // das Bild nimmt dieselbe Tür (`spaltOf`, Blick hinein gegen `outward`), und sie ist die Stelle, die `spaltAt` im
+      // Tal sucht; gebaut wird die Grotte in ihrem Platz
+      const s = spaltOf(after)!;
+      expect(s).toMatchObject({ gate: way.gate, porch: way.porch });
+      expect(spaltAt(portal.gate, portal.bed!, (x, y) => before.cell(x, y))).toEqual(s);
       const a = FAR_SLOTS.eisgrotte.area;
       expect(way.landing.every(([x, y]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1)).toBe(true);
       expect(after.homes.eisgrotte.bed).not.toEqual(after.homes.eis.bed); // das Bett drinnen
@@ -142,7 +159,7 @@ describe('mit dem Schalter: nur der Spalt im Eisfall, die Grotte weit weg', () =
     'Seed %i: zwei Felder Spalt im Fuß des Falls, davor zwei Felder Becken, nah hinter dem Portal',
     (seed) => {
       tryInside('eisgrotte');
-      const w = createWorld(seed, [EIS_PACK]);
+      const w = createWorld(seed, [EIS_PACK, EISGROTTE_PACK]);
       const portal = w.portals.get(ICE_PORTAL)!.gate;
       const s = spaltOf(w)!;
       expect(s.gate).toHaveLength(2);

@@ -59,6 +59,7 @@ import {
   thingsCut,
   forward,
   shoulderOf,
+  standZ,
   viewOf,
   type InsidePose,
   type InsideView,
@@ -192,7 +193,7 @@ export class InsideEye {
     const top = kind === 'oben';
     // von oben dreht das Bild nicht: die Figur schaut gleich in ihre Richtung
     const quarter = this.turn.at(dir, now, fresh || reduced || top);
-    const pose = { x: body.x, y: body.y, z: body.z, quarter };
+    const pose = { x: body.x, y: body.y, z: standZ(cell, body), quarter }; // vom Boden aus, auch im Sitzen
     const key = `${pose.x},${pose.y},${pose.z},${pose.quarter}`;
     if (key !== this.aim.key) this.aim = { key, cam: shoulderOf(cell, pose) };
     const aim = this.aim.cam;

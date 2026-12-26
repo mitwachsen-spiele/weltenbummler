@@ -53,7 +53,7 @@ const dirOf = (dx: number, dy: number): Dir => (dx > 0 ? 'e' : dx < 0 ? 'w' : dy
 export const isFall = (c: Cell | undefined): boolean => !!c && c.solid && c.color === KESSEL_COLORS.fall;
 
 /** Der Spalt auf der Karte: Felder vorn (`gate`, quer von links nach rechts, vom Becken aus gesehen), davor, Blick hinein */
-export type Spalt = { gate: Point[]; porch: Point[]; inward: Dir };
+export type Spalt = { readonly gate: readonly Point[]; readonly porch: readonly Point[]; readonly inward: Dir };
 
 /**
  * Wo der Spalt liegt, zur Plattform des Eis-Portals `portal` (Mittelfeld am Talende) und zum Schneebett `bed` (beide auf

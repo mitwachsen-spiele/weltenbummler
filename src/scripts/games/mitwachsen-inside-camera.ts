@@ -103,6 +103,18 @@ function needUp(grid: InsideGrid, pose: InsidePose, d: number, base: number): nu
  * viele Wand-Felder höchstens durchsichtig werden dürfen (0: keine, dann ohne Grenze der Steilheit wie im Test-Gang) */
 export type ShoulderOpts = { roof?: number; cut?: number };
 
+/**
+ * Boden, von dem aus die Kamera rechnet (#255 X3b Review): die Höhe der Figur `body`, aber nie unter dem Boden ihres Felds.
+ * Sitzt die Figur (müde, still oder beim Zuhören legt die Spielseite sie 0,35 tiefer, `glide`), steht die Kamera wie im
+ * Stehen; sonst wäre der Boden ringsum höher als ihre Füße, die Linie zu den Füßen ginge durch ihn, und die Kamera rückte
+ * dicht und steil über den Kopf (in der Eisgrotte füllte der Kopf das halbe Bild). Gleitet die Figur über eine Stufe,
+ * bleibt es ihre Höhe (die eilt dem Feld voraus)
+ */
+export function standZ(grid: InsideGrid, body: { readonly x: number; readonly y: number; readonly z: number }): number {
+  const c = grid(Math.round(body.x), Math.round(body.y));
+  return c.wall ? body.z : Math.max(body.z, c.h);
+}
+
 /** Höchste Lage des Auges `d` Felder hinter der Figur: nie steiler als `pitch` (Grad) vom Kopf aus, nie über `cap` */
 export const steepest = (d: number, cap: number = SHOULDER.cap, pitch: number = SHOULDER.pitch) =>
   Math.min(cap, SHOULDER.head + tanOf(pitch) * d);

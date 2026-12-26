@@ -9,17 +9,17 @@
 //   winkt langsam mit einer Tatze (zwei Bilder, nie im Takt eines Tons); bei reduzierter Bewegung und „Kamera bewegen:
 //   aus“ hält es die Tatze still oben. Über dem Spalt der weiße Wach-Stern wie an jeder wachen Tür
 //   (mitwachsen-inside-stern.ts).
-// Nur mit dem Schalter `EISGROTTE_LIVE` (sonst gibt es den Spalt nicht, `spaltOn`).
+// Nur mit dem Schalter `EISGROTTE_LIVE` (sonst gibt es den Spalt nicht, `spaltOn`). Wo er sitzt, sagt die Tür, die die
+// Welt gelegt hat (`World.insides`, `spaltOf`), nicht ein zweites Suchen auf der Karte.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { ICE_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
-import { spaltAt, spaltOn, spaltWach, type Spalt } from './mitwachsen-eisgrotte-tuer';
+import { spaltOn, spaltWach, type Spalt } from './mitwachsen-eisgrotte-tuer';
 
 /** Farben der Tür: Eis des Falls (schlafend blasser), Spalt, Raureif, Schimmer, das Eisbärkind; kein Gold, kein Rot */
 export const SPALT_COLORS = {
@@ -146,17 +146,14 @@ export const STERN_AT = { out: 0.5, z: 2.9 } as const;
 const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 
-const SPALTE = new WeakMap<World, Spalt | null>();
 /**
- * Der Spalt einer Welt (je Welt einmal gesucht, wie beim Bauen: `spaltAt` hinter der Plattform des Eis-Portals am
- * Talende); ohne Eis-Portal oder ohne Spalt undefined
+ * Der Spalt einer Welt, wie sie ihn gelegt hat: die Tür der Eisgrotte (`World.insides`, gemeldet von `spaltDoors` beim Bau
+ * des Tals), Blick hinein gegen `outward` (wie die Regeln drinnen); ohne Tür (Schalter aus, Paket noch nicht da) undefined.
+ * Eine Quelle für Bau, Regeln und Bild, kein zweites Suchen auf der Karte
  */
-export function spaltOf(world: World): Spalt | undefined {
-  if (SPALTE.has(world)) return SPALTE.get(world) ?? undefined;
-  const p = world.portals.get(ICE_PORTAL);
-  const s = p?.bed ? spaltAt(p.gate, p.bed, (x, y) => world.cell(x, y)) : undefined;
-  SPALTE.set(world, s ?? null);
-  return s;
+export function spaltOf(world: Pick<World, 'insides'>): Spalt | undefined {
+  const way = world.insides?.get('eisgrotte');
+  return way && { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
 }
 
 const body = (

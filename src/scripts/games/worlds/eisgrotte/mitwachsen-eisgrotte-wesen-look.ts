@@ -40,6 +40,9 @@ export const KRUEMEL_SIZE = { w: 0.62, h: 0.56 } as const;
  */
 export const KRUEMEL_CIRCLE = 0.36;
 
+/** Offene Augen der Krümel: runde Punkte so breit und hoch (Felder), groß genug, dass man sie in 2D von oben sieht */
+export const KRUEMEL_EYE = 0.1;
+
 /** Ein Quader im Modell um die Mitte: vorn, rechts, unten, Länge, Breite, Höhe */
 const bx = (f: number, r: number, z: number, lf: number, wr: number, h: number, color: string, top?: string): Part => [
   f - lf / 2,
@@ -62,7 +65,9 @@ export function kruemelParts(size: number, eyes: 'zu' | 'auf', breath = 0): Part
   const h = KRUEMEL_SIZE.h * size * (1 + breath * 0.06);
   const lay = (z: number, ww: number, hh: number, color: string, top?: string) =>
     bx(0, 0, z * h, ww * w, ww * w, hh * h, color, top);
-  const eyeH = eyes === 'zu' ? 0.02 : 0.06;
+  // offen große, runde Punkte (#255 X3b Review: in 2D von oben waren sie zu klein, die Antwort war nicht zu sehen)
+  const eyeH = eyes === 'zu' ? 0.02 : KRUEMEL_EYE;
+  const eyeW = eyes === 'zu' ? 0.06 : KRUEMEL_EYE;
   return [
     lay(0, 0.7, 0.18, C.deep, C.shade),
     lay(0.18, 1, 0.5, C.shade, C.snow),
@@ -72,8 +77,8 @@ export function kruemelParts(size: number, eyes: 'zu' | 'auf', breath = 0): Part
     bx(0.18 * w, 0.3 * w, 0.72 * h, 0.05, 0.05, 0.05, C.glint),
     bx(-0.2 * w, -0.34 * w, 0.48 * h, 0.05, 0.05, 0.05, C.glint),
     // Augen und Bäckchen vorn
-    [0.5 * w - 0.01, -0.18 * w - 0.03, 0.58 * h, 0.02, 0.06, eyeH, C.eye, C.eye, 'f'],
-    [0.5 * w - 0.01, 0.18 * w - 0.03, 0.58 * h, 0.02, 0.06, eyeH, C.eye, C.eye, 'f'],
+    [0.5 * w - 0.01, -0.18 * w - eyeW / 2, 0.58 * h - eyeH / 4, 0.02, eyeW, eyeH, C.eye, C.eye, 'f'],
+    [0.5 * w - 0.01, 0.18 * w - eyeW / 2, 0.58 * h - eyeH / 4, 0.02, eyeW, eyeH, C.eye, C.eye, 'f'],
     [0.5 * w - 0.01, -0.3 * w - 0.04, 0.44 * h, 0.02, 0.08, 0.04, C.cheek, C.cheek, 'f'],
     [0.5 * w - 0.01, 0.3 * w - 0.04, 0.44 * h, 0.02, 0.08, 0.04, C.cheek, C.cheek, 'f'],
   ];

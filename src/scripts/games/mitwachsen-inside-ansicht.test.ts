@@ -16,6 +16,7 @@ import {
   follow,
   forward,
   shoulderOf,
+  standZ,
   steepest,
   viewOf,
   type InsideCell,
@@ -164,6 +165,19 @@ describe('Ansicht drinnen: Kamera über der Schulter', () => {
     const wall = pose(3, 1, 2);
     const low = follow({ back: 1.2, up: 2.15 }, { back: 1.2, up: 1 }, 0.5, boundsOf(hall, wall));
     expect(low.up).toBeGreaterThanOrEqual(2 + SHOULDER.over - 1e-9);
+  });
+
+  it('sitzt die Figur (0,35 tiefer), rechnet die Kamera vom Boden aus: gewohnte Lage, nicht dicht über dem Kopf', () => {
+    const room = gridOf(['#######', '#11111#', '#11111#', '#11111#', '#11111#', '#11111#', '#######']);
+    const sitting = { x: 3, y: 2, z: 1 - 0.35 };
+    // vom Sitzen aus wäre der Boden ringsum höher als die Füße: Die Kamera rückte dicht heran (#255 X3b Review)
+    expect(shoulderOf(room, pose(3, 2, 0, sitting.z)).back).toBeLessThan(SHOULDER.back);
+    expect(standZ(room, sitting)).toBe(1);
+    expect(shoulderOf(room, pose(3, 2, 0, standZ(room, sitting)))).toEqual({ back: SHOULDER.back, up: SHOULDER.up });
+    // stehend, auf einer Stufe gleitend oder über einer Wand: die Höhe der Figur selbst
+    expect(standZ(room, { x: 3, y: 2, z: 1 })).toBe(1);
+    expect(standZ(room, { x: 3, y: 2.4, z: 1.6 })).toBe(1.6);
+    expect(standZ(room, { x: 0, y: 2, z: 0.5 })).toBe(0.5);
   });
 
   it('Sichtlinie: eine Wand dazwischen wird gefunden', () => {

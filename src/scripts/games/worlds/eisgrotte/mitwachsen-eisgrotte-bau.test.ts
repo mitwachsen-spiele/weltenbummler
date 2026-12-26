@@ -31,6 +31,7 @@ import {
   EISGROTTE_WESEN_TOENE,
   KRUEMEL_COLORS,
   KRUEMEL_CIRCLE,
+  KRUEMEL_EYE,
   circleOf,
   eisgrotteWesenBodies,
   eisgrotteWesenScore,
@@ -268,6 +269,10 @@ describe('Wesen: die Eiskrümel-Familie in der Krümel-Kammer (#255 X3b)', () =>
     expect(colors.has(KRUEMEL_COLORS.snow)).toBe(true);
     expect(colors.has(KRUEMEL_COLORS.eye)).toBe(true);
     expect(colors.has(ACTION_GOLD)).toBe(false);
+    // die Antwort: offene Augen als große Punkte (in 2D von oben zu sehen), geschlossen schmale Striche
+    const eyeOf = (e: 'zu' | 'auf') => kruemelParts(1, e).find((p) => p[6] === KRUEMEL_COLORS.eye)!;
+    expect([eyeOf('auf')[4], eyeOf('auf')[5]]).toEqual([KRUEMEL_EYE, KRUEMEL_EYE]);
+    expect(eyeOf('zu')[5]).toBeLessThan(KRUEMEL_EYE / 2);
     expect(circleOf(undefined, false, 's')).toEqual({ dx: 0, dy: 0, dir: 's' });
     const mid = circleOf(0.35, false, 's');
     expect(Math.hypot(mid.dx, mid.dy)).toBeGreaterThan(0.05);
