@@ -30,11 +30,12 @@ const DIST = 'dist';
  * Gezählt ohne Three.js (`PRECACHE_WITHOUT`): Dessen Größe hängt an seiner Version und hat im Bundle-Gate eine eigene
  * Grenze (gemessen + 5 %, scripts/verify-bundles.ts). So gelten die 10 % Luft für das, was das Spiel selbst wächst,
  * statt zur Hälfte für eine fremde Bibliothek; zusammen bleibt alles durch beide Grenzen gedeckelt.
- * Gemessen 1 524,6 KiB (25.12.2026, #234 P10, Bettkammer und Glitzi drinnen: 2,8 % Luft zu 1 568,1 KiB), darum gemessen + 10 %.
+ * Gemessen 1 633,3 KiB (26.12.2026, #235 W1, Grundriss der Wasserwelt, auf main mit #255 X1e: 2,6 % Luft zu 1 677,1 KiB), darum gemessen + 10 %.
+ * Davor 1 524,6 KiB (25.12.2026, #234 P10, Bettkammer und Glitzi drinnen: 2,8 % Luft zu 1 568,1 KiB).
  * Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in
  * der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 1677.1 * 1024;
+const PRECACHE_BUDGET = 1796.6 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

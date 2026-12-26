@@ -13,7 +13,7 @@
 // Muster: der Grundriss der Wüste (worlds/sand/mitwachsen-sand.ts, #217 Aufgabe 2). Teil des Welt-Pakets (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
-import type { Point } from '../../../../data/games/mitwachsen';
+import { REGIONS, roomOf, type Point, type Room } from '../../../../data/games/mitwachsen';
 import {
   WASSER,
   WASSER_ROOM,
@@ -167,19 +167,37 @@ export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.
 
 /**
  * Lage der Wasserwelt: Mitte des Raums (t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke ihres
- * Wegs vom Gang (`turn`) und die Abbildung [quer, nach Norden] → Feld
+ * Wegs vom Gang (`turn`), wie weit der Grundriss im Raum nach Norden rückt (`lift`, `liftOf`) und die Abbildung [quer,
+ * nach Norden] → Feld
  */
-type Place = KesselPlace & { centre: number; side: number; turn: number; at: (across: number, out: number) => Point };
+type Place = KesselPlace & {
+  centre: number;
+  side: number;
+  turn: number;
+  lift: number;
+  at: (across: number, out: number) => Point;
+};
+
+/**
+ * So viele Reihen rückt der Grundriss nach Norden, wenn die Gegend den Raum ohne freie Fläche hat (`WASSER.plain`, die
+ * andere Variante aus W0, `Region.room` 41 × 47): Gezeichnet ist er für den Raum mit ihr (`WASSER_ROOM`); in beiden liegt
+ * der Südrand gleich weit vom Rand des Raums, die Mündung `aside` Reihen dahinter (Test des Raums). So trägt jede Variante
+ * dieselbe Welt, wenn der Vater nach der Grotten-Liste nur `Region.room` umstellt
+ */
+export const liftOf = (room: Pick<Room, 'ry'> | undefined = roomOf(REGIONS.find((r) => r.id === 'wasser'))) =>
+  WASSER_ROOM.ry - (room?.ry ?? WASSER_ROOM.ry);
 
 /**
  * Wo die Wasserwelt liegt: Bett und alle Felder samt Riff (ohne sie zu bauen); hängt nicht vom Seed ab. Gerade hinter
  * dem Gang oder, wenn der Kern sie gerückt hat (`Gang.aside`, wie die Wüste), neben ihm
  */
 export function placeWasser(_seed: number, gang: Gang, beyond: Beyond): Place {
-  const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, WASSER_ROOM), side: 0, turn: 0 };
-  const at = (u: number, v: number) => gang.at(side + u, centre + v);
+  const room = roomOf(REGIONS.find((r) => r.id === 'wasser')) ?? WASSER_ROOM;
+  const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, room), side: 0, turn: 0 };
+  const lift = liftOf(room);
+  const at = (u: number, v: number) => gang.at(side + u, centre + v + lift);
   const cells = [...wasserPlan().values()].map((c) => at(c.u, c.v));
-  return { bed: at(...WASSER.bed), cells, centre, side, turn, at };
+  return { bed: at(...WASSER.bed), cells, centre, side, turn, lift, at };
 }
 
 const base = (h: number, ground: Ground = 'sand'): Cell => ({
@@ -263,7 +281,7 @@ function arrival(
   map: ReadonlyMap<string, Cell>,
   put: (p: Point, c: Cell) => void,
 ): Set<string> {
-  const mouth = place.centre + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
+  const mouth = place.centre + place.lift + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
   const cells = stegOf(gang, place, mouth);
   const on = new Set(cells.map(([u, t]) => key(u, t)));
   for (const [u, t] of cells) {

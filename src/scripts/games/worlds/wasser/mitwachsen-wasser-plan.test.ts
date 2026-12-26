@@ -11,11 +11,12 @@ import {
   WASSER,
   WASSER_ROOM,
   inBlock,
+  inWasserRoom,
   inWasserwelt,
   type Spot,
   type WasserPlace,
 } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
-import { STEGS, inShape, islandAt, wasserPlan, walkable, type PlanCell } from './mitwachsen-wasser';
+import { STEGS, inShape, islandAt, liftOf, wasserPlan, walkable, type PlanCell } from './mitwachsen-wasser';
 
 const key = (u: number, v: number) => `${u},${v}`;
 const plan = wasserPlan();
@@ -66,7 +67,7 @@ describe('Wasserwelt, Grundriss: Platz, Größe und Wege', () => {
 
   it('Land etwa wie in der Wüste, so viel, wie in 80 Schritten Platz hat; etwa ein Drittel der Fläche ist See', () => {
     const land = cells.filter(walkable).length;
-    expect(land).toBeGreaterThanOrEqual(2700); // gemessen 2 745 (W1); Konzept „etwa 3 000 bis 3 500“, Grenze 80 Schritte
+    expect(land).toBeGreaterThanOrEqual(2700); // gemessen 2 713 (W1); Konzept „etwa 3 000 bis 3 500“, Grenze 80 Schritte
     expect(land).toBeLessThanOrEqual(3500);
     const water = kind('water').length;
     const area = cells.filter((c) => c.kind !== 'rim').length;
@@ -87,7 +88,7 @@ describe('Wasserwelt, Grundriss: Platz, Größe und Wege', () => {
 
   it('kurze Wege: kein Feld weiter als 80 Schritte vom Bett, das Bett höchstens 10 Schritte hinter der Mündung', () => {
     const dist = steps(BED);
-    expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 80 (W1)
+    expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 79 (W1)
     expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 10
   });
 
@@ -117,7 +118,7 @@ describe('Wasserwelt, Grundriss: See, Insel, Brücke und Stege', () => {
     expect(isle.filter((c) => without.has(key(c.u, c.v)))).toEqual([]);
     const bridge = kind('bridge');
     expect(new Set(bridge.map((c) => c.u))).toEqual(new Set([WASSER.bridge.x0, WASSER.bridge.x1]));
-    expect(bridge.length).toBeGreaterThanOrEqual(2 * 8); // gemessen 2 × 9 Planken über dem See
+    expect(bridge.length).toBeGreaterThanOrEqual(2 * 8); // gemessen 2 × 11 Planken über dem See
     // der Sockel des Leuchtturms steht auf der Insel, ringsum Land
     for (const c of kind('tower'))
       for (const [du, dv] of EIGHT) expect(at(c.u + du, c.v + dv)?.kind).toMatch(/floor|tower/);
@@ -182,5 +183,14 @@ describe('Wasserwelt, Grundriss: Bett, Orte und freie Fläche', () => {
 
   it('die freie Fläche für unter Wasser bleibt frei: kein Feld des Grundrisses näher als 4 Felder', () => {
     expect(cells.filter((c) => inBlock(WASSER.inner, c.u, c.v, WASSER.innerGap))).toEqual([]);
+  });
+
+  it('die andere Variante (Raum ohne freie Fläche, `WASSER.plain`) trägt denselben Grundriss, um `liftOf` nach Norden gerückt', () => {
+    expect(liftOf()).toBe(0); // gebaut ist der Raum mit freier Fläche
+    const lift = liftOf(WASSER.plain);
+    expect(lift).toBe(WASSER.plain.centre[1] - WASSER.centre[1]);
+    expect(cells.filter((c) => !inWasserRoom(c.u, c.v + lift, WASSER.plain))).toEqual([]);
+    // die Mündung liegt gleich weit hinter dem Südrand des Raums
+    expect(MOUTH[1] + lift + WASSER.plain.ry).toBe(MOUTH[1] + WASSER_ROOM.ry);
   });
 });
