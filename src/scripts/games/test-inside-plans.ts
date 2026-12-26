@@ -1,8 +1,12 @@
 // Nur für Tests: Werkzeug für die Prüfungen der Text-Pläne eines Geheimorts (#255), neutral für alle Orte. Der Garten
-// oben (worlds/garten/mitwachsen-garten.test.ts) und die Eisgrotte (worlds/eisgrotte/mitwachsen-eisgrotte.test.ts)
-// teilen es; jeder Ort gibt nur seine Pläne, Treppen, Tür und was begehbar ist (`planTools`).
+// oben (worlds/garten/mitwachsen-garten.test.ts), die Eisgrotte (worlds/eisgrotte/mitwachsen-eisgrotte.test.ts) und die
+// Glutküche (worlds/glutkueche/mitwachsen-glutkueche.test.ts) teilen es; jeder Ort gibt nur seine Pläne, Treppen, Tür
+// und was begehbar ist (`planTools`). Seit #255 X4a dazu: Stücke in der Wand (`inWallProblems`), feste Stücke ohne Weg
+// rundherum (`leansOnWall`), Spitzkehren (`turnsBack`) und der Geheimweg über Zonen in Zahlen (`secretWay`).
 
+import type { GeheimPlan, PlanCell } from './mitwachsen-inside-geheim';
 import {
+  BED,
   floorSize,
   planAt,
   stairLanding,
@@ -52,8 +56,8 @@ export type PlanSetup = {
   walk: (ch: string) => boolean;
 };
 
-/** Die Helfer der Plan-Prüfungen für einen Ort */
-export function planTools({ plans, stairs, door, walk }: PlanSetup) {
+/** Die Grundhelfer: Felder, Wege, Breite, Übergang zurück */
+function baseTools({ plans, stairs, door, walk }: PlanSetup) {
   /** Alle Felder einer Zone als [c, r] (Reihe von unten), auf die `keep` passt */
   const cellsWhere = (f: InsideFloor, keep: (ch: string) => boolean): FloorCell[] => {
     const { w, h } = floorSize(f);
@@ -111,4 +115,168 @@ export function planTools({ plans, stairs, door, walk }: PlanSetup) {
     frontOf,
     groups,
   };
+}
+
+/** Helfer für Stücke in der Wand, feste Stücke im Raum und Wege (seit #255 X4a) */
+function wallTools(walk: PlanSetup['walk'], frontOf: (f: InsideFloor, k: FloorCell) => FloorCell[]) {
+  /** Vom Text (Spalte, Zeile von oben, wie in `GeheimPlan`) in die Reihe von unten */
+  const fromText = (f: InsideFloor, [c, r]: PlanCell): FloorCell => [c, f.rows.length - 1 - r];
+  /**
+   * Was an einem Stück in der Wand nicht stimmt (Fenster, Ofen, Durchreiche; leer: alles gut): Seine Felder hängen
+   * zusammen, jedes hat genau einen begehbaren Nachbarn (nur von einer Seite zu sehen, davor Boden zum Stehenbleiben),
+   * dahinter liegt nichts Begehbares, und alle schauen in dieselbe Richtung
+   */
+  const inWallProblems = (f: InsideFloor, cells: readonly FloorCell[]): string[] => {
+    const out: string[] = [];
+    if (!cells.length) return [`${f.id}: kein Feld`];
+    if (groups(cells).length !== 1) out.push(`${f.id}: nicht an einem Stück`);
+    const dirs = new Set<string>();
+    for (const k of cells) {
+      const front = frontOf(f, k);
+      if (front.length !== 1) {
+        out.push(`${f.id} ${k.join(',')}: ${front.length} Felder davor`);
+        continue;
+      }
+      const [fc, fr] = front[0]!;
+      if (walk(planAt(f, 2 * k[0] - fc, 2 * k[1] - fr))) out.push(`${f.id} ${k.join(',')}: dahinter begehbar`);
+      dirs.add(`${fc - k[0]},${fr - k[1]}`);
+    }
+    if (dirs.size > 1) out.push(`${f.id}: schaut in ${dirs.size} Richtungen`);
+    return out;
+  };
+  /**
+   * Lehnt das feste Stück `cells` an der Wand? Alles Nicht-Begehbare, das es über die acht Nachbarn berührt, reicht bis an
+   * den Rand des Plans. Dann führt kein Weg rundherum (ein Weg über die vier Nachbarn könnte es nur umrunden, wenn es
+   * frei stünde): der Kessel der Glutküche, ihre Tafel
+   */
+  const leansOnWall = (f: InsideFloor, cells: readonly FloorCell[]): boolean => {
+    const { w, h } = floorSize(f);
+    const seen = new Set(cells.map((k) => k.join(',')));
+    const todo = [...cells];
+    while (todo.length) {
+      const [c, r] = todo.pop()!; // nicht leer
+      if (c <= 0 || r <= 0 || c >= w - 1 || r >= h - 1) return true;
+      for (let dc = -1; dc <= 1; dc++)
+        for (let dr = -1; dr <= 1; dr++) {
+          const n: FloorCell = [c + dc, r + dr];
+          if (!seen.has(n.join(',')) && !walk(planAt(f, ...n))) {
+            seen.add(n.join(','));
+            todo.push(n);
+          }
+        }
+    }
+    return false;
+  };
+  /** Wo ein Weg seinem ersten Feld wieder näher kommt (Schritte über die vier Nachbarn, ohne Wände): eine Spitzkehre */
+  const turnsBack = (way: readonly FloorCell[]): FloorCell[] => {
+    const [c0, r0] = way[0] ?? [0, 0];
+    const far = way.map(([c, r]) => Math.abs(c - c0) + Math.abs(r - r0));
+    return way.filter((_, i) => i > 0 && far[i]! < far[i - 1]!);
+  };
+  /** Schritte in einer Zone von den Feldern `cells` zu jedem begehbaren Feld (Breitensuche) */
+  const stepsFromCells = (f: InsideFloor, cells: readonly FloorCell[]) => {
+    const dist = new Map(cells.map((k) => [k.join(','), 0]));
+    const todo = [...cells];
+    for (let i = 0; i < todo.length; i++) {
+      const [c, r] = todo[i]!; // i < Länge
+      for (const [dc, dr] of NEAR) {
+        const n: FloorCell = [c + dc, r + dr];
+        if (walk(planAt(f, ...n)) && !dist.has(n.join(','))) {
+          dist.set(n.join(','), dist.get(`${c},${r}`)! + 1); // schon gesetzt
+          todo.push(n);
+        }
+      }
+    }
+    return dist;
+  };
+  return { fromText, inWallProblems, leansOnWall, turnsBack, stepsFromCells };
+}
+
+/** Der Geheimweg eines Orts in Zahlen (seit #255 X4a) */
+function secretTools(
+  { plans, walk }: PlanSetup,
+  base: ReturnType<typeof baseTools>,
+  wall: ReturnType<typeof wallTools>,
+) {
+  const { floorById, frontOf, stepsBack } = base;
+  const { fromText, inWallProblems, stepsFromCells } = wall;
+  /**
+   * Der Geheimweg `g` in Zahlen, für jeden Ort gleich (Garten oben ohne Wand, Eisgrotte, Glutküche): seine Felder in
+   * Reihen von unten, was an der Wand diesseits und am Bild drüben nicht stimmt (`problems`, leer: alles gut), wie weit
+   * die Felder davor höchstens von der Ankunft der Zone liegen (`fromSteps`), wie weit es drüben höchstens zum Übergang
+   * zurück (`toBack`) und zum Bett ist (`toBed`, ohne Bett in der Zone `undefined`), wie lang der Weg zu Fuß zurück bis
+   * zu den Feldern drüben wäre (`walkBack`, über die Treppen der Zonen dazwischen; `ahead` nennt das Zeichen der Treppe
+   * tiefer hinein) und ob gleich neben der Reihe davor ein Feld Boden für den Wegweiser liegt (`signSpot`, #255 K3)
+   */
+  const secretWay = (g: GeheimPlan, ahead: (f: InsideFloor) => string) => {
+    const here = floorById(g.floor);
+    const there = floorById(g.toFloor ?? g.floor);
+    const wall = g.wall.map((k) => fromText(here, k));
+    const from = g.from.map((k) => fromText(here, k));
+    const to = g.to.map((k) => fromText(there, k));
+    const pic = g.back.map((k) => fromText(there, k));
+    const problems = [...inWallProblems(here, wall)];
+    wall.forEach((k, i) => {
+      const f = from[i];
+      if (!f || frontOf(here, k).some((n) => n.join(',') !== f.join(',')))
+        problems.push(`vor ${k.join(',')}: nicht davor`);
+    });
+    to.forEach(([c, r], i) => {
+      const [pc, pr] = pic[i] ?? [-9, -9];
+      if (planAt(there, c, r) !== '.') problems.push(`drüben ${c},${r}: kein Boden`);
+      if (Math.abs(c - pc) + Math.abs(r - pr) !== 1) problems.push(`drüben ${c},${r}: nicht vor dem Bild`);
+    });
+    if (pic.some((k) => walk(planAt(there, ...k)))) problems.push('Bild drüben begehbar');
+    const [t0c, t0r] = to[0] ?? [0, 0];
+    if (!walk(planAt(there, t0c + g.look[0], t0r - g.look[1]))) problems.push('Blick drüben in die Wand');
+    const most = (dist: ReadonlyMap<string, number>, cells: readonly FloorCell[]) =>
+      Math.max(...cells.map((k) => dist.get(k.join(',')) ?? Infinity));
+    const least = (dist: ReadonlyMap<string, number>, cells: readonly FloorCell[]) =>
+      Math.min(...cells.map((k) => dist.get(k.join(',')) ?? Infinity));
+    const hasBed = there.rows.some((row) => row.includes(BED));
+    const toBed = hasBed
+      ? most(
+          stepsFrom(
+            there,
+            (ch) => ch === BED,
+            (ch) => walk(ch) || ch === BED,
+          ),
+          to,
+        )
+      : undefined;
+    const [s, t] = [plans.indexOf(here), plans.indexOf(there)];
+    let walkBack: number;
+    if (s === t) walkBack = least(stepsFromCells(here, to), from);
+    else {
+      walkBack = least(stepsBack(here), from);
+      for (const f of plans.slice(t + 1, s)) walkBack += least(stepsBack(f), stairLanding(f, ahead(f), walk));
+      walkBack += least(stepsFromCells(there, to), stairLanding(there, ahead(there), walk));
+    }
+    const [a, b] = [from[0] ?? [0, 0], from.at(-1) ?? [0, 0]];
+    const along = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])] as const;
+    const signSpot = [
+      [a[0] - along[0], a[1] - along[1]],
+      [b[0] + along[0], b[1] + along[1]],
+    ].some(([c, r]) => planAt(here, c!, r!) === '.');
+    return {
+      wall,
+      from,
+      to,
+      pic,
+      problems,
+      fromSteps: most(stepsBack(here), from),
+      toBack: most(stepsBack(there), to),
+      toBed,
+      walkBack,
+      signSpot,
+    };
+  };
+  return secretWay;
+}
+
+/** Die Helfer der Plan-Prüfungen für einen Ort */
+export function planTools(setup: PlanSetup) {
+  const base = baseTools(setup);
+  const wall = wallTools(setup.walk, base.frontOf);
+  return { ...base, ...wall, secretWay: secretTools(setup, base, wall) };
 }
