@@ -25,7 +25,9 @@ import {
 } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
-import { stegOf, straightCentre } from '../../mitwachsen-behind';
+import { straightCentre } from '../../mitwachsen-behind';
+import { arrivalOf } from '../../mitwachsen-arrival';
+import { reachOf, standable } from '../../mitwachsen-reach';
 import { bergHeights } from './mitwachsen-sand-berg';
 import { swellUp } from './mitwachsen-sand-duene';
 import { duneAt, duneNote, hillAt, segDist, stairAt } from './mitwachsen-sand-duenen-plan';
@@ -394,7 +396,10 @@ export function buildSand(
   }
   placeRutsche(at, map, put); // die Dünenrutsche (Aufgabe 6): Startplatz, Rinne und Sandkissen unter ihrem Bogen
   placeBahn(at, map, put); // das Bohlengleis der Dattelbahn (Aufgabe 8), begehbar wie ein Weg
-  const onSteg = steg(gang, place, passage, map, put);
+  // Sandspur vom Ende des Gangs bis in die Wüste: Weg, daneben Sandberge (`arrivalOf`, wie Wald und Wasserwelt)
+  const mouth = place.centre + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
+  const way = { ground: 'path', trail: true } as const;
+  const onSteg = arrivalOf(gang, place, mouth, passage, map, put, { region: 'sand', way, wall: SANDBERG });
   // Gang ab seiner Mitte gehört zur Wüste (dort wechselt die Tieranzeige), wie beim Wald
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
@@ -404,7 +409,7 @@ export function buildSand(
   // was man nicht erreicht, wird Sandberg: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
     const c = map.get(k)!;
-    if (c.region === 'sand' && stand(c) && !reach.has(k)) map.set(k, SANDBERG);
+    if (c.region === 'sand' && standable(c) && !reach.has(k)) map.set(k, SANDBERG);
   }
   // die Sandberge bekommen ihre Höhe im Bild (Aufgabe 2b): runde Dünen, die innerste Reihe zwei über dem Boden davor
   bergHeights(map, realm, (x, y) => planAt.get(key(x, y)));
@@ -433,42 +438,6 @@ export function buildSand(
     open: () => false,
   };
   return { bed, realm, spots, spawns, stone: at(...SAND.gateStone), inside };
-}
-
-/**
- * Sandspur vom Ende des Gangs bis in die Wüste: Weg, daneben Sandberge; gehört zur Wüste. Gerade oder, wenn die Wüste
- * neben dem Gang liegt, mit einer Ecke (`stegOf`): Sandberge dann ringsum, auch schräg, wo kein Fels steht. Liefert
- * ihre Felder und die des Gangs als "x,y" (dort wohnt kein Tier)
- */
-function steg(
-  gang: Gang,
-  place: Place,
-  passage: (x: number, y: number) => Cell,
-  map: ReadonlyMap<string, Cell>,
-  put: (p: Point, c: Cell) => void,
-): Set<string> {
-  const mouth = place.centre + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
-  const cells = stegOf(gang, place, mouth);
-  const on = new Set(cells.map(([u, t]) => key(u, t)));
-  for (const [u, t] of cells) {
-    const p = gang.at(u, t);
-    put(p, { ...passage(...p), ground: 'path', trail: true, deco: null, region: 'sand', biome: 'sand' });
-  }
-  // Sandberge ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet; die Wüste bleibt
-  const wall = (u: number, t: number) =>
-    t > gang.end || (Math.abs(u) > gang.half + gang.wall && !map.has(key(...gang.at(u, t))));
-  for (const [u, t] of cells)
-    for (const [du, dt] of AROUND) {
-      const [nu, nt] = [u + du, t + dt];
-      const here = map.get(key(...gang.at(nu, nt)));
-      const floor = here?.region === 'sand' && here.deco !== 'sandberg';
-      if (!on.has(key(nu, nt)) && !floor && wall(nu, nt)) put(gang.at(nu, nt), SANDBERG);
-    }
-  const out = new Set<string>();
-  for (const [u, t] of cells) out.add(key(...gang.at(u, t)));
-  for (let t = gang.depth; t <= gang.end; t++)
-    for (let u = -gang.half; u <= gang.half; u++) out.add(key(...gang.at(u, t)));
-  return out;
 }
 
 /**
@@ -503,25 +472,4 @@ function homeGround(
   // hinten in der Mitte die Zeltstange mit den Kissen (`shelterStem`, fest); sonst ist das Zelt ringsum offen
   // (hochgebundene Bahnen): So muss niemand um eine Rückwand herum, wenn die Mündung hinter dem Bett liegt
   put(h.shelterStem, fixed('zelt'));
-}
-
-const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water';
-
-/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
-export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
-  const seen = new Set<string>();
-  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
-  for (const [x, y] of queue) seen.add(key(x, y));
-  for (let i = 0; i < queue.length; i++) {
-    const [x, y] = queue[i]!;
-    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
-    for (const [dx, dy] of NEIGHBOURS) {
-      const k = key(x + dx, y + dy);
-      const n = map.get(k);
-      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
-      seen.add(k);
-      queue.push([x + dx, y + dy]);
-    }
-  }
-  return seen;
 }

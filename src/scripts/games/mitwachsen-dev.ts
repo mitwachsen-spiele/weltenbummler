@@ -57,9 +57,8 @@
 // daneben liegt am Morgen der Sandhügel mit dem Segler (am Wolkenbett am Fuß der Treppe, Glitzi fliegt hin); mit
 // `&abend=1` kamen sie schlafend. (Die Bildraten-Probe der Sturmglocke, `&probe=sturm`, gibt es seit #217 Aufgabe 11
 // nicht mehr: Die echte Glocke steht um die Pyramide.) Die Wasserwelt (`wasser`, hinter `WASSER_LIVE`, #235, aus bis
-// W12): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und speichert nichts; bis W1 hat sie keine Welt
-// und kein Bett: Hinter dem Muscheltor liegt ihr Platz (ohne Paket-Welt eine Klippe), die Figur wacht im Bett der
-// Lichtung auf, das Muscheltor bleibt zu. Mit `&probe=see` oder `glanz` zeichnet ihr Paket die See-Probe rund um die Figur
+// W12): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und speichert nichts; seit W1 (Grundriss) wacht
+// die Figur im Bett am Pfahlhaus auf, das Muscheltor bleibt zu (Schlüssel erst mit W11). Mit `&probe=see` oder `glanz` zeichnet ihr Paket die See-Probe rund um die Figur
 // (worlds/wasser/mitwachsen-wasser-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
@@ -187,10 +186,10 @@ const dragonIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null =
 const WITH: Partial<Record<PackId, readonly PackId[]>> = { bahn: ['hoehle', 'fahrt'], grube: ['hoehle', 'fahrt'] };
 /**
  * Bett, in dem die Figur mit diesem Paket aufwacht: die Grubenbahn im Höhlenbett, die Pakete ohne Welt in keinem eigenen
- * (die Wüste seit Aufgabe 2 von #217 im Zeltbett ihrer Oase, wie jede Welt in ihrem; die Wasserwelt hat bis W1 von #235
- * noch keine Welt und kein Pfahlhaus)
+ * (die Wüste seit Aufgabe 2 von #217 im Zeltbett ihrer Oase, die Wasserwelt seit W1 von #235 im Bett am Pfahlhaus, wie
+ * jede Welt in ihrem)
  */
-const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null, grube: 'hoehle', wasser: null };
+const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null, grube: 'hoehle' };
 
 /** Was der Entwickler-Schalter will: welche Pakete er holt (leer: kein Schalter) und in welchem Bett die Figur aufwacht */
 export type Glimpse = { packs: PackId[]; home: RegionId | null };

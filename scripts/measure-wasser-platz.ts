@@ -1,7 +1,8 @@
 // Messung (kein Gate): Was verschiebt die Wasserwelt mit Schalter, mit und ohne die freie Fläche für unter Wasser?
 // (#235 W0, Plan docs/games/wasserwelt.md, „Gemessen: was die Wasserwelt mit Schalter verschiebt“). Je Seed die ganze
 // Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava-, Wald- und Wüstenwelt samt Paketen, wie
-// `CHILD` in mitwachsen-wasser-live.test.ts) einmal ohne und einmal mit dem Blick hinein (`tryLive('wasser')`), mit dem
+// `CHILD` in mitwachsen-wasser-live.test.ts) einmal ohne und einmal mit dem Blick hinein (`tryLive('wasser')`, seit W1
+// samt dem Paket der Wasserwelt, das ihren Grundriss baut; im Raum ohne Fläche um `liftOf` gerückt), mit dem
 // Raum samt freier Fläche (`WASSER_ROOM`, gebaut) und ohne sie (`WASSER.plain`). Verglichen: die Betten aller Gegenden,
 // die Felder um die Mitte der Lichtung (± 70), der Weg zu Fuß vom Ende des Höhlengangs bis neben das Höhlenbett
 // (`stepsNear` in test-worlds.ts), Felder früherer Welten im Land der Wasserwelt (wie `clashes` im Test) und die Lage
@@ -69,7 +70,7 @@ async function scan(v: Variant, from: number, to: number) {
       const { room, south } = rooms[v];
       region.room = room;
       tryLive('wasser');
-      const on = createWorld(seed, CHILD, tw.BUILT);
+      const on = createWorld(seed, [...CHILD, tw.WASSER_PACK], tw.BUILT);
       const frame = tw.roomFrame(seed, 'wasser', room);
       const fields = tw.roomFields(on, 'wasser', room);
       tryLive('wasser', false);

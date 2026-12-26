@@ -25,4 +25,5 @@ export const WASSER_REGION = {
   asideFrom: 4, // schon ab 4 Feldern Weg, wie Wald und Wüste: Das Pfahlhaus liegt 8 bis 10 Schritte hinter dem Gang
   yields: true, // frühere Welten rücken ihretwegen nicht, sie weicht auch Wald und Wüste aus (Konzept, „Größe und Lage“)
   wayClear: true, // ihr Steg samt Abstand bleibt fern der früheren Welten, auch gerade hinter dem Gang (wie die Wüste)
+  rescues: true, // findet sie so keine Lage (W0: 209, 745, 851, 660), rückt sie trotzdem, und die Grotte rückt (W1)
 } as const;

@@ -3019,6 +3019,107 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
+// Die Wasserwelt (#235 W1, Plan docs/games/wasserwelt.md), hinter `WASSER_LIVE`; der Test geht über den Entwickler-Schalter
+// `?entwickler=wasser`: Die Figur wacht im Bett am Pfahlhaus auf, Riff, Stege, Plankenbrücke und der Sockel des
+// Leuchtturms (Platzhalter) werden in 2D und 3D ohne Fehler gezeichnet; gegen See, Leuchtturm und Riff bleibt sie stehen,
+// gespeichert wird nichts. Wie der Test der Wüste darüber
+test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
+  type Game = {
+    world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wasser' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await render(page, 10);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    const decos = new Set<string>();
+    for (let dy = -100; dy <= 100; dy++)
+      for (let dx = -100; dx <= 100; dx++) {
+        const c = el.world.cell(x + dx, y + dy);
+        if (c.deco && el.world.realm(x + dx, y + dy) === 'wasser') decos.add(c.deco);
+      }
+    return {
+      realm: el.world.realm(x, y),
+      worlds: el.world.worlds.includes('wasser'),
+      has: ['riff', 'steg', 'planke', 'leuchtturm', 'bed'].filter((d) => decos.has(d)),
+    };
+  });
+  expect(where).toEqual({
+    realm: 'wasser',
+    worlds: true,
+    has: ['riff', 'steg', 'planke', 'leuchtturm', 'bed'],
+  });
+  const drawn = () =>
+    expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.riff; // der 3D-Teil der Wasserwelt ist da
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
+  await drawn();
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // vor den See, vor den Sockel des Leuchtturms und vor das Riff gestellt: dagegen laufen, die Figur bleibt stehen
+  for (const wall of ['water', 'leuchtturm', 'riff'] as const) {
+    const spot = await game.evaluate((node, w) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const sides = [
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ] as const;
+      const hit = (c: Cell) => (w === 'water' ? c.ground === 'water' : c.deco === w);
+      for (let y = py - 100; y <= py + 100; y++)
+        for (let x = px - 100; x <= px + 100; x++) {
+          const c = el.world.cell(x, y);
+          if (c.solid || c.deco || c.ground === 'water' || el.world.realm(x, y) !== 'wasser') continue;
+          const side = sides.find(([dx, dy]) => hit(el.world.cell(x + dx, y + dy)));
+          if (side) {
+            el.state = { ...el.state, player: { x, y, dir: 's' } };
+            el.lift();
+            return { x, y, side };
+          }
+        }
+      return null;
+    }, wall);
+    expect(spot, wall).not.toBeNull();
+    await ticks(page, 5);
+    await drawn();
+    const dir = { '0,1': 's', '1,0': 'e', '-1,0': 'w', '0,-1': 'n' }[spot!.side.join(',')]!;
+    for (let i = 0; i < 3; i++) {
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+      await ticks(page, 4);
+    }
+    const at = await game.evaluate((node) => {
+      const { x, y } = (node as unknown as Game).state.player;
+      return [x, y];
+    });
+    expect(at, wall).toEqual([spot!.x, spot!.y]);
+  }
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Die Pyramide von innen (#234 P3b, Bau-Notiz docs/games/pyramide-innen.md), hinter `PYRAMIDE_LIVE`; der Test geht über
 // den Entwickler-Schalter `?entwickler=sand&innen=1`: Pakete von Wüste und Pyramide (`welt-pyramide`, noch ohne eigene
 // Ansicht in 2D und 3D) kommen, die Figur wacht in der Bettkammer auf, die Halle wird in 2D und 3D ohne Fehler gezeichnet,

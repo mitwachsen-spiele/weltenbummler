@@ -151,9 +151,22 @@ const SAND_DECO: Partial<Record<Deco, string>> = {
   katzensockel: SAND_MAP.pyramid,
 };
 
-/** Eigene Farbe eines Felds der Lava-, Wald- oder Wüstenwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide); sonst undefined */
+/**
+ * Farben der Wasserwelt auf der Karte (#235 W1): das Riff am Rand in hellem Fels wie oben auf seinem Platzhalter
+ * (`WASSER_COLORS.riff`), Stege und Brücke in Planken, der Sockel des Leuchtturms in Weiß. Die Werte stehen hier, weil der
+ * Kern die Daten des Pakets nicht lädt (worlds/wasser/mitwachsen-wasser.test.ts hält sie gleich)
+ */
+export const WASSER_MAP = { riff: '#d8d2c4', planks: '#c08a55', tower: '#f2efe8' } as const;
+const WASSER_DECO: Partial<Record<Deco, string>> = {
+  riff: WASSER_MAP.riff,
+  steg: WASSER_MAP.planks,
+  planke: WASSER_MAP.planks,
+  leuchtturm: WASSER_MAP.tower,
+};
+
+/** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten- oder Wasserwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege); sonst undefined */
 const worldColor = (c: Cell): string | undefined =>
-  lavaColor(c) ?? (c.deco ? (WALD_DECO[c.deco] ?? SAND_DECO[c.deco]) : undefined);
+  lavaColor(c) ?? (c.deco ? (WALD_DECO[c.deco] ?? SAND_DECO[c.deco] ?? WASSER_DECO[c.deco]) : undefined);
 
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {

@@ -123,6 +123,13 @@ export type Region = {
    */
   wayClear?: true;
   /**
+   * Rückt sie auch, wenn sie fern der späteren Welten keine Lage findet (nur mit `yields` und `wayClear`; `rescueOf` in
+   * mitwachsen-behind.ts)? Dann, wenn sie gerade dahinter eine frühere Welt berührte oder der Grotte keinen Platz ließe:
+   * fern nur der früheren Welten, und die Grotte meidet ihr Land und rückt. Die Wasserwelt (#235 W1, Seeds 209, 745, 851
+   * und 660 der Messung in W0)
+   */
+  rescues?: true;
+  /**
    * Gegend in einer Gegend (#234 P3, Bau-Notiz in docs/games/pyramide-innen.md): Sie liegt in der freien Stelle im Raum
    * der Gegend `within` (die Pyramide von innen in der Wüste), hat kein eigenes Tor (`behind`), keinen eigenen Platz
    * (`room`) und rückt nie; so verschiebt sie keine Welt. Gebaut wird sie nur, wenn ihr Schalter an ist (`inside`,

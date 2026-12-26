@@ -23,6 +23,7 @@ import type { Cell, Ground } from '../../mitwachsen-cell';
 import { LAVA_STONE } from '../../../../data/games/mitwachsen-stories';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
+import { reachOf, standable } from '../../mitwachsen-reach';
 import { BEND, GLUT, RIM, STEAM, dam } from './mitwachsen-lava-damm';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeTopf } from './mitwachsen-topf-place';
@@ -351,11 +352,11 @@ export function buildLava(
   placeOrte([...lavaPlan().values()], at, map); // Orte statt Streu (#125 Aufgabe 4): Glutstern, Dampfgarten, Säulen, Obsidian, Glutblumen
   placePool(at, map); // das warme Becken am See (#125 Aufgabe 5), seit #137 Aufgabe 5 ohne Bewohner
   placeGateStone(at, map, put); // Klangstein des Tors rechts der Mündung (#125 Aufgabe 6), zweite Fassung `lava-offen`
-  const reach = reachOf(home.wake, map);
+  const reach = reachOf(home.wake, map, canStand);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
     const c = map.get(k)!;
-    if (c.region === 'lava' && stand(c) && !reach.has(k)) {
+    if (c.region === 'lava' && canStand(c) && !reach.has(k)) {
       const rock: Cell = { ...c, deco: 'rock', solid: true, region: 'border' };
       delete rock.crust; // Klippe, kein Saum und kein Rundweg mehr
       delete rock.trail;
@@ -412,7 +413,7 @@ export function placePool(at: (u: number, o: number) => Point, map: Map<string, 
   for (const spot of LAVA.pool) {
     const k = key(...at(...spot));
     const c = map.get(k);
-    if (c && c.region === 'lava' && stand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, bath: true });
+    if (c && c.region === 'lava' && canStand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, bath: true });
   }
 }
 
@@ -481,23 +482,5 @@ function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
   put(yard.spring, { ...grass(), deco: 'warmspring', solid: true });
 }
 
-const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'lava';
-
-/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
-export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
-  const seen = new Set<string>();
-  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
-  for (const [x, y] of queue) seen.add(key(x, y));
-  for (let i = 0; i < queue.length; i++) {
-    const [x, y] = queue[i]!;
-    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
-    for (const [dx, dy] of NEIGHBOURS) {
-      const k = key(x + dx, y + dy);
-      const n = map.get(k);
-      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
-      seen.add(k);
-      queue.push([x + dx, y + dy]);
-    }
-  }
-  return seen;
-}
+/** Hier steht man: wie überall (`standable`), nur nie auf Lava */
+const canStand = (c: Cell | undefined): c is Cell => standable(c) && c.ground !== 'lava';

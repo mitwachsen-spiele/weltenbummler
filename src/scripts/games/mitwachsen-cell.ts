@@ -200,6 +200,11 @@ export type Deco =
   | 'brunnen' // Schöpfrad-Brunnen am Wasserloch: Hineinlaufen füllt die Kanne, das Rad dreht sich einmal (fest)
   | 'oasentrog' // Futtertrog aus Palmholz am Zeltbett (Futter: Datteln oder Feigen aus dem Korb, fest)
   | 'oasenbecken' // Wasserbecken aus Ton am Zeltbett (Wasser, fest)
+  // Wasserwelt (#235; zeichnet nur ihr Welt-Paket, seit W1 Platzhalter, worlds/wasser/mitwachsen-wasser-look.ts)
+  | 'riff' // Riff aus hellen Felsen am Rand der Wasserwelt (fest; hier endet die Welt; Platzhalter bis W2, dort Form, Schaum und Kontrast)
+  | 'steg' // Planke eines Stegs der Wasserwelt über dem See (begehbar; `note` welcher: 0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg)
+  | 'planke' // Planke der Plankenbrücke vom Strand zur Insel (begehbar; Seilgeländer und Knarren kommen später)
+  | 'leuchtturm' // Fußfeld des Leuchtturms auf der Insel (fest; der Leuchtturm selbst kommt mit W6, bis dahin ein Sockel)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

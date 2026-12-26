@@ -30,6 +30,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import { stegOf, straightCentre } from '../../mitwachsen-behind';
+import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { platformCells, type Portal } from '../../mitwachsen-portal';
 import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
@@ -285,12 +286,12 @@ export function buildWolken(
   const towers = placeTowers(seed, at, heads, ways, map, put); // Wolkentürmchen (U7 #51), ebenso
   // zu Fuß vom Bett, dazu die Sternwolke von den Halten der Trage-Wölkchen aus (dorthin führt kein Weg zu Fuß)
   const halts = WOLKEN.ferries.flatMap((f) => [at(...f.home), at(...f.out)]);
-  const reach = reachOf([...home.wake, ...WOLKEN.ferries.map((f) => at(...f.out))], map);
+  const reach = reachOf([...home.wake, ...WOLKEN.ferries.map((f) => at(...f.out))], map, canStand);
   // was man nicht erreichen kann (etwa der Streifen hinter der Rückwand des Regenbogendachs), wird Wolkenwulst: keine
   // Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
     const c = map.get(k);
-    if (c && c.region === 'wolken' && stand(c) && !reach.has(k)) map.set(k, puff(c.h));
+    if (c && c.region === 'wolken' && canStand(c) && !reach.has(k)) map.set(k, puff(c.h));
   }
   const star = starOf(at); // Boden der Sternwolke: Dort wohnt niemand
   const spots = spotsOf(
@@ -483,23 +484,5 @@ function homeGround(seed: number, h: Homestead, at: Place['at'], put: (p: Point,
   put(rainAt(at, h.bed), { ...cloud(base), deco: 'raincloud', solid: true });
 }
 
-const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'sky';
-
-/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
-export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
-  const seen = new Set<string>();
-  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
-  for (const [x, y] of queue) seen.add(key(x, y));
-  for (let i = 0; i < queue.length; i++) {
-    const [x, y] = queue[i]!;
-    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
-    for (const [dx, dy] of NEIGHBOURS) {
-      const k = key(x + dx, y + dy);
-      const n = map.get(k);
-      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
-      seen.add(k);
-      queue.push([x + dx, y + dy]);
-    }
-  }
-  return seen;
-}
+/** Hier steht man: wie überall (`standable`), nur nie auf dem Himmel */
+const canStand = (c: Cell | undefined): c is Cell => standable(c) && c.ground !== 'sky';
