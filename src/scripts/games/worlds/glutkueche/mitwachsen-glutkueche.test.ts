@@ -75,6 +75,7 @@ const {
   stepsBack,
   arrival,
   frontOf,
+  branchesPerRoom,
   inWallProblems,
   leansOnWall,
   turnsBack,
@@ -109,7 +110,7 @@ describe('Glutküche: vier Zonen (#255 X4a)', () => {
     const total = sizes.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(PLAN_LIMITS.size[0]);
     expect(total).toBeLessThanOrEqual(PLAN_LIMITS.size[1]);
-    expect(sizes).toEqual([259, 559, 647, 666]); // gemessen; ändert sich ein Plan, hier mitziehen
+    expect(sizes).toEqual([269, 559, 641, 666]); // gemessen; ändert sich ein Plan, hier mitziehen
     expect(sizes[0]).toBeGreaterThanOrEqual(250);
     for (const n of sizes.slice(1)) expect(n).toBeGreaterThanOrEqual(500);
   });
@@ -135,15 +136,22 @@ describe('Glutküche: vier Zonen (#255 X4a)', () => {
       }
     });
 
-  it('sechs Nebenräume mit Fund am Ende einer Sackgasse: Vorratskammer im Gang, Mühlenkammer und Aschenest in der Backstube, Gewürz- und Teestube im Saal, Blasebalgkammer in der Halle', () => {
+  it('sechs Nebenräume mit Fund am Ende einer Sackgasse (Skizze 7b): Vorrats- und Gewürzstube im warmen Gang, Mühlenkammer und Aschenest in der Backstube, Teestube im Saal, Blasebalgkammer in der Halle', () => {
     const found = GLUTKUECHE_PLANS.map((f) => Object.keys(FINDS).filter((ch) => cellsOf(f, ch).length));
-    expect(found).toEqual([['R'], ['D', 'E'], ['C', 'F'], ['G']]);
+    expect(found).toEqual([['R', 'C'], ['D', 'E'], ['F'], ['G']]);
     for (const f of GLUTKUECHE_PLANS)
       for (const ch of Object.keys(FINDS))
         for (const [c, r] of cellsOf(f, ch)) {
           expect(cellsOf(f, ch)).toHaveLength(1);
           expect(pockets(f, walkBed, goal).some((p) => p.cells.includes(`${c},${r}`))).toBe(true);
         }
+  });
+
+  it('höchstens eine Abzweigung je Raum (Hub-Seite, Verlaufen): jeder Nebenraum zählt für den nächsten Raum 1 bis 9', () => {
+    for (const f of GLUTKUECHE_PLANS) {
+      const per = branchesPerRoom(f, [...'123456789'], pockets(f, walkBed, goal));
+      for (const [room, n] of per) expect([f.id, room, n <= 1]).toEqual([f.id, room, true]);
+    }
   });
 
   it('Treppen: Gang–Backstube (U), Backstube–Speisesaal (V), Speisesaal–Küchenhalle (W), je 2 breit mit Absatz', () => {
@@ -394,7 +402,7 @@ describe('Glutküche: Kochplatz, Tafel, Topf-Orgel und Plätze der Wesen (#255 X
     expect(way.every(([c]) => c > Math.max(...cols))).toBe(true);
   });
 
-  it('Topf-Orgel: sieben Töpfe nur im Gang (3), in einer Reihe längs des Gangs, in ungleichen Abständen (nie im Takt)', () => {
+  it('Topf-Orgel: sieben Töpfe nur im Gang (3), in einer Reihe längs der Ostwand (rechts, Skizze 7a), in ungleichen Abständen (nie im Takt)', () => {
     expect(GLUTKUECHE_PLANS.map((f) => cellsOf(f, TOPF).length)).toEqual([7, 0, 0, 0]);
     const toepfe = cellsOf(WARMGANG, TOPF).sort((a, b) => a[1] - b[1]);
     expect(new Set(toepfe.map(([c]) => c)).size).toBe(1);
@@ -403,6 +411,7 @@ describe('Glutküche: Kochplatz, Tafel, Topf-Orgel und Plätze der Wesen (#255 X
     const gaps = toepfe.slice(1).map(([, r], i) => r - toepfe[i]![1]);
     expect(new Set(gaps).size).toBeGreaterThan(1);
     for (const k of toepfe) expect(widthAt(WARMGANG, ...k)).toBe(4); // im Gang, nicht im Raum davor
+    for (const [c, r] of toepfe) expect(planAt(WARMGANG, c + 1, r)).toBe('#'); // rechts, wenn Jonas nach Norden geht
   });
 
   it('Backstube: der Plätzchen-Ofen 2 Felder in der Wand, die Trittplatte 2 Felder gleich davor; nur dort', () => {

@@ -111,13 +111,14 @@ export const GOALS = new Set(['T', 'U', 'V', 'W', 'B', '9']);
 
 /**
  * Was Jonas für die Geburtstagssuppe aus jeder Zone holt (Hub-Seite, Die Geschichte: „Beeren aus der Vorratskammer,
- * einen Keks aus der Backstube, ein Glas aus der Gewürzstube oder der Teestube“), und wo es in den Kessel kommt; die
- * Geschichte selbst baut Schritt d
+ * einen Keks aus der Backstube, ein Glas aus der Gewürzstube oder der Teestube“), und wo es in den Kessel kommt: Die
+ * Gewürzstube liegt wie in Skizze 7b im warmen Gang, das Glas für den Saal kommt aus der Teestube; die Geschichte selbst
+ * baut Schritt d
  */
 export const ZUTATEN = {
-  warmgang: ['R'],
+  warmgang: ['R', 'C'],
   backstube: [TRITT],
-  speisesaal: ['C', 'F'],
+  speisesaal: ['F'],
   kuechenhalle: [KOCHPLATZ],
 } as const;
 
@@ -152,12 +153,13 @@ export const GLUTKUECHE_STAIRS: readonly InsideStair[] = [
 export const PLAN_LIMITS = { wayBack: 30, deadEnd: 6, level: 1, size: [2000, 3000], bed: 5 } as const;
 
 /**
- * Zone 1, der Warme Gang (Hub-Seite: „Ofenklappe (1), Gang (2), Gang mit Topf-Orgel (3)“, dazu die Gästestube A und die
- * Vorratskammer B): 28 × 30, eben. Unten die Ofenklappe `T`, gleich dahinter der Raum an der Klappe (1); rechts daneben,
+ * Zone 1, der Warme Gang (Hub-Seite: „Ofenklappe (1), Gang (2), Gang mit Topf-Orgel (3)“, dazu wie in Skizze 7b die
+ * Gästestube A, die Vorratskammer B und die Gewürzstube C): 28 × 30, eben. Unten die Ofenklappe `T`, gleich dahinter der Raum an der Klappe (1); rechts daneben,
  * unten offen, die Gästestube mit Oma Glimms Ofenbett `B` (ringsum Boden, so wacht die Figur in jeder Lage auf freiem
  * Feld auf); links hinter einem kurzen Gang die Vorratskammer `R`. Nach Norden der Gang (2), 3 Felder breit mit einem
- * Versatz, in seiner Ostwand das Bild der Durchreiche `h`, wo der Geheimweg ankommt; dann der Gang mit der Topf-Orgel (3),
- * 4 breit, sieben Töpfe `o` an der Stange über der Westseite, in ungleichen Abständen. Oben die Treppe `U` hinab in die
+ * Versatz; rechts davon die Gewürzstube `C` am Ende einer kurzen Kammer, weiter unten in seiner Ostwand das Bild der
+ * Durchreiche `h`, wo der Geheimweg ankommt; dann der Gang mit der Topf-Orgel (3), 4 breit, sieben Töpfe `o` an der Stange
+ * über der Ostseite (rechts, wenn Jonas nach Norden geht, wie Skizze 7a), in ungleichen Abständen. Oben die Treppe `U` hinab in die
  * Backstube; von der Ofenklappe sieht man geradeaus bis zu ihr
  */
 export const WARMGANG: InsideFloor = {
@@ -166,19 +168,19 @@ export const WARMGANG: InsideFloor = {
   rows: [
     '############################',
     '###############UU###########',
-    '##############o...##########',
-    '##############o...##########',
+    '##############...o##########',
+    '##############...o##########',
     '##############....##########',
-    '##############o...##########',
-    '##############o.3.##########',
+    '##############...o##########',
+    '##############..3o##########',
     '##############....##########',
-    '##############o...##########',
+    '##############...o##########',
     '##############....##########',
-    '##############o...##########',
-    '##############o...##########',
+    '##############...o##########',
+    '##############...o##########',
     '##############...###########',
-    '##############...###########',
-    '##############...###########',
+    '##############.......C######',
+    '##############........######',
     '##############...###########',
     '###############...h#########',
     '###############...h#########',
@@ -278,11 +280,9 @@ export const BACKSTUBE: InsideFloor = {
 };
 
 /**
- * Zone 3, der Speisesaal, oben (Hub-Seite: „Treppe (6) und der Saal mit der langen Tafel (7)“, dazu Gewürzstube C und
- * Teestube F): 41 × 35. Die Treppe `V` kommt in einem Block unter der Mitte an, der Aufgang (6) führt auf Höhe 0 nach
+ * Zone 3, der Speisesaal, oben (Hub-Seite: „Treppe (6) und der Saal mit der langen Tafel (7)“, dazu die Teestube F): 41 × 35. Die Treppe `V` kommt in einem Block unter der Mitte an, der Aufgang (6) führt auf Höhe 0 nach
  * Norden und eine Stufe hinauf in den Saal (7) auf Höhe 1, der rings um den Block liegt. Links die lange Tafel `L` mit
- * den Bänken `n`, an der Nordwand befestigt: Der Weg geht an ihr entlang, nicht um sie herum. Links die Gewürzstube `C`,
- * rechts die Teestube `F`. Oben die Treppe `W` zur Küchenhalle
+ * den Bänken `n`, an der Nordwand befestigt: Der Weg geht an ihr entlang, nicht um sie herum. Rechts die Teestube `F`. Oben die Treppe `W` zur Küchenhalle
  */
 export const SPEISESAAL: InsideFloor = {
   id: 'speisesaal',
@@ -308,8 +308,8 @@ export const SPEISESAAL: InsideFloor = {
     '####.................................####',
     '####.................................####',
     '####.................................####',
-    '#C.....................................F#',
-    '#.......................................#',
+    '####...................................F#',
+    '####....................................#',
     '####............###...####...........####',
     '####............###...####...........####',
     '####............###...####...........####',
@@ -345,8 +345,8 @@ export const SPEISESAAL: InsideFloor = {
     '####111111111111111111111111111111111####',
     '####111111111111111111111111111111111####',
     '####111111111111111111111111111111111####',
-    '#111111111111111111111111111111111111111#',
-    '#111111111111111111111111111111111111111#',
+    '####111111111111111111111111111111111111#',
+    '####111111111111111111111111111111111111#',
     '####111111111111###000####11111111111####',
     '####111111111111###000####11111111111####',
     '####111111111111###000####11111111111####',

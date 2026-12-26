@@ -2,7 +2,8 @@
 // oben (worlds/garten/mitwachsen-garten.test.ts), die Eisgrotte (worlds/eisgrotte/mitwachsen-eisgrotte.test.ts) und die
 // Glutküche (worlds/glutkueche/mitwachsen-glutkueche.test.ts) teilen es; jeder Ort gibt nur seine Pläne, Treppen, Tür
 // und was begehbar ist (`planTools`). Seit #255 X4a dazu: Stücke in der Wand (`inWallProblems`), feste Stücke ohne Weg
-// rundherum (`leansOnWall`), Spitzkehren (`turnsBack`) und der Geheimweg über Zonen in Zahlen (`secretWay`).
+// rundherum (`leansOnWall`), Spitzkehren (`turnsBack`), der Geheimweg über Zonen in Zahlen (`secretWay`) und die
+// Abzweigungen je Raum (`branchesPerRoom`, Hub-Seite: „höchstens eine Abzweigung je Raum“).
 
 import type { GeheimPlan, PlanCell } from './mitwachsen-inside-geheim';
 import {
@@ -15,6 +16,7 @@ import {
   type FloorCell,
   type InsideFloor,
   type InsideStair,
+  type Pocket,
 } from './mitwachsen-inside';
 
 /** Die vier Nachbarn eines Felds */
@@ -192,6 +194,67 @@ function wallTools(walk: PlanSetup['walk'], frontOf: (f: InsideFloor, k: FloorCe
   return { fromText, inWallProblems, leansOnWall, turnsBack, stepsFromCells };
 }
 
+/** Abzweigungen je Raum (seit #255 X4a, Review) */
+function branchTools(walk: PlanSetup['walk'], cellsOf: (f: InsideFloor, ch: string) => FloorCell[]) {
+  /** Nur die ganzen Sackgassen: `pockets` nennt eine an jeder Engstelle längs ihres Gangs einmal */
+  const wholePockets = (list: readonly Pocket[]) => {
+    const sets = list.map((p) => new Set(p.cells));
+    return list.filter(
+      (p, i) => !sets.some((o, j) => j !== i && o.size > p.cells.length && p.cells.every((k) => o.has(k))),
+    );
+  };
+  /** Ist der Weg an [c, r] breiter als 4 (ein Raum, kein Gang)? Gemessen nur über `core` */
+  const isWide = (core: (c: number, r: number) => boolean, c: number, r: number) => {
+    const run = (dc: number, dr: number) => {
+      let n = 0;
+      while (core(c + dc * (n + 1), r + dr * (n + 1))) n++;
+      return n;
+    };
+    return Math.min(1 + run(1, 0) + run(-1, 0), 1 + run(0, 1) + run(0, -1)) > 4;
+  };
+  /** Der Raum um das Feld `m`: zusammenhängend, was über `core` so breit ist wie `m` selbst */
+  const regionOf = (core: (c: number, r: number) => boolean, m: FloorCell) => {
+    const kind = isWide(core, ...m);
+    const region = new Set([m.join(',')]);
+    const todo = [m];
+    for (let i = 0; i < todo.length; i++) {
+      const [c, r] = todo[i]!; // i < Länge
+      for (const [dc, dr] of NEAR) {
+        const n: FloorCell = [c + dc, r + dr];
+        if (region.has(n.join(',')) || !core(...n) || isWide(core, ...n) !== kind) continue;
+        region.add(n.join(','));
+        todo.push(n);
+      }
+    }
+    return region;
+  };
+  /**
+   * Abzweigungen je Raum (Hub-Seite: „höchstens eine Abzweigung je Raum“): wie viele Nebenräume aus `list` (`pockets`)
+   * von jedem Raum mit einem Merkfeld aus `rooms` abgehen; es zählt nur die ganze Sackgasse. Der Raum eines Merkfelds
+   * ist, was ohne die Nebenräume zusammenhängend so breit ist wie das Merkfeld selbst: ein Saal (breiter als 4) bis an
+   * seine Gänge, ein Gang (höchstens 4 breit) bis an die Räume. Ein Nebenraum geht von dem Raum ab, in dem ein Feld vor
+   * seinem Eingang liegt. Ein fester Umkreis um das Merkfeld passt nicht: Ein großer Saal reicht weiter als ein Gang
+   */
+  const branchesPerRoom = (f: InsideFloor, rooms: readonly string[], list: readonly Pocket[]) => {
+    const whole = wholePockets(list);
+    const inPocket = new Set(whole.flatMap((p) => p.cells));
+    const core = (c: number, r: number) => walk(planAt(f, c, r)) && !inPocket.has(`${c},${r}`);
+    const touches = (p: Pocket, region: ReadonlySet<string>) =>
+      p.cells.some((k) => {
+        const [c, r] = parse(k);
+        return NEAR.some(([dc, dr]) => region.has(`${c + dc},${r + dr}`));
+      });
+    const out = new Map<string, number>();
+    for (const ch of rooms)
+      for (const m of cellsOf(f, ch)) {
+        const region = regionOf(core, m);
+        out.set(ch, whole.filter((p) => touches(p, region)).length);
+      }
+    return out;
+  };
+  return { branchesPerRoom };
+}
+
 /** Der Geheimweg eines Orts in Zahlen (seit #255 X4a) */
 function secretTools(
   { plans, walk }: PlanSetup,
@@ -278,5 +341,10 @@ function secretTools(
 export function planTools(setup: PlanSetup) {
   const base = baseTools(setup);
   const wall = wallTools(setup.walk, base.frontOf);
-  return { ...base, ...wall, secretWay: secretTools(setup, base, wall) };
+  return {
+    ...base,
+    ...wall,
+    ...branchTools(setup.walk, base.cellsOf),
+    secretWay: secretTools(setup, base, wall),
+  };
 }

@@ -24,12 +24,12 @@ Lage im Platz der Glutküche an der Stelle weit weg (`FAR_SLOTS.glutkueche`, 120
 
 | Zone | Größe | Lage | begehbar | Höhen | Räume am Hauptweg | Nebenräume |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 1 Warmer Gang (`warmgang`) | 28 × 30 | [2, 2] | 259 | 0 | 1 Raum an der Ofenklappe, 2 Gang (3 breit, ein Versatz, mit dem Bild der Durchreiche), 3 Gang mit der Topf-Orgel (4 breit, sieben Töpfe) | Gästestube (A, Bett `B`), Vorratskammer `R` (B) |
+| 1 Warmer Gang (`warmgang`) | 28 × 30 | [2, 2] | 269 | 0 | 1 Raum an der Ofenklappe, 2 Gang (3 breit, ein Versatz, mit dem Bild der Durchreiche), 3 Gang mit der Topf-Orgel (4 breit, sieben Töpfe an der Ostseite) | Gästestube (A, Bett `B`), Vorratskammer `R` (B), Gewürzstube `C` (C) |
 | 2 Backstube (`backstube`) | 38 × 32 | [33, 2] | 559 | 1, 0 | 4 Mehlgang (3 breit, ein Versatz), 5 die runde Backstube mit dem Plätzchen-Ofen | Mühlenkammer `D` (D), Aschenest `E` (E) |
-| 3 Speisesaal (`speisesaal`) | 41 × 35 | [2, 37] | 647 | 0, 1 | 6 Aufgang aus dem Block (3 breit), 7 der Saal mit der langen Tafel | Gewürzstube `C` (C), Teestube `F` (F) |
+| 3 Speisesaal (`speisesaal`) | 41 × 35 | [2, 37] | 641 | 0, 1 | 6 Aufgang aus dem Block (3 breit), 7 der Saal mit der langen Tafel | Teestube `F` (F) |
 | 4 Küchenhalle (`kuechenhalle`) | 42 × 28 | [46, 37] | 666 | 1, 0 | 8 Gang aus dem Block (3 breit), 9 die Halle mit dem Kochplatz am Kessel | Blasebalgkammer `G` (G) |
 
-Zusammen **2 131 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite für die Glutküche: 2 000 bis 2 600).
+Zusammen **2 135 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite für die Glutküche: 2 000 bis 2 600).
 
 Zeichen, begehbar: `.` Boden, `T` Tür (die Ofenklappe), `U`, `V`, `W` Treppen zwischen den Zonen, `1` bis `9` Mitte der Räume am Hauptweg (Boden, nur Merkfeld), die Funde `R`, `C`, `D`, `E`, `F`, `G` (die Buchstaben der Skizze, nur die Vorratskammer heißt `R`, weil `B` das Bett ist), `o` Boden unter einem Topf der Topf-Orgel (`TOPF`), `p` die Trittplatte vor dem Plätzchen-Ofen (`TRITT`), `k` der goldene Kochplatz (`KOCHPLATZ`), `B` das Ofenbett (fest gebaut wie in der Pyramide). Nicht begehbar: `#` Wand, `O` Plätzchen-Ofen in der Wand (`OFEN`), `X` der Kessel 4 × 3 (`KESSEL`), `S` Oma Glimms Ofenbank (`OFENBANK`), `L` die lange Tafel (`TAFEL`), `n` die Bänke der Fünkchen (`BANK`), `H` die Durchreiche und `h` ihr Bild drüben im warmen Gang (`DURCH`).
 
@@ -47,7 +47,8 @@ Weitere Daten für die späteren Schritte: `ZUTATEN` (was Jonas je Zone für die
 | Ein Haus mit Stockwerken | auf dem Hauptweg jeder Zone geht es nur in eine Richtung, je eine Stufe: warmer Gang eben, Backstube hinab (1 → 0), Speisesaal hinauf (0 → 1), Küchenhalle hinab (1 → 0) |
 | Keine Spitzkehre | der Hauptweg jeder Zone kommt seinem Anfang nie wieder näher (`turnsBack`) |
 | Gänge und Räume | Gang (2), Mehlgang (4), Aufgang (6) und Gang (8) 3 breit, der Gang mit der Topf-Orgel (3) 4 breit; je Zone mindestens 5 Felder Gang am Hauptweg; die Räume 1, 5, 7, 9 mindestens 6 breit |
-| Nebenräume | jede Sackgasse (`pockets`, Ziele `GOALS`: Tür, Treppen, Bett, die 9) höchstens 6 Felder tief und mit ihrem Fund am Ende; jeder Fund in einer Sackgasse; Vorratskammer im Gang, Mühlenkammer und Aschenest in der Backstube, Gewürz- und Teestube im Saal, Blasebalgkammer in der Halle |
+| Nebenräume | jede Sackgasse (`pockets`, Ziele `GOALS`: Tür, Treppen, Bett, die 9) höchstens 6 Felder tief und mit ihrem Fund am Ende; jeder Fund in einer Sackgasse; Vorratskammer und Gewürzstube im warmen Gang, Mühlenkammer und Aschenest in der Backstube, Teestube im Saal, Blasebalgkammer in der Halle |
+| Höchstens eine Abzweigung je Raum | Hub-Seite, Verlaufen: jeder Raum 1 bis 9 hat höchstens einen Nebenraum (`branchesPerRoom`: der Raum eines Merkfelds ist, was ohne die Nebenräume zusammenhängend so breit ist wie das Merkfeld, ein Saal breiter als 4, ein Gang höchstens 4; ein Nebenraum zählt für den Raum vor seinem Eingang). Gemessen: Gänge 2 und 3 (ein Gang) die Gewürzstube, 1 die Vorratskammer, 4 die Mühlenkammer, 5 das Aschenest, 7 die Teestube, 9 die Blasebalgkammer |
 | Treppen | Paare `U` Gang–Backstube, `V` Backstube–Speisesaal, `W` Speisesaal–Küchenhalle, je 2 breit mit Absatz (`stairProblems`) |
 | Hauptweg 1 bis 9 | jeder Raum genau einmal: 1–3 im warmen Gang, 4–5 in der Backstube, 6–7 im Speisesaal, 8–9 in der Küchenhalle, in jeder Zone weiter weg vom Übergang zurück |
 | Das nächste Ziel vorn | vom Absatz jedes Eingangs sieht man gerade zur Treppe tiefer hinein, in der Küchenhalle zum Kessel (`inSight`) |
@@ -56,7 +57,7 @@ Weitere Daten für die späteren Schritte: `ZUTATEN` (was Jonas je Zone für die
 | Geheimweg | genau einer: die Durchreiche `H` in der geraden Ostwand der Küchenhalle, 2 Felder, davor je ein Feld Boden, dahinter nichts Begehbares, höchstens 30 Schritte von der Ankunft. Drüben steht Jonas im Gang (2) des warmen Gangs auf Boden vor dem Bild `h`, den Blick in den Gang, höchstens 15 Schritte bis zur Ofenklappe und zum Bett. Er spart den Weg zurück durch alle Zonen (Test: über 80 Schritte). Gleich neben der Reihe davor ein Feld Boden für den Wegweiser mit dem Bett (#255 K3) |
 | Kochplatz | der Kessel 4 × 3 an der Rückwand der Küchenhalle (`leansOnWall`: kein Weg um ihn herum), Oma Glimms Ofenbank daneben an der Wand; der goldene Kochplatz 2 × 2 gleich vor dem Kessel, schmaler als er, vom Absatz der Treppe in derselben Spalte geradeaus erreicht, der ganze Hauptweg der Halle in einer Spalte |
 | Tafel | die lange Tafel (2 breit, mindestens 8 lang, in der Richtung des Wegs) lehnt an der Wand, kein Weg um sie herum; mindestens 12 Bänke für die Fünkchen gleich daneben, jede mit Boden davor; der Hauptweg geht neben ihr her |
-| Topf-Orgel | sieben Töpfe nur im Gang (3), in einer Reihe längs des Gangs, in ungleichen Abständen (nie im Takt) |
+| Topf-Orgel | sieben Töpfe nur im Gang (3), in einer Reihe längs der Ostwand (rechts, wenn Jonas nach Norden geht), in ungleichen Abständen (nie im Takt) |
 | Plätzchen-Ofen | 2 Felder in der Wand der Backstube, nur von einer Seite zu sehen, die Trittplatte 2 Felder gleich davor |
 | Geschichte und Wesen | aus jeder der ersten drei Zonen eine Zutat (`ZUTATEN`), in der Küchenhalle der Kochplatz; zwei Wesen (`WESEN`) mit ihren Plätzen im Plan |
 
@@ -68,15 +69,16 @@ Statt die Prüfungen der Eisgrotte zu kopieren, sind die allgemeinen Teile ins n
 - `leansOnWall`: ein festes Stück (Kessel, Tafel) berührt über die acht Nachbarn die Außenwand; dann führt kein Weg rundherum.
 - `turnsBack`: wo ein Weg seinem Anfang wieder näher kommt (Spitzkehre), unabhängig von der Himmelsrichtung.
 - `secretWay`: der Geheimweg in Zahlen (Wand, Bild drüben, Blick, Schritte von der Ankunft, zur Tür und zum Bett drüben, der Weg zu Fuß zurück über die Zonen, Platz für den Wegweiser).
+- `branchesPerRoom`: wie viele Nebenräume von jedem Raum mit Merkfeld abgehen (Hub-Seite: „höchstens eine Abzweigung je Raum“); nur ganze Sackgassen zählen, nicht jede Engstelle darin.
 
 Die Eisgrotte nutzt `inWallProblems` und `secretWay` jetzt auch (ihre Zahlen bleiben); der Garten oben hat keine Geheimwand und bleibt, wie er ist.
 
 ### Wo der Plan offen war, nächstliegend gewählt
 
-- **Nebenräume je Zone:** Die Hub-Seite nennt B bis G ohne Zone. Gewählt nach der Geschichte („aus jeder Zone etwas“): Vorratskammer (Beeren) im warmen Gang; Mühlenkammer (Mehl) und Aschenest (Asche der Öfen) an der Backstube; Gewürzstube und Teestube (die Gläser) am Speisesaal; Blasebalgkammer in der Küchenhalle beim Kessel.
+- **Nebenräume je Zone:** wie in Skizze 7b: Gästestube (A), Vorratskammer (B) und Gewürzstube (C) im warmen Gang, die Gewürzstube rechts vom Gang (2) gegenüber der Vorratskammer; Mühlenkammer (D) und Aschenest (E) an der Backstube; Teestube (F) am Speisesaal; Blasebalgkammer (G) in der Küchenhalle beim Kessel. Die Geschichte („aus jeder Zone etwas“) geht so auch: Das Glas für den Saal kommt aus der Teestube. Die Vorratskammer hängt am Raum an der Ofenklappe (1), nicht am Gang (2), damit jeder Raum höchstens eine Abzweigung hat.
 - **Zwei Wesen:** Die Hub-Seite nennt zwei (Oma Glimm, die Fünkchen); das Issue erlaubt 2 bis 4. Es bleibt bei den zweien der Hub-Seite.
 - **Ankunft im Block:** Damit jedes Feld höchstens 30 Schritte vom Übergang liegt und der Ort trotzdem über 2 000 Felder kommt, kommen die Treppen in Speisesaal und Küchenhalle in einem Block unter der Mitte an (wie im Flockensaal der Eisgrotte). Der Aufgang (6) und der Gang (8) sind die Gänge aus dem Block hinaus.
 - **Höhen:** „Eine Treppe tiefer“ und „oben“ sind die Stockwerke (Zonen). In jeder Zone geht der Hauptweg nur in eine Richtung: hinab in die Backstube, hinauf in den Saal, hinab vom Gang (8) in die Halle, so schaut Jonas vom Gang auf den Kessel.
 - **Durchreiche drüben:** „Er steht wieder im warmen Gang“: Er kommt im Gang (2) heraus, nicht in der Gästestube; das Bild der Durchreiche sitzt in dessen Ostwand, nah an der Ofenklappe.
-- **Topf-Orgel:** Sieben Töpfe hängen über der Westseite des 4 breiten Gangs (3). Die Abstände sind 1 und 2 Felder gemischt, damit sie beim Gehen nicht im Takt klingen.
+- **Topf-Orgel:** Sieben Töpfe hängen über der Ostseite des 4 breiten Gangs (3), rechts, wenn Jonas nach Norden geht, wie Skizze 7a („Rechts hängen sieben Kupfertöpfe an einer Stange“). Die Abstände sind 1 und 2 Felder gemischt, damit sie beim Gehen nicht im Takt klingen.
 - **Kochplatz 2 × 2:** schmaler als der Kessel (4 breit), damit der Kessel von jedem Feld des Platzes geradeaus vor Jonas steht und die Kamera nur einen Blick braucht.
