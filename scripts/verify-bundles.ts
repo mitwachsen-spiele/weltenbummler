@@ -263,6 +263,22 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Wasser',
+    pages: /^index\.html$/,
+    parts: [
+      // Wasserwelt hinter dem Muscheltor (Plan docs/games/wasserwelt.md, #235), W0: noch ohne eigene Welt, nur die
+      // See-Probe für die Bildrate (mit `?entwickler=wasser&probe=…`); hinter `WASSER_LIVE`, bis W11 nur per
+      // Entwickler-Schalter geholt
+      { chunks: /\/welt-wasser\.[\w-]+\.js$/ },
+      // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
+      { chunks: /\/welt-wasser-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wasser)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 2,2 KB (2 299 Bytes, 25.12.2026, W0): neues Paket, Startgrenze nach gemessen + 10 % (die Wüste brauchte
+    // am Ende gut 180 KB; die Wasserwelt wächst mit jeder Lieferung nach der Regel)
+    budget: 2.5 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Bahn',
     pages: /^index\.html$/,
     parts: [

@@ -65,6 +65,7 @@ export const SPARKS = {
   sand: ['#ffd98a', '#ffffff', '#ecd9a2'], // … auf der Wiese der Oase: Vanille, Weiß und Sand wie das Sandtor (#217)
   pyramide: ['#ecd9a2', '#ffffff', '#d9bf7f'], // … in der Pyramide (#234; dort wohnt kein Tier der Leiste): Sand und Weiß, kein Gold
   garten: ['#bfe8cf', '#ffffff', '#d8c8f0'], // … im Garten oben (#255 X1b; kein Tier der Leiste): Mint, Weiß und Lila wie die Grotte, kein Gold
+  wasser: ['#a6dcfb', '#ffffff', '#f6c0c8'], // … am Pfahlhaus der Wasserwelt (#235): Glanz, Weiß und Muschelrosa wie das Muscheltor
   // Funken der Feuerwesen der Lava-Welt beim ersten Treffen (#137 Aufgabe 5): Gelb, Orange, Rot, sie verglühen
   feuer: ['#ffe46a', '#ff8a2a', '#e2402c', '#fff0b8'],
 } as const;

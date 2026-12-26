@@ -54,6 +54,7 @@ afterEach(() => {
   tryWegweiser(false);
   for (const id of INSIDE_IDS) tryInside(id, false);
   tryLive('sand', false);
+  tryLive('wasser', false);
 });
 
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
@@ -199,6 +200,7 @@ describe('Schilder: eins je freigeschaltetem Ort, Bild statt Schrift, leuchtet n
   it('in der Reihe der Tür-Kette, je Ort sein eigenes Bild', () => {
     tryWegweiser();
     tryLive('sand');
+    tryLive('wasser'); // das Riff hängt seit #235 W0 am Schalter der Wasserwelt
     for (const id of INSIDE_IDS) tryInside(id);
     const ids = lichtungSigns(POST, gates, {}, 4).map((s) => s.id);
     expect(ids).toEqual(STAGE_PLACES.map((p) => p.id));
@@ -253,6 +255,7 @@ describe('Richtung: jedes Schild zeigt zum Tor der Welt seines Orts, in jeder La
   it.each(seedsFor(seedRange(1, 300), seedRange(1, 40)))('Seed %i: höchstens 22,5° neben dem Tor', (seed) => {
     tryWegweiser();
     tryLive('sand');
+    tryLive('wasser'); // das Riff hängt seit #235 W0 am Schalter der Wasserwelt
     for (const id of INSIDE_IDS) tryInside(id);
     const gates = gatePlaces(seed);
     const signs = lichtungSigns(POST, gates, {}, 4);
@@ -283,6 +286,7 @@ describe('Richtung: jedes Schild zeigt zum Tor der Welt seines Orts, in jeder La
   const all = (seed: number) => {
     tryWegweiser();
     tryLive('sand');
+    tryLive('wasser'); // das Riff hängt seit #235 W0 am Schalter der Wasserwelt
     for (const id of INSIDE_IDS) tryInside(id);
     return lichtungSigns(POST, gatePlaces(seed), {}, 4);
   };
@@ -362,6 +366,7 @@ describe('Richtung: jedes Schild zeigt zum Tor der Welt seines Orts, in jeder La
   it.each([1, 42, ...waldFirst])('Seed %i: in der gebauten Welt zeigt jedes Schild zum Tor seiner Welt', (seed) => {
     tryWegweiser();
     tryLive('sand');
+    tryLive('wasser'); // das Riff hängt seit #235 W0 am Schalter der Wasserwelt
     for (const id of INSIDE_IDS) tryInside(id);
     const world = createWorld(seed, ALL, BUILT);
     expect(world.cell(...POST).deco).toBe('wegweiser');

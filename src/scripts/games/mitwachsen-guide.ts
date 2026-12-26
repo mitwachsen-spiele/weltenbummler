@@ -161,13 +161,15 @@ export type Meeting = { openGates: readonly GateId[]; met: readonly string[]; ga
  * Wolkenwelt mit, Lava-, Wald- und Wüstenwelt nicht, für den alten Specht (Tor im Spechtbaum, #147) zählen Wolken- und
  * Lava-Welt mit, Wald- und Wüstenwelt nicht, für die Erdmännchen (Sandtor, #217) zählt jede Welt außer der Wüste. Ihre
  * Arten stehen schon in `REGIONS`, bevor ihr Tor aufgeht (die Wald-Welt ab Aufgabe 1 von #147, die Wüste ab Aufgabe 4
- * von #217)
+ * von #217). Die Wasserwelt (#235) zählt für keinen früheren Boten mit; für die Otter (Muscheltor, W11) zählt jede Welt
+ * außer ihr (die Bedingung „alle Arten der Wüste getroffen“ schärft W11)
  */
 export const OPENING: Readonly<Record<LiveId, readonly LiveId[]>> = {
-  wolken: ['wolken', 'lava', 'wald', 'sand'],
-  lava: ['lava', 'wald', 'sand'],
-  wald: ['wald', 'sand'],
-  sand: ['sand'],
+  wolken: ['wolken', 'lava', 'wald', 'sand', 'wasser'],
+  lava: ['lava', 'wald', 'sand', 'wasser'],
+  wald: ['wald', 'sand', 'wasser'],
+  sand: ['sand', 'wasser'],
+  wasser: ['wasser'],
 };
 
 /**

@@ -39,6 +39,7 @@ export const SCATTER: Record<RegionId, { bed: number; apart: number; haunt?: num
   sand: { bed: 8, apart: 5, haunt: 4 }, // Wüstenwelt: jedes erste Tier nah an seinem Lieblingsort (Aufgabe 4, #217)
   pyramide: { bed: 8, apart: 5 }, // Pyramide von innen (#234): keine Tiere der Leiste, die Wesen kommen mit P9
   garten: { bed: 8, apart: 5 }, // Garten oben (#255 X1b): keine Tiere der Leiste, seine Wesen bringt sein Paket
+  wasser: { bed: 8, apart: 5, haunt: 4 }, // Wasserwelt: jedes erste Tier nah an seinem Lieblingsort (W5, #235)
   hoehle: { bed: 8, apart: 5, haunt: 4 }, // Grotte: jedes erste Tier nah an seinem Fundort
 };
 

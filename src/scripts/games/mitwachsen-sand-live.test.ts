@@ -23,7 +23,7 @@ import {
   tryLive,
   withoutLive,
 } from '../../data/games/mitwachsen-live';
-import { SAND, SAND_ROOM, type Spot } from '../../data/games/worlds/sand/mitwachsen-sand';
+import { SAND, SAND_ROOM } from '../../data/games/worlds/sand/mitwachsen-sand';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
 import {
   BAHN_PACK,
@@ -35,11 +35,11 @@ import {
   WOLKEN_PACK,
   bareOf,
   printOf,
+  roomFields,
+  roomFrame,
   worldOf,
 } from './test-worlds';
-import { createWorld, kesselPlace, type World } from './mitwachsen-world';
-import { straightCentre } from './mitwachsen-behind';
-import type { Beyond, Gang, WorldPack } from './mitwachsen-pack-types';
+import { createWorld, type World } from './mitwachsen-world';
 
 afterEach(() => tryLive('sand', false));
 
@@ -93,7 +93,7 @@ const MOVED_SEEDS = [1, 2, 28, 367] as const;
 
 describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
   it('ist an, wie die Schalter von Wolken-, Lava- und Wald-Welt; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand']);
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']); // seit #235 W0 dazu die Wasserwelt (aus)
     expect(SAND_LIVE).toBe(true);
     expect(liveOn('sand')).toBe(true);
     tryLive('sand', false);
@@ -124,6 +124,7 @@ describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
       'sand',
       'pyramide',
       'garten', // #255 X1b: der Garten oben, eine Gegend in der Grotte an der Stelle weit weg
+      'wasser', // seit #235 W0
       'hoehle',
     ]);
     const sand = REGIONS.find((r) => r.id === 'sand') as Region;
@@ -141,7 +142,7 @@ describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
 
 describe('Auslöser der späten Welten mit der Wüste (`OPENING`)', () => {
   it('für die Erdmännchen zählt jede Art außer denen der Wüste, die Wald-Arten eingeschlossen', () => {
-    expect(OPENING.sand).toEqual(['sand']);
+    expect(OPENING.sand).toEqual(['sand', 'wasser']); // die Wasserwelt (#235) zählt nie mit
     expect(allMet({ openGates: OPEN, met: ALL_MET }, OPENING.sand)).toBe(true);
     const first = WALD_MET[0]!;
     expect(unmet({ openGates: OPEN, met: ALL_MET.filter((id) => id !== first) }, OPENING.sand)).toBe(
@@ -150,9 +151,9 @@ describe('Auslöser der späten Welten mit der Wüste (`OPENING`)', () => {
   });
 
   it('Glitzi, Pünktchen und der alte Specht fragen nie nach Arten der Wüste: dieselbe Bedingung wie vor #217', () => {
-    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand']);
-    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand']);
-    expect(OPENING.wald).toEqual(['wald', 'sand']);
+    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
+    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand', 'wasser']);
+    expect(OPENING.wald).toEqual(['wald', 'sand', 'wasser']);
     const noWald = ALL_MET.filter((id) => !WALD_MET.includes(id));
     expect(allMet({ openGates: ['eis', 'hoehle', 'wolken', 'lava'], met: noWald }, OPENING.wald)).toBe(true);
   });
@@ -219,47 +220,10 @@ describe('ohne SAND_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor de
   });
 });
 
-/**
- * Lage des Raums der Wüste im Raster ihres Gangs (`kesselPlace` mit einem Paket, das nur fragt): der Gang samt Lage neben
- * ihm (`Gang.aside`, bei einer Welt, die ausweicht, immer gesetzt) und die Mitte des Raums (u = `side`, t = `centre`).
- * Eine Lage [quer, nach Norden] des Raums liegt bei u = `side` + quer, t = `centre` + nach Norden
- */
-function sandFrame(seed: number) {
-  let got: { gang: Gang; beyond: Beyond } | undefined;
-  const probe: WorldPack = {
-    id: 'sand',
-    gate: 'sand',
-    place: (_s, gang, beyond) => ((got = { gang, beyond }), { bed: gang.at(0, gang.end), cells: [] }),
-  };
-  kesselPlace(seed, probe);
-  const { gang, beyond } = got!;
-  const centre = gang.aside?.centre ?? straightCentre(gang, beyond, SAND_ROOM);
-  const side = gang.aside?.side ?? 0;
-  const at = ([q, n]: Spot): Point => gang.at(side + q, centre + n);
-  return { gang, centre, side, at };
-}
-
-/**
- * Felder im Land der Wüste (`GatePlace.land`, jedes zweite), gesucht im ganzen Raum samt Steg: im Raster ihres Gangs
- * vom Ende des Gangs bis zum Nordrand des Raums samt Abstand, quer über den Gang und den Raum samt Abstand. So liegt
- * die freie Stelle für das Innere sicher im Suchfeld, auch wenn die Wüste neben dem Gang weit draußen liegt
- */
-function sandFields(w: World): Point[] {
-  const land = w.gates.get('sand')!.land!;
-  const { gang, centre, side } = sandFrame(w.seed);
-  const { rx, ry, gap } = SAND_ROOM;
-  const [u0, u1] = [
-    Math.min(-gang.half - gang.wall, side - rx) - gap,
-    Math.max(gang.half + gang.wall, side + rx) + gap,
-  ];
-  const out: Point[] = [];
-  for (let t = gang.end + 1; t <= centre + ry + gap; t += 2)
-    for (let u = u0; u <= u1; u += 2) {
-      const [x, y] = gang.at(u, t);
-      if (land(x, y)) out.push([x, y]);
-    }
-  return out;
-}
+/** Lage des Raums der Wüste im Raster ihres Gangs (`roomFrame` in test-worlds.ts) */
+const sandFrame = (seed: number) => roomFrame(seed, 'sand', SAND_ROOM);
+/** Felder im Land der Wüste (`roomFields` in test-worlds.ts, jedes zweite, im ganzen Raum samt Steg) */
+const sandFields = (w: World) => roomFields(w, 'sand', SAND_ROOM);
 
 /** Felder anderer Welten im Land der Wüste, als Meldung */
 const clashes = (w: World) =>

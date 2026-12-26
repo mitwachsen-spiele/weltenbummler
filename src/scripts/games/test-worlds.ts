@@ -19,11 +19,12 @@ import { pack as sand } from './worlds/sand';
 import { pack as pyramide } from './worlds/pyramide';
 import { pack as garten } from './worlds/garten';
 import { DIRS } from '../../lib/games/front';
-import type { GateId } from '../../data/games/mitwachsen';
+import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
 import { canStep, createWorld, gatePlaces, kesselPlace, stegPlace, type World } from './mitwachsen-world';
 import { addModels } from './mitwachsen-packs';
-import type { WorldPack } from './mitwachsen-pack-types';
+import type { Beyond, Gang, PackId, WorldPack } from './mitwachsen-pack-types';
+import { straightCentre } from './mitwachsen-behind';
 
 addModels(eis.models, {}, {}, eis.outlines); // wie im Spiel, wenn das Paket ankommt: Modelle der Eis-Tiere samt Grundform
 addModels(hoehle.models, hoehle.roosts, {}, hoehle.outlines); // und der Höhlen-Tiere samt der Fledermaus kopfüber und Grundform
@@ -182,20 +183,91 @@ export function farTooNear(seeds: readonly number[], packs: readonly WorldPack[]
   return out;
 }
 
-/** Alle Felder, die von `start` aus zu Fuß erreichbar sind (bis `limit` Felder) */
-export function reachable(world: World, open: GateId[], start: readonly [number, number], limit = 30000) {
-  const seen = new Set<string>([`${start[0]},${start[1]}`]);
+/**
+ * Lage des Raums `room` der Welt hinter dem Tor `gate` im Raster ihres Gangs (`kesselPlace` mit einem Paket, das nur
+ * fragt): der Gang samt Lage neben ihm (`Gang.aside`, bei einer Welt, die ausweicht, immer gesetzt) und die Mitte des
+ * Raums (u = `side`, t = `centre`). Eine Lage [quer, nach Norden] des Raums liegt bei `at([quer, nach Norden])`. Für die
+ * Abdruck-Tests der Welten mit freier Stelle (die Wüste, #217; die Wasserwelt, #235)
+ */
+export function roomFrame(seed: number, gate: GateId & PackId, room: Room) {
+  let got: { gang: Gang; beyond: Beyond } | undefined;
+  const probe: WorldPack = {
+    id: gate,
+    gate,
+    place: (_s, gang, beyond) => ((got = { gang, beyond }), { bed: gang.at(0, gang.end), cells: [] }),
+  };
+  kesselPlace(seed, probe);
+  const { gang, beyond } = got!;
+  const centre = gang.aside?.centre ?? straightCentre(gang, beyond, room);
+  const side = gang.aside?.side ?? 0;
+  const at = ([q, n]: readonly [number, number]): Point => gang.at(side + q, centre + n);
+  return { gang, centre, side, at };
+}
+
+/**
+ * Felder im Land der Welt hinter `gate` (`GatePlace.land`, jedes zweite), gesucht im ganzen Raum `room` samt Steg: im
+ * Raster ihres Gangs vom Ende des Gangs bis zum Nordrand des Raums samt Abstand, quer über den Gang und den Raum samt
+ * Abstand. So liegt eine freie Stelle im Raum sicher im Suchfeld, auch wenn die Welt neben dem Gang weit draußen liegt
+ */
+export function roomFields(w: World, gate: GateId & PackId, room: Room): Point[] {
+  const land = w.gates.get(gate)!.land!;
+  const { gang, centre, side } = roomFrame(w.seed, gate, room);
+  const { rx, ry, gap } = room;
+  const [u0, u1] = [
+    Math.min(-gang.half - gang.wall, side - rx) - gap,
+    Math.max(gang.half + gang.wall, side + rx) + gap,
+  ];
+  const out: Point[] = [];
+  for (let t = gang.end + 1; t <= centre + ry + gap; t += 2)
+    for (let u = u0; u <= u1; u += 2) {
+      const [x, y] = gang.at(u, t);
+      if (land(x, y)) out.push([x, y]);
+    }
+  return out;
+}
+
+/**
+ * Schritte zu Fuß von `start` zu jedem erreichbaren Feld (Breitensuche bis `limit` Felder), als „x,y“ → Schritte. Ein
+ * Bett ist kein Feld zum Stehen: Wer zu einem Bett will, sucht ein Feld daneben (`stepsNear`)
+ */
+export function walkSteps(world: World, open: readonly GateId[], start: readonly [number, number], limit = 30000) {
+  const steps = new Map<string, number>([[`${start[0]},${start[1]}`, 0]]);
   const queue: [number, number][] = [[start[0], start[1]]];
-  for (let i = 0; i < queue.length && seen.size < limit; i++) {
+  for (let i = 0; i < queue.length && steps.size < limit; i++) {
     const [x, y] = queue[i]!; // Index statt shift(): shift kopiert die ganze Schlange, bei 30000 Feldern spürbar
+    const n = steps.get(`${x},${y}`)! + 1;
     for (const [dx, dy] of Object.values(DIRS)) {
       const k = `${x + dx},${y + dy}`;
-      if (seen.has(k) || !canStep(world, open, x, y, x + dx, y + dy)) continue;
-      seen.add(k);
+      if (steps.has(k) || !canStep(world, open, x, y, x + dx, y + dy)) continue;
+      steps.set(k, n);
       queue.push([x + dx, y + dy]);
     }
   }
-  return [...seen].map((k) => k.split(',').map(Number) as [number, number]);
+  return steps;
+}
+
+/** Alle Felder, die von `start` aus zu Fuß erreichbar sind (bis `limit` Felder) */
+export function reachable(world: World, open: GateId[], start: readonly [number, number], limit = 30000) {
+  return [...walkSteps(world, open, start, limit).keys()].map((k) => k.split(',').map(Number) as [number, number]);
+}
+
+/**
+ * Wenigste Schritte von `start` bis gleich neben `goal` (oder auf es), `undefined` ohne Weg (bis `limit` Felder): etwa vom
+ * Ende eines Gangs zum Bett seiner Welt
+ */
+export function stepsNear(
+  world: World,
+  open: readonly GateId[],
+  start: readonly [number, number],
+  goal: readonly [number, number],
+  limit = 30000,
+): number | undefined {
+  let best: number | undefined;
+  for (const [k, n] of walkSteps(world, open, start, limit)) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    if (Math.abs(x - goal[0]) + Math.abs(y - goal[1]) <= 1 && (best === undefined || n < best)) best = n;
+  }
+  return best;
 }
 
 const bare = new Map<number, World>();
