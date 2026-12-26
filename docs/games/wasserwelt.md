@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W4 (Zuhause) und W5 (Tiere) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W4 (Zuhause) und W5 (Tiere) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -30,7 +30,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | --- | --- | --- | --- |
 | W0 | Platz und Schalter (**gebaut**, unten) | Gegend, Schalter und Raum mit freier Fläche, Abdruck-Test; Grotten-Verschiebungen über Seeds 1–900 mit und ohne Fläche; See-Probe für die Bildrate | Wüste Aufgabe 10, P3a |
 | W1 | Grundriss (**gebaut**, unten) | See, Insel, Strand, Stege (`'steg'`), Brücke und Bettplatz; alles zu Fuß erreichbar, höchstens 80 Schritte, keine Sackgassen; dazu die offenen Punkte aus W0 (Fälle ohne Platz, Grotte in 660) | W0 |
-| W2 | Riff als Rand | 2D, 3D und Kontrast | W1 |
+| W2 | Riff als Rand (**gebaut**, unten) | 2D, 3D und Kontrast | W1 |
 | W3 | Wasserbild | Schimmern, Schaum, Glanz in 2D, Bildrate am Bett und über dem See (nur, wenn die Probe aus W0 gut war) | W1 |
 | W4 | Zuhause (**gebaut**, unten) | Pfahlhaus mit Bett, Tröge, Kokosnüsse und Seegras, die langsam nachwachsen | W1 |
 | W5 | Tiere | 8 × 4; Schwimmer an festen Stellen in Treffweite vom Ufer, Treffen vom Boot über `onTick`; Prüfung auf doppelte Arten über alle Gegenden | W1 |
@@ -254,6 +254,68 @@ Ob Jonas' Welt zu diesen Seeds gehört, zeigt ihr Welt-Code im Menü (vor W12 pr
 - **Längere Wege zur Grotte** in 209, 745 und 660 durch die Rettung (oben, „Zur Entscheidung des Vaters“).
 - Aus W0 weiter offen: Welt-Code von Jonas' Welt prüfen, Bildrate auf Jonas' Tablet.
 
+## W2: Riff als Rand (#235, 26.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-wasser-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=wasser`: Ringsum steht statt des Platzhalters ein Riff aus hellen, runden Felsen mit nassem, dunklem Fuß und weißem Schaum, im Norden hinter dem See als hohe Klippe (Konzept „Der Rand“). Muster war Aufgabe 2b der Wüste (Sandberge), mit ihrer Lehre: Aussehen in 2D und 3D und Kontrast in einer Lieferung.
+
+### Gebaut
+
+- **Felder bleiben, wie der Grundriss sie legt** (`riff`, fest, Gegend `border`, Höhe des Bodens). Die Höhe im Bild steht beim Bau in `Cell.note` (Zehntel eines Blocks über dem Boden; `riffHeights` in `worlds/wasser/mitwachsen-wasser-riff.ts`, Maße `WASSER.riff`), so zeichnen 2D und 3D dieselben Felsen.
+- **Höhe:** Die innerste Reihe liegt mindestens 2 über jedem begehbaren Nachbarn (Regel am Rand wie bei den Sandbergen, `needAt`), die zweite Reihe auf halbem Weg zum Kamm, dahinter der Kamm (`crestAt`): im Süden und bis zur Mitte der Fläche 2,6, nach Norden weich bis zur hohen Klippe 5,4 hinter dem See. Je Feld bis 0,35 höher: runde Felsen statt einer Mauer. Anders als die Dünen ohne Glätten über die Nachbarn (Felsen dürfen Stufen haben).
+- **Vorn zur Kamera:** Liegt ein Fels bis 6 Reihen vor einem Feld der Wasserwelt, auf dem man steht (in seiner Spalte nach Norden), steigt er nur so steil wie die Sichtlinie in 2D (2 + 1,1 je Reihe) und ist durchscheinend wie Laub (`see`; `crowns` in 2D und 3D, auch vor Tieren und den späteren Booten). Hinten bleibt das Riff fest.
+- **Bild** (`riffBoxes` in `worlds/wasser/mitwachsen-wasser-riff-look.ts`): je Feld ein Fels aus Lagen, die nach oben schmaler werden (`RIFF_MASS`): am Rand vier (Sockel, zwei Lagen, Kuppe), tief im Riff drei; die oberen Lagen je Feld etwas versetzt. Hell und warmgrau wie die Skizze (`WASSER_COLORS.riff` #bdb6a8/#d6d0c2, `riffZwei` je Feld abwechselnd, die Kuppe am hellsten `riffKuppe` #e4dfd3). Ohne helle Oberkante und in 3D ohne Schattenwurf (`plain`, wie die Sandberge), vorn durchscheinend auch ohne Schattenwurf (`noShadow`).
+- **Nasser Fuß mit Schaum:** an jeder Seite zu einem Feld der Wasserwelt, auf dem man steht, und zum Wasser des Sees ein nasser, dunkler Fuß (`riffNass` #2a3437/#253033, 0,26 hoch, 0,16 ins Feld; der Fels tritt dort 0,05 zurück), darauf zwei bis drei weiße Schaumflocken (`schaum` #f4fbfb), je Feld anders lang, tief und hoch, auf jeder zweiten ein Bläschen. Tief im Riff nur Fels. An der Klippe im Norden liegt der Fuß gleich über dem Wasser (Wasser im Bild bei 0,8, der Fuß ab 1).
+- **Antwort beim Dagegenlaufen:** Rand-Art `riff` (`PACK_EDGES` in `mitwachsen-edge.ts`): der weiche Ton wie an jedem Rand und ein paar weiße Schaumflocken (`puffs`, dieselben Flocken wie am Wolkenwulst), bei reduzierter Bewegung nur der Ton. Höchstens alle 1,5 s, kein neuer Ton.
+- **Kein Weg hinaus, nichts Fremdes sichtbar:** `wasser` steht in `WALLED` (`mitwachsen-fog.ts`).
+- **Karte:** das Riff im Ton seines nassen Fußes (`WASSER_MAP.riff` #253033; klein wäre der helle Fels vom Sand kaum zu unterscheiden).
+- **Messung:** `scripts/measure-wasser.ts` kann mit `SPOT=rand` vor der Klippe im Norden messen, `PROBES=` (leer) nur ohne Probe.
+
+### Gemessen
+
+| Prüfung | gemessen |
+| --- | --- |
+| Kontrast des nassen Fußes, wie 2D zeichnet (Test, gegen jeden Ton von Sand, Gras und Weg mit 5 % Weiß) | oben 3,47 gegen den dunklen Ton des Wegs #b48d58 und 3,48 gegen das dunkle Gras #58a73a (das Kleinste), gegen Sand 5,5 bis 7,5, Seiten 4,95 bis 10,7; die hellen Felsen allein unter 3 : 1 (auch das prüft der Test) |
+| Kontrast des nassen Fußes, wie 3D zeichnet (Test, `litColor`, oben und jede Seite, gegen die beleuchteten Böden) | mindestens 3 : 1 |
+| Kontrast im Bild (Pixel, Seed 1, vor der Klippe im Norden, gegen den Sand davor) | 2D: Fuß #1e2527 bis #262c2e 7,9 bis 8,5, Fels #a09b8d 1,5; 3D: Fuß #151e20 8,5 bis 10,1, Fels #787c73 2,1 bis 2,6 |
+| Felsen je Welt (Seeds 1, 2, 16) | über 800; innerste Reihe über 200, über 40 mindestens 5 hoch (Klippe); über 150 Felsen mit einer Seite zum Land, über 5 zum See |
+| Quader je Fels | tief im Riff 3, am Rand 4 Lagen plus je offener Seite der Fuß und 2 bis 6 Schaumflocken |
+
+**Bildrate** mit `node scripts/measure-wasser.ts` (`PROBES=`, `SPOT=bett` und `SPOT=rand`), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe; vorher der Bau von W5 (Platzhalter), nachher dieser:
+
+| Ansicht und Ort | vorher | nachher |
+| --- | --- | --- |
+| 3D am Bett, Bilder je s (`render`) | 35,3–35,4 (0,38–0,40 ms) | 37,0 (0,38 ms) |
+| 3D vor der Klippe im Norden | 24,4–24,5 (0,40–0,41 ms) | 24,7 (0,36–0,38 ms) |
+| 2D am Bett, ms je Bild in `draw` | 1,41 | 1,47–1,49 (59,8 Bilder je s) |
+| 2D vor der Klippe im Norden | 1,01 | 1,13–1,16 (59,9 Bilder je s) |
+
+Ein erster Stand mit hellen Oberkanten und Schattenwurf kam am Bett auf 31,2 und vor der Klippe auf 19,6 Bilder je s. Ohne Schattenwurf der Felsen (`plain`) waren es vor der Klippe wieder 24,7; am Bett fehlten noch 4 Bilder je s: Die Felsen vorn am Südrand sind durchscheinend (`see`), und durchscheinende Teile werfen sonst echten Schatten. Mit `noShadow` dort 37,0.
+
+**Seed-Verschiebung: keine.** Erzeugung und Felder sind unberührt (nur `note` des Riffs, das Bild, die Karte und `WALLED` der Wasserwelt); ohne Schalter derselbe Abdruck.
+
+### Paketzeile
+
+Welt-Paket Wasser 29,3 KB (30 030 Bytes; vorher 25,9 KB), über der Grenze 28,6 KB aus W5, nach der Regel gemessen + 10 % = 32,3 KB (`scripts/verify-bundles.ts`). Vorab gespeichert ohne Three.js 1 656,5 von 1 796,6 KiB: nicht angehoben.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Den Kontrast trägt der nasse Fuß, nicht der Fels.** Helle Felsen haben gegen den hellen Sand höchstens 1,6 : 1; 3 : 1 geht nur mit einem dunklen Rand, wie bei den Sandbergen. Ein nasser, dunkler Fuß gehört zu einem Riff, und der Schaum darauf hebt sich weiß von ihm ab. Er liegt an jeder Seite zu Land und zum See, auch an Gras und am Sandweg vom Gang.
+2. **Schaum am Fuß auch zum Land.** Das Konzept sagt „Schaum am Fuß“ ohne Einschränkung; an Land liegen die Flocken auf dem nassen Fuß, so ist der Rand ringsum gleich.
+3. **Lagen statt Schrägen.** Rund heißt hier: Lagen, die nach oben schmaler werden, wie die Felsen in den Skizzen des Konzepts; keine glatten Flächen wie die Dünen (Felsen dürfen Kanten haben, und Quader kosten weniger Füllrate).
+4. **Antwort mit Schaumflocken, ohne neuen Ton.** Das Konzept nennt für den Rand keinen Ton und will wenige Töne; der weiche Rand-Ton bleibt, dazu die weißen Flocken, die es schon am Wolkenwulst gibt.
+5. **Höhe nach dem Abstand statt einer Breitensuche.** Felsen brauchen keinen glatten Hang; die Höhe hängt nur von den drei nächsten Reihen und der Lage im Grundriss ab.
+6. **Die freie Fläche für unter Wasser bleibt** (Variante „mit“ aus W0); die Klippe und ihre Höhe hängen nur am Grundriss und gelten so auch im Raum ohne Fläche.
+
+### Offen
+
+- Mit Jonas ansehen, ob er das Riff auf den ersten Blick als Rand erkennt.
+- Der Wasserfall an der Klippe kommt mit W6, der Schaum am Ufer des Sees mit W3.
+- Bildrate auf Jonas' Gerät (W12).
+
+### Tests
+
+`worlds/wasser/mitwachsen-wasser-riff.test.ts` (Seeds 1, 2, 16: Höhe in `note`, Regel am Rand, hohe Klippe im Norden, Kamm; vorn niedrig, durchscheinend und ohne Schattenwurf, hinten fest, alles im eigenen Feld, so hoch wie `note`; nasser Fuß mit Schaum an jeder Seite zu Land und See, tief im Riff nur Fels; 2D und 3D dieselben Quader, nie rot, nie golden, `crowns`; helle, warme Felsen, Lagen nach oben schmaler, ohne Oberkante; Kontrast 3 : 1 des Fußes gegen Sand, Gras und Weg in 2D und 3D, die hellen Felsen allein nicht; Böden am Riff sind nur Sand, Gras und Weg; Karte; `WALLED`, nichts Fremdes aufgedeckt; Antwort `riff`, im Spiel höchstens alle 1,5 s), `mitwachsen-fog.test.ts` (`WALLED`), `worlds/wasser/mitwachsen-wasser.test.ts` (Platzhalter ohne Riff, Karte). Gemeinsame Rechnung für Kontrast und Zeichnen in 2D: `src/scripts/games/test-contrast.ts`.
+
 ## W4: Zuhause (#235, 26.12.2026)
 
 Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-wasser-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=wasser`: Die Figur wacht im Bett im Pfahlhaus auf, ringsum das Zuhause wie die Oase der Wüste (Konzept „Zuhause: das Pfahlhaus“ und „Futter und Wasser“). Muster: Aufgabe 3 der Wüste (docs/games/wuestenwelt.md), wiederverwendet statt kopiert: dieselbe langsame Schlange (`slowQueue`), derselbe Korb, dieselben Handgriffe im Kern.
@@ -301,7 +363,7 @@ In 3D kostet das Dach (ohne Dach 41,5–42,6), wie das Zelt der Wüste (34 → 2
 
 ### Offen
 
-- Bildrate in 3D am Bett (36 statt 46 Bilder je s im Container) auf Jonas' Gerät messen, mit Riff und Wasserbild (W2, W3, W12).
+- Bildrate in 3D am Bett (36 statt 46 Bilder je s im Container) auf Jonas' Gerät messen, mit Riff und Wasserbild (W3, W12; das Riff kostet im Container nichts, Abschnitt „W2“).
 - Vorlieben der Arten für Seegras oder Kokosnüsse (die Seekuh mag Seegras) mit den Tieren (W5); Glitzi führt zu Palmen und Seegras mit den Orten (W6); die Otter wohnen neben dem Pfahlhaus und die rosa Muschel liegt auf der Decke (W11); Licht im Pfahlhaus am Abend mit Abend und Gute Nacht.
 - Mit Jonas ansehen, ob er Kokosnüsse und Seegras erkennt.
 
