@@ -37,6 +37,7 @@ import { iceberg, lakes, peaks, type Iceberg } from './mitwachsen-lakes';
 import { key } from './mitwachsen-flood';
 import { markIceRim } from './mitwachsen-ice-rim';
 import { besideSled, sledGround } from './mitwachsen-sled-ground';
+import { spaltDoors } from './mitwachsen-eisgrotte-tuer';
 
 const { rx, ry } = KESSEL.shape;
 const OUTER = { rx: rx + KESSEL.cliff, ry: ry + KESSEL.cliff }; // fester Außenrand der Klippen
@@ -120,6 +121,7 @@ export function buildKessel(
   home(place, set);
   forage(gang, place, map);
   const portal = platforms(gang, place, map);
+  const doors = spaltDoors(portal.gate, place.bed, map); // der Spalt zur Eisgrotte (#255 X3b), nur mit `EISGROTTE_LIVE`
   for (const [x, y] of slidePath(gang, place.bed, map)) {
     // Tannen auf der Spur und bis zwei Felder daneben weichen, die Spur bleibt frei
     for (const [dx, dy] of NEAR_2) {
@@ -163,7 +165,7 @@ export function buildKessel(
   // drei Felder neben die Runde der Schneeraupe (#188 F1: Dort holen die Bögen von Bahn und Runde aus, Mindesthalbmesser
   // `ROUND`, die Piste liegt auch neben der Runde; bis dahin lag Fülle neben der Bahn und machte ihren Bogen eng)
   adornKessel(seed, place.cells, map, new Set([...taken, ...besideLoop, ...besideTrack]));
-  return { bed: place.bed, realm, spots, spawns, stone, portal: [ICE_PORTAL, portal] };
+  return { bed: place.bed, realm, spots, spawns, stone, portal: [ICE_PORTAL, portal], ...doors };
 }
 
 /**

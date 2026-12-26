@@ -238,9 +238,10 @@ export const RULES: Rule[] = [
       // 3D-Ansicht und dem Paket
       { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 74,2 KB (76 014 Bytes, 25.12.2026, #234 P11: dazu Geheimgang und die Geschichte des Pharaos):
+    // Gemessen 81,1 KB (83 037 Bytes, 26.12.2026, #255 X3b: das Neutrale drinnen wuchs um das Bauen in Schritten für alle
+    // Orte, `placeCells`, `placeRooms`, `beingsOnPlan`, `stairsBuilt`; unter der Grenze von 81,7 KB blieben 0,7 % Luft):
     // gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis 100 KB)
-    budget: 81.7 * 1024,
+    budget: 89.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -261,6 +262,24 @@ export const RULES: Rule[] = [
     // Album und Blütenblättern, der Korb-Aufzug; über der Grenze von 71,9 KB aus X1c): Grenze nach gemessen + 10 %
     // (Hub-Seite: der ganze Garten 55 bis 90 KB; davor 65,3 KB in X1c)
     budget: 90.8 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
+    name: 'Welt-Paket Eisgrotte',
+    pages: /^index\.html$/,
+    // Die Eisgrotte (#255 X3, der Geheimort der Eis-Welt an der Stelle weit weg): seit Schritt b der Eisgang mit
+    // Aussehen, Regeln drinnen und der Eiskrümel-Familie (das Neutrale aus mitwachsen-inside*.ts teilt es mit Pyramide und
+    // Garten), nur mit `EISGROTTE_LIVE` oder `?entwickler=eis&innen=1`; kein Bedarf holt es. Der Spalt draußen liegt im
+    // Paket der Eis-Welt
+    parts: [
+      { chunks: /\/welt-eisgrotte\.[\w-]+\.js$/ },
+      // 3D-Teil: die eigene Ansicht drinnen über der Schulter und von oben (neutral aus mitwachsen-inside-3d.ts); kommt
+      // erst nach der 3D-Ansicht und dem Paket
+      { chunks: /\/welt-eisgrotte-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-eisgrotte)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 63,5 KB (65 011 Bytes, 26.12.2026, #255 X3b: Eisgang, Regeln, Eiskrümel, samt dem Neutralen drinnen), neue
+    // Zeile: Grenze nach gemessen + 10 % (Hub-Seite: die ganze Eisgrotte 55 bis 85 KB)
+    budget: 69.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

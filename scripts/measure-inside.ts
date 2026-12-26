@@ -1,14 +1,16 @@
-// Messung (kein Gate): Bildrate drinnen in einem Innenraum, seit #255 X1b für jeden Ort (`ORT=pyramide`, Vorgabe, oder
-// `ORT=garten`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen kommen vom Tablet (Anleitung
-// docs/games/pyramide-messen.md, für den Garten docs/games/garten-oben.md). Öffnet die fertige Seite (dist/, vorher
-// `npm run build`) mit dem Entwickler-Schalter des Orts (`?entwickler=sand&innen=1` die Pyramide, `?entwickler=hoehle&innen=1`
-// der Garten oben, dessen Tür dabei wach ist) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
+// Messung (kein Gate): Bildrate drinnen in einem Innenraum, seit #255 X1b für jeden Ort (`ORT=pyramide`, Vorgabe,
+// `ORT=garten` oder seit #255 X3b `ORT=eisgrotte`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
+// kommen vom Tablet (Anleitung docs/games/pyramide-messen.md, für den Garten docs/games/garten-oben.md). Öffnet die
+// fertige Seite (dist/, vorher `npm run build`) mit dem Entwickler-Schalter des Orts (`?entwickler=sand&innen=1` die
+// Pyramide, `?entwickler=hoehle&innen=1` der Garten oben, dessen Tür dabei wach ist, `?entwickler=eis&innen=1` die
+// Eisgrotte) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
 // WebGL in 2D), Seed 1, Tablet-Größe 1024 × 768, und misst an den Stellen des Orts (`PLACES`) je 10 s im Stand und 10 s
 // im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand eine Vierteldrehung nach rechts). Pyramide: in der Halle hinter
 // der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
 // Halle hinter der Wurzeltreppe, im Tunnel bergauf und an der Tropfquelle bei den Tropfis; seit Schritt c (#255 X1c) auf
 // der mittleren Moosstufe zwischen den Knospis und im Saal des Glashauses vor den Lichtfängern (`SPOTS=stufen,saal`
 // misst nur diese Stellen); seit Schritt d (#255 X1d) im Garten im Lichtschacht vor der Sonnenblume (`SPOTS=garten`).
+// Eisgrotte (#255 X3b, Zone 1): im Raum am Spalt, im Eisgang am ersten Fenster und in der Krümel-Kammer.
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -82,6 +84,18 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       stufen: { dx: 41, dy: -12, dir: 'n' },
       saal: { dx: 2, dy: -45, dir: 'n' },
       garten: { dx: 45, dy: -54, dir: 'n' },
+    },
+  },
+  // die Eisgrotte (#255 X3b), Zone 1: der Raum am Spalt (Plan 15, 23), der Eisgang mit dem ersten Fenster (15, 18) und
+  // die Krümel-Kammer vor der Eiskrümel-Familie (15, 9, Blick zur Eistreppe); die Tür drinnen liegt im Plan bei (15, 26),
+  // die Zonen liegen in jedem Seed gleich im Platz weit weg
+  eisgrotte: {
+    url: '?entwickler=eis&innen=1',
+    region: 'eisgrotte',
+    spots: {
+      spalt: { dx: 0, dy: -3, dir: 'n' },
+      gang: { dx: 0, dy: -8, dir: 'n' },
+      kammer: { dx: 0, dy: -17, dir: 'n' },
     },
   },
 };

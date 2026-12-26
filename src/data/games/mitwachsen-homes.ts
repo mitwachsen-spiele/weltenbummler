@@ -145,6 +145,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 },
     shelterStem: [0, -2],
   },
+  eisgrotte: {
+    // Die Iglu-Bettkammer der Eisgrotte (#255 X3b): gleich hinter dem Spalt, mit dem Schneebett. Keine Tiere wohnen
+    // drinnen (sie warten draußen vor dem Spalt): Wiese, Trog und Unterstand sind nur die Kammer selbst, das Paket
+    // (worlds/eisgrotte/) legt dort weder Futter noch Wasser (wie die Bettkammer der Pyramide)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0, // kein Portal drinnen: Hinein und hinaus geht es durch den Spalt
+    meadow: 2, // der Boden der Kammer ums Bett
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // die Kuppel des Iglus über dem Kopfende
+    shelterStem: [0, -2],
+  },
   // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
   // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
   // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)

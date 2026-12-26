@@ -16,6 +16,7 @@
 
 import type { Cell } from '../../mitwachsen-cell';
 import { buildInside, type InsideFloor, type InsideStair } from '../../mitwachsen-inside';
+import { stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
 import {
   FIXED,
@@ -36,14 +37,10 @@ import {
 export const GARTEN_BUILT: readonly InsideFloor[] = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS, GARTEN];
 
 /** Wurzeltreppen zwischen gebauten Zonen (beide Enden gebaut); seit Schritt c `U` und `V`, seit Schritt d auch `W` */
-export const builtStairs = (floors: readonly InsideFloor[]): InsideStair[] =>
-  GARTEN_STAIRS.filter((s) => s.floors.every((id) => floors.some((f) => f.id === id)));
+export const builtStairs = (floors: readonly InsideFloor[]): InsideStair[] => stairsBuilt(GARTEN_STAIRS, floors);
 
 /** Die Wurzeltreppe hinauf, deren nächste Zone noch nicht gebaut ist: zu (Zeichen der Treppen ohne Paar) */
-export const closedStairs = (floors: readonly InsideFloor[]): Set<string> => {
-  const open = new Set(builtStairs(floors).map((s) => s.ch));
-  return new Set(GARTEN_STAIRS.filter((s) => !open.has(s.ch)).map((s) => s.ch));
-};
+export const closedStairs = (floors: readonly InsideFloor[]): Set<string> => stairsClosed(GARTEN_STAIRS, floors);
 
 /** Boden der Zonen: festgetretene Erde der Grotte, begehbar, Gegend `garten` */
 const FLOOR: Cell = { h: 1, ground: 'grotto', deco: null, region: 'garten', solid: false, biome: 'hoehle' };

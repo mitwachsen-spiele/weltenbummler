@@ -2,7 +2,7 @@
 
 Der Geheimort der Eis-Welt, X3 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Die Eisgrotte“ (Skizzen 5a und 5b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und der Garten oben ([garten-oben.md](garten-oben.md), X1).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen). Noch keine Gegend, keine Tür im Eisfall, kein Paket in der Welt, nichts zu sehen; für Jonas ändert sich nichts. Es folgen b (Tür und Zone 1 mit erster Messung, hinter dem eigenen Schalter `EISGROTTE_LIVE`, aus), c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritte a (Pläne mit Prüfungen) und b (Tür und Zone 1 mit erster Messung) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -69,3 +69,54 @@ Die Hub-Seite sagt: „Eine Milchglas-Wand im Flockensaal schmilzt, wenn Jonas h
 - **Spiegel-Nische und Spiegelwand:** Die Krümel-Kammer (3) hat ihre Spiegelwand `Y` in der Westwand, die Spiegel-Nische (B) liegt als Nebenraum am Raum hinter dem Spalt.
 - **Raum-Nummern im Plan:** `1` bis `9` stehen als Merkfeld im Plan, damit die Tests den Hauptweg prüfen können; gebaut werden sie als Boden. Die 9 zählt für die Sackgassen als Ziel, denn der Flockensaal ist das Ziel des ganzen Orts.
 - **Eiszapfen als Boden:** Ein Zapfen hängt von oben; das Feld darunter ist Boden (`z`), damit Jonas darunter gehen kann und es klingt. Sieben, damit die Halle nicht im Takt klingt, wenn Jonas sie quert.
+
+## Schritt b: Tür und Zone 1 mit erster Messung
+
+Spec: Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“. Alles hinter `EISGROTTE_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich, auch mit dem Paket der Eisgrotte in der Liste (`mitwachsen-eisgrotte-live.test.ts`).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Gegend | `eisgrotte` in `REGIONS` (nach dem Garten oben, vor Wasserwelt und Grotte): in der Eis-Welt (`within`), an der Stelle weit weg (`far`), ohne Tor, Platz und Tiere; das Bett steht drinnen (die Iglu-Bettkammer, eigener Eintrag in `HOMES` wie die Bettkammer der Pyramide) | src/data/games/mitwachsen.ts, mitwachsen-homes.ts |
+| Tür im Eisfall | der Spalt im Fuß des Eisfalls gerade hinter der Plattform des Eis-Portals am Talende: vom Portal zum Fall geblickt die Spalte der Mitte und die rechts daneben, in der ersten Reihe, in der eine der beiden auf den Fall trifft (`SPALT`, `spaltAt`; der Rand des Tals ist leicht gewellt, darum je Seed gesucht). Diese zwei Felder werden fest und niedrig in der Farbe des Falls (`SPALT_CELL`), davor liegen zwei Felder des gefrorenen Beckens (`porch`). Gelegt gleich nach den Plattformen, vor allem Gewürfelten (`spaltDoors` in `buildKessel`), gemeldet als `Kessel.doors.eisgrotte`; dann ändern sich draußen genau diese zwei Felder (Test je Seed). Wach nach der Tür-Kette (Stufe 4, über Schlaf) | worlds/eis/mitwachsen-eisgrotte-tuer.ts |
+| Bild der Tür | ein Block aus dem Eis des Falls (zwei Felder breit, 3,1 hoch, unter der Kante des Falls) mit türkisen Adern und einem schmalen Spalt in der Mitte. Schlafend: Raureif vor dem Spalt, das Eisbärkind liegt eingerollt rechts davor (Augen zu). Wach: Der Raureif ist fort, der Spalt leuchtet von innen türkis, ein türkiser Schimmer liegt davor auf dem Eis, das Eisbärkind sitzt und winkt langsam (zwei Bilder, je 0,9 s; still bei reduzierter Bewegung), darüber der weiße Wach-Stern wie an jeder wachen Tür. 2D und 3D dieselben Körper | worlds/eis/mitwachsen-eisgrotte-tuer-look.ts |
+| Zone 1 | der Eisgang aus dem Plan in seinem Platz weit weg (`buildEisgrotte`, nur die fertigen Zonen `EISGROTTE_BUILT`), mit dem Schneebett der Iglu-Bettkammer (`bed: 'drinnen'`); die Eistreppe `U` hinab in die Klingende Halle ist bis Schritt c zu (fest, in der Gegend). Felder: Boden aus festem Schnee (`snow`, die Schritte knirschen), Wände aus Eis 2 darüber; Fenster, Spiegelwand und das Bild der Schmelzwand sind Wand | worlds/eisgrotte/mitwachsen-eisgrotte-bau.ts |
+| Aussehen | Wände aus hellem, blauem Eis (Muster `eisblock`), am Fuß ein Band aus türkisen Adern mit hellen Lichtpunkten, Boden aus Schnee (Muster `schnee`) mit Tönen je Feld, Schneewehen in den Ecken; kein Dunkel von oben (`top` fehlt), statt Laternen kleine Eiskristalle, die von selbst leuchten (dieselben Lichtinseln), das Licht um die Figur kühl statt warm (`light.nearColor`, neu und neutral). Note je Raum (`EISGROTTE_NOTES`, `ortOf`): Raum am Spalt hell, Eisgang kühler, Krümel-Kammer tiefer blau (die weißen Krümel heben sich ab), Iglu-Bettkammer weiß, Spiegel-Nische hellblau. Dinge: der Spalt von innen (Tageslicht zwischen zwei Eissäulen unter einem Sturz), die Eistreppe hinab zu (ein Vorhang aus Eiszapfen vor Milchglas), das Schneebett unter einer halben Kuppel aus Schneeblöcken (oben offen), die beschlagenen Fenster (Milchglas im Eisrahmen mit einer Eisblume), die Spiegelwand (glattes, helles Eis mit Glanzlicht), das Bild der Schmelzwand in der Bettkammer (Milchglas), Eiskristalle und Schneebüschel an den Wänden | worlds/eisgrotte/mitwachsen-eisgrotte-look.ts |
+| Erstes Wesen | die Eiskrümel-Familie in der Krümel-Kammer: drei sitzen schlafend in den Ecken der runden Kammer (ein großer, ein mittlerer, ein kleiner), das Krümelkind rollt langsam auf einer Bahn von 4 Feldern hin und her (alle 4 bis 7 s ein Feld, nie im Takt; neutrale Regeln: nie auf Jonas zu, nie hinter ihn), Jonas darf ihm folgen. Läuft Jonas in einen Krümel, öffnet er die Augen, rollt einen kleinen Kreis und schläft weiter, dazu ein leises „flöck“. Die Mitte der Kammer, der Absatz der Treppe und die Felder vor Spiegelwand und Fenster bleiben frei; gesammelt wird nie | worlds/eisgrotte/mitwachsen-eisgrotte-wesen.ts, -wesen-look.ts |
+| Raus, Mond-Knopf | neutral wie in der Pyramide: Raus aus jedem Feld vor den Spalt im Tal; der Mond-Knopf bringt Jonas am Abend ins Schneebett der Iglu-Bettkammer, dort schläft und wacht er | mitwachsen-inside-rules.ts |
+| Blick hinein | `?entwickler=eis&innen=1`: Eis-Welt und Eisgrotte kommen, Jonas wacht im Iglubett auf, der Spalt ist wach (Stufe 4 nur im Arbeitsspeicher), gespeichert wird nichts. Mit `&messen=1` die Leiste zum Messen auf dem Tablet | mitwachsen-dev.ts |
+
+Neu und neutral (aus dem Garten oben verallgemeinert, statt eine Kopie anzulegen; der Garten nutzt sie jetzt auch): Treppen in Schritten (`stairsBuilt`, `stairsClosed`), die Felder eines Zeichens auf der Karte (`placeCells`), wohin im Plan „oben“ liegt (`placeUp`), der Raum je Feld (`placeRooms`) und die Wesen vom Plan auf die Karte (`beingsOnPlan`, Typ `BeingOnPlan`), alle in `mitwachsen-inside-zonen.ts`; dazu die Farbe des Lichts um die Figur (`InsideLook3D.light.nearColor`).
+
+### Alle Töne in der Eisgrotte (Schritt b)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Eiskrümel „flöck“ | nur als Antwort, wenn Jonas in einen Krümel läuft, einmal je Annäherung | E6 abwärts gleitend, dann H5, Sinus, leise (0,022 und 0,014), zusammen unter 0,3 s |
+
+Der Spalt hat in Schritt b keinen eigenen Ton: Wach geht es beim Hineinlaufen gleich hinein (das Abblenden mit dem Ton der Tür, neutral), schlafend stößt Jonas sanft an. Die Töne der Tür und die knirschenden Schritte kommen mit dem Feinschliff (Schritt e).
+
+### Erste Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=eisgrotte node scripts/measure-inside.ts` (die allgemeine Messung der Orte). Die echten Zahlen kommen vom Tablet. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Raum am Spalt Stand / Gehen | Eisgang am Fenster Stand / Gehen | Krümel-Kammer Stand / Gehen |
+| --- | --- | ---: | ---: | ---: |
+| 3D über der Schulter | fein | 11,3 / 10,8 | 8,0 / 9,6 | 17,0 / 14,3 |
+| 3D über der Schulter | einfach | 30,5 / 25,3 | 20,5 / 28,5 | 40,2 / 29,4 |
+| 2D von oben | fein | 59,8 / 59,7 (1,1 ms je Bild) | 59,8 / 59,4 (1,3 ms) | 59,7 / 59,7 (1,6 ms) |
+
+Zeichenaufrufe in 3D: im Mittel 29 bis 55 je Bild, höchstens 91 (im Gehen, wenn die Wände am Gang neu geschnitten werden). Zum Vergleich der Garten oben in Schritt b im selben Container: fein 20,6 / 25,9 in der Halle, 7,3 / 8,8 im Tunnel, 11,1 / 10,2 an der Quelle. Der Eisgang liegt gleichauf: Im schmalen Gang am Fenster ist es am langsamsten (die Kamera steht steil, viele Wände im Bild), in der runden Krümel-Kammer am schnellsten. Wie überall kosten die feinen Wände in 3D im Container gut die Hälfte bis zwei Drittel der Bildrate; „Feine Wände drinnen: aus“ ist der Rückfall. Auf dem Tablet misst der Vater mit `?entwickler=eis&innen=1&messen=1` (Anleitung wie [pyramide-messen.md](pyramide-messen.md), die Stellen: Raum am Spalt, Eisgang am Fenster, Krümel-Kammer).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Der Spalt liegt im Fall, nicht 3 bis 5 Schritte neben dem Portal:** Die Hub-Seite will den Spalt „im gefrorenen Eisfall am Talende, 3 bis 5 Schritte neben dem Eis-Portal“. Im Tal steht der Eisfall aber 13 bis 16 Felder hinter dem Mittelfeld der Plattform (über die Seeds 1 bis 120 gemessen), und kein Tal wird gekürzt, keine Plattform rückt. Gewählt ist der Spalt im Fall, gerade hinter dem Portal: Wer mit dem Portal vom Schneebett kommt, sieht ihn geradeaus und ist mit gut einem Dutzend Schritten dort, kein langer Weg.
+- **Zwei Felder, sonst nichts:** Der Rand des Tals ist leicht gewellt; der Spalt nimmt die vordere Reihe der beiden Spalten. Steht der Fall in einer Spalte ein Feld weiter hinten, wird dort das Feld des Beckens zum Spalt (in 14 von 120 Seeds); dahinter beginnt der Fall gleich, es bleibt keine Lücke. In allen Seeds liegt davor das gefrorene Becken (Höhe 1, Eis), nie ein Hügel, ein Fähnchen oder eine Spur.
+- **Die Tür steht, sobald der Schalter an ist, und schläft dann:** wie im Garten oben; die Felder einer Welt hängen nicht am Spielstand.
+- **Das Eisbärkind gehört zum Bild der Tür:** Es ist kein Tier der Leiste und kein neues Tier (Entscheidung: „kein neues Tier“), sondern ein Teil des Bilds: Es liegt auf dem rechten Feld des Spalts vor dem Block, so steht es nie im Weg.
+- **Die Bedingung „Eis-Leiste voll“ kommt mit Schritt e:** wie im Garten oben (dort kam „Höhlen-Leiste voll“ mit dem Feinschliff); bis dahin wacht der Spalt nach der Tür-Kette (K2).
+- **Das erste Wesen sind die Eiskrümel:** Die Hub-Seite setzt die Krümel „in die Ecken“, die kleinsten ins Kinderzimmer (Zone 3). Die Krümel-Kammer im Eisgang trägt ihren Namen; dort wohnt die Familie, das Kinderzimmer bekommt mit Schritt c die kleinsten. Silberfisch und Fische kommen mit ihren Zonen.
+- **Fenster und Spiegel nur im Bild:** Die beschlagenen Fenster stehen als Milchglas in der Wand; freigepustet werden sie mit der Geschichte (Schritt d). Die Spiegelwand ist glattes, helles Eis; das Spiegelbild der Figur kommt mit dem Feinschliff.
+- **Die Eistreppe hinab ist bis Schritt c zu:** ein Vorhang aus Eiszapfen vor Milchglas, gegen den man sanft stößt, statt ins Leere zu führen.
+- **Kein Dunkel, kühles Licht:** Die Hub-Seite sagt „keine Dunkelheit, keine Laterne“. Darum gibt es kein Dunkel von oben; die neutralen Lichtinseln sind kleine Eiskristalle an den Wänden. Das Licht um die Figur war in jeder Ansicht drinnen warm wie eine Laterne; die Eisgrotte wählt es kühl (`light.nearColor`, ohne Angabe bleibt es warm).
+- **Der Blick hinein weckt den Spalt:** Wie beim Garten oben (`awakeIn` gilt für jeden Ort an der Stelle weit weg): Jonas wacht im Iglubett auf, und auch der Weg hinaus und wieder hinein lässt sich zeigen und messen. Gespeichert wird nichts.
+- **Holen nur im Blick hinein:** Wie die Pakete von Pyramide und Garten holt das Spiel das Paket der Eisgrotte nie von selbst; das Holen bei wachem Spalt kommt mit dem Freischalten.

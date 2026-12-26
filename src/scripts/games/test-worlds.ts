@@ -19,6 +19,7 @@ import { pack as sand } from './worlds/sand';
 import { pack as wasser } from './worlds/wasser';
 import { pack as pyramide } from './worlds/pyramide';
 import { pack as garten } from './worlds/garten';
+import { pack as eisgrotte } from './worlds/eisgrotte';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -91,6 +92,12 @@ export const PYRAMIDE_PACK = pyramide;
  * ändert es nichts
  */
 export const GARTEN_PACK = garten;
+/**
+ * Das Paket der Eisgrotte (#255 X3b, der Geheimort der Eis-Welt an der Stelle weit weg): baut nur mit
+ * `tryInside('eisgrotte')` und dem Paket der Eis-Welt (`createWorld(seed, [EIS_PACK, EISGROTTE_PACK])`); ohne den
+ * Schalter ändert es nichts
+ */
+export const EISGROTTE_PACK = eisgrotte;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

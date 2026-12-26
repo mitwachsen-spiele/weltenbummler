@@ -241,6 +241,7 @@ export class InsideScene {
   constructor(private readonly look: InsideLook3D) {
     this.realm = look.realm;
     this.hemi = new HemisphereLight(look.light.sky, look.light.ground, look.light.hemi);
+    if (look.light.nearColor) this.near.color.set(look.light.nearColor); // #255 X3b: kühles Licht um die Figur im Eis
     for (let i = 0; i < LIT.count; i++) this.lit.push(new PointLight(look.colors.lamp, 0, LIT.reach, 1.2));
     // Wände ohne Muster aus Löchern (nah an der Kamera nur unruhig): Steht eine zwischen Auge und Figur, fällt ihr ganzes
     // Feld weg (`WallCut`), mit Band und Laterne daran

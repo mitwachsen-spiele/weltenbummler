@@ -14,6 +14,7 @@ describe('Gegenden und Tore', () => {
       'sand',
       'pyramide',
       'garten',
+      'eisgrotte',
       'wasser',
       'hoehle',
     ]);
@@ -31,6 +32,7 @@ describe('Gegenden und Tore', () => {
     expect(REGIONS.filter((g) => g.within).map((g) => [g.id, g.within, g.behind])).toEqual([
       ['pyramide', 'sand', undefined],
       ['garten', 'hoehle', undefined], // der Garten oben (#255 X1b): an der Stelle weit weg, hinter dem Tor der Grotte
+      ['eisgrotte', 'eis', undefined], // die Eisgrotte (#255 X3b): an der Stelle weit weg, hinter dem Eistor
     ]);
     // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)
     expect(regionBehind('pilze')).toBeUndefined();

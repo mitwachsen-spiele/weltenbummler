@@ -249,6 +249,7 @@ describe('Welt-Pakete laden (Packs)', () => {
       'sand',
       'pyramide',
       'garten',
+      'eisgrotte',
       'wasser',
     ]); // seit #235 W0 die Wasserwelt
     const asked: string[] = [];
@@ -294,6 +295,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             sand: { id: 'sand' } as LoadedPack,
             pyramide: { id: 'pyramide' } as LoadedPack,
             garten: { id: 'garten' } as LoadedPack,
+            eisgrotte: { id: 'eisgrotte' } as LoadedPack,
             wasser: { id: 'wasser' } as LoadedPack,
           }[id],
         )
@@ -324,6 +326,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             sand: { id: 'sand' } as LoadedPack,
             pyramide: { id: 'pyramide' } as LoadedPack,
             garten: { id: 'garten' } as LoadedPack,
+            eisgrotte: { id: 'eisgrotte' } as LoadedPack,
             wasser: { id: 'wasser' } as LoadedPack,
           }[id],
         )

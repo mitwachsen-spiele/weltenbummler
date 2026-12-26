@@ -86,6 +86,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // aus ist (wie die Pyramide bis P11); mit dem Freischalten bekommt er wie sie einen Eintrag in `TRIGGERS` über
   // `insideWanted`, bis dahin nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
   garten: () => import('./worlds/garten').then((m) => m.pack),
+  // die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
+  // `?entwickler=eis&innen=1`
+  eisgrotte: () => import('./worlds/eisgrotte').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12): bis W11 nur per Entwickler-Schalter
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */

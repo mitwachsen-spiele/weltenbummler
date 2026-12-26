@@ -22,8 +22,9 @@ import { WASSER_REGION } from './mitwachsen-wasser';
  * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
  * Verteilen). Die Pyramide von innen (#234 P3) ist eine Gegend in einer Gegend (`Region.within`): ohne Tor und ohne
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
- * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`).
- * Die Wasserwelt (#235 W0) steht hinter dem Garten und vor der Grotte: zwischen Wüste und Höhle, wie das Konzept es
+ * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`),
+ * und die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
+ * Grotte: zwischen Wüste und Höhle, wie das Konzept es
  * will, und Pyramide und Garten bleiben ohne eigenen Platz davor.
  */
 export const REGION_IDS = [
@@ -35,6 +36,7 @@ export const REGION_IDS = [
   'sand',
   'pyramide',
   'garten',
+  'eisgrotte',
   'wasser',
   'hoehle',
 ] as const;
@@ -304,6 +306,20 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     within: 'hoehle',
     inside: 'garten',
     far: 'garten',
+  },
+  {
+    id: 'eisgrotte',
+    name: 'Eisgrotte',
+    // Die Eisgrotte (#255 X3, Plan docs/games/eisgrotte.md): der Geheimort der Eis-Welt, eine Gegend in einer Gegend
+    // (`within`) an der Stelle weit weg (`far`, ihr Platz `FAR_SLOTS.eisgrotte`), ohne Tor, ohne Platz; ihr Bett steht
+    // drinnen (die Iglu-Bettkammer gleich hinter dem Spalt). Das Tal meldet ihre Tür (`Kessel.doors`, der Spalt im
+    // Eisfall), gebaut wird sie nur mit dem Schalter `EISGROTTE_LIVE` (aus) und ihrem Paket (worlds/eisgrotte/). Keine
+    // Tiere der Leiste: Ihre Wesen (die Eiskrümel, später Silberfisch und Fische) bringt das Paket
+    animals: [],
+    herd: 0,
+    within: 'eis',
+    inside: 'eisgrotte',
+    far: 'eisgrotte',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), hinter `WASSER_LIVE` (aus bis W12)
   {
