@@ -1350,6 +1350,19 @@ Plan: docs/games/garten-oben.md, Abschnitt „Schritt d“ (Hub-Seite „Der Gar
 | **Bundle-Gate:** „Welt-Paket Garten“ gemessen 82,5 KB, Grenze nach der Regel auf gemessen + 10 % (90,8 KB) | `npm run verify:bundles` |
 | **Messung** (kein Gate): `ORT=garten SPOTS=garten node scripts/measure-inside.ts`, mit `STORY=1` alles erzählt; Zahlen in docs/games/garten-oben.md | – |
 
+### Garten oben: Feinschliff (#255 X1e)
+
+Plan: docs/games/garten-oben.md, Abschnitt „Schritt e“ (Hub-Seite, Schritt e: „Geheimweg mit Wegweiser, Andenken draußen, Töne, Elternmenü, Platz in der Tür-Kette, Vorab-Speicher nach der Regel anheben. Zweite Messung auf dem Tablet, alle Zonen.“). Hinter `GARTEN_LIVE` (aus): Die Welt des Kindes bleibt gleich (Abdrücke in `mitwachsen-garten-live.test.ts`). Anleitung für den Vater: docs/games/garten-messen.md (`?entwickler=hoehle&innen=1&wegweiser=1&messen=1`).
+
+| Regel | Test |
+| --- | --- |
+| **Platz in der Tür-Kette** (Hub-Seite „Hinein“: „Ist die Höhlen-Leiste voll und Jonas hat geschlafen …“): neu neutral `StagePlace.full` (die Gegend, deren Leiste voll sein muss; der Garten: `hoehle`). `sleep` rechnet die Gegenden mit voller Leiste (`full` in mitwachsen-guide.ts: von jeder Art wohnt ein Tier zu Hause) und gibt sie an `wakeDoors(packs, age, open, full)`; `chainNext` und `placeReady` überspringen einen Ort, dessen Leiste nicht voll ist (ohne Angabe ist keine voll), er kommt in einer späteren Nacht dazu. Eine wache Tür schläft nicht wieder ein, wenn die Leiste später nicht mehr voll ist | `mitwachsen-tuer-kette.test.ts` („Garten oben (#255 X1e): erst mit voller Höhlen-Leiste …“, „… eine wache Gartentür schläft nicht wieder ein …“), `mitwachsen-stage.test.ts` („beim Einschlafen: Leiste voll, die Tür wacht …“) |
+| **Elternmenü**: Text und Satz beim Hochstellen des Gartens nennen die Bedingung („… wenn in der Grotte von jeder Art ein Tier zu Hause wohnt“) | `mitwachsen-stage.test.ts` („der Satz im Menü …“) |
+| **Toks Seil** (`seilParts` in worlds/hoehle/mitwachsen-garten-tuer-look.ts): nur an der wachen Wurzeltreppe ein heller Strang aus dem Schacht, an der hohen Wurzel festgebunden, auf der obersten Stufe aufgerollt; Farben `rope`, `ropeDark` (kein Gold, kein Rot); alle Teile auf den Feldern der Treppe | `worlds/hoehle/mitwachsen-garten-tuer.test.ts` („Toks Seil (#255 X1e) …“, „eigene Farben …“) |
+| **Alle Töne im Garten**: eine Liste in docs/games/garten-oben.md; jede Antwort jedes Wesens und jedes Ereignis der Geschichte nennt seine Noten, alles C-Pentatonik, höchstens 0,03 laut, unter 1,2 s, Melden still; die gebauten Töne (Tür, Wurzeltreppe, Raus, Mond-Knopf, Korb-Aufzug, Morgen-Ruf, Wasser) mit Namen; die Tür hat keinen eigenen Ton | `worlds/garten/mitwachsen-garten-toene.test.ts` |
+| **Nur zeichnen, was im Bild ist** (neutral, alle Orte): alle Teile der Szene drinnen (Wände, Band, Böden, Mauerwerk, Dinge, Laternen) zerfallen in Stücke von `CHUNK` = 16 × 16 Feldern (`chunkParts` in mitwachsen-inside-look.ts), je Stück ein Mesh in einer Gruppe (mitwachsen-inside-3d.ts); Three.js lässt Stücke außerhalb des Bilds weg. Das Bild bleibt gleich | `mitwachsen-inside-ansicht.test.ts` („Stücke für die Ansicht …“) |
+| **Zweite Messung** (kein Gate): `ORT=garten node scripts/measure-inside.ts` an allen sechs Stellen (Halle, Tunnel, Quelle, Moosstufen, Saal, Garten); Zahlen in docs/games/garten-oben.md | – |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |
