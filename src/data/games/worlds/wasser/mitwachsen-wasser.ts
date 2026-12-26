@@ -2,7 +2,7 @@
 // den Platz fest, den die Wasserwelt auf der gemeinsamen Karte belegt (`WASSER_ROOM`, gleich `WASSER_REGION.room` in
 // src/data/games/mitwachsen-wasser.ts): die Fläche mit Strand, See und Insel, das Riff als Rand und die freie Fläche
 // für den späteren Teil unter Wasser (eigenes Issue nach der Pyramide, eine Gegend in der Gegend wie die Pyramide von
-// innen, #234 P3a). Den Grundriss baut W1, das Riff W2; bis dahin lesen nur die Tests diese Zahlen. Alle Lagen
+// innen, #234 P3a). Den Grundriss baut W1, das Riff W2. Alle Lagen
 // [quer, nach Norden] relativ zur Mitte des Raums (quer: links negativ; das Tor liegt im Süden, bei negativen Werten).
 // Muster: der Raum der Wüste (src/data/games/worlds/sand/mitwachsen-sand.ts, `SAND_ROOM`); eigene kleine Helfer, weil
 // Pakete einander nicht importieren (`world-packs-stay-apart`).
@@ -181,16 +181,37 @@ export const WASSER = {
   },
   /** So nah (Felder, von Mitte zu Mitte) muss das Kind einem Schwimmer kommen, um ihn zu treffen */
   swimReach: 3.2,
+  // ——— Riff am Rand (W2, mitwachsen-wasser-riff.ts und mitwachsen-wasser-riff-look.ts) ———
+  /**
+   * Das Riff aus hellen, runden Felsen (Konzept „Der Rand“): Höhe im Bild über dem Boden in Blöcken. Die innerste Reihe
+   * liegt `foot` über jedem begehbaren Nachbarn (Regel am Rand wie bei den Sandbergen der Wüste: „mindestens zwei Stufen
+   * über dem Boden“), dahinter steigt es bis zum Kamm: im Süden `south`, im Norden hinter dem See als hohe Klippe `north`
+   * (dort fällt mit W6 der Wasserfall), dazwischen weich ab der Mitte der Fläche. Je Feld bis `bump` höher (runde Felsen
+   * statt einer Mauer). Vor einem Feld, auf dem man steht (bis `front` Reihen in seiner Spalte nach Norden, die Kamera
+   * schaut aus Süden), steigt es nur so steil wie die Sichtlinie in 2D (`slope` je Reihe) und ist durchscheinend
+   */
+  riff: { foot: 2, south: 2.6, north: 5.4, bump: 0.35, slope: 1.1, front: 6 },
 } as const;
 
 /**
  * Farben der Wasserwelt, Platzhalter bis zu ihren Lieferungen (Konzept: helle Felsen, Holz, Sand; Gold nur für Aktion):
- * das Riff am Rand als helle Felsen (`riff`, Seite und oben; W2 baut Form, Schaum und Kontrast), die Planken der Stege
- * und der Brücke (`planks`), der Sockel des Leuchtturms in Weiß (`tower`; W6); seit W4 das Zuhause. Oben gleich der Karte
- * (`WASSER_MAP` in mitwachsen-map.ts, Test)
+ * seit W2 das Riff am Rand aus hellen Felsen mit nassem Fuß und Schaum, die Planken der Stege und der Brücke (`planks`),
+ * der Sockel des Leuchtturms in Weiß (`tower`; W6); seit W4 das Zuhause. Oben gleich der Karte (`WASSER_MAP` in
+ * mitwachsen-map.ts, Test); das Riff auf der Karte im Ton seines nassen Fußes (klein wäre der helle Fels vom Sand kaum
+ * zu unterscheiden, wie die Sandberge der Wüste)
  */
 export const WASSER_COLORS = {
-  riff: ['#b9b2a4', '#d8d2c4'] as const,
+  /**
+   * Riff (W2, Konzept: helle, runde Felsen mit Schaum am Fuß): Felsen hell und warmgrau (Seite, Oberseite), je Feld
+   * abwechselnd `riff` und `riffZwei`; oben auf der Kuppe am hellsten (`riffKuppe`). Den Kontrast 3 : 1 zu Sand, Gras und
+   * Weg trägt der nasse, dunkle Fuß (`riffNass`, an jeder Seite zu einem Feld, auf dem man steht, und zum See), darauf
+   * weißer Schaum (`schaum`); die hellen Felsen allein hätten ihn nicht (Test)
+   */
+  riff: ['#bdb6a8', '#d6d0c2'] as const,
+  riffZwei: ['#ada698', '#cdc7b9'] as const,
+  riffKuppe: ['#c9c3b5', '#e4dfd3'] as const,
+  riffNass: ['#2a3437', '#253033'] as const,
+  schaum: '#f4fbfb',
   planks: ['#9a6a3e', '#c08a55'] as const,
   tower: ['#d9d4cc', '#f2efe8'] as const,
   // ——— Zuhause (W4): Pfahlhaus aus Holz mit Schilfdach, Tröge aus Treibholz, Kokospalmen ———

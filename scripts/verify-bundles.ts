@@ -289,15 +289,17 @@ export const RULES: Rule[] = [
       // Wasserwelt hinter dem Muscheltor (Plan docs/games/wasserwelt.md, #235): W0 die See-Probe für die Bildrate (mit
       // `?entwickler=wasser&probe=…`), W1 der Grundriss (Strand, See, Insel, Brücke, Stege, Riff) mit Platzhaltern im
       // Bild, W4 das Zuhause (Pfahlhaus, Kokospalmen, Seegras, Tröge aus Treibholz), W5 die Tiere (Modelle der acht Arten,
-      // Lieblingsorte, Begegnung samt dem gemeinsamen Modul `mitwachsen-meet.ts`, die Schwimmer im See); hinter
+      // Lieblingsorte, Begegnung samt dem gemeinsamen Modul `mitwachsen-meet.ts`, die Schwimmer im See), W2 das Riff als
+      // Rand (Höhe, Felsen, nasser Fuß mit Schaum); hinter
       // `WASSER_LIVE`, bis W11 nur per Entwickler-Schalter geholt
       { chunks: /\/welt-wasser\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wasser-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wasser)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 25,9 KB (26 570 Bytes, 26.12.2026, W5: Tiere; vorher 15,3 KB aus W4, Grenze 16,8 KB): Grenze nach
-    // gemessen + 10 % (die Wüste brauchte am Ende gut 180 KB; die Wasserwelt wächst mit jeder Lieferung nach der Regel)
-    budget: 28.6 * 1024,
+    // Gemessen 29,3 KB (30 030 Bytes, 26.12.2026, W2: Riff als Rand mit Höhe, Felsen, nassem Fuß und Schaum, über der
+    // Grenze von 28,6 KB aus W5; davor 25,9 KB, 26 570 Bytes): Grenze nach gemessen + 10 % (die Wüste brauchte am Ende
+    // gut 180 KB; die Wasserwelt wächst mit jeder Lieferung nach der Regel)
+    budget: 32.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

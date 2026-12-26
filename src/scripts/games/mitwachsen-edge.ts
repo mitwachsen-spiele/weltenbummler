@@ -1,6 +1,6 @@
 // Eigene Antwort am Rand einer Welt (Issue 41) – rein: Läuft die Figur gegen den Rand (die Hecke am Felsring der
 // Lichtung, die Eisklippen des Gletschertals, die Felswand der Grotte, der Wolkenwulst am Rand einer Wolkeninsel, das
-// Tannendickicht der Wald-Welt, die Sandberge der Wüstenwelt), antwortet er anders als ein Baum oder ein Stein:
+// Tannendickicht der Wald-Welt, die Sandberge der Wüstenwelt, das Riff der Wasserwelt), antwortet er anders als ein Baum oder ein Stein:
 // ein weicher, tiefer Ton und je Welt etwas Kleines (Ereignis `edge`; Bild und Ton in larmic-mitwachsen.ts und sfx.ts).
 // Höchstens alle `EDGE_EVERY` Takte; dazwischen bleibt es still, die Figur bleibt einfach stehen. Nie ein Fehlerton, kein
 // Wackeln: Der Rand sagt freundlich „hier geht es nicht weiter“.
@@ -15,9 +15,9 @@ export const EDGE_EVERY = 15;
 /**
  * Art des Rands: Hecke der Lichtung, Eisklippe der Eis-Welt, Felswand der Grotte, Wolkenwulst der Wolkenwelt, Lava und
  * Basaltklippen der Lava-Welt (eine Art für beide, #96), Tannendickicht der Wald-Welt (#147 Aufgabe 2), Sandberge der
- * Wüstenwelt (#217 Aufgabe 2b)
+ * Wüstenwelt (#217 Aufgabe 2b), Riff der Wasserwelt (#235 W2)
  */
-export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud' | 'lava' | 'wald' | 'duene';
+export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud' | 'lava' | 'wald' | 'duene' | 'riff';
 export type EdgeEvent = { type: 'edge'; kind: EdgeKind; x: number; y: number };
 
 /** Welcher Rand das Feld ist; null: keiner (Baum, Stein, Wasser, Zaun antworten wie immer) */
@@ -37,9 +37,14 @@ export function edgeOf(c: Cell): EdgeKind | null {
 
 /**
  * Ränder aus den Paketen späterer Welten, nach ihrem festen Ding: das Tannendickicht der Wald-Welt ringsum und am Waldweg,
- * die Sandberge der Wüstenwelt ringsum und an der Sandspur (es gibt sie nur dort; ohne ihren Schalter nie)
+ * die Sandberge der Wüstenwelt ringsum und an der Sandspur, das Riff der Wasserwelt ringsum und am Sandweg (es gibt sie
+ * nur dort; ohne ihren Schalter nie)
  */
-const PACK_EDGES: Partial<Record<NonNullable<Cell['deco']>, EdgeKind>> = { dickicht: 'wald', sandberg: 'duene' };
+const PACK_EDGES: Partial<Record<NonNullable<Cell['deco']>, EdgeKind>> = {
+  dickicht: 'wald',
+  sandberg: 'duene',
+  riff: 'riff',
+};
 const packEdge = (c: Cell): EdgeKind | null => (c.solid && c.deco && PACK_EDGES[c.deco]) || null;
 
 /**
@@ -68,7 +73,8 @@ export function bumpEdge(
  * Hände wärmt (`warm`) und was dort kurz zu sehen ist (`show`). Nur die Lava selbst antwortet mit „blubb“, warmen
  * Händen und einem Dampfwölkchen; die Basaltklippen der Lava-Welt (dieselbe Art) mit dem weichen Ton wie jeder Rand.
  * Aus dem Tannendickicht der Wald-Welt fallen zwei Blätter (`leaves`), dazu der weiche Ton wie an jedem Rand. Am
- * Sandberg der Wüstenwelt rieselt ein Sandrinnsal (`sand`) mit leisem „schhh“ (`rieseln`) statt des Tons.
+ * Sandberg der Wüstenwelt rieselt ein Sandrinnsal (`sand`) mit leisem „schhh“ (`rieseln`) statt des Tons. Am Riff der
+ * Wasserwelt stieben ein paar weiße Schaumflocken auf (`puffs`, wie die Wölkchen am Wolkenwulst) mit dem weichen Ton.
  * Bei reduzierter Bewegung fliegt nichts auf (nur das stille Glitzern am Eis und die still verblassenden Blätter im
  * Wald und Körnchen am Sandberg bleiben), die Hände wärmen trotzdem; mit
  * vollen Händen (`carry`: Eimer, Netz, Laterne; `handsFree`) wärmt sie nicht, „blubb“ und Dampf bleiben. Nie ein
@@ -91,7 +97,7 @@ export function edgeAnswer(
   const show =
     kind === 'ice'
       ? 'glint'
-      : kind === 'cloud'
+      : kind === 'cloud' || kind === 'riff'
         ? 'puffs'
         : kind === 'hedge'
           ? 'bird'

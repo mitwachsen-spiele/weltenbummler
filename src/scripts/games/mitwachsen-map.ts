@@ -154,14 +154,14 @@ const SAND_DECO: Partial<Record<Deco, string>> = {
 };
 
 /**
- * Farben der Wasserwelt auf der Karte (#235 W1): das Riff am Rand in hellem Fels wie oben auf seinem Platzhalter
- * (`WASSER_COLORS.riff`), Stege und Brücke in Planken, der Sockel des Leuchtturms in Weiß; seit W4 das Pfahlhaus mit
+ * Farben der Wasserwelt auf der Karte (#235 W1): das Riff am Rand seit W2 im Ton seines nassen Fußes
+ * (`WASSER_COLORS.riffNass`, oben; klein wäre der helle Fels vom Sand kaum zu unterscheiden), Stege und Brücke in Planken, der Sockel des Leuchtturms in Weiß; seit W4 das Pfahlhaus mit
  * seinem Boden in Planken und seiner Rückwand in Schilf, die Kokospalmen grün wie ihre Wedel (Seegras zeigt die Karte als
  * Wasser). Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/wasser/mitwachsen-wasser.test.ts
  * hält sie gleich)
  */
 export const WASSER_MAP = {
-  riff: '#d8d2c4',
+  riff: '#253033',
   planks: '#c08a55',
   tower: '#f2efe8',
   schilf: '#cdbb8a',

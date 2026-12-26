@@ -170,7 +170,7 @@ describe('Wasserwelt: Paket, Entwickler-Schalter und Bild', () => {
     const w = { cell: () => ({ h: 1, ground: 'sand', deco: null }), homes: {} } as unknown as World;
     const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
-    expect([...WASSER_DECOS].sort()).toEqual(['leuchtturm', 'planke', 'riff', 'steg']);
+    expect([...WASSER_DECOS].sort()).toEqual(['leuchtturm', 'planke', 'steg']); // das Riff: mitwachsen-wasser-riff.test.ts
     for (const deco of WASSER_DECOS) {
       const c = { ...RIFF, deco };
       const flat = pack.view!.decos[deco]!(w, c, 4, 7, at);
@@ -214,9 +214,9 @@ describe('Wasserwelt: Paket, Entwickler-Schalter und Bild', () => {
     },
   );
 
-  it('Farben der Karte: Riff, Planken und Leuchtturm wie ihre Platzhalter oben, Pfahlhaus und Kokospalmen (W4)', () => {
+  it('Farben der Karte: Riff im Ton seines nassen Fußes (W2), Planken und Leuchtturm wie ihre Platzhalter oben, Pfahlhaus und Kokospalmen (W4)', () => {
     expect(WASSER_MAP).toEqual({
-      riff: WASSER_COLORS.riff[1],
+      riff: WASSER_COLORS.riffNass[1],
       planks: WASSER_COLORS.planks[1],
       tower: WASSER_COLORS.tower[1],
       schilf: WASSER_COLORS.schilf[1],

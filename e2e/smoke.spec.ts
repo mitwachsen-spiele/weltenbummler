@@ -3020,8 +3020,8 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
 });
 
 // Die Wasserwelt (#235 W1, Plan docs/games/wasserwelt.md), hinter `WASSER_LIVE`; der Test geht über den Entwickler-Schalter
-// `?entwickler=wasser`: Die Figur wacht im Bett im Pfahlhaus auf, Riff, Stege, Plankenbrücke und der Sockel des
-// Leuchtturms (Platzhalter), seit W4 das Pfahlhaus, Kokospalmen, Seegras und die Tröge aus Treibholz werden in 2D und 3D
+// `?entwickler=wasser`: Die Figur wacht im Bett im Pfahlhaus auf, Stege, Plankenbrücke und der Sockel des Leuchtturms
+// (Platzhalter), seit W2 das Riff aus hellen Felsen mit nassem Fuß und Schaum (Höhe in `note`), seit W4 das Pfahlhaus, Kokospalmen, Seegras und die Tröge aus Treibholz werden in 2D und 3D
 // ohne Fehler gezeichnet; an der Kokospalme kommen Kokosnüsse in den Korb (W4); gegen See, Leuchtturm und Riff bleibt sie
 // stehen, gespeichert wird nichts. Wie der Test der Wüste darüber
 test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {

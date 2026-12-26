@@ -1,9 +1,9 @@
 // Aussehen der Dinge der Wasserwelt, gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“, Blöcke 8 × 8). W1
-// (Grundriss, #235): nur Platzhalter, damit man den Grundriss sieht: das Riff am Rand als zwei Stufen heller Felsen (W2
-// baut Form, Schaum am Fuß und Kontrast), die Stege und die Plankenbrücke als Bretter quer zur Laufrichtung knapp über
-// dem Wasser, der Sockel des Leuchtturms als weißer Block (der Leuchtturm kommt mit W6). Strand, Wiese und Wasser
-// zeichnet der Kern wie überall (Atlas). Jedes Ding bleibt in seinem Feld; nichts ist golden (Gold nur für Aktion). Rein
-// (ohne DOM und Three.js), Teil des Welt-Pakets der Wasserwelt.
+// (Grundriss, #235): nur Platzhalter, damit man den Grundriss sieht: die Stege und die Plankenbrücke als Bretter quer
+// zur Laufrichtung knapp über dem Wasser, der Sockel des Leuchtturms als weißer Block (der Leuchtturm kommt mit W6).
+// Strand, Wiese und Wasser zeichnet der Kern wie überall (Atlas); das Riff am Rand seit W2 in
+// mitwachsen-wasser-riff-look.ts. Jedes Ding bleibt in seinem Feld; nichts ist golden (Gold nur für Aktion). Rein (ohne
+// DOM und Three.js), Teil des Welt-Pakets der Wasserwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
@@ -12,15 +12,6 @@ import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
 
 const STEIN: Fine = {};
-
-/** Riff am Rand: zwei Stufen heller Felsen (Platzhalter bis W2) */
-function riffBoxes(c: Cell, x: number, y: number): Box[] {
-  const [side, top] = C.riff;
-  return [
-    [x, y, c.h, 1, 1, 1, side, top, undefined, STEIN],
-    [x + 0.15, y + 0.15, c.h + 1, 0.7, 0.7, 0.6, side, top, undefined, STEIN],
-  ];
-}
 
 /**
  * Planken eines Stegs oder der Brücke: zwei flache Bretter mit Fuge auf der Höhe des Landes (das Feld ist begehbar), quer
@@ -46,7 +37,6 @@ function towerBoxes(c: Cell, x: number, y: number): Box[] {
 }
 
 const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number) => Box[]>> = {
-  riff: riffBoxes,
   steg: plankBoxes,
   planke: plankBoxes,
   leuchtturm: towerBoxes,
