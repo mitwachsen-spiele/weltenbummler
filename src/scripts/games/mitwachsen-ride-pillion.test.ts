@@ -9,6 +9,10 @@ import { PILLION, PUFF, carParts } from '../../data/games/worlds/bahn/mitwachsen
 import { dracheFly } from '../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { BALLON_PERCH } from '../../data/games/worlds/lava/mitwachsen-ballon-model';
 import { SCHALE_SPARE, schaleParts } from '../../data/games/worlds/sand/mitwachsen-sand-rutsche-model';
+import {
+  SCHALE_SPARE as MUSCHEL_SPARE,
+  schaleParts as muschelParts,
+} from '../../data/games/worlds/wasser/mitwachsen-muschelrutsche-model';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { withTok } from './mitwachsen-ride-save';
 import { ownSeat, withPillion, type RideAt, type RideBody } from './mitwachsen-ride-view';
@@ -177,5 +181,34 @@ describe('Glitzi in der Palmblatt-Schale der Dünenrutsche (#217 Aufgabe 6)', ()
     // (der vordere Rand reicht von 0,3 bis 0,38 nach vorn, `schaleParts`)
     expect(SCHALE_SPARE.f).toBeGreaterThanOrEqual(0.3);
     expect(SCHALE_SPARE.f).toBeLessThanOrEqual(0.38);
+  });
+});
+
+describe('Glitzi auf dem Schoß in der Muschelschale der Muschelrutsche (#235 W7)', () => {
+  it('größer als in der Dünenrutsche; man sieht ihn von vorn, von hinten und von beiden Seiten: Er ragt aus dem Umriss des Kinds und über den Rand der Schale', () => {
+    const rider = muschelParts({ rider: true });
+    const bowl = muschelParts({});
+    const kid = rider.slice(bowl.length);
+    const S = MUSCHEL_SPARE;
+    const him = dracheFly(0).map(([f, r, z, l, wd, h]) => [
+      S.f + f * S.scale,
+      S.r + r * S.scale,
+      S.z + z * S.scale,
+      l * S.scale,
+      wd * S.scale,
+      h * S.scale,
+    ]);
+    type Box6 = readonly number[];
+    const hi = (ps: readonly Box6[], i: number) => Math.max(...ps.map((p) => p[i]! + p[i + 3]!));
+    const k = kid as readonly Box6[];
+    const OUT = 0.05;
+    expect(S.scale).toBeGreaterThan(SCHALE_SPARE.scale); // Konzept: „größer als in der Dünenrutsche“
+    expect(hi(him, 0) - hi(k, 0), 'von vorn und von der Seite: vor dem Kind').toBeGreaterThan(OUT);
+    expect(hi(him, 1) - hi(k, 1), 'von hinten: rechts neben dem Kind').toBeGreaterThan(OUT);
+    const rim = (bowl as readonly Box6[]).filter((p) => p[2]! > 0 && p[5]! < 0.2); // der niedrige Rand, nicht der Fächer hinten
+    expect(hi(him, 2) - hi(rim, 2), 'über dem Rand').toBeGreaterThan(0.2);
+    // auf dem Schoß, in der Schale: nicht breiter als ihr Rand, vorn höchstens mit dem Kopf über den Rand hinaus
+    expect(hi(him, 1)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 1) + 0.05);
+    expect(hi(him, 0)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 0) + 0.25);
   });
 });

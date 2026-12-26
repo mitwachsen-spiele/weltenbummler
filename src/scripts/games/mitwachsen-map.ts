@@ -157,7 +157,7 @@ const SAND_DECO: Partial<Record<Deco, string>> = {
  * Farben der Wasserwelt auf der Karte (#235 W1): das Riff am Rand seit W2 im Ton seines nassen Fußes
  * (`WASSER_COLORS.riffNass`, oben; klein wäre der helle Fels vom Sand kaum zu unterscheiden), Stege und Brücke in Planken, der Sockel des Leuchtturms in Weiß; seit W4 das Pfahlhaus mit
  * seinem Boden in Planken und seiner Rückwand in Schilf, die Kokospalmen grün wie ihre Wedel (Seegras zeigt die Karte als
- * Wasser). Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/wasser/mitwachsen-wasser.test.ts
+ * Wasser); seit W7 die Muschelrutsche. Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/wasser/mitwachsen-wasser.test.ts
  * hält sie gleich)
  */
 export const WASSER_MAP = {
@@ -166,6 +166,10 @@ export const WASSER_MAP = {
   tower: '#f2efe8',
   schilf: '#cdbb8a',
   palm: '#4f9a4a',
+  rutsche: '#f4bccb',
+  fels: '#c2bcae',
+  stufe: '#857c70',
+  becken: '#a9e9ea',
 } as const;
 const WASSER_DECO: Partial<Record<Deco, string>> = {
   riff: WASSER_MAP.riff,
@@ -175,6 +179,12 @@ const WASSER_DECO: Partial<Record<Deco, string>> = {
   pfahlhaus: WASSER_MAP.schilf,
   diele: WASSER_MAP.planks,
   kokospalme: WASSER_MAP.palm,
+  // Muschelrutsche (W7): Rinne und Startplatz rosa wie die Muschelplatten, der Fels warmgrau, die Treppe dunkel, das
+  // Planschbecken hell türkis (oben gleich `MUSCHEL_COLORS`)
+  muschelrutsche: WASSER_MAP.rutsche,
+  rutschfels: WASSER_MAP.fels,
+  felsstufe: WASSER_MAP.stufe,
+  planschbecken: WASSER_MAP.becken,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten- oder Wasserwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege); sonst undefined */

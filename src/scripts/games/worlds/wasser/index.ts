@@ -8,7 +8,10 @@
 // ihre Modelle (fein, die Grundform als Umriss), Lieblingsorte der sechs Arten an Land (`spawnsOf` im Bau) und ihre
 // Begegnung (`MEET_SIGHTS`, mitwachsen-wasser-tiere.ts), die Schwimmer an festen Stellen im See, getroffen vom Ufer, von
 // Steg und Brücke (`SWIM_RULES`, `SWIM_SIGHTS`, mitwachsen-wasser-schwimmer.ts; vom Boot über `swimPass`, vorbereitet für
-// das Glasbodenboot). Hinter dem Schalter
+// das Glasbodenboot). W7 (Muschelrutsche): eine rosa Muschelschale gleitet auf einer Spirale aus Muschelplatten um den
+// Rutschfelsen ins begehbare Planschbecken (`rules.more`, mitwachsen-wasser-rutsche.ts; Fahrregeln aus dem Paket der
+// Fahrzeuge, Bild und Ton in mitwachsen-wasser-rutsche-look.ts); die Schale lockt bis zur ersten Fahrt (`haltSight`).
+// Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
 // Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
 // Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build
@@ -31,6 +34,8 @@ import { SWIM_RULES, SWIM_SIGHTS } from './mitwachsen-wasser-schwimmer';
 import { MEET_SIGHTS } from './mitwachsen-wasser-tiere';
 import { viewWith } from './view-2d';
 import { buildWasser, placeWasser } from './mitwachsen-wasser';
+import { muschelrutsche } from './mitwachsen-wasser-rutsche';
+import { haltSight } from '../../mitwachsen-ride-kit';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wasser',
@@ -38,9 +43,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildWasser,
   place: placeWasser,
   // die Schwimmer im See, getroffen vom Ufer, von Steg und Brücke (W5; sie brauchen die Welt, die `bump` nicht kennt)
-  rules: { bump: () => false, herald: SWIM_RULES }, // noch nichts zum Anstoßen (Orte, die antworten: W6)
-  // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5)
-  sights: [...MEET_SIGHTS, ...SWIM_SIGHTS],
+  // noch nichts zum Anstoßen (Orte, die antworten: W6); die Muschelrutsche (W7)
+  rules: { bump: () => false, herald: SWIM_RULES, more: [muschelrutsche] },
+  // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5), zur
+  // Schale der Muschelrutsche bis zur ersten Fahrt (W7)
+  sights: [...MEET_SIGHTS, ...SWIM_SIGHTS, haltSight(muschelrutsche)],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: WASSER_FINE_MODELS, // die acht Arten fein (W5)

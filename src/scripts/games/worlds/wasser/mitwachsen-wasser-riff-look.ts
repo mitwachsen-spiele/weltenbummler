@@ -114,6 +114,43 @@ function foamBoxes(c: Cell, x: number, y: number, i: number, see: Box[8], stein:
   return out;
 }
 
+/** Lagen eines Felsens: so weit tritt jede von der Kante zurück, welchen Anteil seiner Höhe trägt sie (`RIFF_MASS`) */
+export type Tiers = readonly (readonly [step: number, share: number])[];
+
+/**
+ * Ein runder Fels aus Lagen im Feld (x, y) ab der Höhe `z` (Riff und Rutschfelsen der Muschelrutsche): je Lage die Höhe
+ * `heights`, die unterste füllt das Feld bis auf `sock` (links, rechts, vorn, hinten), die oberen treten nach `tiers`
+ * zurück und liegen je Feld etwas versetzt (höchstens 0,04, sie bleiben im Feld), die letzte ist die helle Kuppe; je
+ * Feld abwechselnd zwei Töne. `see`: unterste und obere Lagen durchscheinend?
+ */
+export function rockTiers(
+  x: number,
+  y: number,
+  z: number,
+  tiers: Tiers,
+  heights: readonly number[],
+  sock: readonly [l: number, r: number, f: number, b: number],
+  see: readonly [base: Box[8], upper: Box[8]],
+  fels: Fine,
+): Box[] {
+  const n = hash(235, x, y, 1);
+  const [side, top] = (x + y) % 2 ? C.riff : C.riffZwei;
+  const [l, r, f, b] = sock;
+  const ox = (((n >>> 3) % 3) - 1) * 0.04;
+  const oy = (((n >>> 5) % 3) - 1) * 0.04;
+  const out: Box[] = [];
+  let at = z;
+  tiers.forEach(([step], k) => {
+    const h = heights[k] ?? 0;
+    const last = k === tiers.length - 1;
+    const [sc, tc] = last ? C.riffKuppe : [side, top];
+    if (k === 0) out.push([x + l, y + b, at, 1 - l - r, 1 - b - f, h, sc, tc, see[0], fels]);
+    else out.push([x + step + ox, y + step + oy, at, 1 - 2 * step, 1 - 2 * step, h, sc, tc, see[1], fels]);
+    at += h;
+  });
+  return out;
+}
+
 /**
  * Quader eines Felsens des Riffs bei (x, y) mit den offenen Seiten `open` (`openSides`), ist er vor einem Feld, auf dem
  * man steht (`front`), sind die Lagen über der untersten durchscheinend (`see`; die unterste bis `foot`, der nasse Fuß
@@ -125,8 +162,6 @@ export function riffBoxes(c: Cell, x: number, y: number, open: readonly ('stand'
   const see: Box[8] = front ? 'see' : undefined;
   const [fels, stein] = front ? [FELS_VORN, STEIN_VORN] : [FELS, STEIN];
   const H = Math.max(riffHeight(c), 1);
-  const n = hash(235, x, y, 1);
-  const [side, top] = (x + y) % 2 ? C.riff : C.riffZwei;
   const { inset, wet, wetH } = RIFF_MASS;
   const edge = open.some(Boolean);
   const tiers = edge ? RIFF_MASS.edge : RIFF_MASS.deep;
@@ -137,25 +172,13 @@ export function riffBoxes(c: Cell, x: number, y: number, open: readonly ('stand'
     number,
     number,
   ];
-  // die oberen Lagen je Feld etwas versetzt (höchstens 0,04, sie bleiben im Feld)
-  const ox = (((n >>> 3) % 3) - 1) * 0.04;
-  const oy = (((n >>> 5) % 3) - 1) * 0.04;
-  const out: Box[] = [];
   // vor der Figur bleibt die unterste Lage fest und höchstens `foot` hoch (so deckt sie die Figur nie): Die Linie des
   // Riffs bleibt geschlossen wie in 2D; was sie darüber tragen müsste, trägt die zweite Lage, die durchscheint
   const heights = tiers.map(([, share]) => H * share);
   const over = front ? Math.max(0, heights[0]! - WASSER.riff.foot) : 0; // jeder Fels hat mindestens drei Lagen
   heights[0] = heights[0]! - over;
   heights[1] = heights[1]! + over;
-  let z = c.h;
-  tiers.forEach(([step], k) => {
-    const h = heights[k]!;
-    const last = k === tiers.length - 1;
-    const [sc, tc] = last ? C.riffKuppe : [side, top];
-    if (k === 0) out.push([x + l, y + b, z, 1 - l - r, 1 - b - f, h, sc, tc, undefined, fels]);
-    else out.push([x + step + ox, y + step + oy, z, 1 - 2 * step, 1 - 2 * step, h, sc, tc, see, fels]);
-    z += h;
-  });
+  const out = rockTiers(x, y, c.h, tiers, heights, [l, r, f, b], [undefined, see], fels);
   // an jeder offenen Seite der nasse, dunkle Fuß mit Schaum darauf
   open.forEach((o, i) => {
     if (!o) return;

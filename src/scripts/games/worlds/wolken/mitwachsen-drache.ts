@@ -125,11 +125,12 @@ const napping = (s: Pick<Heralded, 'sleeping'>, e: RideEntry) => s.sleeping || e
 
 /**
  * Darf er auf diesem Feld stehen? Nie auf einer Torplatte, einem Gleis, einer Plattform oder dem Startplatz der
- * Dünenrutsche (#217 Aufgabe 6: dort liegt die Schale, die lockt; er stünde davor und deckte sie zu)
+ * Dünenrutsche (#217 Aufgabe 6: dort liegt die Schale, die lockt; er stünde davor und deckte sie zu) oder der
+ * Muschelrutsche (#235 W7)
  */
 const fits = (world: World, x: number, y: number) => {
   const c = world.cell(x, y);
-  return !c.plate && !c.rail && !c.portal && c.deco !== 'duenenrutsche';
+  return !c.plate && !c.rail && !c.portal && c.deco !== 'duenenrutsche' && c.deco !== 'muschelrutsche';
 };
 
 /**

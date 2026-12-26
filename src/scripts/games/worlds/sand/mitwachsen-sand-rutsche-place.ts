@@ -16,6 +16,7 @@ import type { Laid } from '../../../../lib/games/bend';
 import { bendStair } from '../../../../lib/games/bend-stair';
 import { flightPath } from '../../../../lib/games/flight';
 import type { Cell } from '../../mitwachsen-cell';
+import { profileAt } from '../../mitwachsen-ride-slide';
 
 const key = (x: number, y: number) => `${x},${y}`;
 
@@ -47,19 +48,11 @@ export const slideLaid = (at: (u: number, v: number) => Point): Laid | undefined
     { fixed: (i) => i < 2, free: () => true, step: () => true },
   );
 
-/** Weich von 0 nach 1, an beiden Enden flach */
-const smooth = (t: number) => {
-  const q = Math.max(0, Math.min(1, t));
-  return q * q * (3 - 2 * q);
-};
-
 /**
- * Höhe der Rinne (Oberseite, Blöcke wie `Cell.h`) an der Stelle `s` eines Bogens der Länge `length`: oben `top` (die
- * Platte des Startplatzes), unten `foot` (das Sandkissen), dazwischen geschwungen wie eine Düne (oben fast eben, in der
- * Mitte am steilsten, unten flach auslaufend)
+ * Höhe der Rinne an der Stelle `s` eines Bogens (oben fast eben, in der Mitte am steilsten, unten flach auslaufend; seit
+ * #235 W7 gemeinsam mit der Muschelrutsche in mitwachsen-ride-slide.ts)
  */
-export const profileAt = (top: number, foot: number, length: number, s: number): number =>
-  foot + (top - foot) * (1 - smooth(length > 0 ? s / length : 1));
+export { profileAt };
 
 /**
  * Höhe eines Felds der Rinne (Feld `i` von `n`, Stellen `arcs` längs des Bogens): ganz, höchstens so hoch, dass die Rinne

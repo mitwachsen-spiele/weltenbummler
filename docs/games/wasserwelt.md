@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W4 (Zuhause) und W5 (Tiere) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W4 (Zuhause), W5 (Tiere) und W7 (Muschelrutsche) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -35,7 +35,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | W4 | Zuhause (**gebaut**, unten) | Pfahlhaus mit Bett, Tröge, Kokosnüsse und Seegras, die langsam nachwachsen | W1 |
 | W5 | Tiere | 8 × 4; Schwimmer an festen Stellen in Treffweite vom Ufer, Treffen vom Boot über `onTick`; Prüfung auf doppelte Arten über alle Gegenden | W1 |
 | W6 | Orte, die antworten | Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost | W4, W5 |
-| W7 | Muschelrutsche | ins Planschbecken; `bath` wird nicht umbenannt, der Abdruck der Lava-Welt bleibt | W1 |
+| W7 | Muschelrutsche (**gebaut**, unten) | ins Planschbecken; `bath` wird nicht umbenannt, der Abdruck der Lava-Welt bleibt | W1 |
 | W8 | Glasbodenboot | Schleife mit Halten an den Stegenden, Aussteigen nie ins Wasser, Fenster unter Wasser in 3D und 2D | W1 |
 | W10a | Umbau | Weg und Öffnungsfahrt des Seglers allgemein ins gemeinsame Modul für Pakete; Segler-Tests bleiben grün | Wüste Aufgabe 10 |
 | W10b | Muschelboot | Pendel und Öffnungsfahrt von 7 Bett-Arten, Mess- und Nachbesserungsrunde für enge Kurven | W10a, W1 |
@@ -459,3 +459,65 @@ Alle aus der Pentatonik, aufsteigend wie im Konzept, ohne Gleiten, höchstens 0,
 ### Tests
 
 `worlds/wasser/mitwachsen-wasser-tiere.test.ts` (Namen und Reihenfolge, Schwimmer mit `herd` 0, Töne, Gangarten, Tricks, Modelle fein mit Zusatzteilen in der Hülle, Farben ohne Rot, Gold und Lila, in der Leiste im eigenen Platz samt Rahmen, Aussehen je Art, Größe, Fragezeichen über dem Kopf; Lieblingsorte in ihren Orten, Seeds 1–20 im tiefen Lauf und 209, 660: alle 24 Tiere an Land auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, die Möwe auf der Insel; jedes lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser und nie aus der Welt; ohne Paket und ohne Schalter keine Wohnorte; Leiste samt Schwimmern; Begegnung; Glitzi führt hin; Ruf; Futter), `worlds/wasser/mitwachsen-wasser-schwimmer.test.ts` (Plan: tiefes Wasser, Treffweite von Brücke und Stegen, Abstand; gebaut in den Seeds an derselben Stelle auf Wasser, je ein erreichbares Ufer; Treffen zu Fuß einmal je Art, nicht im Fahrzeug, im Schlaf, von weit weg; im Spiel mit dem Paket; vom Boot über `Vehicle.pass`; beim Treiben mit dem ganzen Körper über freiem Wasser; Bild: über der Wasserlinie, nur nahe der Figur, still bei reduzierter Bewegung, Sprünge unregelmäßig, Gruß beim Treffen; Ton), `src/data/games/mitwachsen-arten.test.ts` (keine Art doppelt über alle Gegenden), `mitwachsen-greet.test.ts` (Tricks der Wasserwelt), `mitwachsen-wasser-live.test.ts` (Gegend mit ihren acht Arten, Abdrücke unverändert), `mitwachsen-dev.test.ts` und `mitwachsen-album.test.ts` (Wasserwelt mit Tieren), Browser-Test „Spiel: die acht Tierarten der Wasserwelt, an Land und im See, treffen, ohne Fehler“ (2D und 3D).
+
+## W7: Muschelrutsche (#235, 26.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-wasser-live.test.ts` unverändert grün), auch der Abdruck der Lava-Welt (`Cell.bath` heißt weiter so, die Lava-Welt ist nicht angefasst). Zu sehen mit `?entwickler=wasser,fahrt` (die Fahr-Engine lädt sonst nach, sobald die Figur nah am Startplatz steht). Konzept Teil B „Die Muschelrutsche“ (Skizze 5: eine Spirale aus Muschelplatten um den Rutschfelsen am Weststrand, ein großer Platsch im Planschbecken, Jonas läuft heraus; Glitzi auf dem Schoß, größer als in der Dünenrutsche; Halbmesser mindestens 4 wie die Dünenrutsche, dasselbe Tempo). Muster war Aufgabe 6 der Wüste (Dünenrutsche): wiederverwendet, nicht kopiert.
+
+### Gebaut
+
+- **Gemeinsamer Weg der Rutschen** (`slideRun` in `src/scripts/games/mitwachsen-ride-slide.ts`, Architektur-Regel `ride-kit-is-for-packs`): Was die Dünenrutsche über ihre Fahrt wusste (Bahn prüfen, Höhe `profileAt`, Weg samt Höhe `seen`, Plätze zum Aussteigen am Fuß, Strecke mit `ease` und `depart`, Lage der Schale auf dem Bogen), ist aus `worlds/sand/mitwachsen-sand-rutsche.ts` in das gemeinsame Modul gezogen; jede Rutsche sagt nur, was sie unterscheidet (`SlideSpec`: Welt, Bahn, was auf ihren Feldern liegt, Höhe oben und unten, wo man aussteigen darf). Die Dünenrutsche fährt darauf wie vorher (ihre Tests unverändert grün), die Muschelrutsche ebenso.
+- **Die Bahn** (`WASSER.slide`, `slideLaid` und `placeRutsche` in `worlds/wasser/mitwachsen-wasser-rutsche-place.ts`): vom Startplatz [−15, −55] nach Norden, dann einmal fast ganz links herum um den Rutschfelsen (Mitte [−20, −52]) bis in den Süden und gerade nach Osten ins Planschbecken. Jede Ecke ist ein Kreisbogen mit festem Halbmesser (`roundPath` aus dem gemeinsamen Bogen-Modul; von 4,6 auf 6 Felder wachsend, eine Spirale), die Felder darunter `cellsAlong`. Erst versucht wie die Dünenrutsche über eine Treppe aus Wegpunkten (`bendStair`): Das Glätten zieht einen Kreis zusammen und ließ Knicke von 1,8 Feldern stehen; mit festen Bögen ist der engste Halbmesser 4,6 (Guard 3, Konzept 4). 37 Felder Bogen, 46 Felder, in jeder Lage des Tors dieselbe Form. Der **Startplatz** (`muschelrutsche`, `note` 0, begehbar) liegt 4 Blöcke über dem Strand; die **Rinne** (`note` 1 …, fest) liegt auf einem Sims aus Fels: Jedes Feld ist so hoch, dass die Rinne mindestens `BED` darüber liegt (`fieldHeight`). Hinauf führt eine **Treppe aus vier Felsstufen** (`felsstufe`, begehbar, je Stufe eins tiefer) vom Feld hinter dem Startplatz nach Osten. Der **Rutschfelsen** (`rutschfels`, fest) ist der Kern um die Mitte und alles, was die Spirale umschließt (64 Felder): Säulen aus Stein bis `h` (der Boden trägt ihn, bis drei Stufen über dem Strand, mindestens 0,6 Blöcke Fels bleiben fürs Bild), Höhe im Bild in `note` (3,2 Blöcke in der Mitte, 1,8 am Rand, je Feld bis `WASSER.slide.bump` 0,7 höher, gestuft wie beim Riff: runde Felsen statt einer Fläche; der Startplatz liegt darüber, und die Spirale hinter dem Felsen bleibt zu sehen).
+- **Das Planschbecken** (`planschbecken` mit `Cell.bath`, 23 Felder um [−9,5, −58,5]): flaches, begehbares Wasser auf dem Strand. Der Boden bleibt Sand, darum füllt es den Eimer nie („technisch ein Landfeld mit Badewasser wie das Bad in der Lavawelt“). Das Ende der Rutsche liegt darin. Vom Bett aus erreicht man jedes begehbare Feld rings um den Felsen, den Startplatz über die Treppe und das ganze Becken.
+- **Fahren** (`worlds/wasser/mitwachsen-wasser-rutsche.ts`, `RIDES` `'muschelrutsche'`: `slide`, `perch`, `pace` 0,5 wie die Dünenrutsche, `ticks` 5 bis 180, nur für Ausreißer; `rules.more`): ein Schritt von der obersten Stufe in die Schale oder Antippen (bis 4 Felder) setzt das Kind hinein, ein gehaltener Pfeil stupst an, in der ersten Sekunde steigt ein Pfeil zurück wieder aus. Kein Aussteigen unterwegs. Unten steigt die Figur gerade weiter im Becken aus und läuft heraus (kein Schwimmen, kein „hol mich hier raus“), die Schale liegt wieder oben, die erste Fahrt ist gemerkt. Gegen die Rinne ein Hüpfer und ein Herz, still; ins Becken läuft man einfach hinein. Glitzi sitzt auf dem Schoß des Kinds (`SCHALE_SPARE`, Größe 0,6 statt 0,48 in der Dünenrutsche), landet nie auf dem Startplatz; er lockt bis zur ersten Fahrt zur Schale (`haltSight`).
+- **Bild** (`worlds/wasser/mitwachsen-wasser-rutsche-look.ts`, Modell `src/data/games/worlds/wasser/mitwachsen-muschelrutsche-model.ts`), in 2D und 3D dieselben Quader je Feld: die Rinne als glatte Bänder genau längs des Bogens, Muschelplatten im Wechsel rosa und hell wie Perlmutt (je 0,86 Felder lang) mit schmalen Fugen (keine Mittellinie), zwei rosa Ränder, darunter je Feld ein Block aus Fels bis auf die Steinsäule des Felds, so groß wie der Boden der Rinne in diesem Feld und wo sie schräg läuft zur Mitte geschrumpft (`LEDGE`; Review: als fester Block je Feld stand er in Kurven als Sockel neben dem Band); der Startplatz eine helle Felsplatte, die Stufen dunkler Fels (gegen den Sand gut zu sehen); der Rutschfelsen aus Steinsäulen, darauf je Feld ein runder Fels des Riffs (`rockTiers` aus `mitwachsen-wasser-riff-look.ts`, drei Lagen wie tief im Riff, nach oben schmaler, je Feld versetzt, oben die helle Kuppe), durchscheinend (erst als einzelne Felsen des Riffs bis auf den Strand: ein Wald aus Säulen; dann als Quader je Feld: zu teuer in 3D; dann eine Platte je Feld auf fast gleicher Höhe: Im Review las sich das als gepflasterter Platz, unten); das Becken hell türkis mit einem Saum aus nassem Sand. Die **Muschelschale**: runder Boden, niedriger Rand, hinten die obere Schale aufgestellt wie ein Fächer mit hellen Rippen, bis zur ersten Fahrt mit goldenem Rand. Im Becken spritzen Ringe aus kleinen Tropfen um die Füße (langsam weiter und enger, bei reduzierter Bewegung still). Auf der Karte Rinne rosa, Fels warmgrau, Stufen dunkel, Becken hell türkis.
+
+### Töne dieser Lieferung
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Ankommen im Becken | der Platsch: weiches Rauschen (0,45 s, 0,06), ein tiefes C4, das sinkt (0,25 s, 0,04), dann zwei leise Tropfen E5 und G5; dabei steigen einmal Blasen auf | einmal je Fahrt |
+| Einsteigen, Losrutschen, unterwegs, Aussteigen, Anstoßen, ins Becken laufen | still (Hüpfer, Herz, Spritzringe) | – |
+
+Das Signal in `RIDES` (C4 E5 G5) ist eigen und gleicht keinem Ruf eines Tiers; es sind die Töne des Platschs. Anders als die Dünenrutsche (ein Gleiten beim Losrutschen) klingt nur das Ende: Die Liste der Töne im Konzept nennt für die Rutsche nur „Platsch einmal am Ende jeder Rutschfahrt“.
+
+### Gemessen
+
+**Fahrt** (in jeder Lage gleich): 8,8 s gleiten (88 Takte), 10,8 s vom Einsteigen bis zum Aussteigen; 37 Felder Bogen samt 4 Blöcken hinab (Weg samt Höhe 37,3). Die Dünenrutsche gleitet 12 Felder in 3,7 s; das Tempo ist dasselbe, die Spirale ist dreimal so lang. Im Browser (Container) unten nach 9,6 s.
+
+**Grundriss:** 64 Felder Fels, 46 Felder Bahn, 4 Stufen, 23 Felder Becken; Wohnplätze 2 348 statt gut 2 400 (Seed 1). Keine Seed-Verschiebung außerhalb der Wasserwelt: Der Bau setzt die Rutsche nur auf Felder ihres Grundrisses.
+
+**Bildrate** mit `node scripts/measure-wasser.ts`, neu `SPOT=rutsche` (die Figur oben vor der Schale, sie rutscht immer wieder hinab; mit `STILL=1` im Stand; ohne Rutsche, im Bau davor, dieselbe Stelle aus dem Grundriss), 2 CPUs, 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s:
+
+| Ansicht | vorher (Bau vor W7, dieselbe Stelle) | nachher, im Stand vor der Schale | nachher, beim Rutschen |
+| --- | --- | --- | --- |
+| 3D, Bilder je s (ms in `render`) | 46,3–46,5 (0,32–0,34) | 25,9–26,1 (0,42); nach dem Review 24,3 (0,42–0,45) | 25,8–26,1 (0,69–0,70); nach dem Review 24,0–24,3 (0,71–0,73) |
+| 3D, Abstand der Bilder p50/p95 | 16,7 / 33,4 ms | 33,4 / 50,1 ms | 33,4 / 50,1 ms |
+| 2D, Bilder je s (ms je Bild in `draw`) | 59,8–59,9 (1,28–1,34) | 59,8 (1,48–1,49); nach dem Review 59,9 (1,50–1,52) | 59,8–59,9 (1,91–1,95); nach dem Review 59,8 (1,99–2,00) |
+
+Nach dem Review (runde Felsen des Riffs auf dem Rutschfelsen: drei Lagen je Feld statt zwei; Sims unter dem Band) kostet die Rutsche in 3D etwa 2 Bilder je s mehr.
+
+In 3D kostet die Rutsche viel: JavaScript ist kaum beteiligt (`render` unter 1 ms; ein Profil zeigt den Hauptfaden fast nur wartend), es ist das Zeichnen in Software-WebGL. Die erste Fassung kam auf 21 Bilder je s; Teile weggelassen und gemessen (im Stand): ohne Felsen 28, ohne Rinne 26, ohne alles 41, ohne Schatten unverändert. Danach gebaut: der Felsen aus Steinsäulen des Bodens (nur sichtbare Seiten) statt Quadern je Feld (+3), unter der Rinne ein Block je Feld statt eines Bands längs des Bogens, die Platten doppelt so lang (zusammen 26). 2D bleibt bei 60 Bildern je s. Auf Jonas' Tablet messen (W12); reicht es nicht, wäre eine kürzere Spirale der nächste Schritt (eine halbe Drehung: etwa halb so viele Teile und eine kürzere Fahrt).
+
+**Paketzeile:** Welt-Paket Wasser 62,1 KB (vorher 29,3 KB; nach dem Review 62,6 KB), über der Grenze 32,3 KB: Die Rutsche bringt wie die Dünenrutsche in Aufgabe 6 der Wüste das gemeinsame Bogen-Modul mit (bend, curve, bend-pose, band-fine, ribbon, sheet, glide-clock) und den gemeinsamen Weg der Rutschen. Nach der Regel gemessen + 10 % = 68,3 KB (`scripts/verify-bundles.ts`). Kern 306,4 KB von 316,9 KB und vorab gespeichert: nicht angehoben.
+
+**Bilder:** Startplatz mit goldener Schale und Treppe, die Fahrt um den Felsen, Glitzi auf dem Schoß, unten im Becken, in 2D und 3D (Seed 1), im Bilder-Branch des Pull Requests.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Feste Bögen statt geglätteter Wegpunkte** (oben): nur so wird eine Spirale mit Halbmesser mindestens 4.
+2. **Treppe aus Felsstufen statt Sprossen oder Leiter:** wie die Treppe der Dünenrutsche, vier Stufen, je eins.
+3. **Der Rutschfelsen ist niedriger als der Startplatz:** Die Skizze zeigt oben eine Plattform; ein höherer Felsen verdeckte die Spirale hinter ihm in 2D.
+4. **Nur der Platsch klingt** (siehe Töne).
+5. **Das Planschbecken bekommt ein eigenes Ding** (`planschbecken`) zusätzlich zu `Cell.bath`: So zeichnet das Paket es in 2D und 3D wie alle Dinge; die Lava-Welt zeichnet ihr Becken weiter als Körper.
+6. **Spritzringe nur um die Figur:** nicht um Tiere oder Glitzi (ruhiges Bild).
+
+### Offen
+
+- Mit Jonas ansehen, ob ihm 8,8 s Fahrt gefallen (die Spirale ist lang; kürzer wäre eine halbe Drehung um den Felsen).
+- Den Schwimmring („in den See mit Schwimmring“) gibt es später, wenn Jonas mehr will.
+- **Bildrate in 3D an der Rutsche** (im Container 24 statt 46 Bilder je s, oben): auf Jonas' Tablet messen (W12), sonst die Spirale kürzen.
+
+### Tests
+
+`worlds/wasser/mitwachsen-wasser-rutsche.test.ts` (neu: Eintrag, Signal, im Paket, Glitzi lockt; Farben, Gold nur am Rand der Schale, Karte; Lage in allen vier Lagen des Tors und 209: Startplatz, Rinne, Landeplatz im Becken, Treppe, Felsen; **begehbar ringsum**, die Treppe je Stufe eins; das Becken mit `bath` auf Sand; Bogen: Halbmesser mindestens 4,5, immer in dieselbe Richtung, mehr als drei Viertel einer Drehung, gerader Anfang; Form: oben auf der Platte, unten auf dem Wasser, nie bergauf, höchstens 30°, auf dem Sims; fahren in Seeds 1–8 auch bei Druck, ganz vom Bett über die Treppe und heraus an den Strand, Aussteigen in der ersten Sekunde, Antippen, unten still; Glitzi auf dem Schoß und nie auf dem Startplatz; **Bild für Bild** alle 25 ms ohne Sprung und Ruck, reduziert in festen Bildern, Schale oben und unterwegs, 2D gleich 3D je Feld, Platten im Wechsel; Spritzringe nur im Becken; Töne), `mitwachsen-ride-pillion.test.ts` (Glitzi in der Muschelschale von vorn, von der Seite und von hinten zu sehen, größer als in der Dünenrutsche); angepasst: `mitwachsen-bogen-guard.test.ts` (die Muschelrutsche als Fahrt mit sichtbarer Spur; der Schalter der Wasserwelt ist dort an), `worlds/wasser/mitwachsen-wasser.test.ts` (Felder der Rutsche, Wohnplätze, Farben der Karte), Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`. Browser-Test „Spiel: Muschelrutsche gleitet um den Rutschfelsen ins Planschbecken, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`). Messung `SPOT=rutsche` in `scripts/measure-wasser.ts`.

@@ -211,6 +211,10 @@ export type Deco =
   | 'seegras' // Seegras im Wasser am Ufer: Hineinlaufen legt Seegras in den Korb, es wächst langsam nach; ohne Seegras nur Wasser
   | 'treibholztrog' // Futtertrog aus Treibholz am Pfahlhaus (Futter: Seegras oder Kokosnüsse aus dem Korb, fest)
   | 'treibholzwanne' // Wassertrog aus Treibholz am Pfahlhaus (Wasser aus dem Eimer, fest)
+  | 'muschelrutsche' // Startplatz (begehbar, Halt der Schale) und Rinne (fest) der Muschelrutsche um den Rutschfelsen (`note`: Stelle längs der Bahn ab 0 oben; #235 W7)
+  | 'rutschfels' // Rutschfelsen der Muschelrutsche (fest; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W7)
+  | 'felsstufe' // Felsstufe der Treppe auf den Rutschfelsen (begehbar; #235 W7)
+  | 'planschbecken' // Planschbecken am Fuß der Muschelrutsche: flaches Wasser, begehbar (`bath`), füllt den Eimer nie (#235 W7)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =
@@ -249,7 +253,7 @@ export type Cell = {
   dim?: number; // so viel dunkler (0 … 0,3) ist das Feld in der Grotte: Felswand oder Boden nah an ihr (nie auf Wegen, am Bett, im Licht)
   perch?: number; // Sitzplatz so hoch über dem Feld: zum Hängen unter dem Kristallbogen der Grotte (über 0), in der Lava-Welt der Glutstern (fest, Oberkante der Platte; dort liegt der Feuersalamander eingerollt, #137 Aufgabe 5); Tiere mit Ruhehaltung hängen bzw. liegen dort (`Species.roost`)
   perchDir?: Dir; // Wald-Welt: Wohin ein Tier an diesem Sitzplatz schaut (der junge Specht aus seinem Loch im Riesenbaum, #147 Aufgabe 4); nur die Ansichten, sonst schaut es, wohin es will
-  bath?: true; // Lava-Welt: Feld des warmen Beckens (begehbar; bis #137 Aufgabe 5 ein Sitzplatz `perch` 0 für badende Tiere)
+  bath?: true; // Feld mit Badewasser, begehbar (kein Wasser zum Schöpfen): Lava-Welt das warme Becken (bis #137 Aufgabe 5 ein Sitzplatz `perch` 0 für badende Tiere), Wasserwelt das Planschbecken am Fuß der Muschelrutsche (#235 W7)
   slide?: true; // Rutschspur vom Eistor zum Schneebett (begehbar; glänzt, sobald das Tor offen ist)
   plate?: GateId; // Torplatte vor diesem Tor (mitten in der Bucht, eben und frei; Bild und Ton, öffnet das Eistor, mitwachsen-plate.ts)
   ride?: RideId; // Strecke dieses Fahrzeugs (begehbar wie die Rutschspur; Welt-Paket): Schneespur in der Eis-Welt, Gleis der Höhlenbahn auf Lichtung und Grotte

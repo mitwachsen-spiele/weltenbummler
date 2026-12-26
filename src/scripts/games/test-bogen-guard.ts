@@ -40,6 +40,7 @@ import {
   PACKS,
   SAND_PACK,
   WALD_PACK,
+  WASSER_PACK,
   WOLKEN_PACK,
   seedRange,
   seedsFor,
@@ -64,6 +65,7 @@ import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
 import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
 import { duenenBoxes } from './worlds/sand/mitwachsen-sand-rutsche-look';
+import { muschelBoxes } from './worlds/wasser/mitwachsen-wasser-rutsche-look';
 import { BAHN_GAUGE, trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
 import { BAHN_TRACK } from '../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
 import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
@@ -74,9 +76,11 @@ const OUT_BEDS = REGION_IDS.filter((id) => !REGIONS.find((r) => r.id === id)?.wi
 /**
  * Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat. Dazu die
  * Wüstenwelt (#217, hinter `SAND_LIVE`): Ihr Schalter ist in diesem Test an, damit die Dünenrutsche (Aufgabe 6) eine
- * Strecke hat; die anderen Welten liegen damit wie ohne sie (mitwachsen-sand-live.test.ts)
+ * Strecke hat; die anderen Welten liegen damit wie ohne sie (mitwachsen-sand-live.test.ts). Ebenso die Wasserwelt (#235,
+ * hinter `WASSER_LIVE`): In mitwachsen-bogen-guard.test.ts ist ihr Schalter an, damit die Muschelrutsche (W7) eine
+ * Strecke hat (ohne Schalter baut ihr Paket nichts, so im Teil des Sandseglers)
  */
-const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK];
+const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK];
 const SAVED = { ...DUG, ...BUILT };
 const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
 export const SEEDS = seedsFor(seedRange(1, 20), [1, 7, 42]);
@@ -132,6 +136,7 @@ export const TRACKED: ReadonlySet<string> = new Set([
   'obsidian',
   'baumrutsche',
   'duenenrutsche',
+  'muschelrutsche',
   'dattelbahn',
   'krone',
   'seilzug',
@@ -197,6 +202,12 @@ export const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: R
   // der Höhe längs des Bogens); der nächste Punkt eines Bands zum Bogen, waagrecht gemessen
   duenenrutsche: (w, b, p, r) => {
     const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, duenenBoxes(w, w.cell(x, y), x, y) ?? []]));
+    return nearestBox(boxes, b, p);
+  },
+  // Muschelrutsche (#235 W7): Startplatz und Rinne aus Muschelplatten je Feld der Bahn (`muschelBoxes`, die Rinne in der
+  // Höhe längs des Bogens), dazu das Planschbecken am Ende; der nächste Punkt eines Bands zum Bogen, waagrecht gemessen
+  muschelrutsche: (w, b, p, r) => {
+    const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, muschelBoxes(w, w.cell(x, y), x, y) ?? []]));
     return nearestBox(boxes, b, p);
   },
   // Dattelbahn (#217 Aufgabe 8): das Bohlengleis (`trackOf`, Bohlen quer und Leisten längs als glatte Stücke je Feld der
@@ -278,6 +289,7 @@ export const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>
   rutsche: (w) => mapPieces(slideRinne(w)),
   baumrutsche: (w, r) => r.path.flatMap(([x, y]) => (rutscheBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   duenenrutsche: (w, r) => r.path.flatMap(([x, y]) => (duenenBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
+  muschelrutsche: (w, r) => r.path.flatMap(([x, y]) => (muschelBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   dattelbahn: (w) => mapPieces(bahnTrack(w)),
   krone: (w) => ropeBoxes(w).map(boxPiece),
   seilzug: () => [],
@@ -336,6 +348,7 @@ export const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
   'scripts/games/worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
   'scripts/games/worlds/sand/mitwachsen-sand-rutsche-look.ts': ['duenenrutsche'],
   'scripts/games/worlds/sand/mitwachsen-dattelbahn-look.ts': ['dattelbahn'],
+  'scripts/games/worlds/wasser/mitwachsen-wasser-rutsche-look.ts': ['muschelrutsche'],
   'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
 };
 /**
