@@ -11,7 +11,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, type Region } from '../../data/games/mitwachsen';
 import { FERNE, inFerne } from '../../data/games/mitwachsen-geheimorte';
-import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside } from '../../data/games/mitwachsen-live';
 import { CHUNK } from '../../lib/games/chunks';
 import { createWorld, gatePlaces, kesselPlace, stegPlace, type World } from './mitwachsen-world';
 import type { WorldPack } from './mitwachsen-pack-types';
@@ -41,11 +41,6 @@ const SAND_DOOR: WorldPack = {
     return k.inside ? { ...k, doors: { biberbau: k.inside } } : k;
   },
 };
-/**
- * Das Paket der Pyramide, das beim Einbau (`World.attach`) die Welt neu bauen lässt: Ein Paket ohne eigene Welt und ohne
- * etwas zu legen übernimmt `attach` sonst ohne Bau. Es legt nichts (`lay` leer), baut also nur seine Etagen
- */
-const PYRAMIDE_ATTACH: WorldPack = { ...PYRAMIDE_PACK, lay: () => [], lays: () => true };
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
 /** Pakete mit eigener Welt, deren Lage und Steg verglichen werden */
 const OWN = [...CHILD, SAND_PACK].filter((p) => p.place && p.gate);
@@ -110,9 +105,12 @@ describe('Probe: ein Geheimort in den Gegenden verschiebt keine Welt (Verschiebu
 
   it.each(SEEDS)('Seed %i: Schalter aus die ganze Welt gleich; Schalter an und Tür: gebaut nur weit weg', (seed) => {
     tryLive('sand');
-    // ohne Probe, ohne das Paket der Pyramide (ohne Schalter ändert es nichts, mitwachsen-pyramide-live.test.ts)
+    // ohne Probe, ohne das Paket der Pyramide (ohne Schalter ändert es nichts, mitwachsen-pyramide-live.test.ts); seit
+    // P11 ist die Pyramide an: zum Vergleich hält `withoutInside` ihren Schalter zurück
     const real = createWorld(seed, [...CHILD, SAND_PACK], BUILT);
-    const off = withProbe(() => createWorld(seed, [...CHILD, SAND_DOOR, PYRAMIDE_PACK], BUILT));
+    const off = withoutInside('pyramide', () =>
+      withProbe(() => createWorld(seed, [...CHILD, SAND_DOOR, PYRAMIDE_PACK], BUILT)),
+    );
     expect(printOf(off)).toBe(printOf(real));
     expect(restOf(off)).toBe(restOf(real));
     expect(off.worlds).not.toContain('pyramide');
@@ -122,7 +120,7 @@ describe('Probe: ein Geheimort in den Gegenden verschiebt keine Welt (Verschiebu
       // ohne das Paket des Orts ändert die Probe nichts, auch nicht die gemeldete Tür
       expect(printOf(before)).toBe(printOf(real));
       expect(restOf(before)).toBe(restOf(real));
-      const { world: after, chunks } = before.attach(PYRAMIDE_ATTACH);
+      const { world: after, chunks } = before.attach(PYRAMIDE_PACK);
       expect(after.worlds).toContain('pyramide');
       const bed = after.homes.pyramide.bed;
       expect(inFerne(...bed)).toBe(true); // das Bett des Orts weit weg

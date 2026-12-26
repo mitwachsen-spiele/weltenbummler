@@ -11525,13 +11525,17 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   await expect(three).toHaveAttribute('aria-pressed', 'true');
   await expect(menu.getByRole('button', { name: /^ab 5/ })).toBeDisabled();
   await expect(lock).toBeHidden();
-  // die Liste der Orte (#255 K1): alle Geheimorte in der Reihe der Tür-Kette, ohne Schalter jeder „(noch im Bau)“
+  // die Liste der Orte (#255 K1): alle Geheimorte in der Reihe der Tür-Kette, ohne Schalter jeder „(noch im Bau)“; die
+  // Pyramide ist seit #234 P11 freigeschaltet und steht ohne
   await expect(menu.locator('.mw-places-title')).toHaveText(['Neu für Stufe 4:']);
   const places = menu.locator('[data-place]');
   expect(await places.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place))).toEqual(
     STAGE_PLACES.map((p) => p.id),
   );
-  for (const p of STAGE_PLACES) await expect(menu.locator(`[data-place="${p.id}"] .mw-place-soon`), p.id).toBeVisible();
+  for (const p of STAGE_PLACES) {
+    const soon = expect(menu.locator(`[data-place="${p.id}"] .mw-place-soon`), p.id);
+    await (p.id === 'pyramide' ? soon.toBeHidden() : soon.toBeVisible());
+  }
   // Ein Klick auf „ab 4“ öffnet nur die Sperre; ein kurzer Druck auf „Halten“ und „Abbrechen“ ändern nichts
   await four.click();
   await expect(lock).toBeVisible();
@@ -11609,21 +11613,23 @@ test('Menü für Eltern: Schalter „Kamera bewegen“ bleibt nach dem Neuladen 
   expect(errors).toEqual([]);
 });
 
-test('Menü für Eltern: Schalter „Höhle dunkel“ ist an und lässt sich umlegen, ohne neues Format des Spielstands', async ({
+// Seit #234 P11 (Pyramide freigeschaltet) gibt es einen Innenraum: Der Schalter heißt „Dunkle Orte hell“ (#255 K1),
+// gedrückt heißt hell; dieselbe Einstellung unter demselben Schlüssel wie vorher „Höhle dunkel“
+test('Menü für Eltern: Schalter „Dunkle Orte hell“ ist aus und lässt sich umlegen, ohne neues Format des Spielstands', async ({
   page,
 }) => {
   const errors = watchErrors(page);
   await openGame(page, { clock: true });
   const menu = await openMenu(page);
-  const cave = menu.getByRole('button', { name: /^Höhle dunkel/ });
+  const cave = menu.getByRole('button', { name: /^Dunkle Orte hell/ });
   const motion = menu.getByRole('button', { name: /^Kamera bewegen/ });
   // Ohne Eintrag im Speicher ist die Höhle dunkel, neben „Kamera bewegen“; die Spielfläche weiß es für die Maske
-  await expect(cave).toHaveText('Höhle dunkel: an');
-  await expect(cave).toHaveAttribute('aria-pressed', 'true');
+  await expect(cave).toHaveText('Dunkle Orte hell: aus');
+  await expect(cave).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('larmic-mitwachsen')).toHaveAttribute('data-cave', '0');
   await cave.click();
-  await expect(cave).toHaveText('Höhle dunkel: aus');
-  await expect(cave).toHaveAttribute('aria-pressed', 'false');
+  await expect(cave).toHaveText('Dunkle Orte hell: an');
+  await expect(cave).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('larmic-mitwachsen')).toHaveAttribute('data-cave', '1');
   await expect(motion).toHaveAttribute('aria-pressed', 'true'); // die Kamera bleibt, wie sie war
   // Gespeichert unter eigenem Schlüssel, kein neues Format des Spielstands: Die Welt speichert ihn nicht
@@ -11640,7 +11646,7 @@ test('Menü für Eltern: Schalter „Höhle dunkel“ ist an und lässt sich uml
   expect(errors).toEqual([]);
 });
 
-test('Menü für Eltern: Schalter „Höhle dunkel“ bleibt nach dem Neuladen aus und lässt sich wieder anlegen', async ({
+test('Menü für Eltern: Schalter „Dunkle Orte hell“ bleibt nach dem Neuladen an und lässt sich wieder umlegen', async ({
   page,
 }) => {
   const errors = watchErrors(page);
@@ -11648,30 +11654,30 @@ test('Menü für Eltern: Schalter „Höhle dunkel“ bleibt nach dem Neuladen a
   await page.addInitScript(() => localStorage.setItem('larmic.games.cave', '1'));
   await openGame(page, { clock: true });
   const menu = await openMenu(page);
-  const cave = menu.getByRole('button', { name: /^Höhle dunkel/ });
-  await expect(cave).toHaveText('Höhle dunkel: aus');
-  await expect(cave).toHaveAttribute('aria-pressed', 'false');
-  await cave.click(); // wieder dunkel
+  const cave = menu.getByRole('button', { name: /^Dunkle Orte hell/ });
+  await expect(cave).toHaveText('Dunkle Orte hell: an');
   await expect(cave).toHaveAttribute('aria-pressed', 'true');
+  await cave.click(); // wieder dunkel
+  await expect(cave).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('larmic-mitwachsen')).toHaveAttribute('data-cave', '0');
   expect(await page.evaluate(() => localStorage.getItem('larmic.games.cave'))).toBe('0');
   expect(errors).toEqual([]);
 });
 
-// Elternschalter „Feine Wände drinnen“ (#234 P6, Rückfall „einfache Wände“ aus P1): Im Menü des Kinds (kein Innenraum
-// an) ist er nicht zu sehen, das Menü bleibt, wie es war. Mit Innenraum (`?entwickler=sand&innen=1`) ist er an, ein Klick
+// Elternschalter „Feine Wände drinnen“ (#234 P6, Rückfall „einfache Wände“ aus P1): Bis zum Freischalten der Pyramide
+// (#234 P11) war er im Menü des Kinds nicht zu sehen; seitdem gibt es einen Innenraum, er steht immer da. Mit Innenraum (`?entwickler=sand&innen=1`) ist er an, ein Klick
 // legt ihn um (Etikett, `aria-pressed`, `data-walls="einfach"` an der Spielfläche für die Ansicht drinnen), ein zweiter
 // wieder zurück; mit dem Entwickler-Schalter landet nichts im Speicher (den Schlüssel prüft mitwachsen-menu-walls.test.ts). Welche Wände die Ansicht drinnen dann zeigt, prüft der Test der
 // Ansicht drinnen (oben, „Ansicht drinnen über der Schulter“)
-test('Menü für Eltern: ohne Innenraum kein Schalter „Feine Wände drinnen“ (das Menü des Kinds bleibt)', async ({
+test('Menü für Eltern: seit dem Freischalten der Pyramide der Schalter „Feine Wände drinnen“ auch ohne Entwickler-Schalter', async ({
   page,
 }) => {
   const errors = watchErrors(page);
   await openGame(page, { clock: true });
   const menu = await openMenu(page);
-  await expect(menu.locator('[data-act="walls"]')).toBeHidden();
-  await expect(menu.getByRole('button', { name: /^Feine Wände/ })).toHaveCount(0);
-  await expect(menu.getByRole('button', { name: /^Höhle dunkel/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Feine Wände drinnen: an' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^Dunkle Orte hell/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^Höhle dunkel/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

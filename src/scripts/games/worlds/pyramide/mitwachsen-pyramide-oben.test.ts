@@ -4,7 +4,7 @@
 // der Pyramide; in 3D bei reduzierter Bewegung und „Kamera bewegen: aus“ dieselbe Szene mit der Kamera von oben. Das
 // Zeichnen im Browser prüft „Spiel: Ansicht von oben drinnen …“ (e2e/smoke.spec.ts).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside } from '../../../../data/games/mitwachsen-live';
 import type { Projection } from '../../../../lib/games/front';
 import { brightness, mixRgb, rgbOf, type MaskCanvas } from '../../mitwachsen-dark';
 import { InsideTop, boxOf, topHoles, topParts, warmSpots } from '../../mitwachsen-inside-2d';
@@ -330,12 +330,16 @@ describe('Pyramide von oben (P8)', () => {
     expect(caveLabel(true)).toBe('Dunkle Orte hell: an');
     expect([cavePressed(false), cavePressed(true)]).toEqual([false, true]);
     tryInside('pyramide', false);
-    expect(caveLabel(false)).toBe('Höhle dunkel: an');
-    expect(caveLabel(true)).toBe('Höhle dunkel: aus');
-    expect([cavePressed(false), cavePressed(true)]).toEqual([true, false]);
-    tryInside('garten'); // jeder Innenraum, nicht nur die Pyramide
-    expect(caveLabel(true)).toBe('Dunkle Orte hell: an');
-    tryInside('garten', false);
+    expect(caveLabel(false)).toBe('Dunkle Orte hell: aus'); // seit #234 P11 ist die Pyramide an, auch ohne Blick hinein
+    // ohne Innenraum (den Schalter der Pyramide hält `withoutInside` zurück) wie bisher
+    withoutInside('pyramide', () => {
+      expect(caveLabel(false)).toBe('Höhle dunkel: an');
+      expect(caveLabel(true)).toBe('Höhle dunkel: aus');
+      expect([cavePressed(false), cavePressed(true)]).toEqual([true, false]);
+      tryInside('garten'); // jeder Innenraum, nicht nur die Pyramide
+      expect(caveLabel(true)).toBe('Dunkle Orte hell: an');
+      tryInside('garten', false);
+    });
     tryInside('pyramide');
   });
 

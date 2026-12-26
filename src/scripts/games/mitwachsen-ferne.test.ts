@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, type Region, type RegionId } from '../../data/games/mitwachsen';
 import { FAR_SIZE, FAR_SLOTS, GEHEIMORT_IDS, inFerne } from '../../data/games/mitwachsen-geheimorte';
-import { tryInside } from '../../data/games/mitwachsen-live';
+import { tryInside, withoutInside } from '../../data/games/mitwachsen-live';
 import type { Behind } from './mitwachsen-behind';
 import { buildWithin, farSlot, slotOf } from './mitwachsen-ferne';
 import { bedsOf, realmsOf } from './mitwachsen-home';
@@ -152,7 +152,7 @@ describe('Bauen der Gegenden in einer Gegend (`buildWithin`, aus `buildBehind`)'
       buildWithin(1, inner, packs, map, regions);
       return [inner.has('pyramide'), map.size];
     };
-    expect(none()).toEqual([false, 0]); // Schalter aus
+    expect(withoutInside('pyramide', () => none())).toEqual([false, 0]); // Schalter aus (seit P11 an, zurückgehalten)
     tryInside('pyramide');
     expect(none([])).toEqual([false, 0]);
     const ohneTuer = wueste();

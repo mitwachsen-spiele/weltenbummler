@@ -34,17 +34,18 @@ test('Barrierefrei: Menü für Eltern mit den Schaltern für Ton, Kamera und Hö
   await openGame(page, { clock: true });
   const menu = await openMenu(page);
   await expect(menu.getByRole('button', { name: 'Kamera bewegen: an' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(menu.getByRole('button', { name: 'Höhle dunkel: an' })).toHaveAttribute('aria-pressed', 'true');
+  // seit #234 P11 (Pyramide freigeschaltet) heißt der Schalter „Dunkle Orte hell“, gedrückt heißt hell
+  await expect(menu.getByRole('button', { name: 'Dunkle Orte hell: aus' })).toHaveAttribute('aria-pressed', 'false');
   expect(await violations(page)).toEqual([]);
 });
 
-test('Barrierefrei: Menü für Eltern, Schalter „Kamera bewegen“ und „Höhle dunkel“ umgelegt', async ({ page }) => {
+test('Barrierefrei: Menü für Eltern, Schalter „Kamera bewegen“ und „Dunkle Orte hell“ umgelegt', async ({ page }) => {
   await openGame(page, { clock: true });
   const menu = await openMenu(page);
   await menu.getByRole('button', { name: 'Kamera bewegen: an' }).click();
   await expect(menu.getByRole('button', { name: 'Kamera bewegen: aus' })).toHaveAttribute('aria-pressed', 'false');
-  await menu.getByRole('button', { name: 'Höhle dunkel: an' }).click();
-  await expect(menu.getByRole('button', { name: 'Höhle dunkel: aus' })).toHaveAttribute('aria-pressed', 'false');
+  await menu.getByRole('button', { name: 'Dunkle Orte hell: aus' }).click();
+  await expect(menu.getByRole('button', { name: 'Dunkle Orte hell: an' })).toHaveAttribute('aria-pressed', 'true');
   expect(await violations(page)).toEqual([]);
 });
 

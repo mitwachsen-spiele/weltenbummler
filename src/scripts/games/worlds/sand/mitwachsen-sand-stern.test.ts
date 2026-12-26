@@ -2,7 +2,7 @@
 // eines Geheimorts gleich): nur wach, still bei reduzierter Bewegung, die zwei Töne der Tür sind die gemeinsamen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Baukasten für alle (#255 K1)“)
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside } from '../../../../data/games/mitwachsen-live';
 import { WACH_TOENE } from '../../mitwachsen-inside-stern';
 import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
@@ -29,8 +29,14 @@ const state = (wach: boolean): State => ({
 });
 
 describe('Wach-Stern an der Tür der Pyramide (#255 K1)', () => {
-  it('nur an der wachen Tür: ohne Schalter `PYRAMIDE_LIVE` nie, schlafend nie', () => {
-    expect(doorBodies(state(true), world(), AT).map((b) => b.id)).toEqual(['sand:tuer']); // Schalter aus
+  it('nur an der wachen Tür: ohne Schalter `PYRAMIDE_LIVE` nie, schlafend nie, mit Stufe 3 nie', () => {
+    // seit #234 P11 ist der Schalter an: zum Vergleich hält `withoutInside` ihn zurück
+    expect(withoutInside('pyramide', () => doorBodies(state(true), world(), AT).map((b) => b.id))).toEqual([
+      'sand:tuer',
+    ]);
+    // Stufe 3 (Jonas): auch mit „wach“ im Spielstand schläft die Tür, kein Stern
+    expect(doorBodies({ ...state(true), age: 3 }, world(), AT).map((b) => b.id)).toEqual(['sand:tuer']);
+    expect(doorBodies(state(true), world(), AT).map((b) => b.id)).toEqual(['sand:tuer', 'sand:stern']); // echter Schalter
     tryInside('pyramide');
     expect(doorBodies(state(false), world(), AT).map((b) => b.id)).toEqual(['sand:tuer']);
     const awake = doorBodies(state(true), world(), AT);

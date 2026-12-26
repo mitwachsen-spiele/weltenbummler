@@ -18,7 +18,9 @@ import {
 } from '../../data/games/mitwachsen';
 import { GUIDE_GATE, OPENING, allMet, pending, type Guided } from './mitwachsen-guide';
 import type { Beyond, PackId } from './mitwachsen-pack-types';
-import type { Age } from '../../data/games/mitwachsen-stage';
+import { STAGE_PLACES, stageAllows, type Age } from '../../data/games/mitwachsen-stage';
+import type { InsideId } from '../../data/games/mitwachsen-live';
+import { placeLive } from './mitwachsen-stage-door';
 import { startRealm, type Realms } from './mitwachsen-home';
 
 /** So nah (in Feldern, auch schräg) muss die Figur dem Tor kommen, dann kommt das Paket seiner Welt schon einmal */
@@ -33,6 +35,7 @@ export type Need = Pick<Guided, 'openGates' | 'garden'> & {
   met?: readonly string[]; // getroffene Tiere: Glitzi kann kommen (`wolkenWanted`)
   at: readonly (readonly [number, number] | undefined)[];
   ride?: readonly PackId[];
+  age?: Age; // Spielstufe der Welt (`State.age`, nur gelesen): Innenräume ab ihrer Stufe (`insideWanted`, #234 P11)
 };
 
 /** Ein Tor, wie die Entscheidung es braucht: seine Mitte und das Land seiner Welt (`GatePlace` in mitwachsen-world.ts) */
@@ -111,6 +114,18 @@ export const sandWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Nee
   keyInPlay('sand', s.openGates) &&
   !s.openGates.includes('sand') &&
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.sand);
+
+/**
+ * Auslöser eines Innenraums (#234 P11 „Freischalten“, neutral für die Geheimorte #255): Sein Paket kommt, sobald der Ort
+ * freigeschaltet ist (`placeLive`: sein Schalter und der seiner Welt), die Spielstufe der Welt reicht (`minAge`, die
+ * Eltern stellen sie von Hand) und das Tor seiner Welt offen ist. Mit Stufe 3 nie: Dann wird nichts geholt und die Welt
+ * des Kindes bleibt Feld für Feld, wie sie ist. Ob die Tür wach ist, entscheidet davon unabhängig der Schlaf
+ * (`wakeDoors`); das Paket ist dann längst da
+ */
+export function insideWanted(id: InsideId, s: Pick<Need, 'openGates' | 'age'>): boolean {
+  const p = STAGE_PLACES.find((q) => q.id === id);
+  return !!p && placeLive(p) && stageAllows(s.age ?? 3, p.minAge) && s.openGates.includes(p.gate);
+}
 
 /**
  * Braucht das Spiel das Paket der Fahrzeuge (worlds/fahrt/: die Fahr-Engine)? Sobald es ein Fahrzeug geben kann: Das

@@ -4,7 +4,7 @@
 // Plan: docs/games/pyramide-innen.md
 import { afterEach, describe, expect, it } from 'vitest';
 import { gateOfRegion, realmsOfBed } from '../../../../data/games/mitwachsen';
-import { tryInside, tryLive, withoutLive } from '../../../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutInside, withoutLive } from '../../../../data/games/mitwachsen-live';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import {
   fitProblems,
@@ -392,7 +392,8 @@ describe('gebaut mit den Schaltern (Gegend in einer Gegend)', () => {
 
   it('ohne den Schalter der Pyramide oder ohne ihr Paket baut die Welt nichts; ohne Wüste auch nicht', () => {
     tryLive('sand');
-    const off = createWorld(1, [SAND_PACK, PYRAMIDE_PACK]);
+    // seit P11 ist die Pyramide an: zum Vergleich hält `withoutInside` ihren Schalter zurück
+    const off = withoutInside('pyramide', () => createWorld(1, [SAND_PACK, PYRAMIDE_PACK]));
     expect(off.worlds).not.toContain('pyramide');
     tryInside('pyramide');
     expect(createWorld(1, [SAND_PACK]).worlds).not.toContain('pyramide');

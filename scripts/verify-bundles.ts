@@ -230,7 +230,7 @@ export const RULES: Rule[] = [
     pages: /^index\.html$/,
     // Die Pyramide von innen (#234, eine Gegend in der Wüste): P3b baut die Gegend in der freien Stelle der Wüste, seit P4
     // mit allen drei Etagen-Karten (das Neutrale aus mitwachsen-inside.ts liegt mit im Paket, ohne die Prüfungen der Pläne), seit P5 die Regeln drinnen, nur mit `PYRAMIDE_LIVE`
-    // oder `?entwickler=sand&innen=1`; kein Bedarf holt es
+    // (seit P11 an) oder `?entwickler=sand&innen=1`; geholt erst ab Stufe 4 mit offenem Sandtor (`insideWanted`)
     parts: [
       { chunks: /\/welt-pyramide\.[\w-]+\.js$/ },
       // 3D-Teil (P6): die eigene Ansicht drinnen über die Schulter und (P8) von oben (neutral aus mitwachsen-inside-3d.ts,
