@@ -74,6 +74,8 @@ const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'fishcrate',
   'oasentrog', // Futtertrog und Wasserbecken der Oase (#217 Aufgabe 3) wie die Tröge der Lichtung
   'oasenbecken',
+  'treibholztrog', // Tröge aus Treibholz am Pfahlhaus der Wasserwelt (#235 W4)
+  'treibholzwanne',
 ]);
 
 /**
@@ -153,15 +155,26 @@ const SAND_DECO: Partial<Record<Deco, string>> = {
 
 /**
  * Farben der Wasserwelt auf der Karte (#235 W1): das Riff am Rand in hellem Fels wie oben auf seinem Platzhalter
- * (`WASSER_COLORS.riff`), Stege und Brücke in Planken, der Sockel des Leuchtturms in Weiß. Die Werte stehen hier, weil der
- * Kern die Daten des Pakets nicht lädt (worlds/wasser/mitwachsen-wasser.test.ts hält sie gleich)
+ * (`WASSER_COLORS.riff`), Stege und Brücke in Planken, der Sockel des Leuchtturms in Weiß; seit W4 das Pfahlhaus mit
+ * seinem Boden in Planken und seiner Rückwand in Schilf, die Kokospalmen grün wie ihre Wedel (Seegras zeigt die Karte als
+ * Wasser). Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/wasser/mitwachsen-wasser.test.ts
+ * hält sie gleich)
  */
-export const WASSER_MAP = { riff: '#d8d2c4', planks: '#c08a55', tower: '#f2efe8' } as const;
+export const WASSER_MAP = {
+  riff: '#d8d2c4',
+  planks: '#c08a55',
+  tower: '#f2efe8',
+  schilf: '#cdbb8a',
+  palm: '#4f9a4a',
+} as const;
 const WASSER_DECO: Partial<Record<Deco, string>> = {
   riff: WASSER_MAP.riff,
   steg: WASSER_MAP.planks,
   planke: WASSER_MAP.planks,
   leuchtturm: WASSER_MAP.tower,
+  pfahlhaus: WASSER_MAP.schilf,
+  diele: WASSER_MAP.planks,
+  kokospalme: WASSER_MAP.palm,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten- oder Wasserwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege); sonst undefined */

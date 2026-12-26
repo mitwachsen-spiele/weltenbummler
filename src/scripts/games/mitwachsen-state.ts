@@ -25,7 +25,7 @@ import type { Age } from '../../data/games/mitwachsen-stage';
 import { scatter, scatterArrivals } from './mitwachsen-scatter';
 import { canStay, wildAnimals } from './mitwachsen-wild';
 import { chore, regrow, type ChoreEvent } from './mitwachsen-chores';
-import { growApples, growFruit } from './mitwachsen-apfel-zeit';
+import { growApples, growFruit, growShore } from './mitwachsen-apfel-zeit';
 import { homeAt } from './mitwachsen-home';
 import { landed, wakePortals, type PortalEvent } from './mitwachsen-travel';
 import { RAZE_KEYS, razePortals, type PlatformSide, type RazeEvent } from './mitwachsen-abbau';
@@ -39,7 +39,7 @@ import { full, lost, type GuideEvent, type GuideRules, type Heave } from './mitw
 import type { InsideEvent, PackEvent, Ride, RideEvent, WorldRules } from './mitwachsen-pack-types';
 import { linkedBy, type MoveCmd, type OnDeck, type RideEngine, type RideRules, type Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
-import type { OasisFruit } from '../../data/games/mitwachsen-oase';
+import type { BasketFruit } from '../../data/games/mitwachsen-strand';
 import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwachsen-herald';
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
 import { dozingOf } from './mitwachsen-preload';
@@ -91,7 +91,7 @@ export type State = Omit<Progress, 'position'> & {
   dayStart: number; // Takt, an dem der heutige Tag begann (Aufwachen): Das Wetter zählt ab hier, jeder Tag beginnt mit Sonne
   basket: boolean; // Korb mit Beeren auf dem Rücken (nach dem Pflücken, bis zum Futtertrog)
   apples?: boolean; // im Korb liegen Äpfel von der Krone des Riesenbaums statt Beeren (#161 Aufgabe B4; nicht gespeichert)
-  fruit?: OasisFruit; // im Korb liegen Datteln oder Kaktusfeigen aus der Oase der Wüste (#217 Aufgabe 3; nicht gespeichert)
+  fruit?: BasketFruit; // im Korb liegen Datteln oder Kaktusfeigen aus der Oase der Wüste (#217 Aufgabe 3), Kokosnüsse oder Seegras aus der Wasserwelt (#235 W4; nicht gespeichert)
   shrooms: boolean; // Korb mit Leuchtpilzen auf dem Rücken (nach dem Sammeln am Pilzbeet, bis zur Pilzschale; nie zugleich mit Beeren)
   bucket: boolean; // Eimer mit Wasser in der Hand (nach dem Schöpfen, bis zum Wassertrog)
   fish: boolean; // Netz mit Fischen in der linken Hand (nach dem Fangen an der Fischkiste, bis zur Eisschale)
@@ -482,6 +482,7 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
   if (s.sleeping) return; // nachts ist es still
   growApples(s, events); // die Äpfel auf der Krone wachsen nur am Tag nach, langsam und eins nach dem anderen (#168 C3)
   growFruit(s, events); // genauso Datteln und Kaktusfeigen der Oase der Wüste (#217 Aufgabe 3)
+  growShore(s, events); // und Kokosnüsse und Seegras der Wasserwelt (#235 W4)
   syncWild(s, world);
   // Regnet es auf der Lichtung bzw. weht in der Eis-Welt der Pustewind, gehen die Tiere der Wiese dieser Gegend unter
   // ihren Unterstand: jedes an einen eigenen Platz darunter oder dicht daneben (Riesenpilz bzw. Iglu)

@@ -17,7 +17,7 @@ import {
   type Spot,
   type WasserPlace,
 } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
-import { STEGS, inShape, islandAt, liftOf, wasserPlan, walkable, type PlanCell } from './mitwachsen-wasser';
+import { STEGS, houseOf, inShape, islandAt, liftOf, wasserPlan, walkable, type PlanCell } from './mitwachsen-wasser';
 
 const key = (u: number, v: number) => `${u},${v}`;
 const plan = wasserPlan();
@@ -166,11 +166,11 @@ describe('Wasserwelt, Grundriss: Bett, Orte und freie Fläche', () => {
   // zeigt, liegen Tröge und Pfahlhaus anders im Grundriss (vier Richtungen, auch gespiegelt). Der Kreis der Wiese darf
   // über Riff und Sandweg reichen (die Wiese legt der Bau nur aufs Land, wie in der Wüste); was fest steht oder wo man
   // aufwacht, liegt in jeder Lage auf dem Land, nie auf den Feldern der Mündung, und neben dem Bett ist Platz für das
-  // Pfahlhaus (W4: Unterstand und Rückwand)
+  // Pfahlhaus (W4: Rückwand, Unterstand und alle Dielen bis in die Reihe des Betts, `houseOf`)
   it('Zuhause: in jeder Lage des Gangs Bett, Tröge, Aufwachen und Pfahlhaus auf dem Land, nie in der Mündung; nah an der Bucht', () => {
     const { food, water, wake, shelter, shelterStem } = HOMES.wasser;
-    const house: Spot[] = [shelterStem];
-    for (let x = shelter.x0; x <= shelter.x1; x++) for (let y = shelter.y0; y <= shelter.y1; y++) house.push([x, y]);
+    const house: Spot[] = [shelterStem, ...houseOf({ bed: [0, 0], shelter, shelterStem })];
+    expect(house.length).toBe(1 + 7 * 5 - 2); // Rückwand und Dielen: 7 breit, von der Rückwand bis in die Reihe des Betts
     const turns: ((p: Spot) => Spot)[] = [1, -1].flatMap((a) =>
       [1, -1].flatMap((b) => [([x, y]: Spot): Spot => [a * x, b * y], ([x, y]: Spot): Spot => [a * y, b * x]]),
     );

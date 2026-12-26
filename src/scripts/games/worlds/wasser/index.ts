@@ -3,7 +3,8 @@
 // die See-Probe für die Bildrate (mitwachsen-wasser-probe.ts, nur mit `?entwickler=wasser&probe=…`). W1 (Grundriss):
 // Lage hinter dem Muscheltor, Sandweg vom Gang, Strand mit dem Bett am Pfahlhaus, See mit Bucht, Insel samt Sockel des
 // Leuchtturms, Plankenbrücke, vier Stege und das Riff als Rand (mitwachsen-wasser.ts) samt Platzhaltern im Bild
-// (view-2d.ts, view-3d.ts). Hinter dem Schalter
+// (view-2d.ts, view-3d.ts). W4 (Zuhause): Pfahlhaus, Tröge aus Treibholz, Kokospalmen und Seegras
+// (mitwachsen-wasser-home-look.ts; Pflücken und Füttern im Kern, mitwachsen-chores.ts). Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
 // Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
 // Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build

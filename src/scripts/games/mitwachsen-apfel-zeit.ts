@@ -11,8 +11,10 @@
 // (`VERSION` bleibt): Ältere Stände ohne Eintrag haben alle Nester voll, Kaputtes fällt weg, andere Felder bleiben.
 // Seit #217 Aufgabe 3 dieselbe Schlange ein zweites Mal für die Oase der Wüstenwelt (`packs.sand.fruechte`): Datteln an
 // den Dattelpalmen und Kaktusfeigen an den Kakteen wachsen genauso langsam nach, eine Frucht nach der anderen (gepflückt
-// in mitwachsen-chores.ts). Die Schlange der Äpfel ist dieselbe wie vorher (Tests unverändert).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wald-Welt“, Äpfel auf der Krone, und „Die Wüstenwelt“, Oase)
+// in mitwachsen-chores.ts). Die Schlange der Äpfel ist dieselbe wie vorher (Tests unverändert). Seit #235 W4 ein drittes
+// Mal für die Wasserwelt (`packs.wasser.fruechte`): Kokosnüsse an den Kokospalmen und Seegras am Ufer, genauso langsam.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wald-Welt“, Äpfel auf der Krone, „Die Wüstenwelt“, Oase, und
+// „Die Wasserwelt“, Zuhause)
 
 import { fromKey } from '../../lib/games/chunks';
 
@@ -116,3 +118,18 @@ export const fruitPicked = OASE.emptied;
  * (Ereignis `regrow` ohne `apple`: 3D baut das Stück neu, die Palme trägt wieder Datteln)
  */
 export const growFruit = OASE.grow;
+
+/** Die Schlange der Wasserwelt (`packs.wasser.fruechte`): Kokospalmen und Seegras, eins nach dem anderen (#235 W4) */
+const STRAND = slowQueue('wasser', 'fruechte', FRUIT_REGROW, false);
+
+/** Der Eintrag der Wasserwelt (`packs.wasser.fruechte`); ohne oder kaputt: alle Palmen und alles Seegras voll */
+export const strandOf = STRAND.of;
+/** Hängen an der Kokospalme auf (x, y) gerade keine Nüsse bzw. ist das Seegras dort gepflückt (noch nicht nachgewachsen)? */
+export const isShorePicked = STRAND.isEmptied;
+/** Kokosnüsse oder Seegras auf (x, y) sind gepflückt: Die Stelle stellt sich hinten in die Schlange der Wasserwelt */
+export const shorePicked = STRAND.emptied;
+/**
+ * Ein wacher Takt für die Wasserwelt: Die vorderste gepflückte Stelle wächst; nach `FRUIT_REGROW` hängen dort wieder
+ * Kokosnüsse bzw. steht dort wieder Seegras (Ereignis `regrow` ohne `apple`: 3D baut das Stück neu)
+ */
+export const growShore = STRAND.grow;

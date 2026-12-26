@@ -205,6 +205,12 @@ export type Deco =
   | 'steg' // Planke eines Stegs der Wasserwelt über dem See (begehbar; `note` welcher: 0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg)
   | 'planke' // Planke der Plankenbrücke vom Strand zur Insel (begehbar; Seilgeländer und Knarren kommen später)
   | 'leuchtturm' // Fußfeld des Leuchtturms auf der Insel (fest; der Leuchtturm selbst kommt mit W6, bis dahin ein Sockel)
+  | 'pfahlhaus' // Rückwand des Pfahlhauses am Bett der Wasserwelt (fest, `shelterStem`; trägt im Bild Pfähle und das Schilfdach, #235 W4)
+  | 'diele' // Bodenbrett im Pfahlhaus (begehbar, wie die Wiese: Tiere wohnen dort, bei Regen stehen sie unter dem Dach)
+  | 'kokospalme' // Kokospalme am Strand und auf der Insel: Hineinlaufen legt Kokosnüsse in den Korb, sie wachsen langsam nach (fest)
+  | 'seegras' // Seegras im Wasser am Ufer: Hineinlaufen legt Seegras in den Korb, es wächst langsam nach; ohne Seegras nur Wasser
+  | 'treibholztrog' // Futtertrog aus Treibholz am Pfahlhaus (Futter: Seegras oder Kokosnüsse aus dem Korb, fest)
+  | 'treibholzwanne' // Wassertrog aus Treibholz am Pfahlhaus (Wasser aus dem Eimer, fest)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

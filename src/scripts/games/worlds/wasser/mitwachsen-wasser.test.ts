@@ -78,20 +78,24 @@ describe('Wasserwelt: gebaut hinter dem Muscheltor', () => {
     },
   );
 
-  it.each(SEEDS)('Seed %i: Zuhause am Pfahlhaus (Platzhalter bis W4): Wiese, Tröge, auf einem Boden', (seed) => {
-    const w = wasserWorld(seed);
-    const home = w.homes.wasser;
-    const [bx, by] = home.bed;
-    expect(w.cell(...home.food).deco).toBe('trough');
-    expect(w.cell(...home.water).deco).toBe('watertrough');
-    const bad: string[] = [];
-    for (let dy = -home.meadow; dy <= home.meadow; dy++)
-      for (let dx = -home.meadow; dx <= home.meadow; dx++)
-        if (Math.hypot(dx, dy) <= home.meadow && w.cell(bx + dx, by + dy).h !== WASSER.floor)
-          bad.push(`Höhe ${dx},${dy}`);
-    for (const [x, y] of home.wake) if (standHeight(w, [], x, y) === null) bad.push(`Aufwachen ${x},${y}`);
-    expect(bad, `Seed ${seed}`).toEqual([]);
-  });
+  it.each(SEEDS)(
+    'Seed %i: Zuhause im Pfahlhaus (seit W4): Wiese, Tröge aus Treibholz, Rückwand, auf einem Boden',
+    (seed) => {
+      const w = wasserWorld(seed);
+      const home = w.homes.wasser;
+      const [bx, by] = home.bed;
+      expect(w.cell(...home.food).deco).toBe('treibholztrog');
+      expect(w.cell(...home.water).deco).toBe('treibholzwanne');
+      expect(w.cell(...home.shelterStem).deco).toBe('pfahlhaus');
+      const bad: string[] = [];
+      for (let dy = -home.meadow; dy <= home.meadow; dy++)
+        for (let dx = -home.meadow; dx <= home.meadow; dx++)
+          if (Math.hypot(dx, dy) <= home.meadow && w.cell(bx + dx, by + dy).h !== WASSER.floor)
+            bad.push(`Höhe ${dx},${dy}`);
+      for (const [x, y] of home.wake) if (standHeight(w, [], x, y) === null) bad.push(`Aufwachen ${x},${y}`);
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
 
   it.each(SEEDS)(
     'Seed %i: ein Sandweg vom Ende des Gangs an den Strand, daneben Riff; er gehört zur Wasserwelt',
@@ -210,12 +214,18 @@ describe('Wasserwelt: Paket, Entwickler-Schalter und Bild', () => {
     },
   );
 
-  it('Farben der Karte: Riff, Planken und Leuchtturm wie ihre Platzhalter oben', () => {
+  it('Farben der Karte: Riff, Planken und Leuchtturm wie ihre Platzhalter oben, Pfahlhaus und Kokospalmen (W4)', () => {
     expect(WASSER_MAP).toEqual({
       riff: WASSER_COLORS.riff[1],
       planks: WASSER_COLORS.planks[1],
       tower: WASSER_COLORS.tower[1],
+      schilf: WASSER_COLORS.schilf[1],
+      palm: WASSER_COLORS.wedel[0],
     });
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'palm', h: 1, ground: 'sand' }))).toBe(WASSER_MAP.palm);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'water', h: 0, grass: true }))).toBe(
+      mapColor(cellOf({ u: 0, v: 0, kind: 'water', h: 0 })),
+    ); // Seegras: Wasser
     expect(mapColor(RIFF)).toBe(WASSER_MAP.riff);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'steg', h: 1, steg: 'lang' }))).toBe(WASSER_MAP.planks);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'bridge', h: 1 }))).toBe(WASSER_MAP.planks);

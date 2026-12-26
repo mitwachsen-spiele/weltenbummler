@@ -6,6 +6,7 @@ import { SPECIES, speciesOf, type Gait } from '../../data/games/mitwachsen';
 import { FISH_EATERS } from '../../data/games/mitwachsen-eis';
 import { MOSS_EATERS, SHROOM_EATERS } from '../../data/games/mitwachsen-hoehle';
 import { DATE_EATERS, DRINKERS, FIG_EATERS } from '../../data/games/mitwachsen-sand';
+import type { BasketFruit } from '../../data/games/mitwachsen-strand';
 
 const SING_MS = 320; // so lange dauert der Hüpfer beim Singen
 const SNAP_MS = 180; // so lange dauert der Schnapp-Hüpfer
@@ -23,9 +24,10 @@ const EATERS: Record<'fish' | 'pilze' | 'water', ReadonlySet<string>> = {
  * Schnappt dieses Wesen nach dem Futter (`food`): Fischfresser der Eis-Welt nach Fisch, Pilzfresser der Grotte nach
  * Pilzen, Moosfresser der Grotte nach dem Tropfmoos am Trog, wenn Wasser hineinkommt? Beeren: niemand extra. Seit #217
  * Aufgabe 4 die Tiere der Wüste: Mit Datteln im Trog (`fruit`) schnappen die Dattelfresser, mit Kaktusfeigen die
- * Feigenfresser; kommt Wasser ins Becken, trinken Kamel und Sandflughuhn
+ * Feigenfresser; kommt Wasser ins Becken, trinken Kamel und Sandflughuhn. Kokosnüsse und Seegras der Wasserwelt (#235 W4):
+ * niemand extra, bis ihre Tiere kommen (W5)
  */
-export const snaps = (id: string, food: 'berries' | 'fish' | 'pilze' | 'water', fruit?: 'datteln' | 'feigen') => {
+export const snaps = (id: string, food: 'berries' | 'fish' | 'pilze' | 'water', fruit?: BasketFruit) => {
   const species = speciesOf(id) ?? '';
   if (food === 'berries')
     return fruit === 'datteln' ? DATE_EATERS.has(species) : fruit === 'feigen' && FIG_EATERS.has(species);
