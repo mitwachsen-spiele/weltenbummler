@@ -40,6 +40,7 @@ export const SCATTER: Record<RegionId, { bed: number; apart: number; haunt?: num
   pyramide: { bed: 8, apart: 5 }, // Pyramide von innen (#234): keine Tiere der Leiste, die Wesen kommen mit P9
   garten: { bed: 8, apart: 5 }, // Garten oben (#255 X1b): keine Tiere der Leiste, seine Wesen bringt sein Paket
   eisgrotte: { bed: 8, apart: 5 }, // Eisgrotte (#255 X3b): keine Tiere der Leiste, ihre Wesen bringt ihr Paket
+  glutkueche: { bed: 8, apart: 5 }, // Glutküche (#255 X4b): keine Tiere der Leiste, ihre Wesen bringt ihr Paket
   wasser: { bed: 8, apart: 5, haunt: 4 }, // Wasserwelt: jedes erste Tier nah an seinem Lieblingsort (W5, #235)
   hoehle: { bed: 8, apart: 5, haunt: 4 }, // Grotte: jedes erste Tier nah an seinem Fundort
 };

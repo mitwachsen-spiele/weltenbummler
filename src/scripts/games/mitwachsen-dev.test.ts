@@ -338,6 +338,7 @@ describe('Entwickler-Schalter', () => {
       'pyramide',
       'garten',
       'eisgrotte',
+      'glutkueche',
       'wasser',
     ]); // seit #235 W0 die Wasserwelt
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
@@ -543,6 +544,23 @@ describe('Eisgrotte ansehen (#255 X3b, `?entwickler=eis&innen=1`)', () => {
     expect(insidesIn('?entwickler=eis')).toEqual([]);
     expect(awakeIn('?entwickler=eis')).toEqual([]);
     expect(glimpse('?entwickler=eis', PACK_IDS)).toEqual({ packs: ['eis'], home: 'eis' });
+  });
+});
+
+describe('Glutküche ansehen (#255 X4b, `?entwickler=lava&innen=1`)', () => {
+  it('holt Lava-Welt und Glutküche, die Figur wacht in Oma Glimms Ofenbett auf, die Ofenklappe ist wach', () => {
+    expect(insidesIn('?entwickler=lava&innen=1')).toEqual(['glutkueche']);
+    expect(awakeIn('?entwickler=lava&innen=1')).toEqual(['glutkueche']);
+    expect(glimpse('?entwickler=lava&innen=1', PACK_IDS)).toMatchObject({
+      packs: ['lava', 'glutkueche'],
+      home: 'glutkueche',
+    });
+  });
+
+  it('ohne `&innen=1` nichts davon', () => {
+    expect(insidesIn('?entwickler=lava')).toEqual([]);
+    expect(awakeIn('?entwickler=lava')).toEqual([]);
+    expect(glimpse('?entwickler=lava', PACK_IDS)).toMatchObject({ packs: ['lava'], home: 'lava' });
   });
 });
 

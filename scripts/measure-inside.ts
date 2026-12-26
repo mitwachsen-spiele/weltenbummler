@@ -1,9 +1,9 @@
 // Messung (kein Gate): Bildrate drinnen in einem Innenraum, seit #255 X1b für jeden Ort (`ORT=pyramide`, Vorgabe,
-// `ORT=garten` oder seit #255 X3b `ORT=eisgrotte`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
+// `ORT=garten`, seit #255 X3b `ORT=eisgrotte`, seit #255 X4b `ORT=glutkueche`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
 // kommen vom Tablet (Anleitung docs/games/pyramide-messen.md, für den Garten docs/games/garten-oben.md). Öffnet die
 // fertige Seite (dist/, vorher `npm run build`) mit dem Entwickler-Schalter des Orts (`?entwickler=sand&innen=1` die
 // Pyramide, `?entwickler=hoehle&innen=1` der Garten oben, dessen Tür dabei wach ist, `?entwickler=eis&innen=1` die
-// Eisgrotte) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
+// Eisgrotte, `?entwickler=lava&innen=1` die Glutküche) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
 // WebGL in 2D), Seed 1, Tablet-Größe 1024 × 768, und misst an den Stellen des Orts (`PLACES`) je 10 s im Stand und 10 s
 // im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand eine Vierteldrehung nach rechts). Pyramide: in der Halle hinter
 // der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
@@ -13,6 +13,8 @@
 // Eisgrotte (#255 X3b, Zone 1): im Raum am Spalt, im Eisgang am ersten Fenster und in der Krümel-Kammer; seit X3c die Klingende Halle und der Eissee
 // (`SPOTS=halle,see`); seit Schritt d (#255 X3d) im Flockensaal vor der großen Flocke (`SPOTS=saal`, mit `STORY=1` alle
 // Fenster frei, die Flocke leuchtet, das Polarlicht zieht).
+// Glutküche (#255 X4b, Zone 1): im Raum an der Ofenklappe, im Gang (2), im Gang mit der Topf-Orgel und in der Gästestube
+// vor den Fünkchen.
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -104,6 +106,20 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       halle: { dx: 41, dy: -14, dir: 'n' },
       see: { dx: 5, dy: -44, dir: 'n' },
       saal: { dx: 45, dy: -47, dir: 'n' },
+    },
+  },
+  // die Glutküche (#255 X4b), Zone 1: der Raum an der Ofenklappe (Plan 15, 25), der Gang (2) mit dem Bild der Durchreiche
+  // (16, 18), der Gang mit der Topf-Orgel (15, 8, Blick zur Treppe, die Töpfe rechts) und die Gästestube vor den
+  // Fünkchen (23, 23, Blick zur Nordwand); die Tür drinnen liegt im Plan bei (15, 28), die Zonen liegen in jedem Seed
+  // gleich im Platz weit weg
+  glutkueche: {
+    url: '?entwickler=lava&innen=1',
+    region: 'glutkueche',
+    spots: {
+      klappe: { dx: 0, dy: -3, dir: 'n' },
+      gang: { dx: 1, dy: -10, dir: 'n' },
+      orgel: { dx: 0, dy: -20, dir: 'n' },
+      stube: { dx: 8, dy: -5, dir: 'n' },
     },
   },
 };

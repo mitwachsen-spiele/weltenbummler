@@ -19,6 +19,7 @@ const SPREAD: Record<RegionId, { gaps: readonly number[]; bed: number; salt: num
   pyramide: { gaps: [9, 5, 1], bed: 6, salt: 84 }, // Pyramide von innen (#234 P3): keine Tiere der Leiste
   garten: { gaps: [9, 5, 1], bed: 6, salt: 85 }, // Garten oben (#255 X1b): keine Tiere der Leiste
   eisgrotte: { gaps: [9, 5, 1], bed: 6, salt: 87 }, // Eisgrotte (#255 X3b): keine Tiere der Leiste
+  glutkueche: { gaps: [9, 5, 1], bed: 6, salt: 88 }, // Glutküche (#255 X4b): keine Tiere der Leiste
   wasser: { gaps: [9, 5, 1], bed: 6, salt: 86 }, // Wasserwelt: etwa 72 × 84 samt See, die Tiere kommen mit W5 (#235)
   hoehle: { gaps: [9, 5, 1], bed: 6, salt: 79 }, // Grotte: etwa 9.000 Felder, kleiner als das Tal
 };

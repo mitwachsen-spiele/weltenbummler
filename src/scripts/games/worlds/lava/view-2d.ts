@@ -54,6 +54,7 @@ import { bedPotBodies, lavaNight, nightBodies } from './mitwachsen-lava-nacht-lo
 import { glintBodies, herzBodies, hopBodies, orteDeco, threadBodies, ventBodies } from './mitwachsen-lava-orte-look';
 import { answerBodies, answerScore, tritt } from './mitwachsen-lava-antwort-look';
 import { feuerBodies } from './mitwachsen-lava-feuer-look';
+import { ofenklappeBodies, platteBox } from './mitwachsen-glutkueche-tuer-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -116,7 +117,8 @@ export const view: View2D = {
     glutstern: orteDeco,
     brocken, // Basaltbrocken an den Orten (#125)
   },
-  ground: (c, x, y) => crustBox(c, x, y), // Glutfuge im dunklen Krustensaum (#125)
+  // Glutfuge im dunklen Krustensaum (#125); die Platten zur Ofenklappe der Glutküche (#255 X4b, nur mit `GLUTKUECHE_LIVE`)
+  ground: (c, x, y) => crustBox(c, x, y) ?? platteBox(c, x, y),
   cool: coolNow, // Herdplatten-Nacht: Die Block-Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
@@ -149,6 +151,7 @@ export const view: View2D = {
     ...answerBodies(state, world, at), // kein stummer Platz (#137 Aufgabe 2): Orte, die antworten,
     ...tritt.bodies(world, at), // und die Plattenreihe vor dem Lavator
     ...feuerBodies(state, world, at), // Feuer (#137 Aufgabe 3): Funkenschauer am Glutstern, Glutfunken über der Lava
+    ...ofenklappeBodies(state, world, at), // die Ofenklappe zur Glutküche am Kochtopfberg (#255 X4b), nur mit `GLUTKUECHE_LIVE`
   ],
   // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben
   ambient: (world, state, now, explored, still) => [

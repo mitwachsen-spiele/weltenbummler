@@ -125,6 +125,7 @@ describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
       'pyramide',
       'garten', // #255 X1b: der Garten oben, eine Gegend in der Grotte an der Stelle weit weg
       'eisgrotte', // #255 X3b: die Eisgrotte, eine Gegend in der Eis-Welt an der Stelle weit weg
+      'glutkueche', // #255 X4b: die Glutküche, eine Gegend in der Lava-Welt an der Stelle weit weg
       'wasser', // seit #235 W0
       'hoehle',
     ]);

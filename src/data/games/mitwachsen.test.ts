@@ -15,6 +15,7 @@ describe('Gegenden und Tore', () => {
       'pyramide',
       'garten',
       'eisgrotte',
+      'glutkueche',
       'wasser',
       'hoehle',
     ]);
@@ -33,6 +34,7 @@ describe('Gegenden und Tore', () => {
       ['pyramide', 'sand', undefined],
       ['garten', 'hoehle', undefined], // der Garten oben (#255 X1b): an der Stelle weit weg, hinter dem Tor der Grotte
       ['eisgrotte', 'eis', undefined], // die Eisgrotte (#255 X3b): an der Stelle weit weg, hinter dem Eistor
+      ['glutkueche', 'lava', undefined], // die Glutküche (#255 X4b): an der Stelle weit weg, hinter dem Lavator
     ]);
     // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)
     expect(regionBehind('pilze')).toBeUndefined();

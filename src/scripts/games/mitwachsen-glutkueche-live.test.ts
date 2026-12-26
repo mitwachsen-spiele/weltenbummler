@@ -1,0 +1,217 @@
+// Die Gegend der Glutküche (#255 X4b, der Geheimort der Lava-Welt an der Stelle weit weg, Plan docs/games/glutkueche.md).
+// Solange ihr Schalter `GLUTKUECHE_LIVE` aus ist, ändert sich an der Welt des Kindes nichts: dieselben Abdrücke wie in
+// mitwachsen-eisgrotte-live.test.ts, auch mit dem Paket der Glutküche in der Liste. Ändert eine Lieferung von X4 sie
+// ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur die Lava-Welt, und dort
+// nur die zwei Felder der Ofenklappe am Westfuß der Insel des Kochtopfbergs und die acht Platten über die Lava davor
+// (begehbar, vom Kachelofen-Bett aus erreichbar); die Küche selbst liegt im Platz weit weg.
+import { afterEach, describe, expect, it } from 'vitest';
+import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
+import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
+import { GLUTKUECHE_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
+import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
+import { LAVA } from '../../data/games/worlds/lava/mitwachsen-lava';
+import {
+  BAHN_PACK,
+  BUILT,
+  EISGROTTE_PACK,
+  GARTEN_PACK,
+  GLUTKUECHE_PACK,
+  LAVA_PACK,
+  PACKS,
+  PYRAMIDE_PACK,
+  SAND_PACK,
+  WALD_PACK,
+  WOLKEN_PACK,
+  printOf,
+  reachable,
+  seedsFor,
+} from './test-worlds';
+import { createWorld, type World } from './mitwachsen-world';
+import { lavaPlan } from './worlds/lava/mitwachsen-lava';
+import { KLAPPE_CELL, OFENKLAPPE, PLATTE_CELL, PLATTEN, ofenklappeAt } from './worlds/lava/mitwachsen-glutkueche-tuer';
+import { ofenklappeOf } from './worlds/lava/mitwachsen-glutkueche-tuer-look';
+
+afterEach(() => tryInside('glutkueche', false));
+
+const GLUTKUECHE = REGIONS.find((r) => r.id === 'glutkueche') as Region;
+const ALL = [
+  ...PACKS,
+  BAHN_PACK,
+  WOLKEN_PACK,
+  LAVA_PACK,
+  WALD_PACK,
+  SAND_PACK,
+  PYRAMIDE_PACK,
+  GARTEN_PACK,
+  EISGROTTE_PACK,
+  GLUTKUECHE_PACK,
+] as const;
+const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
+
+describe('Gegend `glutkueche` (Geheimort an der Stelle weit weg)', () => {
+  it('liegt in der Lava-Welt, weit weg, ohne Tor, ohne Platz, ohne Tiere; ihr Schalter ist aus', () => {
+    expect(GLUTKUECHE).toMatchObject({ within: 'lava', inside: 'glutkueche', far: 'glutkueche', herd: 0, animals: [] });
+    expect([GLUTKUECHE.behind, GLUTKUECHE.room, roomOf(GLUTKUECHE)]).toEqual([undefined, undefined, undefined]);
+    expect(GLUTKUECHE_LIVE).toBe(false);
+    expect(insideOn('glutkueche')).toBe(false);
+    expect(gateOfRegion('glutkueche')).toBe('lava');
+    expect(STAGE_PLACES.find((p) => p.id === 'glutkueche')).toMatchObject({ gate: 'lava', minAge: 4 });
+    expect(FAR_SLOTS.glutkueche.host).toBe('lava');
+  });
+});
+
+describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
+  // dieselben Abdrücke wie in mitwachsen-eisgrotte-live.test.ts, hier dazu mit dem Paket der Glutküche
+  it.each([
+    [1, 'a3cf57cb'],
+    [42, 'b4c8fa1e'],
+  ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Glutküche', (seed, print) => {
+    expect(printOf(createWorld(seed, [...PACKS, GLUTKUECHE_PACK]))).toBe(print);
+  });
+
+  it.each([
+    [7, '17e37781'],
+    [861, 'd02bdf4e'],
+    [367, 'f5f79232'],
+  ])(
+    'Seed %i mit allen Paketen samt Wüste, Pyramide, Garten, Eisgrotte und Glutküche, ganz gebautem Gleis',
+    (seed, print) => {
+      expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+    },
+  );
+
+  // die Welt, die das Kind wirklich hat (Stufe 3: das Paket der Pyramide kommt nie, `insideWanted`): mit dem Paket der
+  // Glutküche in der Liste dieselben Abdrücke wie vor #234 P11
+  const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
+  it.each([
+    [7, '2c4f399f'],
+    [861, '38ea1070'],
+    [367, '279235b3'],
+  ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Glutküche, ohne Pyramide', (seed, print) => {
+    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, GLUTKUECHE_PACK], BUILT))).toBe(print);
+  });
+
+  it('ohne Schalter keine Ofenklappe und keine Platten, auch mit dem Paket: Die Lava-Welt meldet keine Tür', () => {
+    const w = createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK]);
+    expect(w.insides?.has('glutkueche') ?? false).toBe(false);
+  });
+});
+
+/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
+function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
+  const out: string[] = [];
+  for (let y = at[1] - r; y <= at[1] + r; y++)
+    for (let x = at[0] - r; x <= at[0] + r; x++)
+      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
+  return out.sort();
+}
+
+describe('Grundriss: Klappe am Westfuß der Insel, Platten über die Lava (in jedem Seed gleich)', () => {
+  const plan = lavaPlan();
+  const kind = (u: number, o: number) => plan.get(`${u},${o}`)?.kind;
+
+  it('die Klappe sitzt auf der Insel des Kochtopfbergs, an ihrem Rand, hinter ihr die Insel', () => {
+    for (const [u, o] of OFENKLAPPE.gate) {
+      expect(kind(u, o), `${u},${o}`).toBe('cliff');
+      expect(kind(u - OFENKLAPPE.out[0], o - OFENKLAPPE.out[1])).toBe('cliff'); // dahinter der Berg
+      expect(kind(u + OFENKLAPPE.out[0], o + OFENKLAPPE.out[1])).toBe('lava'); // davor die Lava des Sees
+    }
+    // nicht vorn, wo der Lavafall in den See fällt (vorn heißt zum Bett hin: in der Spalte des Bergs, kleiner `o`)
+    expect(OFENKLAPPE.gate.every(([u]) => u !== LAVA.berg[0])).toBe(true);
+  });
+
+  it('die Platten: zwei breit, vom Krustensaum des Westufers bis vor die Klappe, vorher alles Lava des Sees', () => {
+    expect(PLATTEN).toHaveLength(8);
+    for (const [u, o] of PLATTEN) expect(kind(u, o), `${u},${o}`).toBe('lava');
+    const west = Math.min(...PLATTEN.map(([u]) => u));
+    for (const [, o] of OFENKLAPPE.gate) expect(['crust', 'floor']).toContain(kind(west - 1, o)); // das Ufer
+    // höchstens 4 Platten lang (Hub-Seite: „ein kurzer Weg“)
+    expect(new Set(PLATTEN.map(([u]) => u)).size).toBeLessThanOrEqual(4);
+  });
+
+  it('weder auf dem Steg des Topfboots noch vor ihm (dort liegt das Boot)', () => {
+    const near = (a: readonly [number, number], b: readonly [number, number]) =>
+      Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+    for (const p of [...PLATTEN, ...OFENKLAPPE.gate]) expect(near(p, LAVA.topf.halt), p.join(',')).toBe(false);
+  });
+
+  it('Platten und Klappe in der Farbe und Höhe der Welt: Platten auf der Höhe der Lava, die Klappe auf der der Insel', () => {
+    expect(PLATTE_CELL).toMatchObject({ h: 0, ground: 'basalt', solid: false, region: 'lava', trail: true });
+    expect(KLAPPE_CELL).toMatchObject({ h: 1, ground: 'basalt', solid: true, region: 'lava', deco: null });
+  });
+});
+
+describe('mit dem Schalter: nur Ofenklappe und Platten, die Küche weit weg', () => {
+  it.each([1, 42, 96, 7])(
+    'Seed %i: draußen ändern sich genau die zwei Felder der Klappe und die acht Platten, vom Bett aus erreichbar',
+    (seed) => {
+      const before = createWorld(seed, [LAVA_PACK]);
+      tryInside('glutkueche');
+      const after = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+      expect(after.homes.lava.bed).toEqual(before.homes.lava.bed);
+      const way = after.insides!.get('glutkueche')!;
+      expect(way.gate).toHaveLength(2);
+      const bed = after.homes.lava.bed;
+      // die ganze Lava-Welt liegt in 60 Feldern um ihr Bett (Krater 33 × 40 samt Rand)
+      const changed = changes(before, after, bed, 70);
+      expect(changed).toHaveLength(way.gate.length + PLATTEN.length);
+      for (const p of way.gate) expect(changed).toContain(key(p));
+      for (const p of way.gate) {
+        expect(after.cell(...p)).toMatchObject(KLAPPE_CELL);
+        expect(before.cell(...p)).toMatchObject({ deco: 'rock', solid: true }); // vorher Fels der Insel
+      }
+      // davor die Platten: begehbar, in der Lava-Welt, vom Kachelofen-Bett aus zu Fuß erreichbar
+      const reach = new Set(reachable(after, ['lava'], after.homes.lava.wake[0]!).map(key));
+      for (const k of changed.filter((c) => !way.gate.some((g) => key(g) === c))) {
+        const [x, y] = k.split(',').map(Number) as [number, number];
+        expect(after.cell(x, y)).toMatchObject(PLATTE_CELL);
+        expect(before.cell(x, y)).toMatchObject({ ground: 'lava' });
+        expect(after.realm(x, y)).toBe('lava');
+        expect(reach.has(k), k).toBe(true);
+      }
+      for (const p of way.porch) expect(reach.has(key(p))).toBe(true);
+      // das Bild nimmt dieselbe Tür (`ofenklappeOf`), und sie ist die Stelle, die der Grundriss nennt
+      const k = ofenklappeOf(after)!;
+      expect(k).toMatchObject({ gate: way.gate, porch: way.porch });
+      // gebaut wird die Küche in ihrem Platz, das Bett drinnen
+      const a = FAR_SLOTS.glutkueche.area;
+      expect(way.landing.every(([x, y]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1)).toBe(true);
+      expect(after.homes.glutkueche.bed).not.toEqual(after.homes.lava.bed);
+    },
+  );
+
+  // in jedem Seed (tiefer Lauf: 1 bis 40, sonst die Stichprobe): Die Lava-Welt liegt je Seed anders (gerade hinter dem
+  // Gang oder daneben), der Grundriss ist derselbe; Klappe, Platten und Blick hinein folgen ihm
+  it.each(seedsFor(Array.from({ length: 40 }, (_, i) => i + 1)))(
+    'Seed %i: zwei Felder Klappe, davor zwei Platten, Blick hinein zum Berg',
+    (seed) => {
+      tryInside('glutkueche');
+      const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+      const k = ofenklappeOf(w)!;
+      expect(k.gate).toHaveLength(2);
+      k.porch.forEach((p, i) => {
+        const g = k.gate[i]!;
+        expect(w.cell(...g)).toMatchObject(KLAPPE_CELL);
+        expect(w.cell(...p)).toMatchObject(PLATTE_CELL);
+        // hinter der Klappe der Fels der Insel
+        expect(w.cell(2 * g[0] - p[0], 2 * g[1] - p[1])).toMatchObject({ deco: 'rock', solid: true });
+      });
+    },
+  );
+
+  it('die Reihe der Klappe: von den Platten aus gesehen links nach rechts', () => {
+    // eine Abbildung wie gerade hinter dem Gang nach Norden (quer = x, vom Tor weg = −y)
+    const at = (u: number, o: number): [number, number] => [u, -o];
+    const k = ofenklappeAt(at);
+    expect(k.inward).toBe('e'); // zum Berg (nach Osten)
+    // Blick nach Osten: links ist Norden (kleineres y), also das Feld mit größerem o zuerst
+    expect(k.gate).toEqual([
+      [-3, -24],
+      [-3, -23],
+    ]);
+    expect(k.porch).toEqual([
+      [-4, -24],
+      [-4, -23],
+    ]);
+  });
+});

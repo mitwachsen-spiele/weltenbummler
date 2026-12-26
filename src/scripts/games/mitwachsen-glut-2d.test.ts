@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Projection } from '../../lib/games/front';
 import { GLUT_FRAMES, ringColors } from './mitwachsen-glut-block';
-import { GLUT_Z, GlutRow, RUNS } from './mitwachsen-glut-2d';
+import { GLUT_Z, GlutRow, RUNS, frontBelow } from './mitwachsen-glut-2d';
 
 /** Projektion ohne Tiefe: ein Feld 40,3 × 20,7 Punkte */
 const P: Projection = (x, y) => [x * 40.3 + 5.2, y * 20.7 + 3.1];
@@ -68,5 +68,24 @@ describe('Block-Lava in 2D', () => {
     row.add(P, lake, 0, 4, { now: 7777, reduced: true }, 1, 1);
     row.flush(again.ctx);
     expect(again.log).toEqual(log);
+  });
+
+  it('Vorderseite (#255 X4b): nur wo davor Boden tiefer als die Lava liegt (die Platten zur Ofenklappe), sonst keine', () => {
+    const at = (front: Record<string, unknown>) =>
+      ({ cell: (_x: number, y: number) => (y === 1 ? front : { ground: 'lava', h: 0 }) }) as never;
+    expect(frontBelow(at({ ground: 'basalt', h: 0, trail: true }), 0, 0)).toBe(0);
+    expect(frontBelow(at({ ground: 'basalt', h: 1 }), 0, 0)).toBeNull(); // Saum und Ufer: eine Stufe höher
+    expect(frontBelow(at({ ground: 'lava', h: 0 }), 0, 0)).toBeNull();
+    expect(frontBelow(at({ ground: 'water', h: 0 }), 0, 0)).toBeNull();
+    expect(frontBelow(at({ ground: 'sky', h: 0 }), 0, 0)).toBeNull();
+    // gezeichnet: unter dem Grund der Kachel ein Streifen in der dunklen Farbe bis hinab zum Boden davor
+    const { ctx, log } = recorder();
+    const tilted: Projection = (x, y, z = 0) => [x * 40, y * 20 - z * 30];
+    const row = new GlutRow();
+    row.add(tilted, at({ ground: 'basalt', h: 0, trail: true }), 0, 0, { now: 0, reduced: true }, 0, 1);
+    row.flush(ctx);
+    const pal = ringColors(0, 0, 0);
+    const face = log.find((l) => l.color === pal.dark && l.rect[1] === 20 - GLUT_Z * 30);
+    expect(face?.rect).toEqual([0, 20 - GLUT_Z * 30, 40, GLUT_Z * 30]);
   });
 });

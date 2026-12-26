@@ -32,6 +32,7 @@ import { placePlay } from './mitwachsen-lava-spielorte-place';
 import { spawnsOf } from './mitwachsen-lava-tiere';
 import { placeFarn, placeOrte } from './mitwachsen-lava-orte';
 import { boulderSpot, mixGround } from './mitwachsen-lava-ufer';
+import { ofenklappeDoors } from './mitwachsen-glutkueche-tuer';
 
 const { rx, ry } = LAVA.shape;
 const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
@@ -377,7 +378,11 @@ export function buildLava(
   });
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
   placeFarn(at, map); // Farne im Farnhain (#125 Aufgabe 4) ganz zuletzt: flach, sie würfeln nichts neu
+  // die Ofenklappe zur Glutküche mit den Platten über die Lava (#255 X4b), nur mit `GLUTKUECHE_LIVE`; ganz zuletzt, so
+  // ändert sich sonst kein Feld, kein Wohnplatz und nichts Erreichbares
+  const doors = ofenklappeDoors(at, map);
   return {
+    ...doors,
     bed,
     realm,
     spots,

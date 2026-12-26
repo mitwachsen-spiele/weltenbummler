@@ -327,6 +327,7 @@ describe('Zuhause je Gegend', () => {
           pyramide: ['trough', 'watertrough', 'bed'], // Bettkammer der Pyramide (#234 P3, kein Paket in `PACKS`)
           garten: ['trough', 'watertrough', 'bed'], // Garten oben (#255 X1b, kein Paket in `PACKS`, Bett draußen)
           eisgrotte: ['trough', 'watertrough', 'bed'], // Eisgrotte (#255 X3b, kein Paket in `PACKS`)
+          glutkueche: ['trough', 'watertrough', 'bed'], // Glutküche (#255 X4b, kein Paket in `PACKS`)
           wasser: ['trough', 'watertrough', 'bed'], // Pfahlhaus der Wasserwelt erst mit W4 von #235 (kein Paket in `PACKS`)
         }[r.id];
         const many = r.id === 'lichtung' ? 1000 : 500;
