@@ -1,6 +1,6 @@
 // Wasserwelt hinter dem Muscheltor (Gegend 'wasser') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt.
 // Grundriss (W1 des Plans docs/games/wasserwelt.md, #235): Vom Ende des Gangs führt ein Sandweg zwischen Riff-Felsen an
-// den Strand. Gleich rechts der Mündung das Bett im Pfahlhaus (bis W4 Bett, Wiese und zwei Tröge), davor die Bucht, in
+// den Strand. Gleich rechts der Mündung das Bett im Pfahlhaus (seit W4 mit Trögen aus Treibholz), davor die Bucht, in
 // die der lange Steg führt. Dahinter der See bis an die Klippe im Norden, in seiner Mitte die Insel mit dem Sockel des
 // Leuchtturms; zu ihr führt vom Strand im Südwesten die Plankenbrücke, an ihrer Ostseite der Inselsteg, an ihrer
 // Nordspitze der Tauchsteg; in der Nordostbucht der Steg unter dem Wasserfall. Rund um den See Strand (Sand nah am
@@ -8,7 +8,9 @@
 // des Sees liegt eine Stufe tiefer und ist nie begehbar. Ringsum das Riff (`riff`, fest; bis W2 ein Platzhalter), auch
 // in den hinteren Ecken, die abgeschnitten sind, damit kein Feld weiter als 80 Schritte vom Bett liegt. Hinter der
 // Klippe liegt die freie Fläche für unter Wasser: Der Grundriss legt dort nichts hin (Test). Lage wie die Wüste: gerade
-// hinter dem Gang oder daneben (`Gang.aside`). Der Grundriss hängt nicht vom Seed ab (`wasserPlan`). Alle Lagen [quer,
+// hinter dem Gang oder daneben (`Gang.aside`). Seit W4 (Zuhause) das Pfahlhaus ums Bett, Tröge aus Treibholz, vier
+// Kokospalmen am Strand und auf der Insel und Seegras im Wasser am Ufer der Bucht (`WASSER.shore`; Pflücken und Füttern in
+// mitwachsen-chores.ts, Bild in mitwachsen-wasser-home-look.ts). Der Grundriss hängt nicht vom Seed ab (`wasserPlan`). Alle Lagen [quer,
 // nach Norden] relativ zur Mitte des Raums (`WASSER_ROOM`), wie in src/data/games/worlds/wasser/mitwachsen-wasser.ts.
 // Muster: der Grundriss der Wüste (worlds/sand/mitwachsen-sand.ts, #217 Aufgabe 2). Teil des Welt-Pakets (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
@@ -43,12 +45,13 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Land (Strand oder Wiese, `ground`), Wasser (der See samt Bucht), Steg (`'steg'`, welcher
- * in `steg`), Brücke (Planken), Leuchtturm (Sockel, fest) oder Riff am Rand (fest)
+ * in `steg`), Brücke (Planken), Leuchtturm (Sockel, fest), Riff am Rand (fest); seit W4 Kokospalme (fest)
  */
-export type PlanKind = 'floor' | 'water' | 'steg' | 'bridge' | 'tower' | 'rim';
+export type PlanKind = 'floor' | 'water' | 'steg' | 'bridge' | 'tower' | 'rim' | 'palm';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe, Boden des Landes (Sand am Strand, Gras auf der Wiese); `place`
- * der Ort, in dem es liegt; `steg` welcher Steg; `keep`: bleibt frei (Zuhause, Klangstein)
+ * der Ort, in dem es liegt; `steg` welcher Steg; `keep`: bleibt frei (Zuhause, Klangstein); `grass`: Seegras im Wasser
+ * (W4)
  */
 export type PlanCell = {
   u: number;
@@ -59,6 +62,7 @@ export type PlanCell = {
   place?: WasserPlace;
   steg?: WasserSteg;
   keep?: true;
+  grass?: true;
 };
 
 /** Reihenfolge der Stege in `Cell.note` (0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg; dazu `RUN_X`, wenn man längs x läuft) */
@@ -138,6 +142,15 @@ export function wasserPlan(): ReadonlyMap<string, PlanCell> {
   lay(WASSER.bridge, 'bridge');
   for (const steg of STEGS) lay(WASSER.stegs[steg], 'steg', { steg });
   for (const [u, v] of blockSpots(WASSER.tower)) Object.assign(out.get(key(u, v))!, { kind: 'tower' }); // auf der Insel
+  // Futter am Strand (W4): Kokospalmen nur auf dem Land, Seegras nur im Wasser am Ufer
+  for (const p of WASSER.shore.palms) {
+    const c = out.get(key(...p));
+    if (c?.kind === 'floor') c.kind = 'palm';
+  }
+  for (const p of WASSER.shore.seegras) {
+    const c = out.get(key(...p));
+    if (c?.kind === 'water') c.grass = true;
+  }
   const keep = (p: Spot) => {
     const c = out.get(key(...p));
     if (c?.kind === 'floor') c.keep = true;
@@ -217,8 +230,10 @@ export function cellOf(c: PlanCell): Cell {
   switch (c.kind) {
     case 'rim':
       return RIFF;
-    case 'water':
-      return { ...base(0), ground: 'water' };
+    case 'water': // Seegras im Wasser am Ufer (W4): Hineinlaufen pflückt es; gepflückt ist dort nur Wasser
+      return { ...base(0), ground: 'water', ...(c.grass && { deco: 'seegras' as const }) };
+    case 'palm': // Kokospalme (W4): Hineinlaufen pflückt Kokosnüsse (mitwachsen-chores.ts)
+      return { ...base(c.h, c.ground), deco: 'kokospalme', solid: true };
     case 'steg': // Planken über dem See, auf der Höhe des Landes (`note` welcher Steg)
       return { ...base(c.h), ground: 'path', deco: 'steg', note: STEGS.indexOf(c.steg!) };
     case 'bridge':
@@ -244,7 +259,7 @@ function runs(cell: Cell, c: PlanCell, at: Place['at']): Cell {
 
 /**
  * Die Wasserwelt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Sandweg vom Gang an
- * den Strand, Zuhause am Pfahlhaus (bis W4 nur Bett, Wiese und zwei Tröge). Liefert Bett, Felder (`realm`), Wohnplätze
+ * den Strand, Zuhause im Pfahlhaus (W4). Liefert Bett, Felder (`realm`), Wohnplätze
  * und den Platz des Klangsteins des Tors; noch ohne Tiere (W5) und ohne Portal
  */
 export function buildWasser(
@@ -289,9 +304,15 @@ export function buildWasser(
 }
 
 /**
- * Zuhause am Pfahlhaus, Platzhalter bis W4 (Pfahlhaus, Tröge aus Treibholz, Kokosnüsse und Seegras kommen dann): eine Wiese
- * aus Sand um das Bett, Futtertrog und Wassertrog aus Holz wie auf der Lichtung. Die Wiese liegt nur auf dem Land: Riff,
- * Wasser, Stege und der Sandweg vom Gang bleiben, wie sie sind
+ * Zuhause im Pfahlhaus (W4, wie das Zeltbett der Wüste): eine Wiese aus Sand um das Bett, links der Futtertrog aus
+ * Treibholz (`treibholztrog`: Seegras oder Kokosnüsse), rechts der Wassertrog aus Treibholz (`treibholzwanne`), ums Bett das
+ * Pfahlhaus: sein Boden aus Dielen (`diele`, begehbar, Wiese wie ringsum) von der Rückwand bis in die Reihe des Betts, der
+ * Unterstand (`roof`, die Tiere stehen dort bei Regen) unter dem Schilfdach über der hinteren Hälfte, und hinten in der
+ * Mitte die Rückwand (`pfahlhaus`, fest, `shelterStem`; sie trägt im Bild Pfähle, Dach und Stufen,
+ * mitwachsen-wasser-home-look.ts). Zur Kamera und zu den Seiten ist das Haus offen: So muss niemand um eine Wand herum,
+ * wenn die Mündung hinter dem Bett liegt. Alles im Raster der Karte ans Bett gelegt (`HOMES.wasser`); Kokospalmen und
+ * Seegras liegen im Grundriss außerhalb dieses Kreises (`WASSER.shore`). Die Wiese liegt nur auf dem Land: Riff, Wasser,
+ * Stege und der Sandweg vom Gang bleiben, wie sie sind
  */
 function homeGround(
   h: Homestead,
@@ -314,7 +335,28 @@ function homeGround(
       )
         put([bx + dx, by + dy], meadow());
     }
-  put(h.bed, { ...base(WASSER.floor), deco: 'bed', solid: true });
-  put(h.food, { ...meadow(), deco: 'trough', solid: true });
-  put(h.water, { ...meadow(), deco: 'watertrough', solid: true });
+  const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
+  put(h.bed, { ...base(WASSER.floor, 'path'), deco: 'bed', solid: true }); // unter dem Bett Holz (2D: Weg, 3D: Bretter)
+  put(h.food, fixed('treibholztrog'));
+  put(h.water, fixed('treibholzwanne'));
+  // der Boden des Pfahlhauses: Dielen von der Rückwand bis in die Reihe des Betts, unter dem Dach der Unterstand
+  for (const [x, y] of houseOf(h)) {
+    const roof = inRect(h.shelter, x, y);
+    put([x, y], { ...meadow(), deco: 'diele', ...(roof && { roof: true as const }) });
+  }
+  put(h.shelterStem, fixed('pfahlhaus'));
+}
+
+const inRect = (r: Homestead['shelter'], x: number, y: number) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+
+/**
+ * Die Dielen des Pfahlhauses (W4): so breit wie der Unterstand, von der Reihe der Rückwand (`shelterStem`) bis in die
+ * Reihe des Betts, ohne Bett und Rückwand
+ */
+export function houseOf(h: Pick<Homestead, 'bed' | 'shelter' | 'shelterStem'>): [number, number][] {
+  const out: [number, number][] = [];
+  const skip = new Set([key(...h.bed), key(...h.shelterStem)]);
+  for (let y = h.shelterStem[1]; y <= h.bed[1]; y++)
+    for (let x = h.shelter.x0; x <= h.shelter.x1; x++) if (!skip.has(key(x, y))) out.push([x, y]);
+  return out;
 }

@@ -62,8 +62,8 @@ export const WASSER = {
    * Näher an die Mündung geht nicht, ohne die Grenze von 80 Schritten zu reißen: Jede Reihe näher an die Mündung macht
    * den Weg in die hinteren Ecken länger (schlechteste Seite des Betts, an der man aufwacht, gemessen im Grundriss: hier
    * 80, bei [3, −64] 81, [2, −64] 82, [1, −64] 83). Die Ecken weiter abzuschneiden (`corner`) kostet Land unter 2 700
-   * Felder und legt Klippe in den Kreis des Wasserfalls (#235 W1 Review, docs/games/wasserwelt.md). Pfahlhaus, Tröge,
-   * Kokosnüsse und Seegras baut W4; bis dahin stehen dort Bett, Wiese und zwei Tröge
+   * Felder und legt Klippe in den Kreis des Wasserfalls (#235 W1 Review, docs/games/wasserwelt.md). Pfahlhaus und Tröge
+   * stehen seit W4 im Raster der Karte ums Bett (`HOMES.wasser`), Kokospalmen und Seegras in `shore`
    */
   bed: [3, -63] as Spot,
   home: 6.5,
@@ -115,19 +115,64 @@ export const WASSER = {
   },
   /** Platz des Klangsteins des Muscheltors (zweite Fassung der Tor-Geschichte, W11): am Strand gleich hinter der Mündung */
   gateStone: [-5, -66] as Spot,
+  /**
+   * Futter am Strand (W4, Zuhause; Konzept „Futter und Wasser“): vier Kokospalmen, zwei am Strand zwischen Pfahlhaus und
+   * Bucht, zwei auf der Insel (`palms`, je ein Feld, fest; auf der Insel auf der Wiese, nicht am schmalen Strand: dort
+   * machten sie Sackgassen, die der Grundriss zu Riff macht), und drei Büschel Seegras im Wasser an den Ufern der Bucht
+   * vor dem Pfahlhaus (`seegras`, Felder des Sees mit Land daneben). Alle außerhalb des Kreises des Zuhauses (`home`):
+   * So liegen sie in jeder Lage gleich und treffen nie Bett, Tröge oder Pfahlhaus, die im Raster der Karte ans Bett gelegt
+   * werden (`HOMES.wasser`); nicht in den Orten späterer Lieferungen. Sie wachsen langsam nach wie die Datteln der Wüste
+   * (`packs.wasser.fruechte`, mitwachsen-apfel-zeit.ts)
+   */
+  shore: {
+    palms: [
+      [-2, -54],
+      [13, -56],
+      [-3, -21],
+      [3, -27],
+    ] as readonly Spot[],
+    seegras: [
+      [4, -51],
+      [2, -47],
+      [10, -51],
+    ] as readonly Spot[],
+  },
 } as const;
 
 /**
  * Farben der Wasserwelt, Platzhalter bis zu ihren Lieferungen (Konzept: helle Felsen, Holz, Sand; Gold nur für Aktion):
  * das Riff am Rand als helle Felsen (`riff`, Seite und oben; W2 baut Form, Schaum und Kontrast), die Planken der Stege
- * und der Brücke (`planks`), der Sockel des Leuchtturms in Weiß (`tower`; W6). Oben gleich der Karte (`WASSER_MAP` in
- * mitwachsen-map.ts, Test)
+ * und der Brücke (`planks`), der Sockel des Leuchtturms in Weiß (`tower`; W6); seit W4 das Zuhause. Oben gleich der Karte
+ * (`WASSER_MAP` in mitwachsen-map.ts, Test)
  */
 export const WASSER_COLORS = {
   riff: ['#b9b2a4', '#d8d2c4'] as const,
   planks: ['#9a6a3e', '#c08a55'] as const,
   tower: ['#d9d4cc', '#f2efe8'] as const,
+  // ——— Zuhause (W4): Pfahlhaus aus Holz mit Schilfdach, Tröge aus Treibholz, Kokospalmen ———
+  /** Schilfdach und geflochtene Rückwand des Pfahlhauses (Seite, Oberseite; deutlich kein Gold, Test), Fransen dunkler */
+  schilf: ['#b9a675', '#cdbb8a'] as const,
+  schilfDunkel: ['#9c8a5c', '#b09d6c'] as const,
+  /** Pfähle, Balken und Rahmen des Pfahlhauses: Holz, unten am Fuß dunkel und nass */
+  holz: ['#8f7356', '#a88a6a'] as const,
+  pfahl: ['#5f4c3a', '#735e4a'] as const,
+  /** Tröge aus Treibholz: silbrig grau ausgeblichen */
+  treibholz: ['#a39c90', '#bdb6a9'] as const,
+  /** Wasser im Trog, Fenster und Schwimmer am Netz */
+  wasser: ['#4fb3c9', '#7fd3e0'] as const,
+  fenster: ['#8fcfe0', '#bfe6ef'] as const,
+  netz: '#d8ccaa',
+  schwimmer: ['#7fc9c0', '#f4efe4'] as const,
+  /** Kokospalme: Stamm in grau-braunen Ringen, Wedel in sattem Grün (oben gleich der Karte, `WASSER_MAP.palm`) */
+  stamm: ['#8c7258', '#a08568', '#b39a7c'] as const,
+  wedel: ['#4f9a4a', '#69b45e'] as const,
 };
+
+/**
+ * Das Bett im Pfahlhaus (W4, über `bedFrame` in 2D und 3D): Rahmen aus Treibholz, Decke in Meertürkis (W11 legt nachts
+ * die rosa Muschel darauf)
+ */
+export const WASSER_BED = ['#a39c90', '#bdb6a9', 'holz', '#5fb3c2'] as const;
 
 /**
  * In `Cell.note` der Planken (Stege und Brücke): Man läuft auf ihnen längs x der Karte, die Bretter liegen dann längs y

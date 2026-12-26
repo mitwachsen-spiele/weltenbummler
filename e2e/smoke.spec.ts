@@ -3020,26 +3020,28 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
 });
 
 // Die Wasserwelt (#235 W1, Plan docs/games/wasserwelt.md), hinter `WASSER_LIVE`; der Test geht über den Entwickler-Schalter
-// `?entwickler=wasser`: Die Figur wacht im Bett am Pfahlhaus auf, Riff, Stege, Plankenbrücke und der Sockel des
-// Leuchtturms (Platzhalter) werden in 2D und 3D ohne Fehler gezeichnet; gegen See, Leuchtturm und Riff bleibt sie stehen,
-// gespeichert wird nichts. Wie der Test der Wüste darüber
+// `?entwickler=wasser`: Die Figur wacht im Bett im Pfahlhaus auf, Riff, Stege, Plankenbrücke und der Sockel des
+// Leuchtturms (Platzhalter), seit W4 das Pfahlhaus, Kokospalmen, Seegras und die Tröge aus Treibholz werden in 2D und 3D
+// ohne Fehler gezeichnet; an der Kokospalme kommen Kokosnüsse in den Korb (W4); gegen See, Leuchtturm und Riff bleibt sie
+// stehen, gespeichert wird nichts. Wie der Test der Wüste darüber
 test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
   type Game = {
     world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string } };
+    state: { player: { x: number; y: number; dir: string }; basket: boolean; fruit?: string };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
     r3d: unknown;
     gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
   };
+  const HOME = ['pfahlhaus', 'diele', 'kokospalme', 'seegras', 'treibholztrog', 'treibholzwanne']; // W4
   const game = await openGame(page, { clock: true, dev: 'wasser' });
   const webgl = await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 10);
   await render(page, 10);
-  const where = await game.evaluate((node) => {
+  const where = await game.evaluate((node, home) => {
     const el = node as unknown as Game;
     const { x, y } = el.state.player;
     const decos = new Set<string>();
@@ -3051,13 +3053,13 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
     return {
       realm: el.world.realm(x, y),
       worlds: el.world.worlds.includes('wasser'),
-      has: ['riff', 'steg', 'planke', 'leuchtturm', 'bed'].filter((d) => decos.has(d)),
+      has: ['riff', 'steg', 'planke', 'leuchtturm', 'bed', ...home].filter((d) => decos.has(d)),
     };
-  });
+  }, HOME);
   expect(where).toEqual({
     realm: 'wasser',
     worlds: true,
-    has: ['riff', 'steg', 'planke', 'leuchtturm', 'bed'],
+    has: ['riff', 'steg', 'planke', 'leuchtturm', 'bed', ...HOME],
   });
   const drawn = () =>
     expect
@@ -3065,7 +3067,7 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
         await render(page);
         return game.evaluate((node) => {
           const el = node as unknown as Game;
-          if (el.r3d) return !!el.gl3d?.views.decos.decos.riff; // der 3D-Teil der Wasserwelt ist da
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.riff && !!el.gl3d.views.decos.decos.pfahlhaus; // 3D-Teil da
           const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
           const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
           const colors = new Set<number>();
@@ -3076,6 +3078,40 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
       .toBe(true);
   await drawn();
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // an die nächste Kokospalme gestellt und hineingelaufen: Kokosnüsse im Korb, die Figur bleibt stehen (W4)
+  const palm = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const sides = { s: [0, -1], n: [0, 1], e: [-1, 0], w: [1, 0] } as const;
+    const palms: [number, number][] = [];
+    for (let y = py - 40; y <= py + 40; y++)
+      for (let x = px - 40; x <= px + 40; x++) if (el.world.cell(x, y).deco === 'kokospalme') palms.push([x, y]);
+    palms.sort((a, b) => Math.hypot(a[0] - px, a[1] - py) - Math.hypot(b[0] - px, b[1] - py));
+    const free = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return !c.solid && !c.deco && c.ground !== 'water';
+    };
+    for (const [x, y] of palms) {
+      const side = Object.entries(sides).find(([, [dx, dy]]) => free(x + dx, y + dy));
+      if (!side) continue;
+      const [dir, [dx, dy]] = side;
+      el.state = { ...el.state, player: { x: x + dx, y: y + dy, dir } };
+      el.lift();
+      return { x: x + dx, y: y + dy, dir };
+    }
+    return null;
+  });
+  expect(palm).not.toBeNull();
+  await ticks(page, 3);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), palm!.dir);
+  await ticks(page, 3);
+  expect(
+    await game.evaluate((node) => {
+      const { player, basket, fruit } = (node as unknown as Game).state;
+      return [player.x, player.y, basket, fruit];
+    }),
+  ).toEqual([palm!.x, palm!.y, true, 'kokos']);
+  await drawn();
   // vor den See, vor den Sockel des Leuchtturms und vor das Riff gestellt: dagegen laufen, die Figur bleibt stehen
   for (const wall of ['water', 'leuchtturm', 'riff'] as const) {
     const spot = await game.evaluate((node, w) => {

@@ -25,6 +25,7 @@ import { fedOf, wheelOf } from '../../mitwachsen-chores';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Realms } from '../../mitwachsen-home';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { palmCrown, steppedRoof } from '../../mitwachsen-home-roof';
 import { sketch } from '../../mitwachsen-tree-look';
 import type { Box, DecoAt, Spot } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -34,12 +35,6 @@ const STOFF: Fine = { skin: 'stoff' },
   LACK: Fine = { skin: 'lack' },
   BLATT: Fine = { skin: 'blatt' },
   STEIN: Fine = {};
-/**
- * Wedel der Dattelpalme: Laub ohne echten Schattenwurf in 3D (`noShadow`). Man pflückt direkt unter der Krone; ihr
- * Schatten läge als dunkler Fleck auf Figur, Korb und Kaktus, während die Krone darüber durchscheint (die Schattenkarte
- * kennt das Durchscheinen nicht). So bleibt das Pflücken wie in 2D gut lesbar; der Stamm wirft weiter seinen Schatten
- */
-const WEDEL: Fine = { skin: 'blatt', noShadow: true };
 /** Dicke der Plättchen vorn auf einer Fläche (Glanz, Fuge) */
 const PLATE = 0.005;
 
@@ -97,40 +92,21 @@ function roofBoxes(world: Realms, c: Cell, y: number): Box[] {
   const [back, front] = [y + 0.3, bedY + 1 + TENT.over];
   const deep = front - back;
   const out: Box[] = [];
-  const grid = mid - STEPS[0]; // Bahnen auf einem festen Raster: von vorn laufen sie über alle Stufen durch
-  // je Stufe nur der Streifen, den die nächste nicht deckt (links und rechts), die oberste ganz: Von oben liegt keine
-  // Fläche über einer anderen (Füllrate in 3D), von vorn ein gestufter Giebel, darunter hohl wie ein Zelt
-  const span = (a0: number, b0: number, z: number) => {
-    for (let i = 0; grid + i * TENT.stripe < b0; i++) {
-      const a = Math.max(a0, grid + i * TENT.stripe);
-      const b = Math.min(b0, grid + (i + 1) * TENT.stripe);
-      if (b - a > 0.01) out.push(q(a, back, z, b - a, deep, TENT.layer, stripe(i), STOFF, 'see'));
-    }
-  };
-  STEPS.forEach((half, k) => {
-    const z = h + TENT.eave + k * TENT.rise;
-    const inner = STEPS[k + 1];
-    if (inner === undefined) return span(mid - half, mid + half, z);
-    span(mid - half, mid - inner, z);
-    span(mid + inner, mid + half, z);
+  // Stufen in Bahnen, auf dem First ein Knauf, vorn ein Volant aus kleinen hängenden Zacken im Wechsel (mitwachsen-home-roof.ts)
+  steppedRoof(out, {
+    mid,
+    back,
+    front,
+    base: h + TENT.eave,
+    rise: TENT.rise,
+    layer: TENT.layer,
+    steps: STEPS,
+    band: TENT.stripe,
+    colorOf: stripe,
+    fine: STOFF,
+    ridge: (top) => q(mid - 0.08, front - 0.24, top, 0.16, 0.16, 0.14, flat(C.vanille), LACK, 'see'), // Knauf
+    fringe: { d: 0.02, h: 0.16, drop: () => 0.16 },
   });
-  const top = h + TENT.eave + STEPS.length * TENT.rise;
-  out.push(q(mid - 0.08, front - 0.24, top, 0.16, 0.16, 0.14, flat(C.vanille), LACK, 'see')); // Knauf auf dem First
-  // Volant vorn: kleine hängende Zacken im Wechsel
-  for (let i = 0; grid + i * TENT.stripe < mid + STEPS[0]; i++)
-    out.push(
-      q(
-        grid + i * TENT.stripe + 0.05,
-        front - 0.02,
-        h + TENT.eave - 0.16,
-        0.4,
-        0.02,
-        0.16,
-        stripe(i + 1),
-        STOFF,
-        'see',
-      ),
-    );
   // hochgebundene Bahnen: eine Rolle längs an jeder Traufe und quer hinten, je mit Band in Vanille
   for (const sx of [mid - STEPS[0] - 0.12, mid + STEPS[0] - 0.12])
     out.push(
@@ -148,6 +124,24 @@ function roofBoxes(world: Realms, c: Cell, y: number): Box[] {
 }
 
 /* ---------- Dattelpalme ---------- */
+
+/** Wedel der Dattelpalme (quer, nach hinten) und ihre hängenden Spitzen (quer, nach hinten, Breite, Tiefe) */
+const FRONDS = [
+  [-1.2, 0],
+  [1.2, 0],
+  [0, -0.75],
+  [0, 1],
+  [-0.85, -0.75],
+  [0.85, 0.75],
+  [0.8, -0.7],
+  [-0.8, 0.7],
+] as const;
+const TIPS = [
+  [-1.3, -0.1, 0.25, 0.2],
+  [1.05, -0.1, 0.25, 0.2],
+  [-0.1, -0.85, 0.2, 0.22],
+  [-0.1, 0.88, 0.2, 0.22],
+] as const;
 
 /**
  * Dattelpalme: Stamm in Ringen, leicht schräg, oben Wedel im Kreuz und schräg mit hängenden Spitzen (`see`, wie die
@@ -169,36 +163,13 @@ export function palmBoxes(c: Cell, x: number, y: number, full: boolean): Box[] {
       C.stamm[2],
       HOLZ,
     );
-  add(-0.25, 2.77, -0.25, 0.5, 0.13, 0.5, side, top, WEDEL, true); // Schopf
-  for (const [dx, dz] of [
-    [-1.2, 0],
-    [1.2, 0],
-    [0, -0.75], // nach vorn kürzer: Darunter sieht man die Datteln
-    [0, 1],
-    [-0.85, -0.75],
-    [0.85, 0.75],
-    [0.8, -0.7],
-    [-0.8, 0.7],
-  ] as const)
-    add(
-      Math.min(0, dx) - 0.1,
-      2.65,
-      Math.min(0, dz) - 0.1,
-      Math.abs(dx) + 0.2,
-      0.12,
-      Math.abs(dz) + 0.2,
-      side,
-      top,
-      WEDEL,
-      true,
-    );
-  for (const [tx, tz, w, d] of [
-    [-1.3, -0.1, 0.25, 0.2],
-    [1.05, -0.1, 0.25, 0.2],
-    [-0.1, -0.85, 0.2, 0.22],
-    [-0.1, 0.88, 0.2, 0.22],
-  ] as const)
-    add(tx, 2.35, tz, w, 0.3, d, side, top, WEDEL, true); // Wedelspitzen hängen
+  palmCrown(add, {
+    x: 0,
+    tuft: { z: 2.77, w: 0.5, h: 0.13 },
+    fronds: { z: 2.65, at: FRONDS }, // nach vorn kürzer: Darunter sieht man die Datteln
+    tips: { z: 2.35, at: TIPS },
+    colors: C.wedel,
+  });
   if (!full) {
     add(-0.08, 2.45, -0.3, 0.16, 0.18, 0.12, side, top, BLATT); // grüner Fruchtstand
     return out;

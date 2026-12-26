@@ -201,6 +201,14 @@ module.exports = {
       to: { path: '^src/scripts/games/mitwachsen-fire\\.ts$' },
     },
     {
+      name: 'home-roof-is-for-packs',
+      severity: 'error',
+      comment:
+        'Gemeinsame Zeichenteile der Zuhause in den Welten (mitwachsen-home-roof.ts: Dach in Stufen `steppedRoof`, Krone einer Palme `palmCrown`; seit #235 W4 aus dem Zelt der Wüste gezogen, damit das Pfahlhaus der Wasserwelt es ohne Kopie nutzt) brauchen nur Welt-Pakete: Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite.',
+      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-home-roof\\.ts$' },
+    },
+    {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:

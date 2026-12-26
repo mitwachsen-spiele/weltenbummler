@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau) und W1 (Grundriss) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss) und W4 (Zuhause) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -32,7 +32,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | W1 | Grundriss (**gebaut**, unten) | See, Insel, Strand, Stege (`'steg'`), Brücke und Bettplatz; alles zu Fuß erreichbar, höchstens 80 Schritte, keine Sackgassen; dazu die offenen Punkte aus W0 (Fälle ohne Platz, Grotte in 660) | W0 |
 | W2 | Riff als Rand | 2D, 3D und Kontrast | W1 |
 | W3 | Wasserbild | Schimmern, Schaum, Glanz in 2D, Bildrate am Bett und über dem See (nur, wenn die Probe aus W0 gut war) | W1 |
-| W4 | Zuhause | Pfahlhaus mit Bett, Tröge, Kokosnüsse und Seegras, die langsam nachwachsen | W1 |
+| W4 | Zuhause (**gebaut**, unten) | Pfahlhaus mit Bett, Tröge, Kokosnüsse und Seegras, die langsam nachwachsen | W1 |
 | W5 | Tiere | 8 × 4; Schwimmer an festen Stellen in Treffweite vom Ufer, Treffen vom Boot über `onTick`; Prüfung auf doppelte Arten über alle Gegenden | W1 |
 | W6 | Orte, die antworten | Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost | W4, W5 |
 | W7 | Muschelrutsche | ins Planschbecken; `bath` wird nicht umbenannt, der Abdruck der Lava-Welt bleibt | W1 |
@@ -254,3 +254,57 @@ Ob Jonas' Welt zu diesen Seeds gehört, zeigt ihr Welt-Code im Menü (vor W12 pr
 - **Längere Wege zur Grotte** in 209, 745 und 660 durch die Rettung (oben, „Zur Entscheidung des Vaters“).
 - Aus W0 weiter offen: Welt-Code von Jonas' Welt prüfen, Bildrate auf Jonas' Tablet.
 
+## W4: Zuhause (#235, 26.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-wasser-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=wasser`: Die Figur wacht im Bett im Pfahlhaus auf, ringsum das Zuhause wie die Oase der Wüste (Konzept „Zuhause: das Pfahlhaus“ und „Futter und Wasser“). Muster: Aufgabe 3 der Wüste (docs/games/wuestenwelt.md), wiederverwendet statt kopiert: dieselbe langsame Schlange (`slowQueue`), derselbe Korb, dieselben Handgriffe im Kern.
+
+### Gebaut
+
+- **Pfahlhaus** (`pfahlhaus`, `diele`; Bild `houseBoxes`, `dieleBoxes` in `worlds/wasser/mitwachsen-wasser-home-look.ts`): zur Kamera und zu den Seiten offen wie das Zelt. Hinten in der Mitte die geflochtene Rückwand aus Schilf mit rundem Fenster, Bändern und zwei Schwimmern am Netz (`shelterStem`, das einzige feste Feld). Sie trägt das Schilfdach nur über der hinteren Hälfte (dem Unterstand, `HOMES.wasser.shelter`, 7 × 3 Felder hinter dem Bett, dort stehen die Tiere bei Regen), gestuft zum First, längs in Bündeln, vorn Fransen, auf dem First ein Wulst; das Dach endet eine Handbreit über dem Kopfende, so sieht man das Bett von oben. Es ist `see` (durchscheinend, solange die Figur zu Hause ist, `openRoof`). Sechs Pfähle, unten dunkel und nass: vier tragen das Dach, zwei stehen vorn an den Ecken; vor dem Haus drei flache Stufen. Der Boden aus Dielen reicht von der Rückwand bis in die Reihe des Betts (7 × 5 Felder, `houseOf`), begehbar, Wiese wie ringsum; vorn in der Reihe des Betts eine Kante mit Pfahlköpfen.
+- **Bett aus Treibholz** (`WASSER_BED` über `bedFrame`): Rahmen silbrig grau, Decke in Meertürkis (W11 legt die rosa Muschel darauf).
+- **Tröge aus Treibholz** links und rechts vor dem Haus (`treibholztrog`, `treibholzwanne`): ausgehöhlte Stämme auf zwei Klötzen. Sie zeigen, ob sie voll sind (`SHOWS_FULL`), bis die Tiere sie nach 30 s geleert haben (`REGROW`); im Futtertrog liegt, was hineinkam: Seegras oder Kokosnüsse (`packs.wasser.trog`, `shoreFedOf`, nur fürs Bild).
+- **Vier Kokospalmen** (`kokospalme`, `WASSER.shore.palms`): zwei am Strand zwischen Pfahlhaus und Bucht, zwei auf der Insel. Schlanker Stamm in Ringen, der sich zur Seite neigt, Wedel im Kreuz (`see`, ohne Schattenwurf in 3D wie die Dattelpalme), darunter vier Kokosnüsse, so weit vorn, dass sie unter den Wedeln hervorschauen. Hineinlaufen legt Kokosnüsse in den Korb (`pick` mit `fruit: 'kokos'`, Korb `KOKOS_BASKET_PARTS`).
+- **Seegras** (`seegras`, `WASSER.shore.seegras`): drei Büschel im Wasser an den Ufern der Bucht vor dem Pfahlhaus, lange Halme in Meergrün, deren Spitzen zur Seite kippen. Vom Ufer hineinlaufen legt Seegras in den Korb (`fruit: 'seegras'`, `SEEGRAS_BASKET_PARTS`); gepflückt bleiben zwei kurze Spitzen, und das Feld ist Wasser wie jedes andere: Der leere Eimer schöpft dort.
+- **Nachwachsen wie die Datteln:** Kokosnüsse und Seegras wachsen langsam nach, eine Stelle nach der anderen, je 4 Minuten Spielzeit am Tag (`FRUIT_REGROW`), nachts wartet die Schlange, der Stand übersteht das Neuladen (`packs.wasser.fruechte`, dieselbe `slowQueue` wie Äpfel und Datteln, getrennt von der Oase; `growShore` im Takt). 3D baut das Stück neu (`regrow` ohne `apple`).
+- **Der Korb trägt eine Sorte** (wie bisher): Kokosnüsse, Seegras, Datteln, Feigen, Beeren, Äpfel und Pilze machen einander Platz (`fruit` im Zustand, nicht gespeichert, Typ `BasketFruit` in `src/data/games/mitwachsen-strand.ts`). Funken in Kokosbraun, Weiß und Meergrün (`STRAND_SPARKS`). Wasser trägt die Figur im Eimer wie auf der Lichtung.
+- **Lage:** Tröge, Haus und Bett im Raster der Karte ans Bett gelegt (`HOMES.wasser`), Palmen und Seegras im Grundriss (`shore`, Art `palm`, Seegras als `grass` auf Feldern des Sees): außerhalb des Kreises des Zuhauses und außerhalb der Orte späterer Lieferungen. Der Plan-Test prüft in allen acht Lagen des Gangs, dass Rückwand, Unterstand und alle Dielen auf dem Land liegen und nie in der Mündung. Karte: Rückwand in Schilf, Dielen in Planken, Palmen grün, Tröge wie die Tröge der Lichtung, Seegras als Wasser (`WASSER_MAP`).
+
+### Töne dieser Lieferung
+
+Keine neuen Töne. Pflücken, Schöpfen, Füttern und Gießen klingen wie überall, je einmal beim Hineinlaufen; das Nachwachsen ist stumm, nichts klingt von selbst.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Der Abdruck der Welt des Kindes ohne Schalter ist derselbe; mit Schalter liegen alle früheren Welten wie ohne die Wasserwelt (`mitwachsen-wasser-live.test.ts`). Im Grundriss ändern die Palmen nichts an Wegen, 80 Schritten und Sackgassen (Plan-Tests unverändert grün; zwei Palmen am schmalen Strand der Insel hätten Sackgassen gemacht, die der Grundriss zu Riff macht, darum stehen sie auf ihrer Wiese).
+
+**Bildrate** mit `node scripts/measure-wasser.ts` (nur ohne Probe) am Bett, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe, vorher (origin/main mit W1) und nachher:
+
+| Ansicht | vorher | nachher |
+| --- | --- | --- |
+| 3D am Bett, Bilder je s (`render`) | 45,5–45,7 (0,33–0,34 ms) | 36,2–36,3 (0,35–0,36 ms) |
+| 2D am Bett, Bilder je s (`draw`) | 59,8–59,9 (1,68–1,7 ms) | 59,8–59,9 (1,55–1,66 ms) |
+
+In 3D kostet das Dach (ohne Dach 41,5–42,6), wie das Zelt der Wüste (34 → 29), eine große durchscheinende Fläche; ohne Schattenwurf des Dachs ist es nicht schneller (gemessen 36,2–36,3, darum wirft es Schatten). Ein erster Stand mit Dielen als Quadern über dem Boden kam auf 31,2–31,3: Jetzt sind die Dielen in 3D der Boden selbst (Kachel aus Brettern über `View3D.ground`), in 2D ein flaches Brett je Feld (2D zeichnet den Haken `ground` auf Sand nicht). `render` bleibt unter 0,4 ms, die Zeit geht in die Füllrate der Software-Grafik.
+
+### Paketzeile
+
+- **Welt-Paket Wasser** 15,3 KB (15 620 Bytes, vorher 8,6 KB), über der Grenze 9,5 KB, nach der Regel gemessen + 10 % = 16,8 KB (`scripts/verify-bundles.ts`).
+- **Kern** 303,6 KB von 316,9 KB: nicht angehoben. **Vorab gespeichert** ohne Three.js 1 641,0 KiB von 1 796,6 KiB: nicht angehoben (beides nach dem Rebase auf main mit #234 P11).
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Seegras wächst im Wasser am Ufer** statt als Bündel am Strand („liegen morgens am Strand, drei am Tag“ im Konzept): Das Issue sagt „Kokosnüsse und Seegras, die langsam nachwachsen“. Seegras, das nachwächst, steht im Wasser; gepflückt bleibt dort nur Wasser, nie ein leeres Feld, das unsichtbar versperrt. Drei Büschel wie im Konzept.
+2. **Eine Schlange für Kokosnüsse und Seegras,** eine Stelle nach der anderen, je 4 Minuten wie Datteln und Feigen; sieben Stellen sind nach knapp einer halben Stunde Spielzeit wieder voll.
+3. **Das Haus steht eben,** „drei Stufen hoch“ nur im Bild (drei flache Stufen vor dem Haus, Pfähle an den Ecken): Bett, Plätze zum Aufwachen und Wiese bleiben auf einer Höhe (`clear`, wie jedes Zuhause), die Figur steigt nicht über eine Kante ins Bett.
+4. **Im Raster der Karte wie das Zelt:** Das Haus steht immer hinter dem Bett, zur Kamera offen. Der lange Steg beginnt an der Bucht vor dem Haus; liegt die Welt gedreht (Seed 16), führt er seitlich vom Haus in den See.
+5. **Wasser im Eimer** wie auf der Lichtung, keine Pumpe und keine eigene Kanne (Konzept: „wie heute“).
+
+### Offen
+
+- Bildrate in 3D am Bett (36 statt 46 Bilder je s im Container) auf Jonas' Gerät messen, mit Riff und Wasserbild (W2, W3, W12).
+- Vorlieben der Arten für Seegras oder Kokosnüsse (die Seekuh mag Seegras) mit den Tieren (W5); Glitzi führt zu Palmen und Seegras mit den Orten (W6); die Otter wohnen neben dem Pfahlhaus und die rosa Muschel liegt auf der Decke (W11); Licht im Pfahlhaus am Abend mit Abend und Gute Nacht.
+- Mit Jonas ansehen, ob er Kokosnüsse und Seegras erkennt.
+
+### Tests
+
+`worlds/wasser/mitwachsen-wasser-home.test.ts` (Grundriss: vier Palmen, zwei auf der Insel, drei Büschel Seegras im Wasser am Ufer, außerhalb des Kreises des Zuhauses und der Orte, keine neue Sackgasse, je ein Feld Land daneben; gebaut in Seeds 1–20 im tiefen Lauf und 209, 660: Rückwand fest, Dielen begehbar und eben, Unterstand genau hinter dem Bett, Tröge, Palmen, Seegras, alles vom Bett erreichbar; Pflege: Kokosnüsse und Seegras in den Korb, der Korb trägt eine Sorte, gepflücktes Seegras ist Wasser, der Eimer schöpft dort, Trog mit Seegras oder Kokosnüssen und leer nach `REGROW`, Eimer in den Wassertrog; Nachwachsen eins nach dem anderen, nachts nichts, Neuladen, getrennt von der Oase; kaputter Spielstand; Schlafen im Bett; Bild: 2D und 3D gleich, nie rot, nie Gold, Dach nur über der hinteren Hälfte und durchscheinend, Pfähle, Stufen, Dielen als Boden, Palme und Seegras voll und gepflückt, Bett, Korb, Funken), `worlds/wasser/mitwachsen-wasser-plan.test.ts` (Pfahlhaus samt Dielen in allen Lagen auf dem Land), `worlds/wasser/mitwachsen-wasser.test.ts` (Zuhause in den Seeds, Farben der Karte), Browser-Test „Spiel: Welt wasser wird gezeichnet, ohne Fehler“ (2D und 3D: Pfahlhaus, Dielen, Palmen, Seegras, Tröge; an der Kokospalme Kokosnüsse in den Korb).
