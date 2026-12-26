@@ -2172,3 +2172,27 @@ Unverändert: nur Bild, nichts wird gespeichert.
 - Am Gerät ansehen (Tablet): Schatten von Bäumen, Ballon, Gondel und Glitzi, Figur unter Kronen, Bildzeit auf einer echten GPU.
 - Durchscheinende Dachplatten (`sheer`) werfen weiter einen vollen echten Schatten.
 - Ein gemalter Schatten hinter einem hohen Ding kann von der Kamera aus verdeckt sein (richtig: die Sonne steht vorn, Schatten fallen nach hinten).
+
+## #239: Browser-Test „Rand der Wald-Welt“ findet keinen Ringweg (26.12.2026)
+
+Der Browser-Test „Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler“ fand mit Seed 2979050358 in 2D und 3D kein Feld des Ringwegs zum Messen. Im Spiel ändert sich nichts.
+
+#### Ursache
+
+Gesucht wird ein Feld des Ringwegs (3 × 3 Weg ohne Ding, vier Reihen davor frei, Waldboden zwei bis vier Reihen dahinter), auf dem und auf dessen Boden daneben kein Sonnenfleck liegt (#199: Seed 3705412249). Die Regel dafür war strenger als das Bild: Jedes Feld, auf dem ein Fleck liegen kann (jedes sechste), schloss den Weg bis zwei Felder daneben aus. In Seed 2979050358 fielen so alle 31 Felder heraus.
+
+Ein Fleck steht aber wie jeder Körper in der Mitte seines Felds (`drawRide` und 3D rücken um ein halbes Feld) und reicht samt Runde (`drift` bis 0,9 × 0,35 Felder quer, das 0,6-Fache längs) und Größe (am goldenen Abend bis 0,43 Felder quer) höchstens 0,75 Felder quer und 0,48 längs von ihr weg. Gemessen wird ein Quadrat mit halber Kante 0,2 Felder quer um die Mitte des Felds; längs ist es im Bild gleich hoch, das sind 0,29 Felder in 2D (eine Reihe 49 Bildpunkte, ein Feld 71 breit) und 0,26 in 3D (34,5 und 44,8). Ein Fleck aus einem Nachbarfeld erreicht es also nie, solange die Felder gleich hoch liegen.
+
+#### Behebung
+
+- `fleckOn` (mitwachsen-wald-wetter.ts): der Fleck eines Felds (Schlüssel, Größe, Runde), dieselbe Rechnung wie `flecksNear`.
+- `fleckReach` und `fleckNear` (mitwachsen-wald-wetter-look.ts): wie weit sein Licht reicht, aus den Teilen des Modells (`fleckParts`, Tag und Abend); und ob ein Fleck je in ein Rechteck um die Mitte eines Felds leuchten kann. Einer aus einer anderen Reihe auf anderer Höhe zählt, sobald er quer hinreicht (im Bild steht er höher oder tiefer).
+- Der Browser-Test misst nur, wo `fleckNear` mit halber Kante 0,25 quer und 0,35 längs nein sagt (je 0,05 Rand für das Runden auf Bildpunkte), am Weg und am Boden daneben wie am Rand. Fristen, Seeds und Prüfungen bleiben, wie sie waren.
+- Die Suche der Messstellen steht an einer Stelle, `randSpots` in `worlds/wald/test-wald-rand.ts` (nur für Tests, dependency-cruiser `no-test-in-production`): Der Browser-Test holt die Felder um die Figur aus der Seite (`gridOf`) und sucht dort, der Regressionsfall in `mitwachsen-wald-wetter.test.ts` mit derselben Funktion um das Bett. So laufen die beiden nicht auseinander.
+- Nach der Durchsicht: Der Boden neben dem Weg zählt nur, wenn nichts Hohes ihn verdeckt oder beschattet. In seiner Reihe, den Reihen bis zum Weg und den zwei Reihen hinter ihm, je ein Feld daneben, steht kein Ding und nichts Festes, und er liegt nicht bis zwei Reihen am Waldbett. Mit Seed 2979050358 wählte die Suche sonst den Boden (81, 92) direkt hinter dem Klangholz-Tor (Reihe 93): Im Quadrat der Messung lagen in 2D der Rand von Schild und Buchstaben, in 3D der Schatten des Balkens (Boden daneben in 3D [94, 164, 65], in 2D [126, 165, 89]). Jetzt misst sie am Weg (86, 95) mit dem Boden (86, 93), daneben 2D [131, 193, 100], 3D [104, 180, 71], wie auf freiem Waldboden anderer Seeds.
+
+#### Tests
+
+`worlds/wald/mitwachsen-wald-wetter.test.ts`, Block „Wohin ein Sonnenfleck leuchtet“: über die Stichprobe der Seeds jeder Fleck in 48 Lagen seiner Runde, am Tag und am Abend, wo sein Modell das Rechteck eines Felds trifft, sagt `fleckNear` ja (mit breiterem Rechteck und nur dem eigenen Feld gefragt wird der Test rot); die Reichweite bleibt unter dem Rand eines Nachbarfelds; Seed 2979050358 als Regressionsfall mit `randSpots`, derselben Suche wie im Browser-Test: nach der alten Regel kein Feld des Ringwegs, jetzt mehr als fünf, das erste (86, 95) mit dem Boden (86, 93), nicht mehr der Boden hinter dem Klangholz-Tor, und auf keinem gewählten Feld kann ein Fleck leuchten.
+
+Im Browser (Build, Playwright, 2D und 3D): Seed 2979050358 grün, dazu die Seeds aus #199 (3705412249, 1009375069, 4173643826, 2997750276), 1 und 42, und viermal ein zufälliger Seed. Bild am Ringweg mit Seed 2979050358 angesehen: 14 Flecken im Bild, jeder in seinem Feld. Die erste Fassung maß den Boden direkt hinter dem Klangholz-Tor, dort lagen Schild und Schatten des Balkens im Quadrat (bei der Durchsicht gefunden). Nach der Korrektur, wieder in 2D und 3D angesehen und vergrößert: Beide Quadrate liegen nur auf Waldboden und Weg, kein Fleck, kein Schatten, kein Ding darin. Dazu grün mit den Seeds aus #199, 1, 42 und viermal zufällig; der Boden daneben misst überall ähnlich (2D Rot 123 bis 131, 3D 97 bis 104).
