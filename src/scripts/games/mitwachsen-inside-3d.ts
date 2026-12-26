@@ -15,7 +15,8 @@
 // (`InsideLook3D.notes`). Seit P8 auch von oben (`kind` 'oben': bei reduzierter Bewegung und „Kamera bewegen: aus“), mit
 // derselben Szene, nur die Kamera steht hoch über der Figur und dreht nicht mit (die Pfeile gelten dann wie draußen).
 // Seit P9 die Wesen drinnen: Körper aus dem Paket (`Scene.rides`, wie draußen und in 2D, `RideBody`), je Form einmal
-// gebaut; was leise glimmt (`beacon`), trägt einen kleinen warmen Schein, so ist es auch im Dämmer zu sehen. Seit P10
+// gebaut; was leise glimmt (`beacon`), trägt einen kleinen warmen Schein, so ist es auch im Dämmer zu sehen; was
+// durchscheint (`sheer`, `veil`), ist auch hier durchscheinend wie in 2D (#255 X3c Review). Seit P10
 // (Bettkammer und Glitzi): Der Begleiter fliegt vor der Figur her, größer als im Test-Gang, mit Flügelschlag und eigenem
 // warmem Schein, und das Licht um die Figur kommt von ihm (mitwachsen-inside-begleiter.ts); führt er, zeichnet ihn sein
 // Paket, Schein und Licht folgen ihm. Im Schlaf zeichnet die Szene von oben über dem Bett: die Figur liegt im Himmelbett
@@ -49,7 +50,7 @@ import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { carried, carryKey } from './mitwachsen-carry';
-import { chunkMesh, figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
+import { chunkMesh, figureModel, quarterYaw, seeThrough, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
   SHOULDER,
   boundsOf,
@@ -222,6 +223,7 @@ export class InsideScene {
   private bracketMat = new MeshLambertMaterial({ vertexColors: true }); // Halter der Laternen
   private tallMat = new MeshLambertMaterial({ vertexColors: true }); // hohe Dinge (Himmelbett): fallen weg wie Wände
   private bodyMat = new MeshLambertMaterial({ vertexColors: true });
+  private seeMat = seeThrough(); // durchscheinende Wesen (`RideBody.sheer`, `veil`) wie in 2D (#255 X3c Review)
   private glowMat = new MeshBasicMaterial({ vertexColors: true });
   private cut = new WallCut();
   /** Kamera, Drehen im Bild und Glätten (rein, getestet) */
@@ -246,9 +248,8 @@ export class InsideScene {
     for (let i = 0; i < LIT.count; i++) this.lit.push(new PointLight(look.colors.lamp, 0, LIT.reach, 1.2));
     // Wände ohne Muster aus Löchern (nah an der Kamera nur unruhig): Steht eine zwischen Auge und Figur, fällt ihr ganzes
     // Feld weg (`WallCut`), mit Band und Laterne daran
-    composeShader(this.fineMat, {}, this.skins, { fine: true });
-    composeShader(this.bodyMat, {}, this.skins, { fine: true });
-    composeShader(this.floorMat, {}, this.skins, { fine: true });
+    for (const m of [this.fineMat, this.bodyMat, this.floorMat, this.seeMat.sheer, this.seeMat.veil])
+      composeShader(m, {}, this.skins, { fine: true });
     for (const m of [this.wallMat, this.bracketMat, this.glowMat, this.tallMat]) composeShader(m, {}, null, {});
     this.cut.apply(this.tallMat, { normal: false, margin: 0, low: 0 });
     for (const m of [this.fineMat, this.wallMat]) this.cut.apply(m, { normal: true, margin: 0.12, low: 1.6 });
@@ -465,7 +466,8 @@ export class InsideScene {
         this.beings.set(r.id, b);
       }
       b.mesh.geometry = geo;
-      b.mesh.material = r.shine ? this.glowMat : this.bodyMat; // was selbst leuchtet, ohne Schatten (P11)
+      // was selbst leuchtet, ohne Schatten (P11); was durchscheint, wie in 2D (#255 X3c Review)
+      b.mesh.material = r.shine ? this.glowMat : r.sheer ? this.seeMat[r.veil ? 'veil' : 'sheer'] : this.bodyMat;
       b.mesh.position.set(r.x + 0.5, r.z, r.y + 0.5);
       b.mesh.rotation.set(0, r.yaw === undefined ? YAW[r.dir] : -r.yaw, 0);
       if (r.beacon && !b.glow) {

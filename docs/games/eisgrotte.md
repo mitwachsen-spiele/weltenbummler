@@ -2,7 +2,7 @@
 
 Der Geheimort der Eis-Welt, X3 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Die Eisgrotte“ (Skizzen 5a und 5b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und der Garten oben ([garten-oben.md](garten-oben.md), X1).
 
-**Status:** Schritte a (Pläne mit Prüfungen) und b (Tür und Zone 1 mit erster Messung) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritte a (Pläne mit Prüfungen), b (Tür und Zone 1 mit erster Messung) und c (Zonen 2 und 3 mit ihren Wesen) gebaut, hinter dem eigenen Schalter `EISGROTTE_LIVE` (aus); für Jonas ändert sich nichts (Abdrücke). Zu sehen nur im Blick hinein `?entwickler=eis&innen=1`. Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -120,3 +120,52 @@ Zeichenaufrufe in 3D: im Mittel 29 bis 55 je Bild, höchstens 91 (im Gehen, wenn
 - **Kein Dunkel, kühles Licht:** Die Hub-Seite sagt „keine Dunkelheit, keine Laterne“. Darum gibt es kein Dunkel von oben; die neutralen Lichtinseln sind kleine Eiskristalle an den Wänden. Das Licht um die Figur war in jeder Ansicht drinnen warm wie eine Laterne; die Eisgrotte wählt es kühl (`light.nearColor`, ohne Angabe bleibt es warm).
 - **Der Blick hinein weckt den Spalt:** Wie beim Garten oben (`awakeIn` gilt für jeden Ort an der Stelle weit weg): Jonas wacht im Iglubett auf, und auch der Weg hinaus und wieder hinein lässt sich zeigen und messen. Gespeichert wird nichts.
 - **Holen nur im Blick hinein:** Wie die Pakete von Pyramide und Garten holt das Spiel das Paket der Eisgrotte nie von selbst; das Holen bei wachem Spalt kommt mit dem Freischalten.
+
+## Schritt c: Zonen 2 und 3
+
+Spec: Abschnitt „Eisgrotte: Zonen 2 und 3 (#255 X3c)“. Alles weiter hinter `EISGROTTE_LIVE` (aus); die Welt des Kindes bleibt gleich.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `EISGROTTE_BUILT`: Eisgang, Klingende Halle, Stiller Eissee. Die Eistreppen `U` (Eisgang–Halle) und `V` (Halle–See) sind offen (je 2 Felder in beiden Zonen, kurzes Abblenden wie jede Treppe), `W` hinab in den Flockensaal bleibt bis Schritt d zu (der Vorhang aus Eiszapfen). Der See ist Boden aus Eis (`ON_ICE`: das dicke Eis `e` und die Mitte `7`), eben auf der Höhe des Ufers | worlds/eisgrotte/mitwachsen-eisgrotte-bau.ts |
+| Aussehen | jede Zone in ihrem eigenen Blau (eigene Bänder je Raum): die Klingende Halle hell und türkis (Eisröhre kühler, die Halle fast weiß mit einem Mosaik aus Reif, Schal-Nische, Silberfisch-Becken), der Stille Eissee tiefer und ruhiger (Eisgang am See, Ufer aus Schnee, der See aus klarem, dunklerem Eis, der Gang hinab am tiefsten, Schlitten-Höhle, das Kinderzimmer weich und weiß). Dinge: offene Eistreppen mit türkisen Kanten und Eissäulchen an den Seiten, die sieben Eiszapfen der Halle (ein Brocken Eis oben, der Zapfen in Absätzen bis 1,8 über dem Boden, knapp über Jonas' Kopf, darunter ein Kranz aus Reif: so sieht man, wo es klingt), feine weiße Risse und Glanzpunkte im Eis des Sees (flach, nichts bricht), das Becken vor dem Fenster des Silberfischs (niedriger Rand aus Eis um dunkles Wasser, leer bis Schritt d), das Schneenest der kleinsten Krümel | worlds/eisgrotte/mitwachsen-eisgrotte-look.ts |
+| Silberfisch | schläft hinter seinem beschlagenen Fenster am Ende der Nische (Hub-Seite: „hinter seinem Fenster“), dicht am Glas, längs des Fensters in dessen nördlicher Hälfte (so verdeckt ihn Jonas vor `D` nicht), von der Seite, das Auge zum Gang. Bis das Fenster frei ist (Schritt d), sieht man ihn nur als blassen, blauen Schatten (durchscheinend). Sein Feld ist der Fund `D` vor dem Fenster (dort das leere Becken): Läuft Jonas hinein, kommt er ans Glas (deutlich), das Auge geht auf, die Schwanzflosse schlägt dreimal, eine Luftblase steigt am Glas, „blubb“; dann schläft er weiter | worlds/eisgrotte/mitwachsen-eisgrotte-wesen.ts, -wesen-look.ts |
+| Fische unter dem Eis | drei, jeder auf seiner langen Bahn nur auf dem Eis (zweimal quer, einmal längs), alle 3 bis 5 s ein Feld; im Bild ein flacher, dunkelblauer, durchscheinender Schatten. Jonas geht über sie hinweg; tritt er über einen, schlägt er mit der Flosse, ein Ring kleiner Blasen legt sich unter das Eis, „plopp“. Nach den neutralen Regeln nie auf Jonas zu, nie unter ihn; ist er nah, warten sie, und er kann ihnen folgen | ebenda |
+| Die kleinsten Krümel | drei winzige im Nest am Ende des Kinderzimmers (einer auf dem Fund `K`), antworten wie die großen mit einem kleinen Kreis und „flöck“; davor ein freies Feld zum Stehen | ebenda |
+| Klingende Eiszapfen | geht Jonas unter einem hindurch, klingt er einmal mit seinem eigenen, leisen Glockenton, der Zapfen leuchtet von innen, ein Ring aus Glitzer legt sich auf den Boden, drei Körner rieseln herab; nie von selbst, nie im Takt (die Zapfen stehen ungleich weit auseinander, die Töne liegen in der Reihe des Plans durcheinander) | ebenda |
+| Neu und neutral | `BeingKind.steppedOn`: ein Wesen, über oder unter dem die Figur hindurchgeht. Es hält kein Feld; steht die Figur auf seinem Feld, antwortet es einmal, still, bis sie es verlassen hat; rollen nach den Regeln jedes Wesens. Ohne Angabe bleibt alles wie bisher (Pyramide, Garten). Gedacht auch für das Riff. Dazu zeichnet die Szene drinnen in 3D durchscheinende Wesen (`sheer`, `veil`) wie 2D | mitwachsen-inside-wesen.ts, mitwachsen-inside-3d.ts |
+| Messstellen | `SPOTS=halle,see`: in der Halle zwischen den Eiszapfen (Plan der Halle 21, 14) und am Ufer des Sees (Plan des Sees 20, 19, Blick über das Eis) | scripts/measure-inside.ts |
+
+### Alle Töne in der Eisgrotte (bis Schritt c)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Eiskrümel „flöck“ | nur als Antwort, wenn Jonas in einen Krümel läuft, einmal je Annäherung | E6 abwärts gleitend, dann H5, Sinus, leise (0,022 und 0,014), zusammen unter 0,3 s |
+| Silberfisch „blubb“ | nur als Antwort, wenn Jonas hineinläuft | G4 und C5, je aufwärts gleitend, Sinus, leise (0,02 und 0,013) |
+| Fisch „plopp“ | nur als Antwort, wenn Jonas über einen Fisch tritt, einmal je Darauftreten | D5 kurz aufwärts, dann A5, Sinus, leise (0,018 und 0,01) |
+| Eiszapfen | nur, wenn Jonas darunter tritt, einmal je Daruntergehen | je Zapfen ein Ton der Pentatonik C5 bis D6 (in der Reihe des Plans A5, D5, D6, E5, C6, C5, G5), Sinus 0,7 s, leise (0,026), dazu ein sehr leiser Oberton |
+
+### Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=eisgrotte SPOTS=halle,see node scripts/measure-inside.ts`, auf dem Stand von Schritt c. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Klingende Halle Stand / Gehen | Am Eissee Stand / Gehen |
+| --- | --- | ---: | ---: |
+| 3D über der Schulter | fein | 19,7 / 9,9 | 8,0 / 8,4 |
+| 3D über der Schulter | einfach | 55,0 / 19,6 | 24,4 / 27,2 |
+| 2D von oben | fein | 59,9 / 59,6 (1,5 ms je Bild) | 59,2 / 59,5 (1,6 ms) |
+
+Zeichenaufrufe in 3D im Mittel 25 bis 42 je Bild, höchstens 119 (im Gehen in der Halle, wenn die Wände neu geschnitten werden). Damit liegen Halle und See im Bereich von Zone 1 (fein 8,1 bis 17,2) und des Gartens oben. Am See ist es in 3D mit feinen Wänden am langsamsten: Der Blick geht weit über die große, offene Fläche, viele Wände und Felder im Bild. „Feine Wände drinnen: aus“ bleibt der Rückfall; die echten Zahlen kommen vom Tablet (Stellen wie oben).
+
+**Bundle:** „Welt-Paket Eisgrotte“ gemessen 71,6 KB, über der Grenze von 69,9 KB; die Grenze steigt nach der Regel auf gemessen + 10 % (78,8 KB). Vorab gespeichert 1672,5 von 1796,6 KiB, Grenze unverändert. Nach dem Review (Silberfisch hinter dem Fenster, durchscheinend in 3D) 72,3 KB, unter der Grenze.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Der Silberfisch schläft hinter seinem Fenster:** Die Hub-Seite nennt ihn „den schlafenden Silberfisch hinter seinem Fenster“ und zählt ihn zu den Stücken Geschichte hinter den beschlagenen Fenstern; der Nebenraum heißt „Silberfisch-Becken“. Darum schwimmt er hinter dem Fenster am Ende der Nische und ist bis Schritt d nur als blasser Schatten durch das Glas zu sehen; pustet Jonas das Fenster frei (Schritt d), sieht er ihn ganz. Hineinlaufen kann Jonas nicht in eine Wand: Das Feld des Fischs ist der Fund `D` vor dem Fenster, dort steht ein kleines, leeres Becken aus Eis, und der Fisch antwortet von dort aus hinter dem Glas. Ob er nach Schritt d ins Becken kommt, bestimmt die Geschichte. Gezeichnet wird er in der nördlichen Hälfte des zwei Felder breiten Fensters, sonst stünde Jonas vor `D` genau davor.
+- **Durchscheinend auch in 3D:** Die Szene drinnen zeichnete jedes Wesen deckend, auch die Fische unter dem Eis, die in 2D durchscheinen. Neu und neutral zeichnet sie `sheer` und `veil` wie 2D und die Szene draußen (mitwachsen-inside-3d.ts); kein Wesen von Pyramide oder Garten nutzt es.
+- **Von oben (2D) ist die Nische verdeckt:** In 2D liegt die Nische des Beckens hinter ihrer Südwand; wie jedes Wesen in einer Nische zeigt 2D den Fisch halb durchsichtig obenauf (`seeInside`), von oben nur als schmaler Rücken am Fenster. Das Becken (ein Ding) verdeckt die Wand.
+- **Fische unter dem Eis als Wesen, über die man geht:** Die Wesen-Regeln kannten nur Wesen, in die man hineinläuft. Neu und neutral `steppedOn`: Die Fische halten kein Feld (Jonas geht über das Eis wie über Boden) und antworten, wenn er über einen tritt. Sie rollen nach denselben Regeln wie jedes Wesen, also nie unter Jonas und nie auf ihn zu.
+- **Die Eiszapfen nutzen dieselbe Regel:** Sie sind kein Wesen der Hub-Seite, sondern ein Ding, das antwortet; „unter jedem Eiszapfen klingt ein Ton, nur wenn Jonas darunter geht“ ist genau „auf sein Feld treten“. Jeder Zapfen ist eine eigene Art, so hat jeder seinen Ton, ohne dass das neutrale Ereignis wächst.
+- **Die Eiszapfen hängen vom Dunkel:** Drinnen gibt es keine Decke (Spieltest der Pyramide vom 24.12.2026); die Zapfen hängen mit einem Brocken Eis aus dem Dunkel über der Halle, ihre Spitze knapp über Jonas' Kopf. Über der Schulter sieht man sie vor sich hängen; stehen sie über ihm, sieht man den Ring am Boden und das Rieseln.
+- **Schal-Nische und Schlitten-Höhle haben nur ihr Fenster:** Schal und Schlitten stecken nach der Hub-Seite hinter den Fenstern; die Nischen bleiben bis zur Geschichte (Schritt d) leer bis auf ihr beschlagenes Fenster.
+- **Die kleinsten Krümel liegen im Nest:** drei winzige auf einem Schneenest am Ende des Kinderzimmers; sie liegen still (rollen nicht), antworten aber wie die großen.

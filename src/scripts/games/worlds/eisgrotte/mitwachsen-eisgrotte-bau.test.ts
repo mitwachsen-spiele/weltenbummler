@@ -14,7 +14,16 @@ import { createWorld, type World } from '../../mitwachsen-world';
 import { EISGROTTE_PACK, EIS_PACK } from '../../test-worlds';
 import { BED } from '../../mitwachsen-inside';
 import type { Cell } from '../../mitwachsen-cell';
-import { EISGANG, EISGROTTE_PLANS, EISGROTTE_STAIRS, FENSTER, SPIEGEL, WALK } from './mitwachsen-eisgrotte';
+import {
+  EISGANG,
+  EISGROTTE_PLANS,
+  EISGROTTE_STAIRS,
+  EISSEE,
+  FENSTER,
+  KLANGHALLE,
+  SPIEGEL,
+  WALK,
+} from './mitwachsen-eisgrotte';
 import { EISGROTTE_BUILT, ICE, buildEisgrotte, cellOf } from './mitwachsen-eisgrotte-bau';
 import {
   EISGROTTE_COLORS,
@@ -26,7 +35,12 @@ import {
   iglubettParts,
   ortOf,
 } from './mitwachsen-eisgrotte-look';
-import { EISGROTTE_WESEN, EISGROTTE_WESEN_PLAN, eisgrotteWesenOf } from './mitwachsen-eisgrotte-wesen';
+import {
+  EISGROTTE_ALLE_WESEN,
+  EISGROTTE_WESEN,
+  EISGROTTE_WESEN_PLAN,
+  eisgrotteWesenOf,
+} from './mitwachsen-eisgrotte-wesen';
 import {
   EISGROTTE_WESEN_TOENE,
   KRUEMEL_COLORS,
@@ -94,24 +108,24 @@ describe('Bau: der Eisgang an der Stelle weit weg (#255 X3b)', () => {
     }
     expect(w.cell(...w.homes.eisgrotte.bed).deco).toBe('bed');
     expect(w.homes.eisgrotte.realm).toBe('eisgrotte');
-    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich), noch
-    // keine Eistreppe offen
+    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich); seit
+    // Schritt c sind die Eistreppen `U` und `V` offen (je 2 Felder in beiden Zonen)
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(0);
+    expect(way.stairs.size).toBe(8);
   });
 
-  it('gebaut ist nur der Eisgang; die Eistreppe hinab ist zu, bis die Klingende Halle kommt (Schritt c)', () => {
-    expect(EISGROTTE_BUILT.map((f) => f.id)).toEqual(['eisgang']);
-    expect(stairsBuilt(EISGROTTE_STAIRS, EISGROTTE_BUILT)).toEqual([]);
-    expect([...stairsClosed(EISGROTTE_STAIRS, EISGROTTE_BUILT)]).toEqual(['U', 'V', 'W']);
+  it('gebaut sind Eisgang, Klingende Halle und Eissee (seit Schritt c); die Eistreppe in den Flockensaal ist zu', () => {
+    expect(EISGROTTE_BUILT.map((f) => f.id)).toEqual(['eisgang', 'klanghalle', 'eissee']);
+    expect(stairsBuilt(EISGROTTE_STAIRS, EISGROTTE_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
+    expect([...stairsClosed(EISGROTTE_STAIRS, EISGROTTE_BUILT)]).toEqual(['W']);
     expect(stairsBuilt(EISGROTTE_STAIRS, EISGROTTE_PLANS).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('eisgrotte')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
     // begehbar wie im Plan, ohne das Bett und ohne die zwei Felder der Eistreppe, die zu ist
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'U';
-    expect(open).toHaveLength(planArea(EISGANG, walk));
-    for (const p of eisgrotteCells(w, 'U')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'eisgrotte' });
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
+    expect(open).toHaveLength(planArea(EISGANG, walk) + planArea(KLANGHALLE, walk) + planArea(EISSEE, walk));
+    for (const p of eisgrotteCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'eisgrotte' });
   });
 
   it('gebaut mit allen vier Zonen ginge es auch (für Schritt c bis e): ein Bett, alle Eistreppen offen', () => {
@@ -211,8 +225,9 @@ describe('Regeln: Tür, Raus, Mond-Knopf (#255 X3b, alles neutral)', () => {
 describe('Wesen: die Eiskrümel-Familie in der Krümel-Kammer (#255 X3b)', () => {
   it('vier Krümel in der Kammer, auf Boden, nie im Weg zur Treppe, vor Spiegelwand oder Fenster; die Bahn ist begehbar', () => {
     const w = world();
-    const all = eisgrotteWesenOf(w);
-    expect(all.map((b) => b.id)).toEqual(EISGROTTE_WESEN_PLAN.map((p) => p.id));
+    expect(eisgrotteWesenOf(w).map((b) => b.id)).toEqual(EISGROTTE_ALLE_WESEN.map((p) => p.id));
+    const all = eisgrotteWesenOf(w).filter((b) => EISGROTTE_WESEN_PLAN.some((p) => p.id === b.id));
+    expect(all).toHaveLength(4);
     const way = w.insides!.get('eisgrotte')!;
     const grid = insideGrid(w, way);
     // vor Spiegelwand und Fenster, am Absatz der Treppe und die Mitte der Kammer (der Weg von unten zur Treppe)
@@ -283,7 +298,9 @@ describe('Wesen: die Eiskrümel-Familie in der Krümel-Kammer (#255 X3b)', () =>
     const w = world();
     const AT = { now: 0, frac: 0, reduced: false, lit: true };
     expect(eisgrotteWesenBodies(at(w, w.homes.eis.bed), w, AT)).toEqual([]);
-    expect(eisgrotteWesenBodies(at(w, eisgrotteCells(w, '3')[0]!), w, AT)).toHaveLength(4);
+    // seit Schritt c alle Wesen der gebauten Zonen: vier Krümel, drei winzige, der Silberfisch, drei Fische (die
+    // Eiszapfen zeigen sich nur, wenn sie klingen)
+    expect(eisgrotteWesenBodies(at(w, eisgrotteCells(w, '3')[0]!), w, AT)).toHaveLength(11);
   });
 });
 
