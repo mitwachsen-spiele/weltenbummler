@@ -15,8 +15,12 @@
 //   sich, gähnt leise („mmh“) und schläft weiter. Geweckt und gegossen werden sie mit der Geschichte (Schritt d).
 // - Tropfis am Teich: einer sitzt auf einem Seerosenblatt gleich am Fund C, einer hüpft auf den Blättern der vorderen
 //   Reihe hin und her; Jonas kann am Ufer neben ihm hergehen. Beide antworten wie die an der Quelle.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zonen
-// 2 und 3 (#255 X1c)“)
+// Seit Schritt d (#255 X1d) die große Sonnenblume hinten im Garten (Hub-Seite: „die große Sonnenblume, die am Ende
+// aufwacht und gähnt“): Sie steht fest auf ihren vier Feldern `O` mit dem Gesicht zur Wurzeltreppe, schläft, bis die
+// Geschichte erzählt ist (mitwachsen-garten-geschichte.ts), und antwortet wie jedes Wesen auf Hineinlaufen: schlafend
+// nickt sie und brummt leise, offen gähnt sie und lächelt. Gegossen werden die Knospis seit Schritt d (die Geschichte).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“, „Garten oben: Zonen
+// 2 und 3 (#255 X1c)“ und „Garten oben: Zone 4 und die Geschichte (#255 X1d)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { dirOf } from '../../mitwachsen-inside-look';
@@ -25,17 +29,18 @@ import type { World } from '../../mitwachsen-world';
 import { GARTEN_PLACE } from './mitwachsen-garten';
 import { GARTEN_BUILT } from './mitwachsen-garten-bau';
 
-/** Die Arten der Wesen im Garten (seit Schritt b die Tropfis, seit c die Knospis; die Sonnenblume kommt mit d) */
-export type GartenArt = 'tropfi' | 'knospi';
+/** Die Arten der Wesen im Garten (seit Schritt b die Tropfis, seit c die Knospis, seit d die Sonnenblume) */
+export type GartenArt = 'tropfi' | 'knospi' | 'sonnenblume';
 
 /**
  * Was jede Art tut (Takte zu 100 ms): Ein Tropfi hüpft 1,5 s lang (hoch, kurz oben, wieder herab) und hüpft auf seiner
  * Bahn alle 2,5 bis 4 s ein Feld weiter (nie im Takt). Eine Knospi antwortet 3 s lang (blinzeln, recken, gähnen,
- * wieder einschlafen) und rollt nie
+ * wieder einschlafen) und rollt nie. Die Sonnenblume antwortet 3 s lang (nicken oder gähnen) und steht fest
  */
 export const GARTEN_ARTEN: Readonly<Record<GartenArt, BeingKind>> = {
   tropfi: { answer: 15, roll: { every: 25, spread: 15 } },
   knospi: { answer: 30 },
+  sonnenblume: { answer: 30 },
 };
 
 /**
@@ -55,6 +60,8 @@ export type GartenWesenPlan = {
   readonly at: readonly [number, number];
   readonly look: readonly [number, number];
   readonly lane?: readonly (readonly [number, number])[];
+  /** weitere Felder, die es einnimmt (die Sonnenblume steht auf 2 × 2) */
+  readonly more?: readonly (readonly [number, number])[];
 };
 
 /** Die Knospis: auf jedem Erdhügel `h` der Moosstufen eine, mit dem Gesicht nach unten zur Treppe, woher Jonas kommt */
@@ -72,7 +79,8 @@ const KNOSPIS: readonly GartenWesenPlan[] = planCells(GARTEN_PLACE, 'moosstufen'
  * Nebenraums auf und ab (Spalte 6, Zeilen 14 bis 16) und schaut zur Quelle; die Spalten 3 bis 5 bleiben frei, der Weg zur
  * Quelle ist offen. Seit Schritt c die Knospis auf den Moosstufen (`KNOSPIS`) und im Glashaus zwei Tropfis am Teich
  * (Zeilen 15 und 16, Spalten 8 bis 11): einer sitzt auf dem Blatt gleich über dem Fund `C` (Spalte 8, Zeile 16) und
- * schaut zu ihm, einer hüpft auf der vorderen Reihe (Spalten 9 bis 11, Zeile 16), am Ufer davor geht Jonas mit
+ * schaut zu ihm, einer hüpft auf der vorderen Reihe (Spalten 9 bis 11, Zeile 16), am Ufer davor geht Jonas mit. Seit
+ * Schritt d hinten im Garten die Sonnenblume
  */
 export const GARTEN_WESEN_PLAN: readonly GartenWesenPlan[] = [
   { id: 'tropfi-quelle', kind: 'tropfi', floor: 'wurzeltunnel', at: [5, 13], look: [0, 1] },
@@ -102,6 +110,20 @@ export const GARTEN_WESEN_PLAN: readonly GartenWesenPlan[] = [
       [9, 16],
     ],
   },
+  // seit Schritt d: die Sonnenblume auf ihren vier Feldern `O` (Spalten 18 und 19, Zeilen 6 und 7), Gesicht nach unten
+  // zur Wurzeltreppe `W`, woher Jonas kommt
+  {
+    id: 'sonnenblume',
+    kind: 'sonnenblume',
+    floor: 'garten',
+    at: [18, 7],
+    look: [0, 1],
+    more: [
+      [19, 7],
+      [18, 6],
+      [19, 6],
+    ],
+  },
 ];
 
 /** Die Farbe der Blüte einer Knospi (aus ihrer Kennung `knospi-<n>`, reihum `KNOSPI_BLUETEN`) */
@@ -125,7 +147,8 @@ export function gartenWesenOf(world: World): readonly BeingPlan[] {
       const dir = dirOf(here, map(w.floor, w.at[0] + w.look[0], w.at[1] + w.look[1]));
       if (!dir) continue;
       const lane = w.lane?.map(([c, r]) => map(w.floor, c, r));
-      out.push({ id: w.id, kind: w.kind, cells: [here], dir, ...(lane && { lane }) });
+      const more = (w.more ?? []).map(([c, r]) => map(w.floor, c, r));
+      out.push({ id: w.id, kind: w.kind, cells: [here, ...more], dir, ...(lane && { lane }) });
     }
   MEMO.set(world, out);
   return out;

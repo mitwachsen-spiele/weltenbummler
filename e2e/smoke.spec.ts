@@ -3073,7 +3073,9 @@ test('Spiel: Pyramide von innen wird gezeichnet, ohne Fehler', { tag: '@3d' }, a
 // (der Garten hat kein Bett drinnen), die Tür ist wach. Vom Platz vor der Wurzeltreppe hinein: drinnen der Wurzeltunnel
 // an der Stelle weit weg, in 2D und 3D ohne Fehler gezeichnet, mit dem Licht der Grotte; der goldene Raus-Knopf bringt
 // die Figur mit einem Tippen zurück vor die Tür; gespeichert wird nichts. Seit Schritt c (#255 X1c) geht es über jede
-// Wurzeltreppe (`U`, `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Moosstufen und Glashaus zeichnen ohne Fehler
+// Wurzeltreppe (`U`, `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Moosstufen und Glashaus zeichnen ohne Fehler.
+// Seit Schritt d (#255 X1d) auch `W` in den Garten im Lichtschacht, und Toks Korb-Aufzug am Rand des Gartens bringt
+// Jonas mit langem Abblenden hinab vor die Tür am Höhlenbett
 test(
   'Spiel: Garten oben, durch die Wurzeltreppe hinein, über die Treppen hinauf und mit Raus zurück, ohne Fehler',
   { tag: '@3d' },
@@ -3158,7 +3160,7 @@ test(
       }
       return out;
     });
-    expect(stairs).toHaveLength(8);
+    expect(stairs).toHaveLength(12);
     expect(stairs.every((r) => r.realm === 'garten' && r.there)).toBe(true);
     // oben im Glashaus (die letzte Ankunft): zeichnet ohne Fehler
     await ticks(page, 10);
@@ -3187,6 +3189,21 @@ test(
       };
     });
     expect(out).toEqual({ realm: 'hoehle', porch: true });
+    // der Geheimweg (Schritt d): vor Toks Korb im Garten (in jedem Seed an derselben Stelle weit weg, Nische nach Osten)
+    // hineintreten, der Korb sinkt, Jonas steht vor der Tür am Höhlenbett
+    const korb = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, player: { x: 1081, y: -60, dir: 'e' } };
+      const before = el.world.realm(1082, -60);
+      el.apply({ type: 'move', dir: el.r3d ? 'n' : 'e' });
+      const { x, y } = el.state.player;
+      return {
+        before,
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('garten')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(korb).toEqual({ before: 'garten', realm: 'hoehle', porch: true });
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
       [],

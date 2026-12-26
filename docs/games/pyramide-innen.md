@@ -388,6 +388,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/pyramide/mitwach
 | Die Sonne leuchtet wieder | C5 E5 G5 C6, dann E6 (leise), nach dem Gähnen des Pharaos | einmal, mit allen drei Sonnenstücken | P11 |
 | Lichtschacht: Glitzi trägt Jonas hinaus | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`), langes warmes Abblenden | je Schritt in den Schacht, wenn die Sonne leuchtet | P11 |
 | Morgen-Ruf: Glitzi bringt Jonas vor die Tür, die über Nacht aufwachte | still, das Aufwachen davor klingt schon (C5 E5 G5, gebaut, `wake`), langes warmes Abblenden | einmal je neuer Tür, am Morgen danach | #255 K2 |
+| Korb-Aufzug: ein Geheimweg sinkt hinab vor die Tür (Garten oben) | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`), langes warmes Abblenden (1,6 s) | je Schritt in den Korb | #255 X1d |
 
 **Immer stumm:** Dösen, Atmen und „z“ der Mumien und des Pharaos, sein Einnicken und sein Schlaf mit der Sonne, der Strahl, die Lichtkörnchen im Schacht, die Kugel in der Hand, das Rollen der Skarabäen, das Melden von Pharao, Krug und Skarabäus, Laternen, Dunkel, Wegweiser.
 

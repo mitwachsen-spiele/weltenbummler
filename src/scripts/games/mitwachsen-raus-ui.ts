@@ -83,7 +83,7 @@ export function fadeWarm(el: HTMLElement, ms: number) {
 
 /**
  * Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe und Geheimgang (P11) ein Pling, hinaus ins Licht (auch der Flug
- * am Schluss; nichts im Takt); der Mond-Knopf still (gleich danach kommt das Schlaflied der guten Nacht), der Morgen-Ruf
+ * am Schluss und seit #255 X1d das Sinken im Korb-Aufzug; nichts im Takt); der Mond-Knopf still (gleich danach kommt das Schlaflied der guten Nacht), der Morgen-Ruf
  * (#255 K2) auch: Das Aufwachen klingt schon
  */
 export function insideSound(sfx: { bell(high: boolean): void; pling(): void; wake(): void }, e: InsideEvent) {

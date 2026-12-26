@@ -108,6 +108,12 @@ export type InsideLook3D = InsideLook & {
    * 2 s dorthin (bei reduzierter Bewegung sofort), damit nichts blendet. Ohne: überall 0
    */
   lift?(world: World, x: number, y: number): number;
+  /**
+   * #255 X1d: die Farbe des offenen Himmels über einem Ort, der oben offen ist (der Garten oben). In 3D gleiten Hintergrund
+   * und Nebel mit der Helligkeit (`lift`, im Quadrat) vom Dunkel (`dark`) zu ihr: Im Dunkeln bleibt es dunkel, ganz
+   * hell sieht man über den Wänden den Himmel. Ohne: immer `dark`
+   */
+  readonly open?: string;
 };
 
 /**
@@ -479,3 +485,42 @@ export function insideGrid(world: Pick<World, 'cell'>, way: InsideWay): LookGrid
   byRegion.set(way.region, grid);
   return grid;
 }
+
+/**
+ * #255 X1d: Farbe von Hintergrund und Nebel bei der Helligkeit `lift` (0 … 1): vom Dunkel `dark` zum offenen Himmel
+ * `open` im Quadrat der Helligkeit (die Zonen unten bleiben fast dunkel, ganz hell ist es der Himmel); ohne `open` das
+ * Dunkel. Als Zahl 0xRRGGBB
+ */
+export function liftedSky(dark: string, open: string | undefined, lift: number): number {
+  const d = parseInt(dark.slice(1), 16);
+  if (!open) return d;
+  const o = parseInt(open.slice(1), 16);
+  const k = Math.max(0, Math.min(1, lift)) ** 2;
+  const ch = (v: number, s: number) => Math.round(((v >> s) & 255) + (((o >> s) & 255) - ((v >> s) & 255)) * k);
+  return (ch(d, 16) << 16) | (ch(d, 8) << 8) | ch(d, 0);
+}
+
+/**
+ * #255 X1c: So schnell gleitet das Grundlicht zur Helligkeit an der Figur (`InsideLook3D.lift`, Zeitkonstante in s):
+ * nach gut 1,5 s fast ganz dort (Hub-Seite: „über 1 bis 2 Sekunden, damit nichts blendet“)
+ */
+export const LIFT_GLIDE = 0.5;
+
+/**
+ * #255 X1c: ein Schritt des gleitenden Grundlichts (rein, getestet): von `was` zum Ziel `target` in `dtSec` echten
+ * Sekunden, Zeitkonstante `LIFT_GLIDE`. `jump` (erstes Bild drinnen, nach einer Lücke, reduzierte Bewegung) oder noch
+ * kein Wert: gleich am Ziel. Nicht an `InsideEye.frame` und seinem `fresh` gekoppelt: Jede Wurzeltreppe trägt die Figur
+ * weit in eine andere Zone, dort gilt sie als gesprungen, das Licht soll aber gleiten (Hub-Seite: „über 1 bis 2
+ * Sekunden, damit nichts blendet“), wie in 2D
+ */
+export const glideLiftStep = (was: number | undefined, target: number, dtSec: number, jump: boolean): number => {
+  if (jump || was === undefined) return target;
+  return was + (target - was) * (1 - Math.exp(-Math.max(0, dtSec) / LIFT_GLIDE));
+};
+
+/**
+ * #255 X1c: Grundlicht in 3D bei der Helligkeit `lift` (0 … 1) und dem Elternschalter (`bright`): vom Grundlicht des
+ * Aussehens bis zu dem von „Dunkle Orte hell“, mit dem Schalter mindestens dieses
+ */
+export const liftedHemi = (l: Pick<InsideLook3D['light'], 'hemi' | 'bright'>, lift: number, bright: boolean): number =>
+  Math.max(bright ? l.bright : l.hemi, l.hemi + (l.bright - l.hemi) * Math.max(0, Math.min(1, lift)));

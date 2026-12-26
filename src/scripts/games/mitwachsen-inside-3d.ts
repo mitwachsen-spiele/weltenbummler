@@ -75,6 +75,9 @@ import {
   insideGrid,
   lanternParts,
   lanternSpots,
+  glideLiftStep,
+  liftedHemi,
+  liftedSky,
   poolOf,
   stairParts,
   wallParts,
@@ -119,11 +122,6 @@ const LIT = { count: 2, reach: 5 } as const;
 const GAP_MS = 400;
 /** Schein eines glimmenden Wesens (P9, `RideBody.beacon`): so groß, so hoch über seinem Boden */
 const BEACON = { size: 0.9, up: 0.35 } as const;
-/**
- * #255 X1c: So schnell gleitet das Grundlicht zur Helligkeit an der Figur (`InsideLook3D.lift`, Zeitkonstante in s):
- * nach gut 1,5 s fast ganz dort (Hub-Seite: „über 1 bis 2 Sekunden, damit nichts blendet“)
- */
-export const LIFT_GLIDE = 0.5;
 /** Kamera von oben über der Figur (`INSIDE_TOP`), Blick nach Norden auf sie */
 export const topView = (pose: InsidePose): InsideView => {
   const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
@@ -201,25 +199,6 @@ export class InsideEye {
     return { pose, view, fresh, dt };
   }
 }
-
-/**
- * #255 X1c: ein Schritt des gleitenden Grundlichts (rein, getestet): von `was` zum Ziel `target` in `dtSec` echten
- * Sekunden, Zeitkonstante `LIFT_GLIDE`. `jump` (erstes Bild drinnen, nach einer Lücke, reduzierte Bewegung) oder noch
- * kein Wert: gleich am Ziel. Nicht an `InsideEye.frame` und seinem `fresh` gekoppelt: Jede Wurzeltreppe trägt die Figur
- * weit in eine andere Zone, dort gilt sie als gesprungen, das Licht soll aber gleiten (Hub-Seite: „über 1 bis 2
- * Sekunden, damit nichts blendet“), wie in 2D
- */
-export const glideLiftStep = (was: number | undefined, target: number, dtSec: number, jump: boolean): number => {
-  if (jump || was === undefined) return target;
-  return was + (target - was) * (1 - Math.exp(-Math.max(0, dtSec) / LIFT_GLIDE));
-};
-
-/**
- * #255 X1c: Grundlicht in 3D bei der Helligkeit `lift` (0 … 1) und dem Elternschalter (`bright`): vom Grundlicht des
- * Aussehens bis zu dem von „Dunkle Orte hell“, mit dem Schalter mindestens dieses
- */
-export const liftedHemi = (l: Pick<InsideLook3D['light'], 'hemi' | 'bright'>, lift: number, bright: boolean): number =>
-  Math.max(bright ? l.bright : l.hemi, l.hemi + (l.bright - l.hemi) * Math.max(0, Math.min(1, lift)));
 
 /** Die Ansicht drinnen eines Pakets (`View3D.inside`) */
 export class InsideScene {
@@ -427,10 +406,15 @@ export class InsideScene {
     const plain = switchOf(this.stored, host?.dataset.walls, 'einfach', WALLS_STORE);
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
     const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
-    this.hemi.intensity = liftedHemi(this.look.light, this.glideLift(world, state, sc.now, sc.reduced), bright);
+    const lift = this.glideLift(world, state, sc.now, sc.reduced);
+    this.hemi.intensity = liftedHemi(this.look.light, lift, bright);
+    // #255 X1d: oben offen, mit der Helligkeit gleitet der Himmel über den Wänden herein (Hintergrund und Nebel)
+    const sky = liftedSky(this.look.dark, this.look.open, lift);
+    (this.scene.background as Color).setHex(sky);
     b.door.opacity = seen === 'oben' ? DOOR_TOP : 1;
     shineBeam(b.beam, state, seen === 'oben' ? DOOR_TOP : 1); // P10: der Sonnenstrahl nach dem Aufwachen
     const fog = this.scene.fog as Fog;
+    fog.color.setHex(sky);
     const reach = Math.hypot(view.eye[0] - pose.x - 0.5, view.eye[1] - pose.z, view.eye[2] - pose.y - 0.5);
     [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
     // die Figur: gleitend wie draußen, gedreht wie das Bild, die Beine schwingen beim Gehen

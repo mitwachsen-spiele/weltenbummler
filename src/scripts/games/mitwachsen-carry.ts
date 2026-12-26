@@ -27,8 +27,12 @@ const FRUIT = {
   datteln: DATE_BASKET_PARTS,
   feigen: FIG_BASKET_PARTS,
 } as const;
-/** Worin die Figur Wasser trägt: in der Grotte eine Kanne aus Stein, in der Wüste eine aus hellem Ton, sonst der Eimer */
-const jugOf = (realm: RegionId) => (realm === 'hoehle' ? 'jug' : realm === 'sand' ? 'clay' : 'bucket');
+/**
+ * Worin die Figur Wasser trägt: in der Grotte (und seit #255 X1d im Garten oben, ihrem Geheimort) eine Kanne aus Stein,
+ * in der Wüste eine aus hellem Ton, sonst der Eimer
+ */
+const jugOf = (realm: RegionId) =>
+  realm === 'hoehle' || realm === 'garten' ? 'jug' : realm === 'sand' ? 'clay' : 'bucket';
 const WATER = { jug: JUG_PARTS, clay: CLAY_JUG_PARTS, bucket: BUCKET_PARTS } as const;
 
 /**

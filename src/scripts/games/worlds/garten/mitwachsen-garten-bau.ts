@@ -3,8 +3,9 @@
 // neutralen Baukasten (`buildInside` aus mitwachsen-inside.ts) wie die Etagen der Pyramide. Kein Bett drinnen
 // (`bed: 'draussen'`): Das Höhlenbett unten an der Wurzeltreppe ist das Bett, Mond-Knopf, Schlaf und Neustart führen
 // dorthin (#255 K1, `homeIn`). Gebaut wird nur, was schon fertig ist (`GARTEN_BUILT`): seit Schritt b der Wurzeltunnel,
-// seit Schritt c auch die Moosstufen und das Kristall-Glashaus. Die Wurzeltreppen `U` und `V` zwischen ihnen sind offen;
-// die Treppe hinauf in den Garten (`W`) ist bis Schritt d zu, ein Stück Wurzelwerk, gegen das man sanft stößt.
+// seit Schritt c auch die Moosstufen und das Kristall-Glashaus, seit Schritt d (#255 X1d) der Garten im Lichtschacht.
+// Alle Wurzeltreppen `U`, `V` und `W` sind offen. (Eine Treppe, deren Zone fehlt, wäre zu: ein Stück Wurzelwerk, gegen
+// das man sanft stößt; so war es bis Schritt d mit `W`.)
 // Felder: Boden aus festgetretener Erde (Gelände `grotto` der Grotte), Höhen aus dem Plan (der Tunnel steigt bis 3);
 // Wände 2 über dem Boden neben ihnen, aus dem Fels der Grotte. Die festen Stücke der Zonen (niedrige Mauer `m`, Erdhügel
 // `h`, Lichtfänger `L`, Teich `~`, Sonnenblume `O`) liegen in der Gegend auf der Höhe des Bodens neben ihnen und sind fest
@@ -18,6 +19,7 @@ import { buildInside, type InsideFloor, type InsideStair } from '../../mitwachse
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
 import {
   FIXED,
+  GARTEN,
   GARTEN_DOOR,
   GARTEN_STAIRS,
   GLASHAUS,
@@ -29,11 +31,11 @@ import {
 
 /**
  * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Wurzeltunnel, seit Schritt c die
- * Moosstufen und das Glashaus. Mit Schritt d kommt der Garten dazu
+ * Moosstufen und das Glashaus, seit Schritt d der Garten im Lichtschacht: alle vier
  */
-export const GARTEN_BUILT: readonly InsideFloor[] = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS];
+export const GARTEN_BUILT: readonly InsideFloor[] = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS, GARTEN];
 
-/** Wurzeltreppen zwischen gebauten Zonen (beide Enden gebaut); seit Schritt c `U` und `V` */
+/** Wurzeltreppen zwischen gebauten Zonen (beide Enden gebaut); seit Schritt c `U` und `V`, seit Schritt d auch `W` */
 export const builtStairs = (floors: readonly InsideFloor[]): InsideStair[] =>
   GARTEN_STAIRS.filter((s) => s.floors.every((id) => floors.some((f) => f.id === id)));
 

@@ -7,14 +7,22 @@
 //   neben das Bett, unten eine offene Blüte in Lila und Rosa (Hub-Seite: „eine Moosranke mit Blüte bis ans Bett“). Über
 //   dem Fuß der Treppe der weiße Wach-Stern, wie an jeder wachen Tür (mitwachsen-inside-stern.ts); bei reduzierter
 //   Bewegung steht er still.
-// Nur mit dem Schalter `GARTEN_LIVE` (sonst steht keine Treppe, `tuerOn`).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
+// Seit #255 X1d das Andenken des Gartens (Hub-Seite: „Ruhiges Ende: Andenken: ein warmweißer Lichtfleck am Höhlenbett,
+// für immer“; Entscheidung vom 24.12.2026: „Je Ort genau ein kleines Andenken draußen, kein neues Tier“): Ist die
+// Sonnenblume oben aufgegangen (`keepsakes` enthält 'garten'), liegt um das Höhlenbett ein runder, warmweißer
+// Lichtfleck, als fiele das Licht des Gartens durch den Schacht herab (`andenkenBodies`; flach am Boden, kein Feld
+// ändert sich).
+// Nur mit dem Schalter `GARTEN_LIVE` (sonst steht keine Treppe und liegt kein Lichtfleck, `tuerOn`).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zone 4
+// und die Geschichte (#255 X1d)“)
 
 import type { Fine, Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
+import { flatRows, roundFlach } from '../../mitwachsen-inside-flach';
+import { keepsakes } from '../../mitwachsen-stage-door';
 import { GARTEN_TUER, RANKE, tuerOn, tuerWach } from './mitwachsen-garten-tuer';
 
 /** Farben der Tür: Wurzelholz (schlafend dunkler), Moos, Ranke, Knospe und Blüte; kein Gold */
@@ -199,4 +207,24 @@ export function tuerBodies(state: State, world: World, at: RideAt): RideBody[] {
     sternParts(step),
   );
   return [...out, star];
+}
+
+/** Farben des Andenkens: warmweißes Licht (nie Gold), außen weich, innen heller */
+export const ANDENKEN_COLORS = { outer: '#f4ecd8', mid: '#fbf3e2', core: '#fff8ea' } as const;
+/** Halbmesser der drei Lagen des Lichtflecks um die Mitte des Betts (Felder) */
+export const ANDENKEN_R = [1.9, 1.45, 1] as const;
+
+/**
+ * Das Andenken des Gartens oben (#255 X1d): ein runder, warmweißer Lichtfleck um das Höhlenbett (das Feld des Betts
+ * bleibt frei, so bleibt das Bett zu sehen), flach am Boden (je Reihe ein Körper), für immer, sobald die Sonnenblume
+ * aufgegangen ist. Nur mit `GARTEN_LIVE`; kein Feld ändert sich
+ */
+export function andenkenBodies(state: Pick<State, 'packs'>, world: World): RideBody[] {
+  if (!tuerOn() || !keepsakes(state.packs).includes('garten')) return [];
+  const bed = world.homes.hoehle?.bed;
+  if (!bed || world.cell(...bed).deco !== 'bed') return [];
+  const [cx, cy] = [bed[0] + 0.5, bed[1] + 0.5];
+  const colors = [ANDENKEN_COLORS.outer, ANDENKEN_COLORS.mid, ANDENKEN_COLORS.core];
+  const rects = ANDENKEN_R.flatMap((r, i) => roundFlach(cx, cy, r, 0.006 + i * 0.004, colors[i]!, colors[i]!, [bed]));
+  return flatRows('hoehle:andenken', 'hoehle:andenken', rects, world.cell(...bed).h, true);
 }

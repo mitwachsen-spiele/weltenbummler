@@ -60,6 +60,15 @@ export const SLIDE = 12;
  */
 export const OPENED = -SLIDE;
 
+/**
+ * Ein gespeicherter Takt `at` (Beginn von etwas, das `span` Takte dauert) nach dem Aufräumen: Ist es fertig oder stammt
+ * der Takt aus einem früheren Laden (später als `tick`; nach dem Laden beginnt der Takt bei 0), steht dafür `done`, sonst
+ * bleibt er. Ohne das holte der neue Takt den alten Wert irgendwann ein, und es liefe vor Jonas' Augen noch einmal ab
+ * (Geheimwände hier, die Geschichte des Gartens oben)
+ */
+export const settledTick = (at: number, tick: number, span: number, done: number): number =>
+  at !== done && (at > tick || tick - at >= span) ? done : at;
+
 /** Ein Geheimweg auf der Karte: Felder der Wand, davor, Ausgang, Bild drüben; Richtung in die Wand und hinaus */
 export type Geheim = {
   readonly id: string;
@@ -165,7 +174,7 @@ export function geheimWalls(ort: GeheimOrt): GeheimWalls {
     (s.packs = { ...s.packs, [ort.pack]: { ...ownOf(s.packs, ort.pack), geheim } });
   const settle = (s: State) => {
     const now = open(s.packs);
-    const stale = Object.entries(now).filter(([, at]) => at !== OPENED && (at > s.tick || s.tick - at >= SLIDE));
+    const stale = Object.entries(now).filter(([, at]) => settledTick(at, s.tick, SLIDE, OPENED) !== at);
     if (stale.length) withOpen(s, { ...now, ...Object.fromEntries(stale.map(([id]) => [id, OPENED])) });
   };
   const meet = (s: State, world: World, cmd: MoveCmd, events: GameEvent[]): boolean => {

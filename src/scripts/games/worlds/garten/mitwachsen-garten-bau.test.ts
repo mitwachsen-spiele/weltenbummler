@@ -12,7 +12,7 @@ import { planArea } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { GARTEN_PACK, HOEHLE_PACK } from '../../test-worlds';
-import { GLASHAUS, MOOSSTUFEN, WALK, WURZELTUNNEL } from './mitwachsen-garten';
+import { GARTEN, GLASHAUS, MOOSSTUFEN, WALK, WURZELTUNNEL } from './mitwachsen-garten';
 import { GARTEN_BUILT, ROCK, builtStairs, cellOf, closedStairs } from './mitwachsen-garten-bau';
 import {
   GARTEN_COLORS,
@@ -80,25 +80,27 @@ describe('Bau: der Wurzeltunnel an der Stelle weit weg (#255 X1b)', () => {
       expect(w.homes.garten).toBe(w.homes.hoehle);
       expect(w.realm(...w.homes.garten.bed)).toBe('hoehle');
       // der Weg durch die Tür: hinein nach Norden (im Plan nach oben), hinaus nach Süden; seit Schritt c die
-      // Wurzeltreppen U und V offen (je 2 Felder breit, in je zwei Zonen)
+      // Wurzeltreppen U und V offen, seit Schritt d auch W (je 2 Felder breit, in je zwei Zonen)
       expect(way.inward).toBe('n');
-      expect(way.stairs.size).toBe(8);
+      expect(way.stairs.size).toBe(12);
     },
   );
 
-  it('gebaut sind Zonen 1 bis 3 (seit X1c): so viele begehbare Felder wie in den Plänen, ohne die Treppe in den Garten (noch zu)', () => {
-    expect(GARTEN_BUILT.map((f) => f.id)).toEqual(['wurzeltunnel', 'moosstufen', 'glashaus']);
-    expect([...closedStairs(GARTEN_BUILT)]).toEqual(['W']);
-    expect(builtStairs(GARTEN_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
+  it('gebaut sind alle vier Zonen (seit X1d): so viele begehbare Felder wie in den Plänen, alle Treppen offen', () => {
+    expect(GARTEN_BUILT.map((f) => f.id)).toEqual(['wurzeltunnel', 'moosstufen', 'glashaus', 'garten']);
+    expect([...closedStairs(GARTEN_BUILT)]).toEqual([]);
+    expect(builtStairs(GARTEN_BUILT).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('garten')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    const ups = gartenCells(w, 'W');
-    expect(ups).toHaveLength(2);
-    // alle begehbaren Felder der Pläne, außer der Treppe hinauf: zu, fest, aber in der Gegend (die Ansicht zeichnet sie)
-    const area = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS].reduce((a, f) => a + planArea(f, (ch) => WALK.has(ch)), 0);
-    expect(open).toHaveLength(area - ups.length);
-    for (const p of ups) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'garten' });
+    expect(gartenCells(w, 'W')).toHaveLength(4); // in Glashaus und Garten
+    const area = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS, GARTEN].reduce(
+      (a, f) => a + planArea(f, (ch) => WALK.has(ch)),
+      0,
+    );
+    expect(open).toHaveLength(area);
+    // eine Treppe, deren Zone fehlt, wäre zu (so war es bis X1d mit W): ohne den Garten ist W wieder Wurzelwerk
+    expect([...closedStairs([WURZELTUNNEL, MOOSSTUFEN, GLASHAUS])]).toEqual(['W']);
   });
 
   it('Felder: Boden aus Erde der Grotte mit den Höhen des Plans, Wände 2 darüber aus Fels, eine geschlossene Treppe fest', () => {

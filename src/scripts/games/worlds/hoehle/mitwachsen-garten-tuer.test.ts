@@ -1,20 +1,24 @@
 // Die Tür zum Garten oben in der Grotte (#255 X1b): Wurzeltreppe und Moosranke im Bild, schlafend und wach, der weiße
-// Wach-Stern; ohne Schalter nichts. Lage und Felder prüft mitwachsen-garten-live.test.ts.
+// Wach-Stern; ohne Schalter nichts. Lage und Felder prüft mitwachsen-garten-live.test.ts. Seit #255 X1d das Andenken
+// des Gartens: ein Lichtfleck um das Höhlenbett, sobald die Sonnenblume oben aufgegangen ist.
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { STERN_COLORS } from '../../mitwachsen-inside-stern';
 import type { Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { markKeepsake } from '../../mitwachsen-stage-door';
 import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { HOEHLE_PACK } from '../../test-worlds';
 import { placeTuer } from './mitwachsen-garten-tuer';
 import {
+  ANDENKEN_COLORS,
   HOHE_WURZEL,
   RANKE_TOP,
   TUER_COLORS,
   rankeParts,
+  andenkenBodies,
   treppeParts,
   tuerBodies,
 } from './mitwachsen-garten-tuer-look';
@@ -113,5 +117,24 @@ describe('Tür zum Garten oben (#255 X1b)', () => {
     const front = parts.filter((p) => p[0] < -0.5).map((p) => p[2] + p[5]);
     const back = parts.filter((p) => p[0] > 0.5).map((p) => p[2] + p[5]);
     expect(Math.max(...back)).toBeGreaterThan(Math.max(...front));
+  });
+});
+
+describe('Das Andenken draußen (#255 X1d)', () => {
+  it('ein warmweißer Lichtfleck um das Höhlenbett, flach, für immer; ohne Ende der Geschichte oder ohne Schalter keiner', () => {
+    const w = world();
+    const s = initialState(w, {}, 1, 4);
+    expect(Object.values(ANDENKEN_COLORS).map((c) => c.toLowerCase())).not.toContain(ACTION_GOLD);
+    expect(andenkenBodies(s, w)).toEqual([]);
+    const done = { ...s, packs: markKeepsake(s.packs, 'garten') };
+    const bodies = andenkenBodies(done, w);
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const b of bodies) expect(b).toMatchObject({ flat: true, shine: true });
+    const bed = w.homes.hoehle.bed;
+    for (const b of bodies) expect(Math.abs(b.y - bed[1])).toBeLessThanOrEqual(2);
+    // markKeepsake ist beständig und doppelt nichts
+    expect(markKeepsake(done.packs, 'garten')).toBe(done.packs);
+    tryInside('garten', false);
+    expect(andenkenBodies(done, w)).toEqual([]);
   });
 });
