@@ -6392,6 +6392,159 @@ test(
   },
 );
 
+// Das Glasbodenboot der Wasserwelt (#235 W8), über den Entwickler-Schalter (`?entwickler=wasser,fahrt`), fester Seed 1,
+// @3d: Die Figur steht auf der Planke am Ende des langen Stegs; das Boot wartet davor auf dem Wasser, bis zur ersten
+// Fahrt mit goldener Leiste. Hineintreten und Bild für Bild wie auf einem Tablet (60 Bilder je s, `smoothFrames`) sanft in
+// den Halt am Inselsteg: nie zurück, kein Ruck, kein Stillstand außer am Halt, Einfahrt höchstens 3 s; unterwegs ist das
+// Fenster unter Wasser offen (klare Felder nur über dem See). Am Inselsteg das Boot antippen (echter Druck auf die Stelle,
+// an der es gezeichnet ist): Die Figur steigt auf die Planken aus, nie ins Wasser, das Boot bleibt dort und das Fenster
+// ist zu. Ohne Fehler, nichts gespeichert
+test(
+  'Spiel: Glasbodenboot fährt vom langen Steg zum Inselsteg, Fenster unter Wasser, aussteigen auf den Steg, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid?: boolean; deco?: string | null };
+    type Game = {
+      world: { seed: number; cell(x: number, y: number): Cell };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: unknown[];
+        ride?: { id: string; pos: number; stay?: { at: number } };
+        stand?: Record<string, number>;
+      };
+      rides: { id: string; key: string; x: number; y: number; z: number; seat?: true }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean; tap?: true; ride?: string }): void;
+      project(x: number, y: number, z: number): [number, number];
+      lift(): void;
+      r3d: unknown;
+    };
+    const BOAT = 'ride:glasboot';
+    const game = await openGame(page, { clock: true, dev: 'wasser,fahrt', seed: 1 });
+    const webgl = await expectView(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    const boat = () =>
+      game.evaluate((node, id) => {
+        const b = (node as unknown as Game).rides.find((r) => r.id === id);
+        return b ? { x: Math.round(b.x), y: Math.round(b.y), key: b.key, seat: !!b.seat } : null;
+      }, BOAT);
+    // auf die Planke am Ende des Stegs gleich neben dem Boot, zu ihm schauend, ohne Tiere
+    const onSteg = () =>
+      game.evaluate((node, id) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === id);
+        if (!b) return null;
+        const [x, y] = [Math.round(b.x), Math.round(b.y)];
+        const dirs: [string, number, number][] = [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ];
+        const found = dirs.find(([, ax, ay]) => el.world.cell(x - ax, y - ay).deco === 'steg');
+        if (!found) return null;
+        const [dir, dx, dy] = found;
+        el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir } };
+        el.lift();
+        return { x, y, dir };
+      }, BOAT);
+    await expect.poll(async () => (await ticks(page, 1), await render(page), await boat())).not.toBeNull();
+    const home = await onSteg();
+    expect(home).not.toBeNull();
+    expect(
+      await game.evaluate((node, [x, y]) => (node as unknown as Game).world.cell(x!, y!).ground, [home!.x, home!.y]),
+    ).toBe('water');
+    // die Fahr-Engine lädt nach (bis dahin schläft es): dann lockt die goldene Leiste
+    await expect
+      .poll(async () => {
+        await ticks(page, 1);
+        await render(page);
+        return await boat();
+      })
+      .toMatchObject({ x: home!.x, y: home!.y, seat: false, key: expect.stringMatching(/:01$/) });
+    await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), home!.dir);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toMatchObject({
+      id: 'glasboot',
+      pos: 0,
+    });
+    // Bild für Bild bis in den Halt am Inselsteg
+    await drawEvery(page, 10);
+    const frames = await smoothFrames(page, BOAT, 60 * 60, 1);
+    await drawEvery(page, 1);
+    await render(page, 6);
+    const run = frames.filter((f) => f.phase === 'go');
+    const d = run.slice(1).map((f, i) => Math.hypot(f.x - run[i]!.x, f.y - run[i]!.y));
+    const from = d.findIndex((x) => x > 1e-6);
+    const sorted = d.filter((x) => x > 1e-6).sort((a, b) => a - b);
+    const usual = sorted[Math.floor(sorted.length / 2)] ?? 0;
+    let [still, jerk, back, slow, standing, slowRun] = [0, 0, 0, 0, 0, 0];
+    for (let i = from; i < d.length; i++) {
+      const stay = run[i]!.stay || run[i + 1]!.stay;
+      standing = d[i]! < 1e-6 && !stay ? standing + 1 : 0;
+      still = Math.max(still, standing);
+      if (i > from + 1) jerk = Math.max(jerk, Math.abs(d[i]! - d[i - 1]!));
+      const [p, q] = [run[i]!.pos ?? 0, run[i + 1]!.pos ?? 0];
+      back = Math.max(back, p - q);
+      slowRun = !stay && d[i]! < usual / 2 ? slowRun + 1 : stay ? slowRun : 0;
+      if (run[i + 1]!.stay && !run[i]!.stay) [slow, slowRun] = [Math.max(slow, slowRun), 0];
+    }
+    expect(run.some((f) => f.stay)).toBe(true);
+    expect(back).toBeLessThanOrEqual(0); // nie zurück
+    expect(still).toBeLessThanOrEqual(2); // kein Stillstand außer am Halt
+    expect(jerk).toBeLessThan(0.022); // kein Ruck (`MAX_JERK` im Guard)
+    expect(slow).toBeGreaterThan(5); // sanft hinein
+    expect(slow).toBeLessThanOrEqual(180); // höchstens 3 s langsamer als halb so schnell (`MAX_ARRIVE`)
+    // das Fenster unter Wasser ist offen: klare Felder nur über dem See
+    const window = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return el.rides
+        .filter((r) => r.id.startsWith('glasboot:fenster:'))
+        .map((r) => el.world.cell(Math.round(r.x), Math.round(r.y)))
+        .map((c) => c.ground === 'water' && !c.deco);
+    });
+    expect(window.length).toBeGreaterThan(8);
+    expect(window.every(Boolean)).toBe(true);
+    // am Inselsteg: das Boot antippen (ein echter Druck auf die Stelle, an der es gezeichnet ist)
+    const at = await game.evaluate((node, id) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === id)!;
+      return { at: el.project(b.x + 0.5, b.y + 0.5, b.z + 0.4), x: Math.round(b.x), y: Math.round(b.y) };
+    }, BOAT);
+    expect(await game.evaluate((node) => !!(node as unknown as Game).state.ride?.stay)).toBe(true);
+    await page.locator('canvas.mw-canvas').click({ position: { x: at.at[0], y: at.at[1] } });
+    await ticks(page, 3);
+    await render(page, 2);
+    const off = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const c = el.world.cell(x, y);
+      return {
+        ride: el.state.ride?.id ?? null,
+        x,
+        y,
+        deco: c.deco ?? null,
+        ground: c.ground,
+        stand: el.state.stand?.glasboot ?? 0,
+        window: el.rides.filter((r) => r.id.startsWith('glasboot:fenster:')).length,
+      };
+    });
+    expect(off).toMatchObject({ ride: null, deco: 'steg', window: 0 }); // auf den Steg, nie ins Wasser
+    expect(off.ground).not.toBe('water');
+    expect(off.stand).toBeGreaterThan(0);
+    expect(Math.max(Math.abs(off.x - at.x), Math.abs(off.y - at.y))).toBeLessThanOrEqual(1);
+    expect(await boat()).toMatchObject({ x: at.x, y: at.y, seat: false }); // es bleibt am Halt
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Orte der Wald-Welt, die antworten (#147 Aufgabe 5), über den Entwickler-Schalter (`?entwickler=wald`): Die Figur läuft
 // über eine Wurzel des Riesenbaums und unter dem Wurzelbogen hindurch (Rückmeldung des Vaters: „man kann nicht über die
 // Wurzeln gehen“), goldene Blätter rieseln; sie springt in einen Laubhaufen (Blätter wirbeln), läuft unter dem tiefsten

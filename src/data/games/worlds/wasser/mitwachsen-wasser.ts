@@ -175,7 +175,7 @@ export const WASSER = {
     delfin: [
       [1, -11],
       [-2, -11],
-      [7, -33],
+      [3, -38],
       [3, -35],
     ] as readonly Spot[],
   },
@@ -223,6 +223,46 @@ export const WASSER = {
     peak: 3.2,
     bump: 0.7,
     pool: { at: [-9.5, -58.5] as Spot, r: 2.6 },
+  },
+  // ——— Glasbodenboot (W8, worlds/wasser/mitwachsen-wasser-boot*.ts) ———
+  /**
+   * Das Glasbodenboot (Konzept Teil B „Boote: die Runde mit dem Glasbodenboot“, Skizze 6): eine Schleife mit drei Halten
+   * um den Möwenfelsen (`rock`, ein kleiner Fels im See östlich der Insel, Kreis um `at` mit Halbmesser `r`), an den
+   * Enden der Stege (`halts`, je der Sitz auf dem Wasser gleich vor dem Ende: am langen Steg vor dem Pfahlhaus, der
+   * erste, am Inselsteg, am Buchtsteg unter dem Wasserfall). Sie kreuzt die Brücke nie (sie liegt ganz östlich der
+   * Insel). Die Runde geht durch die Wegpunkte `loop` (der erste und der letzte der Sitz am langen Steg, dort gerade),
+   * jede Ecke ein Kreisbogen mit Halbmesser `bend` (gemeinsames Bogen-Modul: `roundPath`, `cellsAlong`): vom langen Steg
+   * nach Westen in einem Halbkreis um die Stelle vor dem Steg herum nach Norden, am Inselsteg vorbei, westlich um den
+   * Möwenfelsen, unter dem Buchtsteg nach Osten und am Ostufer zurück. Jedes Feld darunter ist See (Test), das Boot
+   * bleibt mindestens ein halbes Feld vom Ufer (außer am Halt, dort legt es am Steg an). Das Fenster unter Wasser zeigt
+   * an festen Stellen die Seekuh am Grund (`cow`), das leuchtende Wesen an der Wasserfallbucht (`being`) und kleine
+   * Fischschwärme (`fish`)
+   */
+  boot: {
+    loop: [
+      [7.4, -35],
+      [4.4, -35],
+      [4.4, -29],
+      [13, -29],
+      [13, -22],
+      [9.2, -18],
+      [9.2, -10],
+      [17.3, -10],
+      [17, -23.5],
+      [10.5, -35],
+      [7.4, -35],
+    ] as readonly Spot[],
+    bend: 3,
+    halts: { lang: [7, -35] as Spot, insel: [13, -24] as Spot, bucht: [14, -10] as Spot },
+    rock: { at: [13, -18] as Spot, r: 1.5 },
+    cow: [16, -14.5] as Spot,
+    being: [12.6, -11.6] as Spot,
+    fish: [
+      [6.5, -33.6],
+      [11, -27.4],
+      [11.2, -14],
+      [15.4, -28.4],
+    ] as readonly Spot[],
   },
 } as const;
 

@@ -360,6 +360,8 @@ export const NO_TRACK: Readonly<Record<string, string>> = {
     'Gondel und Station; das Seil zeichnet mitwachsen-gondel-seil-look.ts',
   'scripts/games/worlds/wolken/mitwachsen-blase-look.ts': 'Glitzerblase fliegt ohne Spur, Ring und Zahlensteine',
   'scripts/games/worlds/lava/mitwachsen-topf-look.ts': 'Topfboot schwimmt ohne Spur, Steg, Zahlensteine und Insel',
+  'scripts/games/worlds/wasser/mitwachsen-wasser-boot-look.ts':
+    'Glasbodenboot schwimmt ohne Spur; Möwenfelsen und Fenster unter Wasser liegen im Raster der Karte',
 };
 /** Wo der Guard nach Quellen sucht, die Spuren zeichnen (relativ zu src) */
 export const TRACK_DIRS = ['scripts/games', 'data/games', 'lib/games'];
@@ -659,6 +661,8 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
   // Fahr-Engine, `offEase` der `brakeOf` Felder) und fährt sanft weiter; geprüft je Halt die Einfahrt und das Stück davor
   // und danach
   dattelbahn: (r, v) => (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) })),
+  // das Glasbodenboot der Wasserwelt (#235 W8), ebenso eine Schleife mit Halten
+  glasboot: (r, v) => (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) })),
 };
 const offStops: NonNullable<Journey['stops']> = (r, v) => {
   const len = r.path.length - 1;

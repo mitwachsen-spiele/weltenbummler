@@ -11,6 +11,9 @@
 // das Glasbodenboot). W7 (Muschelrutsche): eine rosa Muschelschale gleitet auf einer Spirale aus Muschelplatten um den
 // Rutschfelsen ins begehbare Planschbecken (`rules.more`, mitwachsen-wasser-rutsche.ts; Fahrregeln aus dem Paket der
 // Fahrzeuge, Bild und Ton in mitwachsen-wasser-rutsche-look.ts); die Schale lockt bis zur ersten Fahrt (`haltSight`).
+// W8 (Glasbodenboot): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen (`rules.more`,
+// mitwachsen-wasser-boot.ts; Fahrart „Schleife mit Halten“ aus dem Paket der Fahrzeuge), mit dem Fenster unter Wasser
+// (Bild und Ton in mitwachsen-wasser-boot-look.ts); es lockt bis zur ersten Fahrt (`haltSight`).
 // Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
 // Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
@@ -35,6 +38,7 @@ import { MEET_SIGHTS } from './mitwachsen-wasser-tiere';
 import { viewWith } from './view-2d';
 import { buildWasser, placeWasser } from './mitwachsen-wasser';
 import { muschelrutsche } from './mitwachsen-wasser-rutsche';
+import { glasboot } from './mitwachsen-wasser-boot';
 import { haltSight } from '../../mitwachsen-ride-kit';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
@@ -43,11 +47,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildWasser,
   place: placeWasser,
   // die Schwimmer im See, getroffen vom Ufer, von Steg und Brücke (W5; sie brauchen die Welt, die `bump` nicht kennt)
-  // noch nichts zum Anstoßen (Orte, die antworten: W6); die Muschelrutsche (W7)
-  rules: { bump: () => false, herald: SWIM_RULES, more: [muschelrutsche] },
+  // noch nichts zum Anstoßen (Orte, die antworten: W6); die Muschelrutsche (W7) und das Glasbodenboot (W8)
+  rules: { bump: () => false, herald: SWIM_RULES, more: [muschelrutsche, glasboot] },
   // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5), zur
-  // Schale der Muschelrutsche bis zur ersten Fahrt (W7)
-  sights: [...MEET_SIGHTS, ...SWIM_SIGHTS, haltSight(muschelrutsche)],
+  // Schale der Muschelrutsche (W7) und zum Glasbodenboot (W8), je bis zur ersten Fahrt
+  sights: [...MEET_SIGHTS, ...SWIM_SIGHTS, haltSight(muschelrutsche), haltSight(glasboot)],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: WASSER_FINE_MODELS, // die acht Arten fein (W5)

@@ -12,6 +12,8 @@
 // W7 (Muschelrutsche): Rutschfelsen, Treppe, Startplatz, Rinne aus Muschelplatten und Planschbecken (`decos`), die
 // Muschelschale mit Kind und Glitzi und die Spritzringe im Becken (`bodies`, gleich in 2D und 3D), der Platsch mit
 // aufsteigenden Blasen (`rideFx`, mitwachsen-wasser-rutsche-look.ts).
+// W8 (Glasbodenboot): der Möwenfelsen (`decos`), das Boot mit Kind und Glitzi und das Fenster unter Wasser (`bodies`,
+// gleich in 2D und 3D), Tuten und Glocke (`rideFx`, mitwachsen-wasser-boot-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -23,6 +25,7 @@ import { swimBodies, wesenScore } from './mitwachsen-wasser-schwimmer-look';
 import { meetScore } from './mitwachsen-wasser-tiere';
 import { riffDeco } from './mitwachsen-wasser-riff-look';
 import { MUSCHEL_DECOS, muschelBodies, muschelDeco, muschelFx } from './mitwachsen-wasser-rutsche-look';
+import { bootBodies, bootFx, rockDeco } from './mitwachsen-wasser-boot-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -43,6 +46,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     pfahlhaus: floored,
     riff: riffDeco, // das Riff am Rand: helle, runde Felsen, nasser Fuß mit Schaum (W2)
     ...Object.fromEntries(MUSCHEL_DECOS.map((d) => [d, muschelDeco])), // Muschelrutsche (W7)
+    moewenfels: rockDeco, // der Möwenfelsen im See, um ihn fährt das Glasbodenboot (W8)
   },
   crowns: true, // Felsen vor Figur, Tieren und Booten scheinen durch (W2, wie die Sandberge der Wüste)
   ground: () => null,
@@ -51,9 +55,11 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
   bodies: (state, world, at) => [
     ...swimBodies(state, world, at), // Seekühe und Delfine an ihren festen Stellen (W5)
     ...muschelBodies(state, world, at), // die Muschelschale und die Spritzringe im Planschbecken (W7)
+    ...bootBodies(state, world, at), // das Glasbodenboot samt Fenster unter Wasser (W8)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste Treffen
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : wesenScore(e)),
-  rideFx: (e) => muschelFx(e), // der Platsch am Ende der Rutschfahrt (W7)
+  // der Platsch am Ende der Rutschfahrt (W7); das Glasbodenboot (W8): Tuten, Glocke am Halt, an dem das Kind wartet
+  rideFx: (e, state) => muschelFx(e) ?? bootFx(e, state),
 });
