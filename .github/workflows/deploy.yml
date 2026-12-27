@@ -310,15 +310,17 @@ jobs:
   # Tests: die ersten Teile bekommen nur `3d`, der letzte den Rest von `3d` neben `pwa-update-3d`; gemessen auf 2 CPUs
   # (gates:ci) 81 s und 126 s, seit 01.12.2026 in drei Teilen (#90: im parallelen gates:ci 128 und 153 s von 132 s). Eigener Job seit den feinen Flächen (Issue 13): Bis 27.11.2026 lief alles Spiel in zwei Teilen von
   # e2e-game (vorher gemessen 20 s und 119 s, mit den feinen Flächen 64 s und 236 s, `3d` allein 225 s).
+  # Seit 27.12.2026 (#235 W6) in vier Teilen: Teil 3/3 brauchte auf dem Runner 270 bis 420 s Jobdauer (Tests allein bis
+  # 5,6 min auf einem Worker) und riss seine 8 min auf main 383c1d5 auch mit allen Tests grün.
   e2e-3d:
-    name: Browser-Tests – Spiel in 3D ${{ matrix.shard }}/3
+    name: Browser-Tests – Spiel in 3D ${{ matrix.shard }}/4
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -341,7 +343,7 @@ jobs:
 
       - name: Guard-Gate – Browser-Tests (Projekte 3d, pwa-update-3d)
         run: >-
-          npx playwright test --project=3d --project=pwa-update-3d --shard=${{ matrix.shard }}/3
+          npx playwright test --project=3d --project=pwa-update-3d --shard=${{ matrix.shard }}/4
           --reporter=github,blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-3d-${{ matrix.shard }}.zip

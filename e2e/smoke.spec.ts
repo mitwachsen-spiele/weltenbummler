@@ -13771,7 +13771,9 @@ test(
 // zurück, kein Ruck, kein Stillstand außer an den Halten, Einfahrt höchstens 3 s. Dort die Bahn antippen (echter Druck auf
 // die Stelle, an der der Wagen der Figur gezeichnet ist): Die Figur steigt am Vorplatz aus, die Bahn bleibt dort. Wieder
 // einsteigen und zurück: über das Ende der Runde sanft an, Bild für Bild bis in den Halt der Oase, dort aussteigen. Das
-// Gleis liegt als Bohlen unter ihr; gespeichert wird nichts
+// Gleis liegt als Bohlen unter ihr; gespeichert wird nichts. Unterwegs gibt die 3D-Ansicht nur jedes 30. Bild an WebGL
+// (`drawEvery`, wie beim Sandsegler; Lage und Regeln rechnet jedes Bild): Mit jedem 10. brauchte der Test in der Pipeline
+// 16 bis 26 s von 30 s und riss sie auf langsamen Runnern (in Teil 3/3 der 3D-Tests seit dem 26.12.2026)
 test(
   'Spiel: Dattelbahn fährt von der Oase zum Vorplatz und zurück, hält sanft an jedem Halt, aussteigen am Halt, ohne Fehler',
   { tag: '@3d' },
@@ -13849,7 +13851,7 @@ test(
     });
     /** Bild für Bild bis zum `stays`-ten Halt unterwegs: Was nicht stimmt, und die Bilder */
     const leg = async (stays: number) => {
-      await drawEvery(page, 10);
+      await drawEvery(page, 30);
       const frames = await smoothFrames(page, SEAT, 60 * 90, stays);
       const run = frames.filter((f) => f.phase === 'go');
       const d = run.slice(1).map((f, i) => Math.hypot(f.x - run[i]!.x, f.y - run[i]!.y));
