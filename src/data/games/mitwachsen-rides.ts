@@ -46,7 +46,8 @@ export type RideId =
   | 'dattelbahn' // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8): eine Schleife mit drei Halten auf dem Bohlengleis
   | 'segler' // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9)
   | 'muschelrutsche' // Muschelrutsche der Wasserwelt (#235 W7): nur bergab vom Rutschfelsen ins Planschbecken
-  | 'glasboot'; // Glasbodenboot der Wasserwelt (#235 W8): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen
+  | 'glasboot' // Glasbodenboot der Wasserwelt (#235 W8): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen
+  | 'muschelboot'; // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b): rollt nur an Land
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -58,9 +59,10 @@ export const RIDE_PRELOAD = 6;
  * Zeichen auf dem Wimpel nach der Festfahrt (Schlitten: Schneeflocke; Zug: Kristall, kommt mit der Laternenfahrt;
  * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt; Glutballon: Glut, drei runde Kugeln wie ein
  * Häufchen Glut, ohne Zungen, seine Festfahrt kommt mit Aufgabe 10 der Lava-Welt; Traktor: Blatt, er trägt es von Anfang an
- * auf der Kabine, #147 Aufgabe 7; Sandsegler: Pyramide, von Anfang an am Mast, #217 Aufgabe 9)
+ * auf der Kabine, #147 Aufgabe 7; Sandsegler: Pyramide, von Anfang an am Mast, #217 Aufgabe 9; Muschelboot: Muschel,
+ * von Anfang an am Bug, #235 W10b)
  */
-export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt' | 'pyramide';
+export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt' | 'pyramide' | 'muschel';
 
 /** Was jedes Fahrzeug hat */
 type RideBase = {
@@ -555,6 +557,27 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [220, 329.63, 440],
     color: '#4fb3c9',
     loop: true,
+    always: true,
+    perch: true,
+  },
+  // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b, Plan docs/games/wasserwelt.md, Konzept „Das Fahrzeug:
+  // das Muschelboot“): eine rosa Muschelschale mit Rippen auf vier Schaufelrädern in Blau und Holz, vorn ein türkiser
+  // Wimpel mit Muschel; Glitzi sitzt hinten oben auf der eingerollten Spitze der Muschel (`perch`). Es fährt nur an Land
+  // (nicht `air`, wie Segler und Traktor; auf dem See fährt nur das Glasbodenboot): vom Halt am Strand neben dem
+  // Pfahlhaus durch Gang und Muscheltor neben der Torplatte vorbei zum Halt am Portalstein der Wasserwelt auf der
+  // Lichtung. Vom ersten Besuch an da (`always`), sobald das Muscheltor offen ist. Wie der Segler: `pace` 0,8 wie
+  // Schlitten und Zug, gemessen längs des Bogens (`RideRoute.seen`), sanft an- und abfahren, gleichmäßig in den Halt
+  // bremsen (`RideRoute.even`); keine feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Signal (eigene Töne, kein
+  // Ruf eines Tiers): ein weiches Plätschern D4 → G4 beim Anfahren, beim Ankommen ein einzelnes D5 (je Fahrt einmal)
+  {
+    id: 'muschelboot',
+    gate: 'wasser',
+    ticks: [20, 600],
+    pace: 0.8,
+    signal: [293.66, 392, 587.33],
+    color: '#e98aa6',
+    pennant: 'muschel',
+    out: 'bereit',
     always: true,
     perch: true,
   },

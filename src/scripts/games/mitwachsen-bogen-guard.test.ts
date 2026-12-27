@@ -66,8 +66,11 @@ import {
   type Journey,
 } from './test-bogen-guard';
 
-/** Die Fahrten des Sandseglers: in mitwachsen-bogen-guard-segler.test.ts */
-const SEGLER: ReadonlySet<string> = new Set(['segler', 'segler-tor']);
+/**
+ * Die Fahrten des Sandseglers: in mitwachsen-bogen-guard-segler.test.ts; die des Muschelboots (#235 W10b): in
+ * mitwachsen-bogen-guard-muschelboot.test.ts
+ */
+const SEGLER: ReadonlySet<string> = new Set(['segler', 'segler-tor', 'muschelboot', 'muschelboot-tor']);
 
 // die Wüste und die Wasserwelt (#235 W7: die Muschelrutsche braucht ihre Welt) mit Schalter
 beforeAll(() => (tryLive('sand'), tryLive('wasser')));
@@ -124,7 +127,8 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     ).toEqual([]);
   });
 
-  // ohne den Sandsegler: Pendel und Fahrt der Öffnung prüft mitwachsen-bogen-guard-segler.test.ts über dieselben Seeds
+  // ohne Sandsegler und Muschelboot: Pendel und Fahrt der Öffnung prüfen mitwachsen-bogen-guard-segler.test.ts und
+  // mitwachsen-bogen-guard-muschelboot.test.ts über dieselben Seeds
   it.each(SEEDS)('Seed %i: jede Fahrt fährt auf dem Bogen und natürlich', (seed) => {
     expect(
       problemsOf(

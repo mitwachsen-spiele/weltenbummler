@@ -14,6 +14,8 @@
 // aufsteigenden Blasen (`rideFx`, mitwachsen-wasser-rutsche-look.ts).
 // W8 (Glasbodenboot): der Möwenfelsen (`decos`), das Boot mit Kind und Glitzi und das Fenster unter Wasser (`bodies`,
 // gleich in 2D und 3D), Tuten und Glocke (`rideFx`, mitwachsen-wasser-boot-look.ts).
+// W10b (Muschelboot): Halteplätze aus Treibholz, das Boot mit Kind und Glitzi (`bodies`, gleich in 2D und 3D),
+// Plätschern und Ankunft (`rideFx`), leise in der Nacht am Lichtungsbett (`goodNight`, mitwachsen-muschelboot-look.ts).
 // W3 (Wasserbild): Glanzbilder, die nur etwa alle halbe Sekunde wechseln, und Schaum am Ufer (`waves`,
 // mitwachsen-wasser-bild.ts) statt des wandernden Glitzerns des Kerns.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
@@ -29,6 +31,7 @@ import { riffDeco } from './mitwachsen-wasser-riff-look';
 import { MUSCHEL_DECOS, muschelBodies, muschelDeco, muschelFx } from './mitwachsen-wasser-rutsche-look';
 import { bootBodies, bootFx, rockDeco } from './mitwachsen-wasser-boot-look';
 import { waves } from './mitwachsen-wasser-bild';
+import { muschelbootBodies, muschelbootFx, muschelbootGoodNight } from './mitwachsen-muschelboot-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -60,10 +63,14 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...swimBodies(state, world, at), // Seekühe und Delfine an ihren festen Stellen (W5)
     ...muschelBodies(state, world, at), // die Muschelschale und die Spritzringe im Planschbecken (W7)
     ...bootBodies(state, world, at), // das Glasbodenboot samt Fenster unter Wasser (W8)
+    ...muschelbootBodies(state, world, at), // das Muschelboot, das Pendel zur Lichtung (W10b)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste Treffen
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : wesenScore(e)),
-  // der Platsch am Ende der Rutschfahrt (W7); das Glasbodenboot (W8): Tuten, Glocke am Halt, an dem das Kind wartet
-  rideFx: (e, state) => muschelFx(e) ?? bootFx(e, state),
+  // der Platsch am Ende der Rutschfahrt (W7); das Glasbodenboot (W8): Tuten, Glocke am Halt, an dem das Kind wartet;
+  // das Muschelboot (W10b): Plätschern beim Anfahren, ein Ton beim Ankommen
+  rideFx: (e, state) => muschelFx(e) ?? bootFx(e, state) ?? muschelbootFx(e),
+  // am Lichtungsbett das Muschelboot ganz leise, wenn es in Sichtweite steht (W10b)
+  goodNight: (state, world) => muschelbootGoodNight(state, world),
 });

@@ -46,6 +46,11 @@ export const NEAR_BED = 3;
 export const HOLD_ROW = -(PLATE_ROW + HOLD_GAP);
 /** Die Reihe, auf der es hält, wenn `HOLD_ROW` nicht geht: eine Reihe vor der Torplatte, nie auf ihr */
 export const HOLD_NEAR = HOLD_ROW + 1;
+/**
+ * Die Reihe, auf der es hält, wenn auch `HOLD_NEAR` auf keiner Seite geht (#235 W10b, Seed 9 des Muschelboots: ein Teich
+ * zu beiden Seiten vor der Torplatte, man kommt nur von der Seite an das Tor): in der Reihe der Platte, neben ihr
+ */
+export const HOLD_BESIDE = HOLD_NEAR + 1;
 
 /**
  * Was es auf der Fahrt der Öffnung zur Not überfährt (Aufpreis `DETOUR`): Schilf und den Rand einer Plattform im Kreis
@@ -72,6 +77,13 @@ export type TorSpec = {
   readonly spec: { readonly ticks: readonly [number, number]; readonly pace?: number };
   /** Über so viele Felder fährt es sanft an und hält sanft (`RideRoute.ease`; gleichmäßig gebremst, `RideRoute.even`) */
   readonly ease: number;
+  /**
+   * Nachbesserung für enge Kurven vor dem Halt am Tor (#235 W10b, das Muschelboot: vor dem Muscheltor liegen oft Teiche,
+   * dort bog es eng in den Halt und kroch hinein): so viele Felder gerade vor dem Halt sucht es auf jeder Reihe
+   * (`HOLD_ROW`, `HOLD_NEAR`, `HOLD_BESIDE`) und Seite und nimmt die Spur, die davon am meisten hat, dann die kürzere
+   * Fahrt. Ohne: die erste Reihe, auf der eine Spur geht, und dort die kürzere Fahrt (der Segler, wie bisher)
+   */
+  readonly straight?: number;
 };
 
 /** Die Fahrt der Öffnung eines Fahrzeugs (`torOf`): alles je Welt und Bett gemerkt */
@@ -225,10 +237,13 @@ function routeIn(m: Memo, world: World, bett: RegionId, halt: Point | undefined)
  * Seine Spuren durch sein Tor für die Fahrt der Öffnung, je Seite der Torplatte eine, von der Lichtung in den Gang:
  * gerade neben der Platte vorbei (quer `BESIDE`), von `APPROACH` Reihen vor dem Halt (liegt dort etwas im Weg, näher,
  * mindestens am Halt) bis so tief in den Gang wie es geht (höchstens bis zur Mündung); dazu der Index des Halts. Der
- * Halt liegt in `HOLD_ROW`, wo das auf keiner Seite geht, in `HOLD_NEAR`
+ * Halt liegt in `HOLD_ROW`, wo das auf keiner Seite geht, in `HOLD_NEAR`, sonst neben der Platte (`HOLD_BESIDE`)
  */
 function lanesIn(m: Memo, world: World, road: Road, g: GatePlace): { cells: Point[]; hold: number }[] {
-  for (const row of [HOLD_ROW, HOLD_NEAR]) {
+  const rows = [HOLD_ROW, HOLD_NEAR, HOLD_BESIDE];
+  if (m.straight !== undefined)
+    return rows.flatMap((row) => [BESIDE, -BESIDE].flatMap((u) => laneAt(m, world, road, g, row, u) ?? []));
+  for (const row of rows) {
     const out = [BESIDE, -BESIDE].flatMap((u) => laneAt(m, world, road, g, row, u) ?? []);
     if (out.length) return out;
   }
@@ -257,15 +272,21 @@ function build(m: Memo, world: World, bett: RegionId, halt: Point): RideRoute | 
   const road = torRoadIn(m, world, bett);
   let best: RideRoute | null = null;
   let straight = -1; // so lang ist das gerade Stück vor dem Halt auf der Spur von `best`
+  // mit `TorSpec.straight` zählt zuerst das gerade Stück vor dem Halt (bis dorthin), dann die Länge
+  const enough = (n: number) => (m.straight === undefined ? 0 : Math.min(n, m.straight));
   for (const lane of lanesIn(m, world, road, g)) {
     const a = lane.cells[0]!;
     for (const stub of m.ground.stubsOf(world, seat, out[0] ?? a, road)) {
       const r = viaStub(m, world, halt, road, lane, out, stub);
       // die kürzere Fahrt; bei gleicher Länge die Spur mit dem längeren geraden Stück vor dem Halt (Seed 16 des
       // Seglers vom Kachelofen-Bett: beide 223 Felder, auf der kurzen Spur kam er aus dem Bogen davor langsam an)
+      const more = enough(lane.hold) - enough(straight);
       if (
         r &&
-        (!best || r.path.length < best.path.length || (r.path.length === best.path.length && lane.hold > straight))
+        (!best ||
+          more > 0 ||
+          (more === 0 &&
+            (r.path.length < best.path.length || (r.path.length === best.path.length && lane.hold > straight))))
       )
         [best, straight] = [r, lane.hold];
       if (r) break;
