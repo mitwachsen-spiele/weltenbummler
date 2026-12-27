@@ -31,6 +31,7 @@ import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwac
 import type { MoveCmd } from '../../mitwachsen-rider';
 import type { WorldRules } from '../../mitwachsen-pack-types';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
+import { punktAnDerKlappe, punktSitz } from './mitwachsen-glutkueche-tuer';
 import {
   ROW,
   plattenOf,
@@ -418,15 +419,47 @@ let greeted: number | undefined;
 export const greetedAt = (tick: number): number | undefined =>
   greeted !== undefined && greeted <= tick ? greeted : undefined;
 
+/** Er antwortet (Ereignis `punkt`, seine fünf Töne), höchstens alle `KOMM_FOR` Takte; sonst bleibt es still */
+function answer(
+  tick: number,
+  x: number,
+  y: number,
+  events: { push(e: { type: 'punkt'; x: number; y: number }): unknown },
+) {
+  const at = greetedAt(tick);
+  if (at !== undefined && tick - at < KOMM_FOR) return;
+  greeted = tick;
+  events.push({ type: 'punkt', x, y });
+}
+
+/**
+ * Wartet er an der wachen Ofenklappe der Glutküche (`punktAnDerKlappe`, #255 X4e), ist sein warmer Stein leer: Dann
+ * antwortet dort niemand (Review X4e), der Stein ist nur ein Stein (false, die Figur stößt an wie sonst)
+ */
 export const punktBump: WorldRules['bump'] = (s, c, x, y, events) => {
   if (c.deco !== 'warmstone' || c.biome !== 'lava' || !punktHome(s.packs)) return false;
-  const at = greetedAt(s.tick);
-  if (at === undefined || s.tick - at >= KOMM_FOR) {
-    greeted = s.tick;
-    events.push({ type: 'punkt', x, y });
-  }
+  if (punktAnDerKlappe(s.packs, s.age)) return false;
+  answer(s.tick, x, y, events);
   return true;
 };
 
+/**
+ * An der wachen Ofenklappe (#255 X4e, Review): Läuft die Figur in Pünktchen auf seiner Platte (`punktSitz`), antwortet er
+ * wie am warmen Stein (Ereignis `punkt`, dieselben fünf Töne, höchstens alle `KOMM_FOR` Takte) und sie bleibt stehen,
+ * Blick zu ihm. Nur solange er dort wartet; ein Antippen läuft nie (er ist kein Wesen, nur Bild)
+ */
+export function punktKlappeMeet(s: Heralded, world: World, cmd: Pick<MoveCmd, 'dir' | 'tap'>, events: Events): boolean {
+  if (cmd.tap || !punktAnDerKlappe(s.packs, s.age)) return false;
+  const seat = punktSitz(world.insides?.get('glutkueche'));
+  const [dx, dy] = DIRS[cmd.dir];
+  if (!seat || seat[0] !== s.player.x + dx || seat[1] !== s.player.y + dy) return false;
+  s.player.dir = cmd.dir;
+  answer(s.tick, seat[0], seat[1], events);
+  return true;
+}
+
 /** Pünktchens Regeln für `step` (`WorldRules.herald`) */
-export const PUNKT_RULES: HeraldRules = { step: punktStep, meet: punktMeet };
+export const PUNKT_RULES: HeraldRules = {
+  step: punktStep,
+  meet: (s, world, cmd, events) => punktKlappeMeet(s, world, cmd, events) || punktMeet(s, world, cmd, events),
+};

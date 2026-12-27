@@ -12,7 +12,9 @@ Dauer: etwa 20 Minuten, davon 10 bis 15 Minuten Spielen.
 
 Jonas wacht in der Gästestube in Oma Glimms Ofenbett auf, gleich hinter der Ofenklappe. Ein Tipp auf einen Pfeil weckt ihn. Aus der Stube geht es in den Raum an der Klappe, von dort nach Norden in den warmen Gang. Ohne `&messen=1` fehlt nur die Leiste zum Messen; ohne `&wegweiser=1` fehlt der Wegweiser an der Durchreiche in der Küchenhalle.
 
-Den Weg von draußen siehst du so auch: Raus-Knopf (gold), dann steht Jonas auf den Basaltplatten vor der runden Ofenklappe am Fuß des Kochtopfbergs. Die Klappe steht halb offen mit warmem Licht, der Griff ist golden. Hineinlaufen, und er ist wieder drin. Pünktchen mit dem Kochlöffel davor siehst du hier nicht: Er wartet nur, bis Jonas zum ersten Mal drin war, und im Blick hinein war er schon drin.
+Den Weg von draußen siehst du so auch: Raus-Knopf (gold), dann steht Jonas auf den Basaltplatten vor der runden Ofenklappe am Fuß des Kochtopfbergs. Die Klappe steht halb offen mit warmem Licht, der Griff ist golden. Hineinlaufen, und er ist wieder drin.
+
+**Pünktchen an der Klappe ansehen:** gleich nach dem Öffnen einmal den Raus-Knopf tippen, **bevor** Jonas durch die Klappe hineingelaufen ist. Dann sitzt Pünktchen eine Platte vor Jonas auf den Platten, mit einem aufrechten Kochlöffel aus hellem Holz neben sich, und schaut zu ihm. Läuft Jonas in ihn hinein, antwortet er mit seinen fünf Tönen (wie am warmen Stein), Jonas bleibt stehen; daneben ist die zweite Reihe Platten frei bis an die Klappe. Ist Jonas einmal hineingelaufen, sitzt Pünktchen wieder auf seinem warmen Stein am Bett der Lava-Welt (im Blick hinein bis zum nächsten Öffnen der Adresse; gespeichert wird nichts). Nicht zu sehen ist hier, dass die Klappe erst mit voller Lava-Leiste aufwacht: Der Schalter weckt sie sofort.
 
 ## 2. Spielen lassen und messen
 

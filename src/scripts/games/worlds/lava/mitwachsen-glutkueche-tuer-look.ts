@@ -20,8 +20,10 @@
 //   still). Nur Bild, kein Feld ändert sich, kein Tier, kein Ton.
 // - Pünktchen wartet (#255 X4e, Hub-Seite „Hinein“: „liegt morgens Pünktchen mit einem Kochlöffel … Pünktchen bringt
 //   Jonas bis an die Ofenklappe und wartet draußen“): Solange die Klappe wach ist und Jonas noch nie drin war
-//   (`punktAnDerKlappe`), sitzt Pünktchen rechts vor der Klappe auf der Platte, so groß wie am Bett, schaut zu Jonas, ein
-//   hölzerner Kochlöffel liegt neben ihm. Danach sitzt er wieder auf seinem warmen Stein am Bett (nie zweimal zu sehen).
+//   (`punktAnDerKlappe`), sitzt Pünktchen auf der rechten Reihe der Platten, eine Platte vor der Klappe (`punktSitz`,
+//   frei von Klappe und Ofenhaus; die linke Reihe bleibt frei bis hinein), so groß wie am Bett, schaut zu Jonas, ein
+//   hölzerner Kochlöffel steht aufrecht neben ihm. Läuft Jonas in ihn, antwortet er wie am warmen Stein
+//   (`punktKlappeMeet`). Danach sitzt er wieder auf seinem warmen Stein am Bett (nie zweimal zu sehen).
 // Nur mit dem Schalter `GLUTKUECHE_LIVE` (sonst gibt es die Klappe nicht, `ofenklappeOn`). Wo sie sitzt, sagt die Tür, die
 // die Welt gelegt hat (`World.insides`, `ofenklappeOf`), nicht ein zweites Rechnen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zone 4
@@ -42,7 +44,13 @@ import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import { BERG_AT } from './mitwachsen-lava-berg-look';
 import { lavaField } from './mitwachsen-lava-wetter';
-import { ofenklappeOn, ofenklappeWach, punktAnDerKlappe, type Ofenklappe } from './mitwachsen-glutkueche-tuer';
+import {
+  ofenklappeOn,
+  ofenklappeWach,
+  punktAnDerKlappe,
+  punktSitz,
+  type Ofenklappe,
+} from './mitwachsen-glutkueche-tuer';
 import { KEEPER_PARTS } from './mitwachsen-puenktchen-look';
 
 /**
@@ -192,13 +200,16 @@ export function platteBox(c: Cell, x: number, y: number): Box | null {
   return [x, y, -PLATTE_DICKE, 1, 1, PLATTE_DICKE, t.side, t.top];
 }
 
-/** Wo Pünktchen an der wachen Klappe wartet: so weit vor ihr (Felder, auf den Platten) und so weit rechts der Mitte */
-export const PUNKT_AT = { out: 1.05, r: 0.62 } as const;
+/** Holz des Kochlöffels: hell, damit er sich vom schokobraunen Pünktchen und den dunklen Platten abhebt; kein Gold */
+export const LOEFFEL_HOLZ = { side: '#d8a870', top: '#ecc894' } as const;
 
-/** Der Kochlöffel neben Pünktchen (vorn ist +x, Pünktchen schaut so): Stiel und Kelle aus hellem Holz, flach am Boden */
+/**
+ * Der Kochlöffel neben Pünktchen (vorn ist +x, Pünktchen schaut so): Er steht aufrecht rechts neben ihm, frei vom Körper,
+ * die Kelle oben, als hielte er ihn (Review X4e: flach am Boden unter ihm sah man ihn weder über der Schulter noch in 2D)
+ */
 export const LOEFFEL_PARTS: readonly Part[] = [
-  [-0.3, 0.34, 0, 0.62, 0.07, 0.06, '#a87444', '#c89060'],
-  [0.32, 0.3, 0, 0.2, 0.15, 0.08, '#a87444', '#c89060'],
+  [0.02, 0.4, 0, 0.08, 0.08, 0.6, LOEFFEL_HOLZ.side, LOEFFEL_HOLZ.top], // Stiel
+  [-0.05, 0.34, 0.56, 0.22, 0.2, 0.26, LOEFFEL_HOLZ.side, LOEFFEL_HOLZ.top], // Kelle
 ];
 
 /** Pünktchen mit dem Kochlöffel (Blick nach vorn) */
@@ -294,11 +305,10 @@ export function ofenklappeBodies(state: State, world: World, at: RideAt): RideBo
   const starAt: [number, number] = [mid[0] + fx * STERN_AT.out, mid[1] + fy * STERN_AT.out];
   const star = body('lava:stern', `lava:stern:${step}`, starAt, z + STERN_AT.z, out, sternParts(step));
   if (state.sleeping || !punktAnDerKlappe(state.packs, state.age)) return [...bodies, star];
-  // rechts vom Blick hinaus ist links vom Blick hinein: (fx, fy) nach vorn, rechts davon (-fy, fx)
-  const px = mid[0] + fx * PUNKT_AT.out - fy * PUNKT_AT.r;
-  const py = mid[1] + fy * PUNKT_AT.out + fx * PUNKT_AT.r;
-  const [cx, cy] = [Math.round(px), Math.round(py)];
-  const pz = world.cell(cx, cy).h;
+  const seat = punktSitz(world.insides?.get('glutkueche'));
+  if (!seat) return [...bodies, star];
+  const [px, py] = seat;
+  const pz = world.cell(px, py).h;
   const dir = dirTo(state.player.x - px, state.player.y - py);
   const punkt = {
     id: 'lava:punkt:klappe',
