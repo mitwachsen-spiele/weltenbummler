@@ -40,7 +40,7 @@ import type { InsideEvent, PackEvent, Ride, RideEvent, WorldRules } from './mitw
 import { linkedBy, type MoveCmd, type OnDeck, type RideEngine, type RideRules, type Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { BasketFruit } from '../../data/games/mitwachsen-strand';
-import { THINGS } from '../../data/games/mitwachsen-dinge';
+import { thingOf } from '../../data/games/mitwachsen-dinge';
 import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwachsen-herald';
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
 import { dozingOf } from './mitwachsen-preload';
@@ -97,7 +97,7 @@ export type State = Omit<Progress, 'position'> & {
   bucket: boolean; // Eimer mit Wasser in der Hand (nach dem Schöpfen, bis zum Wassertrog)
   fish: boolean; // Netz mit Fischen in der linken Hand (nach dem Fangen an der Fischkiste, bis zur Eisschale)
   lamp?: RegionId; // Laterne dieser Gegend in der Hand (Grotte: Kristall-Laterne, Regel im Welt-Paket); bleibt in ihrer Gegend, über Nacht zurück an ihren Platz (nicht gespeichert)
-  thing?: string; // Ding eines Geheimorts in der Hand (#255 X4d: eine Zutat der Glutküche, `THINGS` in data/games/mitwachsen-dinge.ts, Regel im Paket des Orts); bleibt in seiner Gegend wie die Laterne, über Nacht weg (nicht gespeichert)
+  thing?: string; // Ding eines Geheimorts in der Hand (#255 X4d: eine Zutat der Glutküche, eingetragen vom Paket des Orts, `thingOf` in data/games/mitwachsen-dinge.ts, Regel im Paket); bleibt in seiner Gegend wie die Laterne, über Nacht weg (nicht gespeichert)
   calm: number; // Tag, an dem der Pinguin auf die Schneewiese gezogen ist: an ihm weht kein Pustewind (nicht gespeichert)
   guideDue: number; // verlaufener Pinguin: Takt, ab dem er auftaucht bzw. aufgetaucht ist (nicht gespeichert, mitwachsen-guide.ts)
   ritual: number; // Takt, an dem das Ritual am Eistor beginnt, nach dem Vorspiel (-1: noch nicht; nicht gespeichert, worlds/eis/mitwachsen-ritual.ts)
@@ -474,7 +474,7 @@ function insideTick(s: State, world: World, events: GameEvent[], rules: StepRule
 function keepLamp(s: State, world: World) {
   const realm = world.realm(s.player.x, s.player.y);
   if (s.lamp && realm !== s.lamp) delete s.lamp;
-  if (s.thing && realm !== THINGS[s.thing]?.realm) delete s.thing;
+  if (s.thing && realm !== thingOf(s.thing)?.realm) delete s.thing;
 }
 
 /** Eigene Kopie einer leeren Fahrt (die Fahr-Engine ändert sie je Takt), sonst undefined */

@@ -36,6 +36,14 @@ export const FAR_GAP = 10;
  */
 export const FAR_CLEAR = 100;
 
+/**
+ * Die Farben des bunten Rings der Glutküche (#255 X4d): der große Ring am Ende der Geschichte drinnen und das Andenken
+ * draußen um den Kochtopfberg sind derselbe Ring (Honig, Rosa, Lila, Himmelblau, Mint, Pfirsich; kein Rot, kein Gold).
+ * Hier, weil beide Pakete (Glutküche und Lava-Welt) ihn zeichnen und keins das andere importiert (Review X4d: vorher zwei
+ * gleiche Listen)
+ */
+export const GLUTKUECHE_RING = ['#ffd27a', '#f7a6c8', '#c4b0f4', '#9fd4ff', '#a8ecc8', '#ffc0a0'] as const;
+
 /** Tor der Welt, hinter der ein Geheimort seine Tür hat (eine `GateId`, Test; ohne Import, siehe oben) */
 export type FarHost = 'hoehle' | 'wasser' | 'eis' | 'lava' | 'wolken' | 'wald';
 

@@ -21,6 +21,7 @@ import {
   type GateAt,
   type Need,
 } from './mitwachsen-pack';
+import { addThings } from '../../data/games/mitwachsen-dinge';
 import type { PackId, WorldPack } from './mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from './mitwachsen-rider';
 import type { Sight } from './mitwachsen-sight';
@@ -225,6 +226,7 @@ export class Packs {
   /** Ein angekommenes Paket einbauen */
   private accept(pack: LoadedPack) {
     addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.curls, pack.tints, pack.flaps);
+    addThings(pack.things); // Dinge in der Hand an diesem Ort (#255 X4d)
     this.ready.push(pack);
     this.arrive(pack);
   }

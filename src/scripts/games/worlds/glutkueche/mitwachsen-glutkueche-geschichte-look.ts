@@ -18,14 +18,14 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
 
 import type { Point, RegionId } from '../../../../data/games/mitwachsen';
+import { GLUTKUECHE_RING } from '../../../../data/games/mitwachsen-geheimorte';
 import type { Fine, Part } from '../../../../lib/games/front';
-import { SLIDE, wayBackSign, type Geheim } from '../../mitwachsen-inside-geheim';
+import { geheimBodies } from '../../mitwachsen-inside-geheim-look';
 import { zoneOf } from '../../mitwachsen-inside-zonen';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { AlbumFind } from '../../mitwachsen-view';
-import { wayBackBody } from '../../mitwachsen-wegweiser-look';
 import type { World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
 import { GLUTKUECHE_PLACE } from './mitwachsen-glutkueche';
@@ -81,8 +81,8 @@ export const SUPPE: Readonly<Record<Zutat, string>> = {
   tee: '#7fd0b0',
 };
 
-/** Die Farben des großen bunten Rings am Ende (und des Andenkens draußen): Honig, Rosa, Lila, Himmelblau, Mint, Pfirsich */
-export const RING_FARBEN = ['#ffd27a', '#f7a6c8', '#c4b0f4', '#9fd4ff', '#a8ecc8', '#ffc0a0'] as const;
+/** Die Farben des großen bunten Rings am Ende, dieselben wie das Andenken draußen (eine Liste für beide, `GLUTKUECHE_RING`) */
+export const RING_FARBEN = GLUTKUECHE_RING;
 
 /** Ein Quader im Körper (Blick nach vorn): vorn, rechts, unten, tief, breit, hoch (nicht um die Mitte) */
 const q = (
@@ -174,9 +174,15 @@ export function bubbleAt(now: number): number {
   return now - round * 2300 < 500 ? round % 3 : -1;
 }
 
+/** So weit lehnt ein Ring nach hinten (vom Kochplatz weg), 45°: aus Jonas' Blick über der Schulter und von oben rund */
+export const RING_TILT = Math.PI / 4;
+
 /**
  * Ein Ring aus Wölkchen über dem Kessel (`p` 0 … 1, wie weit er gestiegen ist): `n` Wölkchen im Kreis in den Farben
- * `colors` der Reihe nach, im Halbmesser `r0` bis `r1`, von der Suppe bis `rise` darüber, oben kleiner
+ * `colors` der Reihe nach, im Halbmesser `r0` bis `r1`, von der Suppe bis `rise` darüber, oben kleiner. Er steht schräg
+ * wie ein Rauchring, der zu Jonas schaut: um `RING_TILT` nach hinten gelehnt, die vordere Hälfte (zum Kochplatz, vorn im
+ * Körper) unten. Review X4d: Flach lag er aus dem Blick über der Schulter fast auf der Kante und las sich als Band aus
+ * bunten Kacheln; so ist er in 3D und in 2D von oben ein Ring
  */
 export function ringParts(
   p: number,
@@ -187,14 +193,25 @@ export function ringParts(
   rise: number,
 ): Part[] {
   const R = r0 + (r1 - r0) * p;
-  const z = KESSEL_FORM.soup + 0.2 + rise * p;
+  const [lean, up] = [Math.cos(RING_TILT), Math.sin(RING_TILT)];
+  const z = KESSEL_FORM.soup + 0.2 + R * up + rise * p; // die Mitte; der unterste Punkt bleibt über der Suppe
   const t = 0.17 * (1 - p * 0.35);
   return Array.from({ length: n }, (_, i): Part => {
     const a = (Math.PI * 2 * i) / n;
     const color = colors[i % colors.length]!;
-    // jedes zweite Wölkchen ein wenig höher: ein weicher Ring, kein Band aus Kacheln
-    const up = (i % 2) * t * 0.6;
-    return q(R * Math.cos(a) - t, R * Math.sin(a) - t, z + up, 2 * t, 2 * t, 1.8 * t, color, color);
+    const [f, r] = [R * Math.sin(a), R * Math.cos(a)];
+    // jedes zweite Wölkchen ein wenig dicker: ein weicher Ring, kein Band aus Kacheln
+    const puff = (i % 2) * t * 0.3;
+    return q(
+      f * lean - t - puff,
+      r - t - puff,
+      z - f * up - t * 0.9 - puff,
+      2 * (t + puff),
+      2 * (t + puff),
+      1.8 * (t + puff),
+      color,
+      color,
+    );
   });
 }
 
@@ -221,13 +238,13 @@ function kesselBodies(world: World, state: State, at: RideAt): RideBody[] {
   if (small < 1) {
     const p = quiet ? 0.5 : Math.round(small * 10) / 10;
     out.push(
-      body('innen:ringlein', `innen:ringlein:${soup}:${p}`, x, y, z, face, ringParts(p, [soup], 10, 0.5, 1.2, 2)),
+      body('innen:ringlein', `innen:ringlein:${soup}:${p}`, x, y, z, face, ringParts(p, [soup], 10, 0.45, 0.8, 0.9)),
     );
   }
   const big = st.fertig === undefined ? 1 : progressOf(st.fertig, t, RING);
   if (big < 1) {
     const p = quiet ? 0.5 : Math.round(big * 12) / 12;
-    const parts = ringParts(p, RING_FARBEN, 30, 0.9, 2.6, 3.6);
+    const parts = ringParts(p, RING_FARBEN, 30, 0.8, 1.4, 0.7);
     out.push({ ...body('innen:ring', `innen:ring:${p.toFixed(2)}`, x, y, z, face, parts), shine: true });
   }
   return out;
@@ -295,37 +312,12 @@ export function durchreicheParts(p: number): Part[] {
   return out;
 }
 
-/** Wie weit die Durchreiche aufgeschwungen ist (0 … 1); ein Takt aus einem früheren Laden heißt ganz, still auch */
-function swung(at: number | undefined, state: State, ride: RideAt): number {
-  if (at === undefined) return 0;
-  if (at > state.tick || still(ride)) return 1;
-  const p = Math.max(0, Math.min(1, (state.tick - at + ride.frac) / SLIDE));
-  return p * p * (3 - 2 * p);
-}
-
-/** Die Durchreiche und der Wegweiser daneben */
+/** Die Durchreiche und der Wegweiser daneben (neutral wie jede Geheimwand, `geheimBodies`) */
 function durchBodies(world: World, state: State, at: RideAt): RideBody[] {
   const open = durchOpen(state.packs);
-  return durchOf(world).flatMap((g: Geheim) => {
-    const p = Math.round(swung(open[g.id], state, at) * 10) / 10;
-    const [x, y] = [(g.from[0]![0] + g.from.at(-1)![0]) / 2, (g.from[0]![1] + g.from.at(-1)![1]) / 2];
-    const sign = wayBackSign(world, g);
-    const z = world.cell(...g.from[0]!).h;
-    return [
-      body(`innen:${g.id}`, `innen:durchreiche:${p}`, x, y, z, g.into, durchreicheParts(p)),
-      ...(sign
-        ? [
-            wayBackBody(
-              g.id,
-              sign.at,
-              world.cell(Math.floor(sign.at[0]), Math.floor(sign.at[1])).h,
-              sign.to,
-              sign.facing,
-            ),
-          ]
-        : []),
-    ];
-  });
+  return durchOf(world).flatMap((g) =>
+    geheimBodies(world, g, open[g.id], state.tick, at, 'durchreiche', durchreicheParts),
+  );
 }
 
 /** Alles der Geschichte im Bild, nur in der Zone der Figur (die anderen Zonen sind eigene Karten, nicht zu sehen) */

@@ -17,7 +17,7 @@
 // Geschichte (Zutaten holen und tragen, Kekse backen, kochen am goldenen Kochplatz, am Ende der große bunte Ring und die
 // Lampen im Saal; `withGlutkuecheGeschichte`, Bild und Ton in -geschichte-look.ts), Oma Glimm und dem Blasebalg, dem
 // Geheimweg (die Durchreiche zurück in den warmen Gang, mit dem Wegweiser) und dem Andenken draußen (neutral
-// `markKeepsake`: der bunte Ring über dem Kochtopfberg, worlds/lava/mitwachsen-glutkueche-tuer-look.ts).
+// `markKeepsake`: der bunte Ring um den Kochtopfberg, worlds/lava/mitwachsen-glutkueche-tuer-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“, „Glutküche: Zonen 2 und 3
 // (#255 X4c)“ und „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
 
@@ -37,6 +37,7 @@ import { GLUTKUECHE_LOOK } from './mitwachsen-glutkueche-look';
 import { GLUTKUECHE_WESEN } from './mitwachsen-glutkueche-wesen';
 import { glutkuecheWesenBodies, glutkuecheWesenScore } from './mitwachsen-glutkueche-wesen-look';
 import { withGlutkuecheGeschichte } from './mitwachsen-glutkueche-geschichte';
+import { GLUTKUECHE_THINGS } from './mitwachsen-glutkueche-hand';
 import { geschichteBodies, geschichteScore, glutkuecheFinds } from './mitwachsen-glutkueche-geschichte-look';
 
 /**
@@ -61,6 +62,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Geschichte und die Durchreiche
   rules: { bump: () => false, inside: withGlutkuecheGeschichte(withBeings(INSIDE_RULES, GLUTKUECHE_WESEN)) },
   view,
+  // die Zutaten in der Hand (`State.thing`); der Kern trägt sie beim Ankommen ein
+  things: GLUTKUECHE_THINGS,
   // die eigene Ansicht drinnen über der Schulter, erst mit der 3D-Ansicht: `_astro/welt-glutkueche-3d.<hash>.js`
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

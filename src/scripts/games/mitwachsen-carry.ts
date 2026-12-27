@@ -1,7 +1,7 @@
 // Was die Figur trägt, als Teile ihres Modells, gleich für 2D und 3D: Korb mit Beeren (in der Lava-Welt mit Kürbissen,
 // von der Krone des Riesenbaums mit Äpfeln, #161 Aufgabe B4) oder mit Leuchtpilzen auf dem Rücken, Eimer (in der Grotte
 // eine Kanne aus Stein) in der rechten Hand, Netz mit Fischen in der linken, davor die Kristall-Laterne der Grotte; seit
-// #255 X4d dort auch ein Ding eines Geheimorts (`thing`, die Zutaten der Glutküche, `THINGS`).
+// #255 X4d links daneben ein Ding eines Geheimorts (`thing`, eingetragen vom Paket des Orts, `thingOf`).
 // Spezifikation: docs/specs/mitwachsen.md (Regeln 3a und 3b, Abschnitte „Sammeln in der Grotte“ und „Licht der Grotte“)
 
 import type { Part } from '../../lib/games/front';
@@ -12,7 +12,7 @@ import { JUG_PARTS, LANTERN_PARTS, SHROOM_BASKET_PARTS } from '../../data/games/
 import { CLAY_JUG_PARTS, DATE_BASKET_PARTS, FIG_BASKET_PARTS } from '../../data/games/mitwachsen-oase';
 import { KOKOS_BASKET_PARTS, SEEGRAS_BASKET_PARTS } from '../../data/games/mitwachsen-strand';
 import { SUNBALL_PARTS } from '../../data/games/mitwachsen-sonnenkugel';
-import { THINGS } from '../../data/games/mitwachsen-dinge';
+import { thingOf } from '../../data/games/mitwachsen-dinge';
 import type { Hands } from './mitwachsen-chores';
 
 export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish' | 'apples' | 'fruit'> & {
@@ -60,7 +60,7 @@ export const carried = (s: Carry, realm: RegionId): Part[] => [
   ...(s.bucket ? WATER[jugOf(realm)] : []),
   ...(s.fish ? FISH_PARTS : []),
   ...(s.lamp ? lampOf(realm)[1] : []),
-  ...(s.thing ? (THINGS[s.thing]?.parts ?? []) : []),
+  ...(s.thing ? (thingOf(s.thing)?.parts ?? []) : []),
 ];
 
 /** Schlüssel des Modells dazu (die 3D-Ansicht baut je Schlüssel ein Modell) */

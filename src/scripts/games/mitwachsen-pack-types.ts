@@ -11,6 +11,7 @@ import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { Age } from '../../data/games/mitwachsen-stage';
 import type { GeheimortId } from '../../data/games/mitwachsen-geheimorte';
+import type { Thing } from '../../data/games/mitwachsen-dinge';
 import type { Cell } from './mitwachsen-cell';
 import type { Portal, PortalId } from './mitwachsen-portal';
 
@@ -565,6 +566,11 @@ export type WorldPack<
   roosts?: Partial<Record<SpeciesId, readonly Part[]>>;
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
+  /**
+   * Dinge, die die Figur an diesem Ort in der Hand trägt (`State.thing`, #255 X4d: die Zutaten der Glutküche), je
+   * Kennung; der Kern trägt sie beim Ankommen ein (`addThings`), so liegen ihre Modelle nur im Paket
+   */
+  things?: Readonly<Record<string, Thing>>;
   curls?: Partial<Record<SpeciesId, readonly Part[]>>;
   /** Farbtöne einer Art nacheinander (`Species.tints`; das Chamäleon der Wüste, #217 Aufgabe 4) */
   tints?: Partial<Record<SpeciesId, readonly (readonly Part[])[]>>;

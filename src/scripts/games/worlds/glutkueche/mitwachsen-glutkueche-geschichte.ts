@@ -42,7 +42,8 @@
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { DIRS, type Dir } from '../../../../lib/games/front';
-import { geheimWalls, settledTick, type Geheim } from '../../mitwachsen-inside-geheim';
+import { geheimWalls, type Geheim } from '../../mitwachsen-inside-geheim';
+import { settled, storyRecord, writePackKey } from '../../mitwachsen-inside-geschichte';
 import { dirOf } from '../../mitwachsen-inside-look';
 import { beingSays } from '../../mitwachsen-inside-wesen';
 import { placeMap, planCells, zoneOf } from '../../mitwachsen-inside-zonen';
@@ -58,8 +59,8 @@ export const RINGLEIN = 20;
 export const RING = 40;
 /** So lange (Takte) steht Jonas auf der Trittplatte, bis der Keks fertig ist: 3,5 s (Hub-Seite: „nach 3 bis 4 Sekunden“) */
 export const BACKEN = 35;
-/** Der Takt, der im Spielstand „längst fertig“ heißt: weit vor jedem Takt eines Ladens */
-export const DONE = -1_000_000;
+/** Der Takt, der im Spielstand „längst fertig“ heißt, und wie weit etwas ist (neutral, wie Garten oben und Eisgrotte) */
+export { DONE, progressOf } from '../../mitwachsen-inside-geschichte';
 /** So viele Zutaten merkt sich der Kessel für die Farbe der Suppe (die letzten) */
 export const KESSEL_MERKT = 6;
 
@@ -91,7 +92,7 @@ export const KEKS_FORMEN = [
 ] as const;
 export type KeksForm = (typeof KEKS_FORMEN)[number];
 
-/** Kennung eines Dings in der Hand (`State.thing`, `THINGS` in data/games/mitwachsen-dinge.ts) */
+/** Kennung eines Dings in der Hand (`State.thing`, `GLUTKUECHE_THINGS` in mitwachsen-glutkueche-hand.ts) */
 export const thingOf = (z: Zutat): string => `glutkueche:${z}`;
 /** Die Zutat in der Hand, sonst undefined */
 export const heldZutat = (s: Pick<State, 'thing'>): Zutat | undefined =>
@@ -115,16 +116,14 @@ export type GlutkuecheGeschichte = {
   readonly still?: string;
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const ZONES = new Set(Object.values(ZONE_DER_ZUTAT));
 const strings = <T extends string>(v: unknown, known: ReadonlySet<string>): T[] =>
   Array.isArray(v) ? v.filter((x): x is T => typeof x === 'string' && known.has(x)) : [];
 
 /** Der Stand aus dem Spielstand (fehlt oder kaputt: nichts geschafft; Unbekanntes fällt weg) */
 export function geschichteOf(packs: Readonly<Record<string, unknown>>): GlutkuecheGeschichte {
-  const own = packs.glutkueche;
-  const v = isRecord(own) ? own.geschichte : undefined;
-  if (!isRecord(v)) return { kessel: [], zonen: [], album: [], gebacken: 0 };
+  const v = storyRecord(packs, 'glutkueche');
+  if (!v) return { kessel: [], zonen: [], album: [], gebacken: 0 };
   return {
     kessel: strings<Zutat>(v.kessel, new Set(ZUTATEN_ARTEN)).slice(-KESSEL_MERKT),
     zonen: [...new Set(strings<string>(v.zonen, ZONES))],
@@ -138,10 +137,7 @@ export function geschichteOf(packs: Readonly<Record<string, unknown>>): Glutkuec
 }
 
 /** Den Stand ersetzen (der übrige Spielstand des Pakets, Wesen und Durchreiche, bleibt) */
-function written(s: State, next: GlutkuecheGeschichte) {
-  const own = s.packs.glutkueche;
-  s.packs = { ...s.packs, glutkueche: { ...(isRecord(own) ? own : {}), geschichte: next } };
-}
+const written = (s: State, next: GlutkuecheGeschichte) => writePackKey(s, 'glutkueche', 'geschichte', next);
 
 /** Ohne einen der Merker (`platz`, `still`) */
 function without(st: GlutkuecheGeschichte, k: 'platz' | 'still'): GlutkuecheGeschichte {
@@ -149,13 +145,6 @@ function without(st: GlutkuecheGeschichte, k: 'platz' | 'still'): GlutkuecheGesc
   delete out[k];
   return out;
 }
-
-/**
- * Wie weit etwas ist, das zum Takt `at` begann (0 … 1); `DONE` oder ein Takt aus einem früheren Laden (später als jetzt,
- * noch nicht aufgeräumt): fertig
- */
-export const progressOf = (at: number | undefined, tick: number, span: number): number =>
-  at === undefined ? 0 : at === DONE || at > tick ? 1 : Math.max(0, Math.min(1, (tick - at) / span));
 
 /** Ist die Suppe fertig (aus jeder der drei ersten Zonen war etwas im Kessel)? */
 export const soupReady = (st: Pick<GlutkuecheGeschichte, 'zonen'>): boolean =>
@@ -166,11 +155,10 @@ export const soupReady = (st: Pick<GlutkuecheGeschichte, 'zonen'>): boolean =>
  * große Ring), wie im Garten oben und in der Eisgrotte. Ändert nichts, wenn alles schon so steht
  */
 export function glutkuecheSettle(s: State) {
-  const own = s.packs.glutkueche;
-  if (!isRecord(own) || !isRecord(own.geschichte)) return;
+  if (!storyRecord(s.packs, 'glutkueche')) return;
   const st = geschichteOf(s.packs);
-  const zuletzt = st.zuletzt === undefined ? undefined : settledTick(st.zuletzt, s.tick, RINGLEIN, DONE);
-  const fertig = st.fertig === undefined ? undefined : settledTick(st.fertig, s.tick, RING, DONE);
+  const zuletzt = settled(st.zuletzt, s.tick, RINGLEIN);
+  const fertig = settled(st.fertig, s.tick, RING);
   if (zuletzt === st.zuletzt && fertig === st.fertig) return;
   written(s, { ...st, ...(zuletzt !== undefined && { zuletzt }), ...(fertig !== undefined && { fertig }) });
 }

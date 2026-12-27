@@ -27,7 +27,9 @@ export const RULES: Rule[] = [
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
     // Grenze nach gemessen + 10 % bei 308,3 KB (27.12.2026, #255 X4d: das Ding eines Geheimorts in der Hand,
-    // `State.thing` mit den Teilen `THINGS`; mit 2,7 % blieb unter der Grenze von 316,9 KB weniger als 3 % Luft)
+    // `State.thing`; mit 2,7 % blieb unter der Grenze von 316,9 KB weniger als 3 % Luft). Nach dem Review liegen die
+    // Modelle der Dinge im Paket (`WorldPack.things`): gemessen 307,7 KB, mit 2,9 % unter 316,9 KB weiter weniger als
+    // 3 % Luft, darum bleibt die Grenze
     budget: 339.1 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,

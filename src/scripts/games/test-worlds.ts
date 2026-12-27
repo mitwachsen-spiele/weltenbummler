@@ -26,6 +26,7 @@ import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
 import { canStep, createWorld, gatePlaces, kesselPlace, stegPlace, type World } from './mitwachsen-world';
 import { addModels } from './mitwachsen-packs';
+import { addThings } from '../../data/games/mitwachsen-dinge';
 import type { Beyond, Gang, PackId, WorldPack } from './mitwachsen-pack-types';
 import { straightCentre } from './mitwachsen-behind';
 
@@ -33,6 +34,7 @@ addModels(eis.models, {}, {}, eis.outlines); // wie im Spiel, wenn das Paket ank
 addModels(hoehle.models, hoehle.roosts, {}, hoehle.outlines); // und der Höhlen-Tiere samt der Fledermaus kopfüber und Grundform
 addModels(bahn.models, {}, bahn.solos); // und Tok, der Gleisbauer (nach Bau 2 ohne den Maulwurf)
 addModels(wolken.models, {}, {}, wolken.outlines); // und der Tiere der Wolkenwelt samt Grundform
+addThings(glutkueche.things); // und die Zutaten der Glutküche in der Hand (#255 X4d)
 /** Die Pakete mit eigener Welt und die Fahr-Engine (die Bahn nicht, unten): Eis-Welt, Grotte und die Fahr-Engine */
 export const PACKS = [eis, hoehle, fahrt] as const;
 export const EIS_PACK = eis;

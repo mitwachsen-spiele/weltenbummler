@@ -4,8 +4,8 @@
 // dem Wegweiser, Bild und Ton. Nur mit `tryInside('glutkueche')`; ohne Schalter prüft mitwachsen-glutkueche-live.test.ts
 // den Abdruck.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
-import { THINGS } from '../../../../data/games/mitwachsen-dinge';
+import { ACTION_GOLD, LOOK, figureParts, type Point } from '../../../../data/games/mitwachsen';
+import { thingOf as registered } from '../../../../data/games/mitwachsen-dinge';
 import { tryInside, tryWegweiser } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { carried, carryKey, handsFree } from '../../mitwachsen-carry';
@@ -18,6 +18,7 @@ import { initialState, step, type Cmd, type GameEvent, type State } from '../../
 import { createWorld, type World } from '../../mitwachsen-world';
 import { GLUTKUECHE_PACK, LAVA_PACK } from '../../test-worlds';
 import { DURCHREICHE, GLUTKUECHE_PLACE } from './mitwachsen-glutkueche';
+import { GLUTKUECHE_THINGS } from './mitwachsen-glutkueche-hand';
 import {
   BACKEN,
   DONE,
@@ -169,7 +170,9 @@ describe('Holen und tragen (#255 X4d)', () => {
   });
 
   it('getragen in der linken Hand (2D und 3D dieselben Teile), mit eigenem Schlüssel; die Hände sind nicht frei', () => {
-    for (const [id, t] of Object.entries(THINGS)) {
+    expect(GLUTKUECHE_PACK.things).toBe(GLUTKUECHE_THINGS); // der Kern trägt sie beim Ankommen ein (test-worlds.ts wie im Spiel)
+    for (const [id, t] of Object.entries(GLUTKUECHE_THINGS)) {
+      expect(registered(id)).toBe(t);
       expect(t.realm).toBe('glutkueche');
       expect(carried({ basket: false, shrooms: false, bucket: false, fish: false, thing: id }, 'glutkueche')).toEqual(
         t.parts,
@@ -179,6 +182,23 @@ describe('Holen und tragen (#255 X4d)', () => {
       );
       expect(handsFree({ thing: id })).toBe(false);
       for (const p of t.parts) for (const c of [p[6], p[7]]) if (c) expect(GOLDS).not.toContain(c);
+    }
+  });
+
+  it('neben der Figur zu sehen: links an ihrer Hülle vorbei, auf Höhe der Hand mit der Oberkante über der Hüfte (Review X4d)', () => {
+    // über der Schulter verdeckte der Körper ein Ding vorn vor dem Bauch, und unten schnitt das Bild es ab
+    const figure = figureParts(LOOK);
+    const left = Math.min(...figure.map((p) => p[1])); // linke Hülle (Ärmel und Hand)
+    const hip = Math.min(...figure.filter((p) => p[6] === LOOK.shirt).map((p) => p[2])); // Unterkante des Hemds
+    expect(left).toBeCloseTo(-0.305);
+    for (const [id, t] of Object.entries(GLUTKUECHE_THINGS)) {
+      const outer = Math.min(...t.parts.map((p) => p[1]));
+      const inner = Math.max(...t.parts.map((p) => p[1] + p[4]));
+      const top = Math.max(...t.parts.map((p) => p[2] + p[5]));
+      expect(outer, id).toBeLessThanOrEqual(-0.55); // weit links an der Figur vorbei
+      expect(outer, id).toBeLessThan(left - 0.2);
+      expect(inner, id).toBeGreaterThan(left - 0.03); // an der Hand, nicht frei in der Luft
+      expect(top, id).toBeGreaterThan(hip + 0.12); // über der Hüfte
     }
   });
 });
