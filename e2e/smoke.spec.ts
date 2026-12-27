@@ -3603,6 +3603,127 @@ test(
   },
 );
 
+// Glutküche (#255 X4b, Plan docs/games/glutkueche.md), hinter `GLUTKUECHE_LIVE`; der Test geht über den
+// Entwickler-Schalter `?entwickler=lava&innen=1`: Pakete von Lava-Welt und Glutküche (`welt-glutkueche`) kommen, die Figur
+// wacht in Oma Glimms Ofenbett in der Gästestube auf (das Bett steht drinnen), die Ofenklappe am Kochtopfberg ist wach.
+// Drinnen zeichnet der warme Gang in 2D und 3D ohne Fehler; ein Fünkchen antwortet, wenn Jonas hineinläuft; die
+// Treppe hinab ist bis Schritt c zu; der goldene Raus-Knopf bringt die Figur mit einem Tippen auf die Platten vor der
+// Klappe in der Lava-Welt, und von dort geht es wieder hinein; gespeichert wird nichts
+test(
+  'Spiel: Glutküche, im Ofenbett aufwachen, Fünkchen, Raus und durch die Ofenklappe wieder hinein, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Way = {
+      porch: [number, number][];
+      inner: [number, number][];
+      landing: [number, number][];
+      outward: string;
+      stairs: Map<string, { to: [number, number] }>;
+    };
+    type Game = {
+      world: {
+        worlds: string[];
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): { solid: boolean; ground: string; h: number };
+        homes: Record<string, { bed: [number, number] }>;
+        insides: Map<string, Way>;
+      };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown> };
+      apply(cmd: { type: string; dir?: string }): void;
+      r3d: unknown;
+      gl3d: { within: unknown } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'lava&innen=1' });
+    const webgl = await expectView(page);
+    const where = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const [bx, by] = el.world.homes.glutkueche!.bed;
+      const way = el.world.insides.get('glutkueche')!;
+      return {
+        worlds: el.world.worlds.includes('glutkueche'),
+        realm: el.world.realm(x, y),
+        bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
+        stairs: way.stairs.size, // die Treppe hinab ist zu, bis die Backstube kommt
+        plates: way.porch.every(([px, py]) => {
+          const c = el.world.cell(px, py);
+          return !c.solid && c.ground === 'basalt' && c.h === 0;
+        }),
+      };
+    });
+    expect(where).toEqual({ worlds: true, realm: 'glutkueche', bed: true, stairs: 0, plates: true });
+    const raus = page.getByRole('button', { name: 'Raus' });
+    await expect(raus).toBeHidden(); // die Figur schläft im Ofenbett
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await expect(raus).toBeVisible();
+    await ticks(page, 10);
+    const drawn = async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    };
+    await expect.poll(drawn).toBe(true);
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // in das erste Fünkchen der Gästestube laufen (Plan 22, 20; die Tür drinnen liegt im Plan bei 15, 28): es antwortet
+    const said = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('glutkueche')!.inner[0]!;
+      const [x, y] = [ix + 22 - 15, iy + 21 - 28];
+      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' });
+      const own = el.state.packs.glutkueche as { wesen?: { said?: Record<string, number> } } | undefined;
+      return { stay: el.state.player.y === y, said: Object.keys(own?.wesen?.said ?? {}) };
+    });
+    expect(said).toEqual({ stay: true, said: ['fuenkchen-1'] });
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
+    await raus.dispatchEvent('pointerdown');
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('glutkueche')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(out).toEqual({ realm: 'lava', porch: true });
+    // von den Platten vor der Klappe wieder hinein (die Klappe ist wach): erst ist das Abblenden vorbei (die Test-Uhr geht
+    // 1 s vor); in 3D blinzelt die Ansicht draußen zurück zur Front (der Schritt kommt dann nach 300 ms), darum wird gewartet
+    await ticks(page, 10);
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('glutkueche')!;
+      const [px, py] = way.porch[0]!;
+      const into = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward as 'n' | 's' | 'e' | 'w'];
+      el.state = { ...el.state, player: { x: px, y: py, dir: into } };
+      el.apply({ type: 'move', dir: into }); // draußen gelten die Himmelsrichtungen, auch in 3D
+    });
+    await expect
+      .poll(() =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const { x, y } = el.state.player;
+          const way = el.world.insides.get('glutkueche')!;
+          return { realm: el.world.realm(x, y), landing: way.landing.some(([a, b]) => a === x && b === y) };
+        }),
+      )
+      .toEqual({ realm: 'glutkueche', landing: true });
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach

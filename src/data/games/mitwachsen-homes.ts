@@ -158,6 +158,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // die Kuppel des Iglus über dem Kopfende
     shelterStem: [0, -2],
   },
+  glutkueche: {
+    // Die Gästestube der Glutküche (#255 X4b): gleich hinter der Ofenklappe, mit Oma Glimms Ofenbett. Keine Tiere wohnen
+    // drinnen (sie warten draußen, Pünktchen an der Ofenklappe): Wiese, Trog und Unterstand sind nur die Stube selbst,
+    // das Paket (worlds/glutkueche/) legt dort weder Futter noch Wasser (wie die Bettkammer der Pyramide)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0, // kein Portal drinnen: Hinein und hinaus geht es durch die Ofenklappe
+    meadow: 2, // der Boden der Stube ums Bett
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // der warme Ofen über dem Kopfende
+    shelterStem: [0, -2],
+  },
   // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
   // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
   // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)

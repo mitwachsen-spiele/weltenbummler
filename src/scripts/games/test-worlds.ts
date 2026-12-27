@@ -20,6 +20,7 @@ import { pack as wasser } from './worlds/wasser';
 import { pack as pyramide } from './worlds/pyramide';
 import { pack as garten } from './worlds/garten';
 import { pack as eisgrotte } from './worlds/eisgrotte';
+import { pack as glutkueche } from './worlds/glutkueche';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -98,6 +99,12 @@ export const GARTEN_PACK = garten;
  * Schalter ändert es nichts
  */
 export const EISGROTTE_PACK = eisgrotte;
+/**
+ * Das Paket der Glutküche (#255 X4b, der Geheimort der Lava-Welt an der Stelle weit weg): baut nur mit
+ * `tryInside('glutkueche')` und dem Paket der Lava-Welt (`createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK])`); ohne den
+ * Schalter ändert es nichts
+ */
+export const GLUTKUECHE_PACK = glutkueche;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

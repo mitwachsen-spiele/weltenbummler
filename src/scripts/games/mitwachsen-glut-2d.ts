@@ -8,10 +8,23 @@
 
 import type { Projection } from '../../lib/games/front';
 import { GLUT_FRAMES, breathOf, coolStep, frameOf, ringColors, ringOf, slotOf } from './mitwachsen-glut-block';
-import { LAVA_TOP, type World } from './mitwachsen-world';
+import { LAVA_TOP, surfaceOf, type World } from './mitwachsen-world';
 
 /** Höhe der Lava: eine Stufe unter dem Saum (`LAVA_TOP`, daran schwimmt auch das Topfboot) */
 export const GLUT_Z = LAVA_TOP;
+
+/**
+ * Höhe des Bodens vor einem Lavafeld (x, y + 1), wenn dort eine Platte über die Lava liegt (begehbarer Rundweg-Basalt
+ * auf Höhe 0 in der Lava-Welt, wie die Platten zur Ofenklappe der Glutküche, #255 X4b) und sie tiefer liegt als die
+ * Lava (`GLUT_Z`), sonst null. Nur diese Platten: Die Dampfbank (fest, ohne Rundweg) am Rand der Welt des Kindes und
+ * alles andere davor bleibt, wie es war; ohne Schalter gibt es solche Platten nicht
+ */
+export function frontBelow(world: Pick<World, 'cell'>, x: number, y: number): number | null {
+  const c = world.cell(x, y + 1);
+  if (c.solid || !c.trail || c.h !== 0 || c.ground !== 'basalt' || c.biome !== 'lava') return null;
+  const s = surfaceOf(c);
+  return s !== null && s < GLUT_Z ? s : null;
+}
 
 /** Fleck einer Kachel: Spalte, Zeile, Länge (Bildpunkte in der Zeile), dunkel oder hell */
 type Run = { i: number; j: number; n: number; light: boolean };
@@ -51,6 +64,14 @@ export class GlutRow {
     const gx = (i: number) => Math.round((ax + ((bx - ax) * i) / 8) * k) / k;
     const gy = (j: number) => Math.round((ay + ((by - ay) * j) / 8) * k) / k;
     this.put(0, pal.base, gx(0), gy(0), gx(8), gy(8));
+    // Vorderseite (#255 X4b): Liegt davor eine der Platten zur Ofenklappe der Glutküche (Höhe 0, unter der Lava), zeigt
+    // die Lava dorthin ihre Kante; sonst schiene dort der Himmel durch. Nur vor diesen Platten (`frontBelow`), die es
+    // ohne Schalter nicht gibt: Vor Dampfbank, Saum und Ufer ändert sich nichts
+    const below = frontBelow(world, x, y);
+    if (below !== null) {
+      const [, fy] = P(x, y + 1, below);
+      this.put(0, pal.dark, gx(0), gy(8), gx(8), Math.round(fy * k) / k);
+    }
     for (const r of RUNS[frameOf(slotOf(x, y), at.now, at.reduced)]!)
       this.put(1, r.light ? pal.light : pal.dark, gx(r.i), gy(r.j), gx(r.i + r.n), gy(r.j + 1));
   }
