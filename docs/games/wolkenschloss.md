@@ -26,10 +26,10 @@ Lage im Platz des Wolkenschlosses an der Stelle weit weg (`FAR_SLOTS.wolkenschlo
 | --- | --- | --- | ---: | --- | --- | --- |
 | 1 Wolkenwege (`wolkenwege`) | 28 × 31 | [2, 2] | 258 | 0, 1 | 1 die breite Wolke, wo das Wölkchen absetzt, 2 vor der ersten Hüpfkante, 3 vor der zweiten, 4 die Regenbogenbrücke (4 breit, eine Stufe hinauf) | Kissengarten `G` (B), über einen festen Steg |
 | 2 Schlosshof (`schlosshof`) | 40 × 36 | [33, 2] | 627 | 0, 1 | 5 der weite Hof, rund und nach oben spitz wie ein Dach | Gästezimmer (A, Bett `B`), Kissenkammer `C` (C) |
-| 3 Zwei Türme (`tuerme`) | 33 × 18 | [2, 41] | 260 | 0, 1 | 6 rosa Turm mit dem Sternenzimmer, der Wandelgang (4 breit), 7 lila Turm mit der Windharfe | Sternbild-Kammer `D` (D) |
+| 3 Zwei Türme (`tuerme`) | 33 × 23 | [2, 41] | 270 | 0, 1 | 6 der hohe rosa Turm mit dem Sternenzimmer, der Wandelgang (6 lang, 2 breit, in der Mitte eine Stufe hinauf), 7 der kleinere lila Turm mit der Windharfe | Sternbild-Kammer `D` (D) |
 | 4 Glockensaal (`glockensaal`) | 54 × 33 | [38, 41] | 882 | 0, 1 | 8 der Saal mit den vier Glocken, nach oben spitz wie ein Glockenturm | Balkon `E` (E) |
 
-Zusammen **2 027 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite für das Wolkenschloss: 2 000 bis 2 600, „dazu viel Himmel“).
+Zusammen **2 037 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite für das Wolkenschloss: 2 000 bis 2 600, „dazu viel Himmel“).
 
 Zeichen, begehbar: `.` Boden, `T` die Stelle, an der das Aufzug-Wölkchen Jonas absetzt (Innenseite der Tür), `U` das Tor am Ende der Regenbogenbrücke, `V` die Wendeltreppe hinauf zu den Türmen, `W` die Treppe hinauf in den Glockensaal (Übergänge mit kurzem Abblenden), `1` bis `8` Mitte der Räume am Hauptweg (Boden, nur Merkfeld), die Funde `G`, `C`, `D`, `E` (die Buchstaben der Skizze, nur der Kissengarten heißt `G`, weil `B` das Bett ist), `k` eine goldene Hüpfkante (`KANTE`), `P` ein Halt eines Pendel-Wölkchens (`PENDEL_HALT`), `f` eine Feder (`FEDER`), `g` ein Kissen unter einer Glocke (`KISSEN`), `m` die Mitte des Sternenzimmers (`STERNMITTE`), `B` das Himmelbett (fest gebaut wie in der Pyramide). Nicht begehbar: `#` Wand (in den Wolkenwegen der weiche Wulst am Rand, im Schloss Mauer), `~` offener Himmel (`HIMMEL`, rings um die Wolkenwege und in den Lücken), `H` die Windharfe in der Wand (`HARFE`), `p` ein Sims mit einer Pustel (`SIMS`), `Q` die Kuschelwand und `q` drüben im Hof der Halt des kleinen Aufzug-Wölkchens (`KUSCHEL`).
 
@@ -43,10 +43,10 @@ Weitere Daten für die späteren Schritte: `HUEPFKANTEN` und `PENDEL` (je Lücke
 | Größe | zusammen 2 000 bis 3 000 begehbare Felder (`planArea`, `PLAN_LIMITS.size`), jede Zone mindestens 250, die gemessenen Zahlen je Zone stehen im Test |
 | Gänge 2 breit | jedes begehbare Feld liegt in einem Quadrat 2 × 2 aus begehbaren Feldern (`narrowSpots`); das Bett zählt dabei als fest |
 | Kurzer Rückweg | von jedem Feld höchstens 30 Schritte bis zum Übergang zurück (`PLAN_LIMITS.wayBack`), ein Sprung oder eine Fahrt mit dem Pendel-Wölkchen zählt wie ein Schritt. Gemessen: 24, 30, 30, 30 (in den Wolkenwegen nur über die Pendel-Wölkchen 29). Darum sind Hof und Glockensaal nach oben spitz und die Türme nicht größer |
-| Rampen | Höhen bis 1, zwischen Nachbarn höchstens eine Stufe (`levelProblems`), jede Rampe eine einzelne Stufe zwischen zwei ebenen Stücken (`rampProblems`) |
+| Rampen | Höhen bis 1, zwischen Nachbarn höchstens eine Stufe (`levelProblems`), jede Rampe eine einzelne Stufe zwischen zwei ebenen Stücken (`rampProblems`); jedes begehbare Feld und das Bett haben in `levels` ihre Ziffer, unter dem Bett die Höhe des Bodens ringsum |
 | Jede Zone höher | auf dem Hauptweg jeder Zone geht es nur hinauf, genau eine Stufe: die Regenbogenbrücke, vom Tor in den Hof, im Wandelgang, von der Treppe in den Saal |
 | Keine Spitzkehre | der Hauptweg jeder Zone kommt seinem Anfang nie wieder näher (`turnsBack`) |
-| Gänge und Räume | die Regenbogenbrücke (4) und der Wandelgang 4 breit; die Räume 1, 5, 6, 7, 8 mindestens 6 breit |
+| Gänge und Räume | die Regenbogenbrücke (4) 4 breit; der Wandelgang zwischen den Türmen ein Stück am Stück, mindestens 6 lang und 2 breit (Skizze 6b); die Räume 1, 5, 6, 7, 8 mindestens 6 breit |
 | Nebenräume | jede Sackgasse (`pockets`, Ziele `GOALS`: Tür, Übergänge, Bett, Hüpfkanten, Pendel-Halte, Kissen) höchstens 6 Felder tief und mit ihrem Fund am Ende; jeder Fund in einer Sackgasse; der Kissengarten an den Wolkenwegen zu Fuß über den Steg, ohne Sprung |
 | Höchstens eine Abzweigung je Raum | `branchesPerRoom` für die Räume 1 bis 8: der Kissengarten an der 3, die Kissenkammer am Hof, die Sternbild-Kammer am rosa Turm, der Balkon am Saal |
 | Übergänge | Paare `U` Wolkenwege–Hof, `V` Hof–Türme, `W` Türme–Glockensaal, je 2 breit mit Absatz (`stairProblems`) |
@@ -59,7 +59,7 @@ Weitere Daten für die späteren Schritte: `HUEPFKANTEN` und `PENDEL` (je Lücke
 | Tür und Raus | die Tür nur in den Wolkenwegen, 2 Felder nebeneinander am Rand, dahinter fest (dort wartet das Aufzug-Wölkchen), davor die breite Wolke (1) höchstens 8 Schritte weit; jede Zone hängt über ihren Übergang zurück an der Tür (`wayBack`), der Weg drinnen kennt Tür und alle Übergänge in beide Richtungen |
 | Geheimweg | genau einer: die Kuschelwand `Q` in der geraden Westwand des Glockensaals, 2 Felder, davor je ein Feld Boden, dahinter nichts Begehbares, höchstens 30 Schritte von der Ankunft. Drüben steht Jonas in der Torhalle des Hofs auf Boden vor dem Halt des kleinen Aufzug-Wölkchens `q`, den Blick nach Norden in den Hof, höchstens 15 Schritte zum Tor und zum Bett. Er spart den Weg zurück durch die Türme (Test: über 60 Schritte, gemessen 73). Gleich neben der Reihe davor ein Feld Boden für den Wegweiser mit dem Bett (#255 K3) |
 | Glocken | vier Kissen 2 × 2 frei im Saal, ringsum Boden, jedes von der Treppe aus zu sehen |
-| Federn | vier, so viele wie Glocken: eine bei den Pusteln im Hof, je eine im rosa und im lila Turm, eine auf dem Balkon (in seiner Sackgasse) |
+| Federn | vier, so viele wie Glocken: eine bei den Pusteln im Hof, eine im Sternenzimmer (höchstens 4 Schritte von seiner Mitte), eine in der Windharfe (höchstens 3 Schritte vom Boden vor der Harfe), eine auf dem Balkon (in seiner Sackgasse) |
 | Sternenzimmer, Windharfe, Simse | die Mitte des Sternenzimmers 2 × 2 mitten im rosa Turm, auf dem Hauptweg; die Windharfe 2 Felder in der Wand des lila Turms (`inWallProblems`); fünf Simse in der Wand des Hofs, jeder mit Boden davor |
 | Wesen | drei (`WESEN`: die Pusteln, die Aufzug-Wölkchen, das Federvögelchen), jedes mit seinen Plätzen im Plan |
 
@@ -74,6 +74,6 @@ Der Sprung ist neu. Statt eigener Wegsuche für die Wolkenwege rechnet das neutr
 - **Pendel-Wölkchen schon im Plan:** Die Hub-Seite verlangt sie („Wer nicht springen mag“). Sie brauchen ihren eigenen Platz an der Lücke, darum stehen ihre Halte schon jetzt im Plan, links neben der Hüpfkante, getrennt durch ein Stück Wulst. Gebaut werden sie mit Schritt b.
 - **Lücken 2 Felder:** Ein Sprung von etwa 0,7 s über 3 Felder (Kante, zwei Felder Himmel, Ziel) ist ruhig und gut zu sehen; beide Lücken gleich, damit kein Sprung schwerer ist.
 - **Hof und Saal spitz nach oben:** Höchstens 30 Schritte zum Übergang zurück und trotzdem über 2 000 Felder geht nur, wenn die großen Räume gleich hinter ihrem Eingang breit sind und nach hinten schmaler werden. Im Hof sieht das aus wie ein Dach, im Saal wie ein Glockenturm.
-- **Türme klein:** Rosa Turm, Wandelgang und lila Turm liegen in einer Reihe, damit man von der Wendeltreppe geradeaus zur Treppe in den Saal sieht; zwei runde Räume mit 6 Feldern Halbmesser sind darum das Größte, was in 30 Schritte passt.
+- **Türme ungleich:** Rosa Turm, Wandelgang und lila Turm liegen in einer Reihe, damit man von der Wendeltreppe geradeaus zur Treppe in den Saal sieht. Mit einem echten Wandelgang (6 lang, 2 breit, wie Skizze 6b) bleibt für zwei Türme in 30 Schritten wenig Platz: Der rosa Turm liegt nah an der Wendeltreppe und darf darum hoch und groß sein (13 × 18), der lila Turm am fernen Ende ist kleiner (9 × 8). So bleibt die Zone über 250 Felder.
 - **Kuschelwand im Westen, Balkon im Osten:** Skizze 6b zeichnet beide an derselben Seite; der Balkon gehört an die Seite, wo der Saal breit genug ist, damit er höchstens 30 Schritte von der Treppe liegt.
 - **Drei Wesen:** Die Hub-Seite nennt drei (Pusteln, Aufzug-Wölkchen, Federvögelchen); das Issue erlaubt 2 bis 4.

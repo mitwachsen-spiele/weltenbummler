@@ -85,6 +85,7 @@ const slow = planTools({ ...setup, links: (f) => pairsOf(f, PENDEL) });
 /** Ganz ohne Sprung und Pendel: nur zu Fuß */
 const foot = planTools(setup);
 const {
+  stepsVia,
   cellsOf,
   walkables,
   shortestWay,
@@ -134,7 +135,7 @@ describe('Wolkenschloss: vier Zonen (#255 X5a)', () => {
     const total = sizes.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(PLAN_LIMITS.size[0]);
     expect(total).toBeLessThanOrEqual(PLAN_LIMITS.size[1]);
-    expect(sizes).toEqual([258, 627, 260, 882]); // gemessen; ändert sich ein Plan, hier mitziehen
+    expect(sizes).toEqual([258, 627, 270, 882]); // gemessen; ändert sich ein Plan, hier mitziehen
     for (const n of sizes) expect(n).toBeGreaterThanOrEqual(250);
   });
 
@@ -153,6 +154,13 @@ describe('Wolkenschloss: vier Zonen (#255 X5a)', () => {
     it(`${f.id}: Höhen bis 1, Rampen je eine Stufe hoch; Sackgassen höchstens 6 Felder, jede ist ein Nebenraum mit Fund`, () => {
       expect(levelProblems(f, walk, PLAN_LIMITS.level)).toEqual([]);
       expect(rampProblems(f, walk)).toEqual([]);
+      // jedes begehbare Feld und das Bett hat in `levels` seine Ziffer (unter dem Bett die Höhe des Bodens ringsum)
+      const missing = f.rows.flatMap((row, r) =>
+        [...row].flatMap((ch, c) =>
+          WALK.has(ch) && !/[0-9]/.test(f.levels?.[r]?.[c] ?? '') ? [`${ch} ${c},${r}`] : [],
+        ),
+      );
+      expect(missing).toEqual([]);
       for (const p of pockets(f, walkBed, goal)) {
         expect(p.depth).toBeLessThanOrEqual(PLAN_LIMITS.deadEnd);
         expect(p.cells.some((k) => planAt(f, ...parse(k)) in FINDS)).toBe(true);
@@ -230,13 +238,16 @@ describe('Wolkenschloss: vier Zonen (#255 X5a)', () => {
     for (const f of WOLKENSCHLOSS_PLANS) expect([f.id, turnsBack(mainWay(f))]).toEqual([f.id, []]);
   });
 
-  it('Gänge und Räume: die Regenbogenbrücke (4) und der Wandelgang 4 breit, die Räume 1, 5, 6, 7, 8 mindestens 6 breit', () => {
+  it('Gänge und Räume: die Regenbogenbrücke (4) 4 breit, der Wandelgang mindestens 6 lang und 2 breit, die Räume 1, 5, 6, 7, 8 mindestens 6 breit', () => {
     expect(widthAt(WOLKENWEGE, ...cellsOf(WOLKENWEGE, '4')[0]!)).toBe(4);
-    // der Wandelgang zwischen den Türmen: Spalten, die zu keinem der beiden runden Räume gehören
+    // der Wandelgang (Skizze 6b): auf dem Hauptweg zwischen den beiden Türmen die Felder, wo es nur 2 breit ist
     const [six, seven] = ['6', '7'].map((ch) => cellsOf(TUERME, ch)[0]!);
-    const gang = mainWay(TUERME).filter(([c, r]) => c > six![0] + 6 && c < seven![0] - 6 && widthAt(TUERME, c, r) <= 4);
-    expect(gang.length).toBeGreaterThanOrEqual(3);
-    for (const [c, r] of gang) expect(widthAt(TUERME, c, r)).toBe(4);
+    const gang = mainWay(TUERME).filter(([c, r]) => c > six![0] && c < seven![0] && widthAt(TUERME, c, r) <= 2);
+    expect(gang.length).toBeGreaterThanOrEqual(6);
+    for (const [c, r] of gang) expect(widthAt(TUERME, c, r)).toBe(2);
+    // ein Stück am Stück, quer über die Lücke zwischen den Türmen
+    const cols = gang.map(([c]) => c).sort((a, b) => a - b);
+    expect(cols.at(-1)! - cols[0]!).toBe(cols.length - 1);
     for (const [f, ch] of [
       [WOLKENWEGE, '1'],
       [SCHLOSSHOF, '5'],
@@ -490,8 +501,21 @@ describe('Wolkenschloss: Glocken, Federn, Sternenzimmer, Windharfe und Plätze d
     expect(Math.min(...cellsOf(SCHLOSSHOF, SIMS).map((k) => dist(k, hf!)))).toBeLessThanOrEqual(3);
     // in den Türmen eine im rosa (näher an der Wendeltreppe als die 6 weit ist), eine im lila Turm
     const [six, seven] = ['6', '7'].map((ch) => cellsOf(TUERME, ch)[0]!);
-    const towers = cellsOf(TUERME, FEDER).map((k) => (dist(k, six!) < dist(k, seven!) ? '6' : '7'));
-    expect(towers.sort()).toEqual(['6', '7']);
+    const federn = cellsOf(TUERME, FEDER);
+    const towers = federn.map((k) => (dist(k, six!) < dist(k, seven!) ? '6' : '7'));
+    expect([...towers].sort()).toEqual(['6', '7']);
+    // die im rosa Turm im Sternenzimmer: höchstens 4 Schritte von der Mitte `m`
+    const rosa = federn[towers.indexOf('6')]!;
+    expect(stepsVia(TUERME, (ch) => ch === STERNMITTE).get(rosa.join(','))).toBeLessThanOrEqual(4);
+    // die im lila Turm in der Windharfe: höchstens 3 Schritte vom Boden vor der Harfe `H` (dort geht das Federvögelchen hin)
+    const lila = federn[towers.indexOf('7')]!;
+    const vorHarfe = cellsOf(TUERME, HARFE).flatMap((k) => frontOf(TUERME, k));
+    expect(vorHarfe.length).toBeGreaterThan(0);
+    // Schritte von den Federn: Quellen sind beide, die rosa liegt aber über 10 Felder weg, also zählt hier die lila
+    const fromFedern = stepsVia(TUERME, (ch) => ch === FEDER);
+    expect(Math.min(...vorHarfe.map((k) => dist(rosa, k)))).toBeGreaterThan(10);
+    expect(Math.min(...vorHarfe.map((k) => dist(lila, k)))).toBeLessThanOrEqual(3);
+    expect(Math.min(...vorHarfe.map((k) => fromFedern.get(k.join(',')) ?? Infinity))).toBeLessThanOrEqual(3);
     // auf dem Balkon: in einer Sackgasse mit dem Balkon am Ende
     const [bf] = cellsOf(GLOCKENSAAL, FEDER);
     const balkon = pockets(GLOCKENSAAL, walkBed, goal).filter((p) =>
