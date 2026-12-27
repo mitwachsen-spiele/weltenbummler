@@ -17,10 +17,10 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { insideOn } from '../../../../data/games/mitwachsen-live';
 import type { Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import type { Dir } from '../../../../lib/games/front';
+import { DIRS, RIGHT, type Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
-import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
-import { doorAwake } from '../../mitwachsen-stage-door';
+import type { InsideDoor, InsideWay, Kessel } from '../../mitwachsen-pack-types';
+import { doorAwake, enteredPlaces } from '../../mitwachsen-stage-door';
 
 /**
  * Wo die Ofenklappe sitzt [quer, vom Tor weg] im Grundriss der Lava-Welt (`lavaPlan`, in jedem Seed gleich): die zwei
@@ -115,3 +115,34 @@ export function ofenklappeDoors(at: (u: number, o: number) => Point, map: Map<st
 /** Ist die Ofenklappe wach (für das Bild)? */
 export const ofenklappeWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
   doorAwake(packs, 'glutkueche', age ?? 3);
+
+/**
+ * #255 X4e (Hub-Seite „Hinein“: „Pünktchen bringt Jonas bis an die Ofenklappe und wartet draußen“): Wartet Pünktchen mit
+ * dem Kochlöffel an der Klappe? Ja, solange sie wach ist und Jonas die Glutküche noch nie betreten hat; danach sitzt er
+ * wieder auf seinem warmen Stein am Bett. Ohne Schalter nie
+ */
+export const punktAnDerKlappe = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
+  ofenklappeOn() && ofenklappeWach(packs, age) && !enteredPlaces(packs).includes('glutkueche');
+
+/**
+ * Wo Pünktchen an der wachen Klappe sitzt (Review X4e): vor der Klappe so viele Felder hinaus (`out`, auf der zweiten
+ * Platte, nicht auf der vor der Klappe) und so weit rechts der Mitte der zwei Felder (`r`, Blick hinaus; die Angel der
+ * Klappe ist links, sie schwenkt nach links vorn): genau die Mitte der rechten Platte. So liegt er ganz frei von Klappe,
+ * Griff und Ofenhaus (wie er sich auch dreht, geprüft in mitwachsen-glutkueche-punkt.test.ts), und die linke Reihe der
+ * Platten bleibt frei bis an die Klappe
+ */
+export const PUNKT_SITZ = { out: 2, r: 0.5 } as const;
+
+/**
+ * Das Feld, auf dem Pünktchen an der Klappe sitzt, aus der Tür, die die Welt gelegt hat (`World.insides`); ohne Tür
+ * undefined. Eine Quelle für Regel (er antwortet) und Bild
+ */
+export function punktSitz(way: Pick<InsideWay, 'gate' | 'outward'> | undefined): Point | undefined {
+  const [g0, g1] = way?.gate ?? [];
+  if (!way || !g0 || !g1) return undefined;
+  const [fx, fy] = DIRS[way.outward];
+  const [rx, ry] = RIGHT[way.outward];
+  const [mx, my] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];
+  const { out, r } = PUNKT_SITZ;
+  return [Math.round(mx + fx * out + rx * r), Math.round(my + fy * out + ry * r)];
+}

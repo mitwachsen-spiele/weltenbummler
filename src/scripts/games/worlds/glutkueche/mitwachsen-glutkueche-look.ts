@@ -31,8 +31,10 @@
 // (8) aus dem Block Terrakotta, die Blasebalgkammer holzig. Dinge: der goldene Kochplatz und Oma Glimms Ofenbank
 // (`halle` in -dinge.ts); der Kessel, die Durchreiche und die leuchtenden Lampen im Saal sind Körper der Geschichte
 // (mitwachsen-glutkueche-geschichte-look.ts), weil sie sich mit dem Spielstand ändern.
+// Seit Schritt e (#255 X4e) hat jede Zone ihr warmes Licht über der Schulter (Hintergrund und Dunst vom warmen Braun
+// zum Honig, Licht vom Boden, Dunst weiter weg; mitwachsen-glutkueche-licht.ts). Von oben ändert sich nichts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“, „Glutküche: Zonen 2
-// und 3 (#255 X4c)“ und „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
+// und 3 (#255 X4c)“, „Glutküche: Zone 4 und die Geschichte (#255 X4d)“ und „Glutküche: Feinschliff (#255 X4e)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import {
@@ -83,6 +85,7 @@ import {
   saalClutter,
   tafel,
 } from './mitwachsen-glutkueche-dinge';
+import { GLUTKUECHE_BOUNCE, GLUTKUECHE_FOG, GLUTKUECHE_OPEN, glutkuecheLift } from './mitwachsen-glutkueche-licht';
 
 export { GLUTKUECHE_COLORS };
 const C = GLUTKUECHE_COLORS;
@@ -501,7 +504,14 @@ export const GLUTKUECHE_LOOK: InsideLook3D = {
   stair: C.stair,
   // warmes, helles Licht wie in einem Bauernhaus am Abend: von oben Creme, von unten Terrakotta; Lampen hinter Glas an
   // den Wänden (die neutralen Lichtinseln), keine Dunkelheit von oben; das Licht um die Figur bleibt warm (Vorgabe)
-  light: { sky: '#fff0dc', ground: '#a8603c', hemi: 1.2, bright: 1.4, near: 1.3, lantern: 1.1 },
+  light: {
+    ...{ sky: '#fff0dc', ground: '#a8603c', hemi: 1.2, bright: 1.4, near: 1.3, lantern: 1.1 },
+    bounce: GLUTKUECHE_BOUNCE, // #255 X4e: in hellen Zonen warmes Licht vom Boden zurück
+  },
+  // #255 X4e: jede Zone ihr Licht (Hintergrund und Dunst vom warmen Braun zum Honig), der Dunst weiter weg
+  lift: glutkuecheLift,
+  open: GLUTKUECHE_OPEN,
+  fog: GLUTKUECHE_FOG,
   lanternGap: 5,
   wallReach: 2,
   things: glutkuecheThings,

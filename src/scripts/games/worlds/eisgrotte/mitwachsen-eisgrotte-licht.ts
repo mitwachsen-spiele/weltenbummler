@@ -4,7 +4,7 @@
 // Dunst gleiten mit der Helligkeit der Zone (neutral `InsideLook3D.lift` und `open`, wie im Garten oben) vom tiefen Blau
 // des Eisgangs zum hellen Eis des Flockensaals, und der Dunst beginnt weiter weg (neutral `InsideLook3D.fog`). Von oben
 // (2D) ändert sich nichts: Die Eisgrotte hat kein Dunkel (`top` fehlt).
-import { zoneOf } from '../../mitwachsen-inside-zonen';
+import { zoneLift } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { EISGROTTE_PLACE } from './mitwachsen-eisgrotte';
 import { EISGROTTE_COLORS } from './mitwachsen-eisgrotte-farben';
@@ -24,8 +24,9 @@ export const EISGROTTE_BOUNCE = '#c4e4f6';
 /** Dunst: beginnt 8 Felder hinter der Figur und deckt erst nach 24 (sonst 5 bis 13): Die Hallen sind über 30 Felder weit */
 export const EISGROTTE_FOG = { from: 8, far: 24 } as const;
 
-/** Wie hell es an einem Feld der Eisgrotte ist (`InsideLook3D.lift`); außerhalb der Zonen 0 */
-export function eisgrotteLift(world: World, x: number, y: number): number {
-  const zone = zoneOf(world, 'eisgrotte', EISGROTTE_PLACE, [x, y]);
-  return zone && zone in EISGROTTE_LIFT ? EISGROTTE_LIFT[zone as keyof typeof EISGROTTE_LIFT] : 0;
-}
+/** Wie hell es an einem Feld der Eisgrotte ist (`InsideLook3D.lift`); außerhalb der Zonen 0 (neutral `zoneLift`, #255 X4e) */
+export const eisgrotteLift: (world: World, x: number, y: number) => number = zoneLift(
+  'eisgrotte',
+  EISGROTTE_PLACE,
+  EISGROTTE_LIFT,
+);

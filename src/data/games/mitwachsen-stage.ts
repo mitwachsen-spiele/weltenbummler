@@ -46,7 +46,8 @@ export type StageReady = { pack: string; key: string; ids: readonly (number | st
  * `world`: der Schalter dieser Welt (`liveOn`), ohne ihn ist die Welt immer da (Grotte und Eis, #255 K1); `ready`: was
  * draußen vorher geschafft sein muss (ohne: nichts); `full`: die Leiste dieser Gegend muss voll sein, von jeder ihrer
  * Arten wohnt ein Tier zu Hause (#255 X1e, der Garten oben: „Ist die Höhlen-Leiste voll und Jonas hat geschlafen“; #255
- * X3e die Eisgrotte: „Bedingung: Eis-Leiste voll, dann schlafen“);
+ * X3e die Eisgrotte: „Bedingung: Eis-Leiste voll, dann schlafen“; #255 X4e die Glutküche: „Ist die Lava-Leiste voll und
+ * Jonas hat geschlafen“);
  * `name` und `text` für die Liste im Menü, `wakes` der Satz beim Hochstellen, solange die Stufe nur diesen einen Ort öffnet
  */
 export type StagePlace = {
@@ -116,9 +117,13 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     minAge: 4,
     world: 'lava',
     gate: 'lava',
+    // die Ofenklappe wacht erst, wenn die Lava-Leiste voll ist (#255 X4e, Hub-Seite „Hinein“: „Ist die Lava-Leiste voll
+    // und Jonas hat geschlafen“)
+    full: 'lava',
     name: 'Die Glutküche',
-    text: 'Eine warme, helle Küche im Kochtopfberg: kochen und mischen, nichts ist heiß.',
-    wakes: 'Ab Stufe 4 kann Ihr Kind die Glutküche betreten. Die Ofenklappe wacht nach dem nächsten Schlafen auf.',
+    text: 'Eine warme, helle Küche im Kochtopfberg: kochen und mischen, nichts ist heiß. Die Ofenklappe wacht, wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt.',
+    wakes:
+      'Ab Stufe 4 kann Ihr Kind die Glutküche betreten. Die Ofenklappe wacht nach dem nächsten Schlafen auf, wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt.',
   },
   {
     id: 'wolkenschloss',

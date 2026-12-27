@@ -378,8 +378,9 @@ export function glutkuecheFinds(state: Pick<State, 'packs'>, realm: RegionId): r
  * Die Töne der Geschichte, nur als Antwort, leise (höchstens 0,024), kurz (unter 1,5 s), C-Pentatonik, kein „Pling“:
  * - 'nehmen': Jonas nimmt eine Zutat, ein weiches „tock“ G4, dann C5
  * - 'keks': der Keks ist fertig, ein warmes Pusten aus dem Ofen (Rauschen um 0,5 kHz) und ein tiefes E4
- * - 'kessel': etwas kommt in den Kessel, „blubb-blubb“: drei tiefe Töne, jeder gleitet hinab, in ungleichen Abständen
- * - 'blubb': mit leeren Händen am Kessel, ein einzelnes leises Blubb D4
+ * - 'kessel': etwas kommt in den Kessel, „blubb-blubb“: drei tiefe Töne, jeder gleitet hinab (E4 bis C4, C4 bis G3, G4
+ *   bis D4), in ungleichen Abständen
+ * - 'blubb': mit leeren Händen am Kessel, ein einzelnes leises Blubb D4 hinab bis A3
  * - 'ring': der große bunte Ring, ein weiches Rauschen, dann C5 D5 E5 G5 A5 nacheinander, weich
  * - 'durchreiche': die Klappe schwingt auf, ein hölzernes G3, dann D3
  */
@@ -392,12 +393,14 @@ export const GESCHICHTE_TOENE = {
     [500, 0.45, RAUSCHEN, 0.01, 1, 0],
     [329.63, 0.3, 'sine', 0.014, 1, 0.2],
   ],
+  // #255 X4e: jedes Blubb gleitet in einen Ton der Pentatonik (vorher 0,7: in Ais3, Fis3, Cis4 und Gis3); das dritte
+  // kommt nach 0,5 s (vorher 0,47: die Abstände 0,19 und 0,28 lagen fast gleich)
   kessel: [
-    [329.63, 0.12, 'sine', 0.02, 0.7, 0],
-    [261.63, 0.14, 'sine', 0.016, 0.7, 0.19],
-    [392.0, 0.1, 'sine', 0.012, 0.7, 0.47],
+    [329.63, 0.12, 'sine', 0.02, 0.794, 0],
+    [261.63, 0.14, 'sine', 0.016, 0.749, 0.19],
+    [392.0, 0.1, 'sine', 0.012, 0.749, 0.5],
   ],
-  blubb: [[293.66, 0.12, 'sine', 0.012, 0.7, 0]],
+  blubb: [[293.66, 0.12, 'sine', 0.012, 0.749, 0]],
   ring: [
     [420, 1.0, RAUSCHEN, 0.012, 1, 0],
     [523.25, 0.3, 'sine', 0.024, 1, 0.3],

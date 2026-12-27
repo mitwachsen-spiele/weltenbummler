@@ -7,6 +7,7 @@
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Tok erscheint)
 
 import { gateOfKey, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
+import type { Age } from '../../data/games/mitwachsen-stage';
 import type { Guided } from './mitwachsen-guide';
 import type { PackEvent, Ride } from './mitwachsen-pack-types';
 import {
@@ -33,6 +34,7 @@ export type Heralded = Guided & {
   dig?: Work;
   ride?: Ride; // die Fahrt, in der die Figur sitzt (Glitzi: im Flug zeigt ihn das Fahrzeug, nicht der Bote)
   deck?: { ride: string; z: number }; // die Figur steht oben auf der Krone (`State.deck`, #161 Aufgabe B3): Glitzi fliegt neben ihr
+  age?: Age; // Spielstufe dieser Welt (`State.age`, nur lesen): Pünktchen wartet an der wachen Ofenklappe (#255 X4e)
 };
 
 /**
