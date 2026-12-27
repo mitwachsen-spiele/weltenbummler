@@ -253,7 +253,10 @@ export type PackEvent =
   | { type: 'gondelzahl'; x: number; y: number; n: number }
   // Ein Ort der Wüstenwelt antwortet (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts; Bild und Ton aus ihrem
   // Paket): `ort` welcher, `n` je Ort (Ton des Krugs, Türme der Sandburg, ob der Erdmännchenbau pfeift, welcher Halt …)
-  | SandortEvent;
+  | SandortEvent
+  // Ein Ort der Wasserwelt antwortet (#235 W6, worlds/wasser/mitwachsen-wasser-orte.ts; Bild und Ton aus ihrem Paket):
+  // `ort` welcher, `n` je Ort (ob der Wasserfall rauscht, welche Postkarte), `greets` Tiere, die dazu ihren Trick zeigen
+  | WasserortEvent;
 
 /**
  * Ein Ort der Wüstenwelt antwortet (`PackEvent` `sandort`); auch aus der Fahr-Engine (`RideEvents`: Die Dattelbahn fährt
@@ -302,6 +305,30 @@ export type SandOrt =
   | 'buddeln'
   | 'fund'
   | 'zu';
+
+/**
+ * Ein Ort der Wasserwelt antwortet (`PackEvent` `wasserort`, #235 W6): `greets` Kennungen der Tiere, die dazu ihren Trick
+ * zeigen (`Species.greet`: am Gezeitenbecken dreht der Seestern einen Arm, die Krabbe winkt), ohne Ton und ohne Treffen
+ */
+export type WasserortEvent = {
+  type: 'wasserort';
+  x: number;
+  y: number;
+  ort: WasserOrt;
+  n?: number;
+  greets?: readonly string[];
+};
+
+/**
+ * Orte der Wasserwelt, die antworten (#235 W6): `leuchtturm` das Licht dreht sich einmal langsam, die Möwe landet;
+ * `rauschen` die Figur kommt an den Wasserfall (`n` 1: leises Rauschen, 0: still); `vorhang` hinter dem Vorhang des
+ * Wasserfalls, dort wird es hell und still; `fische` am Ende des langen Stegs springt der Fischschwarm; `becken` im
+ * Gezeitenbecken; `schilf` das Schilf wiegt sich wie eine Welle, ein Ohr taucht in der Lagune auf; `post` die
+ * Flaschenpost zeigt ihre Postkarte (`n`: die wievielte); `kokos`, `seegras`: nur gefunden (gepflückt; Bild und Ton
+ * macht der Handgriff des Kerns)
+ */
+export type WasserOrt =
+  'leuchtturm' | 'rauschen' | 'vorhang' | 'fische' | 'becken' | 'schilf' | 'post' | 'kokos' | 'seegras';
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn

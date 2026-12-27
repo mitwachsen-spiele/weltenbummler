@@ -36,6 +36,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { SAND, SAND_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { hash } from '../../../../lib/games/rng';
+import { answerBook, type Answer as BookAnswer } from '../../mitwachsen-answer-book';
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldRules } from '../../mitwachsen-herald';
 import type { PackEvent, SandOrt, SandortEvent, WorldRules } from '../../mitwachsen-pack-types';
@@ -101,9 +102,6 @@ export const TOWERS = 3;
 export const ECHO_DUNE = 5;
 export const ECHO_DEFAULT = 6;
 
-/** Welcher Ort zuletzt wann geantwortet hat, je Feld "x,y", und die Zahl seines Ereignisses (nur Bild und Ton) */
-const told = new Map<string, { what: Ort; tick: number }>();
-const ns = new Map<string, number>();
 /** Wann die Blüten im Kakteengarten aufgingen, je Feld (bis zum Abend offen; nicht gespeichert) */
 const blooms = new Map<string, number>();
 /** Kleine Erinnerungen: letzter Ton fürs Echo, wann die Düne wieder summen darf, Pfiffe und Summen je Tag */
@@ -119,10 +117,23 @@ const memo = {
   bahnDay: -1, // Spieltag, an dem die Düne zuletzt aus der Dattelbahn summte (Aufgabe 8)
 };
 
+/**
+ * Welcher Ort zuletzt wann geantwortet hat (mitwachsen-answer-book.ts); dazu vergisst die Wüste ihre Blüten und
+ * Erinnerungen aus einem früheren Spiel: Eine neue oder gewechselte Welt beginnt wieder bei Takt 0, alte Einträge
+ * lägen dann in der Zukunft
+ */
+const book = answerBook<Ort>(ANSWER_TICKS, WHOLE, (tick) => {
+  for (const [k, t] of blooms) if (t > tick) blooms.delete(k);
+  if (memo.humAt > tick) Object.assign(memo, { hum: 0, humAt: -1, bahnDay: -1 });
+  if (memo.echoAt > tick) Object.assign(memo, { echo: ECHO_DEFAULT, echoAt: -1 });
+  if (memo.whistle.at > tick) memo.whistle = { day: -1, n: 0, at: -Infinity };
+  if (memo.doorAt > tick) memo.doorAt = -Infinity;
+});
+const busy = book.busy;
+
 /** Vergessen, was geantwortet hat (für Tests und eine neue Welt) */
 export function forgetOrte() {
-  told.clear();
-  ns.clear();
+  book.forget();
   blooms.clear();
   Object.assign(memo, {
     echo: ECHO_DEFAULT,
@@ -137,49 +148,15 @@ export function forgetOrte() {
   });
 }
 
-/**
- * Einträge aus einem früheren Spiel vergessen: Eine neue oder gewechselte Welt beginnt wieder bei Takt 0, alte Einträge
- * lägen dann in der Zukunft
- */
-function forgetLater(tick: number) {
-  for (const [k, a] of told) if (a.tick > tick) told.delete(k);
-  for (const [k, t] of blooms) if (t > tick) blooms.delete(k);
-  if (memo.humAt > tick) Object.assign(memo, { hum: 0, humAt: -1, bahnDay: -1 });
-  if (memo.echoAt > tick) Object.assign(memo, { echo: ECHO_DEFAULT, echoAt: -1 });
-  if (memo.whistle.at > tick) memo.whistle = { day: -1, n: 0, at: -Infinity };
-  if (memo.doorAt > tick) memo.doorAt = -Infinity;
-}
-
 /** Ein Ort, der gerade antwortet: Feld, Art, Zahl des Ereignisses (`n`) und wie weit (0 … 1) */
-export type Answer = { x: number; y: number; what: Ort; n: number; p: number };
+export type Answer = BookAnswer<Ort>;
 
 /** Die Orte, die zur Zeit `tick` (plus `frac` eines Takts) gerade antworten */
-export function answering(tick: number, frac = 0): Answer[] {
-  forgetLater(tick);
-  const out: Answer[] = [];
-  for (const [k, a] of told) {
-    const p = (tick - a.tick + frac) / ANSWER_TICKS[a.what];
-    if (p < 0 || p >= 1) continue;
-    const [x, y] = k.split(',').map(Number) as [number, number];
-    out.push({ x, y, what: a.what, n: ns.get(k) ?? 0, p });
-  }
-  return out;
-}
-
-/** Antwortet ein Ort der Art `what` (auf dem Feld `k` oder, als Ganzes, irgendwo) gerade? */
-function busy(tick: number, what: Ort, k?: string): boolean {
-  forgetLater(tick);
-  for (const [at, a] of told)
-    if (a.what === what && (!k || at === k) && tick >= a.tick && tick - a.tick < ANSWER_TICKS[what]) return true;
-  return false;
-}
+export const answering = (tick: number, frac = 0): Answer[] => book.answering(tick, frac);
 
 /** Ein Ort antwortet: merken (Bild) und das Ereignis (Ton, Hinführen) */
 function answer(tick: number, what: Ort, x: number, y: number, events: Answers, n = 0) {
-  const k = key(x, y);
-  if (WHOLE.has(what)) for (const [at, a] of told) if (a.what === what) told.delete(at);
-  told.set(k, { what, tick });
-  ns.set(k, n);
+  book.tell(tick, what, x, y, n);
   events.push({ type: 'sandort', x, y, ort: what, n });
 }
 
@@ -204,7 +181,7 @@ export function bahnHum(tick: number, day: number, x: number, y: number, events:
 
 /** Die Blüten im Kakteengarten: Feld und Takt, an dem sie aufgingen (das Bild zeigt sie bis zum Abend) */
 export function bloomOf(tick: number): ReadonlyMap<string, number> {
-  forgetLater(tick);
+  book.forgetLater(tick);
   return blooms;
 }
 

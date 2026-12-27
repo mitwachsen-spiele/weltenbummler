@@ -18,6 +18,9 @@
 // Plätschern und Ankunft (`rideFx`), leise in der Nacht am Lichtungsbett (`goodNight`, mitwachsen-muschelboot-look.ts).
 // W3 (Wasserbild): Glanzbilder, die nur etwa alle halbe Sekunde wechseln, und Schaum am Ufer (`waves`,
 // mitwachsen-wasser-bild.ts) statt des wandernden Glitzerns des Kerns.
+// W6 (Orte, die antworten): Gezeitenbecken, Lagune und Schilf unten (`decos`, mitwachsen-wasser-orte-look.ts), der
+// Leuchtturm, der Wasserfall, die oberen Halme, Fische, Ohr, Blasen und die Flaschenpost (`bodies`, gleich in 2D und 3D),
+// das leise Rauschen des Wasserfalls (`score`, mitwachsen-wasser-orte-bild.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -32,6 +35,8 @@ import { MUSCHEL_DECOS, muschelBodies, muschelDeco, muschelFx } from './mitwachs
 import { bootBodies, bootFx, rockDeco } from './mitwachsen-wasser-boot-look';
 import { waves } from './mitwachsen-wasser-bild';
 import { muschelbootBodies, muschelbootFx, muschelbootGoodNight } from './mitwachsen-muschelboot-look';
+import { ORTE_DECOS, orteDeco } from './mitwachsen-wasser-orte-look';
+import { orteBodies, orteScore } from './mitwachsen-wasser-orte-bild';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -53,6 +58,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     riff: riffDeco, // das Riff am Rand: helle, runde Felsen, nasser Fuß mit Schaum (W2)
     ...Object.fromEntries(MUSCHEL_DECOS.map((d) => [d, muschelDeco])), // Muschelrutsche (W7)
     moewenfels: rockDeco, // der Möwenfelsen im See, um ihn fährt das Glasbodenboot (W8)
+    ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Gezeitenbecken, Lagune, Schilf (W6)
   },
   crowns: true, // Felsen vor Figur, Tieren und Booten scheinen durch (W2, wie die Sandberge der Wüste)
   ground: () => null,
@@ -64,10 +70,12 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...muschelBodies(state, world, at), // die Muschelschale und die Spritzringe im Planschbecken (W7)
     ...bootBodies(state, world, at), // das Glasbodenboot samt Fenster unter Wasser (W8)
     ...muschelbootBodies(state, world, at), // das Muschelboot, das Pendel zur Lichtung (W10b)
+    ...orteBodies(state, world, at), // Leuchtturm, Wasserfall, Schilf, Fische, Flaschenpost (W6)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
-  // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste Treffen
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : wesenScore(e)),
+  // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste
+  // Treffen; ein Ort antwortet (W6): nur der Wasserfall rauscht leise
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (orteScore(e) ?? wesenScore(e))),
   // der Platsch am Ende der Rutschfahrt (W7); das Glasbodenboot (W8): Tuten, Glocke am Halt, an dem das Kind wartet;
   // das Muschelboot (W10b): Plätschern beim Anfahren, ein Ton beim Ankommen
   rideFx: (e, state) => muschelFx(e) ?? bootFx(e, state) ?? muschelbootFx(e),

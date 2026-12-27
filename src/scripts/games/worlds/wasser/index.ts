@@ -18,6 +18,11 @@
 // auf der Lichtung (`rules.vehicle`, mitwachsen-muschelboot.ts und mitwachsen-muschelboot-fahrt.ts; Bild und Ton in
 // mitwachsen-muschelboot-look.ts), sobald das Muscheltor offen ist, vom ersten Besuch an; nur an Land. Es lockt bis zur
 // ersten Fahrt (`haltSight`). Seine Fahrt der Öffnung von jedem Bett (mitwachsen-muschelboot-tor.ts) baut W11 ein.
+// W6 (Orte, die antworten): Leuchtturm (Antippen, `rules.bump`), Wasserfall mit dem Weg hinter dem Vorhang,
+// Fischschwarm am Ende des langen Stegs, Gezeitenbecken, Schilf mit Lagune und die Flaschenpost (nach jedem Schritt,
+// `rules.herald`, mitwachsen-wasser-orte.ts; Bau mitwachsen-wasser-orte-place.ts; Bild und Ton
+// mitwachsen-wasser-orte-look.ts und mitwachsen-wasser-orte-bild.ts); Glitzi führt hin (`ORTE_SIGHTS`), auch zu
+// Kokospalmen und Seegras.
 // Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
 // Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
@@ -45,19 +50,39 @@ import { muschelrutsche } from './mitwachsen-wasser-rutsche';
 import { glasboot } from './mitwachsen-wasser-boot';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { muschelboot } from './mitwachsen-muschelboot-fahrt';
+import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wasser-orte';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wasser',
   gate: 'wasser',
   build: buildWasser,
   place: placeWasser,
-  // die Schwimmer im See, getroffen vom Ufer, von Steg und Brücke (W5; sie brauchen die Welt, die `bump` nicht kennt)
-  // noch nichts zum Anstoßen (Orte, die antworten: W6); die Muschelrutsche (W7) und das Glasbodenboot (W8); das
-  // Muschelboot, das Pendel zur Lichtung (W10b)
-  rules: { bump: () => false, herald: SWIM_RULES, vehicle: muschelboot, more: [muschelrutsche, glasboot] },
-  // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5), zur
-  // Schale der Muschelrutsche (W7), zum Glasbodenboot (W8) und zum Muschelboot (W10b), je bis zur ersten Fahrt
-  sights: [...MEET_SIGHTS, ...SWIM_SIGHTS, haltSight(muschelrutsche), haltSight(glasboot), haltSight(muschelboot)],
+  // der Leuchtturm antwortet auf Antippen und Dagegenlaufen (W6); nach jedem Schritt die Schwimmer im See, getroffen
+  // vom Ufer, von Steg und Brücke (W5; sie brauchen die Welt, die `bump` nicht kennt), und die Orte, die antworten (W6);
+  // die Muschelrutsche (W7) und das Glasbodenboot (W8); das Muschelboot, das Pendel zur Lichtung (W10b)
+  rules: {
+    bump: orteBump,
+    herald: {
+      step: (...a) => {
+        SWIM_RULES.step(...a);
+        ORTE_RULES.step(...a);
+      },
+      meet: (...a) => SWIM_RULES.meet(...a) || ORTE_RULES.meet(...a),
+    },
+    vehicle: muschelboot,
+    more: [muschelrutsche, glasboot],
+  },
+  // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5), zu den
+  // Orten, die antworten (W6), zur Schale der Muschelrutsche (W7), zum Glasbodenboot (W8) und zum Muschelboot (W10b), je
+  // bis zur ersten Fahrt
+  sights: [
+    ...MEET_SIGHTS,
+    ...SWIM_SIGHTS,
+    ...ORTE_SIGHTS,
+    haltSight(muschelrutsche),
+    haltSight(glasboot),
+    haltSight(muschelboot),
+  ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: WASSER_FINE_MODELS, // die acht Arten fein (W5)

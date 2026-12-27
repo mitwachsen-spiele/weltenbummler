@@ -78,7 +78,7 @@ export const WASSER = {
   bay: { at: [7, -44] as Spot, rx: 6, ry: 9 },
   /** Die Insel mitten im See (Kreis), mit dem Leuchtturm in der Mitte; Sand am Ufer, innen Wiese */
   island: { at: [0, -24] as Spot, r: 7, beach: 2 },
-  /** Fußfelder des Leuchtturms (fest; der Leuchtturm selbst kommt mit W6, bis dahin ein Sockel als Platzhalter) */
+  /** Fußfelder des Leuchtturms (fest, ein Sockel aus hellem Stein; den Turm darauf zeichnet seit W6 das Paket als Körper) */
   tower: { x0: -1, y0: -25, x1: 1, y1: -23 },
   /**
    * Die Plankenbrücke vom Strand im Südwesten zur Insel, zwei Felder breit (Konzept Nr. 4): Planken nur über dem Wasser,
@@ -145,7 +145,7 @@ export const WASSER = {
    * wohnt dort (`spawnsOf` in worlds/wasser/mitwachsen-wasser-tiere.ts), die anderen drei verteilt der Seed über die ganze
    * Welt. Reiher und Zwergflusspferd am Schilf der Lagune im Osten, Krabbe und Seestern am Gezeitenbecken im Westen, der
    * Pelikan am Fuß der Plankenbrücke (dort sitzt er später auf den Pfosten), die Möwe auf der Insel am Leuchtturm. Alle
-   * auf dem Land; das flache Wasser der Becken kommt mit W6 und W7
+   * auf dem Land; das flache Wasser der Becken kam mit W6 und W7 (die Lieblingsorte bleiben frei)
    */
   animals: [
     { species: 'reiher', place: 'schilf', at: [23, -29] },
@@ -264,6 +264,44 @@ export const WASSER = {
       [15.4, -28.4],
     ] as readonly Spot[],
   },
+  // ——— Orte, die antworten (W6, worlds/wasser/mitwachsen-wasser-orte*.ts) ———
+  /**
+   * Die Orte, die antworten (Konzept Teil B „Orte, die antworten“: „Kein stummer Platz: Jeder Ort tut etwas, wenn Jonas
+   * hinkommt. Viele antworten nur mit Bewegung, damit die Welt ruhig klingt“):
+   * - `pools`: die Gezeitenbecken im Westen, je ein Rechteck flaches, begehbares Wasser (`Cell.bath` wie das
+   *   Planschbecken), zwei Felder neben den Lieblingsorten von Krabbe und Seestern (die bleiben Land);
+   * - `lagoon`: die kleine Lagune im Schilf im Osten (flaches Wasser mit Seerosen, darin taucht das Ohr des
+   *   Zwergflusspferds auf), `reeds` der Kreis des Schilfs um sie (Halbmesser; nur jedes Feld, das `reedAt` nimmt, und
+   *   nie ein Lieblingsort);
+   * - `fall`: der Wasserfall an der Klippe in der Nordostbucht. Hinter seinem Vorhang liegt die Nische `niche` (die
+   *   Felder an der Klippe, auf denen man steht); der Vorhang fällt an ihrer Kante zum See (`out`, eine Reihe nach Süden)
+   *   über `curtain` (quer, auch über das Wasser daneben) von der Felskante `top` Blöcke über dem Land; in `near` Feldern um
+   *   die Mitte `at` rauscht er leise, wenn das Kind herankommt;
+   * - `end`: das Ende des langen Stegs (seine letzte Reihe), dort springt der Fischschwarm über die Planken;
+   * - `post`: der Platz am Strand, an dem nach `nights` Nächten morgens die Flaschenpost liegt.
+   */
+  orte: {
+    pools: [
+      { x0: -29, y0: -31, x1: -28, y1: -30 },
+      { x0: -26, y0: -34, x1: -25, y1: -33 },
+    ] as readonly Block[],
+    lagoon: { x0: 24, y0: -31, x1: 25, y1: -29 },
+    reeds: { at: [24.5, -30] as Spot, r: 4 },
+    fall: {
+      niche: [
+        [19, -2],
+        [20, -2],
+      ] as readonly Spot[],
+      out: [0, -1] as Spot,
+      curtain: { u0: 18, u1: 20 },
+      at: [19.5, -2.5] as Spot,
+      top: 3,
+      near: 5,
+    },
+    end: { x0: 6, y0: -36, x1: 7, y1: -36 },
+    post: [-5, -61] as Spot,
+    nights: 3,
+  },
 } as const;
 
 /**
@@ -314,6 +352,45 @@ export const WASSER_COLORS = {
   /** Kokospalme: Stamm in grau-braunen Ringen, Wedel in sattem Grün (oben gleich der Karte, `WASSER_MAP.palm`) */
   stamm: ['#8c7258', '#a08568', '#b39a7c'] as const,
   wedel: ['#4f9a4a', '#69b45e'] as const,
+  // ——— Orte, die antworten (W6) ———
+  /**
+   * Leuchtturm: weiß mit Bändern in Meertürkis (nie Rot, nie Gold), Sockel aus hellem Stein, Umgang mit Geländer in
+   * Treibholzgrau, Laterne aus hellem Glas, Dach in dunklem Schiefer. Sein Licht (`licht`) ist warmweiß, nie Aktionsgold
+   */
+  turm: ['#e6e2da', '#f6f3ec'] as const,
+  turmBand: ['#4f9fae', '#6cb7c4'] as const,
+  sockel: ['#bdb6a8', '#d6d0c2'] as const,
+  umgang: ['#8f8a80', '#a7a297'] as const,
+  glas: ['#cfe9ee', '#e8f6f8'] as const,
+  dach: ['#4a5a63', '#5d6e77'] as const,
+  licht: '#fff6dc',
+  /** Tür in dunklem Meertürkis, Fenster schiefergrau, die Lampe aus (am Tag) blass */
+  turmTuer: '#3d6f78',
+  turmFenster: '#46616b',
+  lampeAus: ['#e2ddd0', '#ece8dd'] as const,
+  /** Wasserfall: Vorhang in zwei Blautönen (Streifen im Wechsel), Streifen und Schaum weiß, das Licht dahinter warmweiß */
+  fall: ['#6fbfd4', '#a3dceb'] as const,
+  fallHell: ['#8fd0e2', '#bde8f2'] as const,
+  gischt: '#f4fbfb',
+  hell: '#fffbe8',
+  /** Fischschwarm: silbriger Leib, Schwanz- und Rückenflosse dunkler in Meerblau */
+  fisch: ['#a9c4d2', '#d3e3ea'] as const,
+  fischFlosse: ['#5f86ab', '#7a9fc2'] as const,
+  /** Schilf: Halme grün, Kolben braun; Seerosen in der Lagune mit Blüte in hellem Rosa (kein Rot) */
+  halm: ['#6f9a4a', '#88b25c'] as const,
+  kolben: ['#7a5a3c', '#8c6a48'] as const,
+  seerose: ['#4f8f4a', '#62a45a'] as const,
+  bluete: '#f6d2dc',
+  /** Gezeitenbecken: Kiesel und kleine Muscheln am Grund */
+  kiesel: ['#b4ab9c', '#cfc7b8'] as const,
+  muschel: '#f3e2d2',
+  /** Flaschenpost: Glas hell meergrün, Korken, Papier; die Postkarte in Creme mit Rand in Meertürkis */
+  flasche: ['#5f9f8a', '#8cc4b0'] as const,
+  korken: ['#a07850', '#b88e62'] as const,
+  papier: '#f6efdf',
+  karte: ['#efe6d2', '#f8f2e4'] as const,
+  karteRand: '#5fb3c2',
+  marke: '#f0c0a4',
 };
 
 /**

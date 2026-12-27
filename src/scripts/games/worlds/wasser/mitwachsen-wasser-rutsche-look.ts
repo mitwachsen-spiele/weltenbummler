@@ -200,11 +200,11 @@ const SIDES = [
 
 /**
  * Planschbecken: knöcheltiefes, hell türkises Wasser über dem Sand (`WATER` hoch), zu jedem Nachbarn, der kein Becken
- * ist, ein Saum aus nassem Sand
+ * derselben Art ist, ein Saum aus nassem Sand (seit W6 auch Gezeitenbecken und Lagune, `flachwasser`)
  */
 export function poolBoxes(world: World, c: Cell, x: number, y: number): Box[] {
   const rim = 0.12;
-  const open = SIDES.map(([dx, dy]) => world.cell(x + dx, y + dy).deco !== 'planschbecken');
+  const open = SIDES.map(([dx, dy]) => world.cell(x + dx, y + dy).deco !== c.deco);
   const [n, e, s, w] = open.map((o) => (o ? rim : 0)) as [number, number, number, number];
   const out: Box[] = [[x + w, y + n, c.h, 1 - w - e, 1 - n - s, WATER, C.pool[0], C.pool[1]]];
   const [rs, rt] = C.poolRim;
@@ -301,14 +301,15 @@ function schaleBody(
 export const SPLASH = { drops: 8, r: 0.3, swell: 0.1, size: 0.06 } as const;
 
 /**
- * Spritzringe um die Füße der Figur, solange sie im Planschbecken steht (nicht während einer Fahrt): ein Ring aus
+ * Spritzringe um die Füße der Figur, solange sie im flachen Wasser steht (Planschbecken; seit W6 auch Gezeitenbecken
+ * und Lagune, jedes Feld mit `Cell.bath` der Wasserwelt; nicht während einer Fahrt): ein Ring aus
  * kleinen Tropfen knapp über dem Wasser, der sich langsam weitet und wieder enger wird (nach der Zeit, nie im Takt der
  * Regeln); bei reduzierter Bewegung und „Kamera bewegen: aus“ still in seiner Mitte
  */
 export function splashBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const { x, y } = state.player;
   const c = world.cell(x, y);
-  if (state.ride || c.deco !== 'planschbecken' || world.realm(x, y) !== 'wasser') return [];
+  if (state.ride || !c.bath || world.realm(x, y) !== 'wasser') return [];
   const still = at.reduced || at.calm;
   const r = SPLASH.r + (still ? SPLASH.swell / 2 : SPLASH.swell * (0.5 + 0.5 * Math.sin(at.now / 420)));
   return Array.from({ length: SPLASH.drops }, (_, k): RideBody => {

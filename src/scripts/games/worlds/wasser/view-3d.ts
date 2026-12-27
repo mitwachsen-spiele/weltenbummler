@@ -8,7 +8,9 @@
 // W7: Rutschfelsen, Treppe, Startplatz, Rinne und Planschbecken wie in 2D (mitwachsen-wasser-rutsche-look.ts); die
 // Schale kommt als Körper aus `View2D.bodies`. W8: der Möwenfelsen wie in 2D (mitwachsen-wasser-boot-look.ts); Boot und
 // Fenster unter Wasser kommen als Körper aus `View2D.bodies`. W3 (Wasserbild): Das Wasser des Sees schimmert langsam im
-// Shader, am Ufer liegt ein heller Schaumstreifen (`shimmer`, mitwachsen-wasser-bild.ts).
+// Shader, am Ufer liegt ein heller Schaumstreifen (`shimmer`, mitwachsen-wasser-bild.ts). W6: Gezeitenbecken, Lagune
+// und Schilf unten wie in 2D (mitwachsen-wasser-orte-look.ts); Leuchtturm, Wasserfall, obere Halme und Flaschenpost kommen
+// als Körper aus `View2D.bodies`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
@@ -20,6 +22,7 @@ import { riffDeco } from './mitwachsen-wasser-riff-look';
 import { MUSCHEL_DECOS, muschelDeco } from './mitwachsen-wasser-rutsche-look';
 import { rockDeco } from './mitwachsen-wasser-boot-look';
 import { shimmerMarks } from './mitwachsen-wasser-bild';
+import { ORTE_DECOS, orteDeco } from './mitwachsen-wasser-orte-look';
 
 const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
 /** Boden des Pfahlhauses (W4): Kachel aus Brettern statt eines Quaders über dem Boden (Füllrate, gemessen im Plan) */
@@ -35,6 +38,7 @@ export const view3d: View3D = {
     riff: riffDeco, // das Riff am Rand wie in 2D (W2), vor der Figur durchscheinend (`see`)
     ...Object.fromEntries(MUSCHEL_DECOS.map((d) => [d, muschelDeco])), // Muschelrutsche (W7)
     moewenfels: rockDeco, // der Möwenfelsen (W8), wie in 2D
+    ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Gezeitenbecken, Lagune, Schilf (W6), wie in 2D
   },
   ground: (c) => (deckFloor(c) ? DECK : null),
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)
