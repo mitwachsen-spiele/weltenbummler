@@ -21,7 +21,6 @@ import { walkable, wasserPlan, type placeWasser } from './mitwachsen-wasser';
 import {
   GREET_TICKS,
   SWIM_IDS,
-  SWIM_RULES,
   SWIM_SIGHTS,
   forgetGreet,
   greetOf,
@@ -240,7 +239,7 @@ describe('Treffen zu Fuß und vom Boot', () => {
 
   it('im Spiel: ein Schritt ans Ufer neben der Seekuh trifft sie; das Paket hängt die Regel an jeden Schritt und Takt', () => {
     const w = wasserWorld(1);
-    expect(pack.rules?.herald).toBe(SWIM_RULES);
+    expect(pack.rules?.herald).toBeDefined(); // seit W6 zusammen mit den Orten (`ORTE_RULES`)
     const sw = swimmersIn(w).find((s) => s.species === 'seekuh')!;
     const p = SWIM_SIGHTS[0]!
       .cells(w, initialState(w, {}))

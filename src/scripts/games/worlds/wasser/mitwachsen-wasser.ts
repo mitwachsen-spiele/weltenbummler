@@ -14,7 +14,8 @@
 // mitwachsen-chores.ts, Bild in mitwachsen-wasser-home-look.ts). Seit W7 die Muschelrutsche am Weststrand: Rutschfelsen,
 // Treppe aus Felsstufen, Startplatz, Rinne als Spirale um den Felsen und das begehbare Planschbecken
 // (mitwachsen-wasser-rutsche-place.ts). Seit W8 der Möwenfelsen im See östlich der Insel, um den das Glasbodenboot
-// fährt (mitwachsen-wasser-boot-place.ts). Der Grundriss hängt nicht vom Seed ab (`wasserPlan`). Alle Lagen [quer,
+// fährt (mitwachsen-wasser-boot-place.ts). Seit W6 die Gezeitenbecken und die Lagune im Schilf als flaches, begehbares
+// Wasser und das Schilf um die Lagune (mitwachsen-wasser-orte-place.ts). Der Grundriss hängt nicht vom Seed ab (`wasserPlan`). Alle Lagen [quer,
 // nach Norden] relativ zur Mitte des Raums (`WASSER_ROOM`), wie in src/data/games/worlds/wasser/mitwachsen-wasser.ts.
 // Muster: der Grundriss der Wüste (worlds/sand/mitwachsen-sand.ts, #217 Aufgabe 2). Teil des Welt-Pakets (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
@@ -40,6 +41,7 @@ import { spawnsOf } from './mitwachsen-wasser-tiere';
 import { riffHeights } from './mitwachsen-wasser-riff';
 import { placeRutsche } from './mitwachsen-wasser-rutsche-place';
 import { placeBoot } from './mitwachsen-wasser-boot-place';
+import { placeOrte } from './mitwachsen-wasser-orte-place';
 
 const [CX, CY] = WASSER.centre;
 const { rx, ry } = WASSER.shape;
@@ -249,7 +251,7 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h), ground: 'path', deco: 'steg', note: STEGS.indexOf(c.steg!) };
     case 'bridge':
       return { ...base(c.h), ground: 'path', deco: 'planke' };
-    case 'tower': // Fußfelder des Leuchtturms: nie begehbar; der Leuchtturm kommt mit W6
+    case 'tower': // Fußfelder des Leuchtturms: nie begehbar; den Leuchtturm zeichnet sein Paket als Körper (W6)
       return { ...base(c.h, 'stone'), deco: 'leuchtturm', solid: true };
     default:
       return base(c.h, c.ground);
@@ -306,6 +308,8 @@ export function buildWasser(
   placeRutsche(at, map, put);
   // der Möwenfelsen im See, um ihn fährt das Glasbodenboot (W8)
   placeBoot(at, map, put);
+  // die Orte, die antworten (W6): Gezeitenbecken und Lagune als flaches Wasser, Schilf darum
+  placeOrte(at, map, put);
   const home = placeHome('wasser', bed);
   homeGround(home, map, onWay, put);
   const reach = reachOf(home.wake, map);

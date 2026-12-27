@@ -204,7 +204,7 @@ export type Deco =
   | 'riff' // Riff aus hellen Felsen am Rand der Wasserwelt (fest; hier endet die Welt; Platzhalter bis W2, dort Form, Schaum und Kontrast)
   | 'steg' // Planke eines Stegs der Wasserwelt über dem See (begehbar; `note` welcher: 0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg)
   | 'planke' // Planke der Plankenbrücke vom Strand zur Insel (begehbar; Seilgeländer und Knarren kommen später)
-  | 'leuchtturm' // Fußfeld des Leuchtturms auf der Insel (fest; der Leuchtturm selbst kommt mit W6, bis dahin ein Sockel)
+  | 'leuchtturm' // Fußfeld des Leuchtturms auf der Insel (fest; Sockel; den Leuchtturm zeichnet sein Paket als Körper, #235 W6)
   | 'pfahlhaus' // Rückwand des Pfahlhauses am Bett der Wasserwelt (fest, `shelterStem`; trägt im Bild Pfähle und das Schilfdach, #235 W4)
   | 'diele' // Bodenbrett im Pfahlhaus (begehbar, wie die Wiese: Tiere wohnen dort, bei Regen stehen sie unter dem Dach)
   | 'kokospalme' // Kokospalme am Strand und auf der Insel: Hineinlaufen legt Kokosnüsse in den Korb, sie wachsen langsam nach (fest)
@@ -215,6 +215,7 @@ export type Deco =
   | 'rutschfels' // Rutschfelsen der Muschelrutsche (fest; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W7)
   | 'felsstufe' // Felsstufe der Treppe auf den Rutschfelsen (begehbar; #235 W7)
   | 'planschbecken' // Planschbecken am Fuß der Muschelrutsche: flaches Wasser, begehbar (`bath`), füllt den Eimer nie (#235 W7)
+  | 'flachwasser' // Gezeitenbecken und Lagune im Schilf der Wasserwelt: flaches Wasser, begehbar (`bath`, `note` 0 Becken, 1 Lagune), füllt den Eimer nie (#235 W6)
   | 'moewenfels' // Möwenfelsen im See östlich der Insel, um ihn fährt das Glasbodenboot (fest, im Wasser; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W8)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes

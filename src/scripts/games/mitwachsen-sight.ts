@@ -29,6 +29,7 @@ import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
 import { canStep, standHeight, type World } from './mitwachsen-world';
 import { SANDORT_SIGHT } from './mitwachsen-sandort-sight';
+import { WASSERORT_SIGHT } from './mitwachsen-wasserort-sight';
 
 /** So weit (Felder, Luftlinie) hört man den Ruf */
 export const HEAR = 16;
@@ -122,11 +123,12 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldteich: 'wald:biberteich', // am Biberteich geschöpft
   gondelzahl: 'wald:gondelzahlen', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
   sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
+  wasserort: null, // Orte der Wasserwelt (#235 W6): ein Ereignis für alle, gefunden je Ort (`WASSERORT_SIGHT`)
   innenwesen: null, // Wesen drinnen (#234 P9, P10): je Art gefunden, wenn eins antwortet (`innen:<art>`, `sightOf`)
 };
 
-// Orte der Wüstenwelt je Ort (`SANDORT_SIGHT`, eigene Datei seit #217 Aufgabe 11b)
-export { SANDORT_SIGHT };
+// Orte der Wüstenwelt je Ort (`SANDORT_SIGHT`, eigene Datei seit #217 Aufgabe 11b), der Wasserwelt (#235 W6)
+export { SANDORT_SIGHT, WASSERORT_SIGHT };
 
 /**
  * Kennung der Sehenswürdigkeit eines Wesens drinnen (#234 P10): je Art (`innen:mumie`); gefunden, sobald eins dieser Art
@@ -140,6 +142,7 @@ export const innenSight = (who: string) => `innen:${who}`;
  */
 function sightOf(e: { type: string }): string | null | undefined {
   if (e.type === 'sandort') return SANDORT_SIGHT[(e as Extract<PackEvent, { type: 'sandort' }>).ort];
+  if (e.type === 'wasserort') return WASSERORT_SIGHT[(e as Extract<PackEvent, { type: 'wasserort' }>).ort];
   if (e.type !== 'innenwesen') return (SIGHT_OF as Record<string, string | null | undefined>)[e.type];
   const w = e as Extract<PackEvent, { type: 'innenwesen' }>;
   return w.act === 'antwort' ? innenSight(w.who) : null;

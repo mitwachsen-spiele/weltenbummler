@@ -315,16 +315,17 @@ export const RULES: Rule[] = [
       // Bogen-Modul und dem gemeinsamen Weg der Rutschen `mitwachsen-ride-slide.ts`), W8 das Glasbodenboot (Runde,
       // Halte, Möwenfelsen, Boot, Fenster unter Wasser, Ton; das Tempo aus dem Bogen `paceOf`), W10b das Muschelboot
       // (Halte, Modell, Bild, Ton; dazu die gemeinsamen Module für Bodenfahrzeuge `mitwachsen-ride-ground.ts`,
-      // `mitwachsen-ride-tor.ts` und neu `mitwachsen-ride-pendel.ts`, die das Paket mit der Wüste teilt); hinter
+      // `mitwachsen-ride-tor.ts` und neu `mitwachsen-ride-pendel.ts`, die das Paket mit der Wüste teilt), W6 die Orte, die
+      // antworten (Regeln, Bau, Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost); hinter
       // `WASSER_LIVE`, bis W11 nur per Entwickler-Schalter geholt
       { chunks: /\/welt-wasser\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wasser-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wasser)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 107,9 KB (27.12.2026, W10b: das Muschelboot samt den gemeinsamen Modulen für Bodenfahrzeuge, die erst
-    // jetzt mitkommen; über der Grenze von 81,4 KB aus W8, davor 77,2 KB mit W3): Grenze nach gemessen + 10 % (die
-    // Wüste brauchte am Ende gut 180 KB; die Wasserwelt wächst mit jeder Lieferung nach der Regel)
-    budget: 118.7 * 1024,
+    // Gemessen 127,0 KB (27.12.2026, W6: die Orte, die antworten, gut 19 KB; über der Grenze von 118,7 KB aus W10b,
+    // davor 107,9 KB gemessen): Grenze nach gemessen + 10 % (die Wüste brauchte am Ende gut 180 KB; die Wasserwelt
+    // wächst mit jeder Lieferung nach der Regel)
+    budget: 139.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

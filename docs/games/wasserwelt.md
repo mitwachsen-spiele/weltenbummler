@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W7 (Muschelrutsche), W8 (Glasbodenboot) und W10b (Muschelboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W6 (Orte, die antworten), W7 (Muschelrutsche), W8 (Glasbodenboot) und W10b (Muschelboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -33,8 +33,8 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | W2 | Riff als Rand (**gebaut**, unten) | 2D, 3D und Kontrast | W1 |
 | W3 | Wasserbild (**gebaut**, unten) | Schimmern, Schaum, Glanz in 2D, Bildrate am Bett und über dem See (nur, wenn die Probe aus W0 gut war) | W1 |
 | W4 | Zuhause (**gebaut**, unten) | Pfahlhaus mit Bett, Tröge, Kokosnüsse und Seegras, die langsam nachwachsen | W1 |
-| W5 | Tiere | 8 × 4; Schwimmer an festen Stellen in Treffweite vom Ufer, Treffen vom Boot über `onTick`; Prüfung auf doppelte Arten über alle Gegenden | W1 |
-| W6 | Orte, die antworten | Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost | W4, W5 |
+| W5 | Tiere (**gebaut**, unten) | 8 × 4; Schwimmer an festen Stellen in Treffweite vom Ufer, Treffen vom Boot über `onTick`; Prüfung auf doppelte Arten über alle Gegenden | W1 |
+| W6 | Orte, die antworten (**gebaut**, unten) | Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost | W4, W5 |
 | W7 | Muschelrutsche (**gebaut**, unten) | ins Planschbecken; `bath` wird nicht umbenannt, der Abdruck der Lava-Welt bleibt | W1 |
 | W8 | Glasbodenboot (**gebaut**, unten) | Schleife mit Halten an den Stegenden, Aussteigen nie ins Wasser, Fenster unter Wasser in 3D und 2D | W1 |
 | W10a | Umbau | Weg und Öffnungsfahrt des Seglers allgemein ins gemeinsame Modul für Pakete; Segler-Tests bleiben grün | Wüste Aufgabe 10 |
@@ -126,7 +126,7 @@ Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`WASSER` in `src/dat
 - **Fläche:** Ellipse 36 × 42 (aus W0), die hinteren Ecken abgeschnitten wie in der Wüste, hier um die Lage des Betts: |quer − 3| + (Norden − Mitte) ≤ 43 (`WASSER.corner`). Weiter lägen Felder über 80 Schritte vom Bett. Was abgeschnitten ist, wird Riff; im Norden reicht der See an die Klippe (dort fällt später der Wasserfall). Ringsum das **Riff** (`riff`, fest, Gegend `border`): bis W2 ein Platzhalter aus zwei Stufen heller Felsen.
 - **Bett** bei (3, −63) am Strand rechts der Mündung (näher geht nicht, ohne die 80 Schritte zu reißen: unten „Bett näher an die Mündung?“); bis W4 stehen dort nur Bett, Wiese und zwei Tröge (`HOMES.wasser`). Davor die **Bucht** (Ellipse 6 × 9 um (7, −44)), in die der **lange Steg** führt.
 - **See:** Ellipse 20 × 28 um (0, −12) samt Bucht, im Norden bis an die Klippe; tiefes Wasser, eine Stufe tiefer, nie begehbar. An einem Stück: Brücke und Stege teilen ihn nicht (das Glasbodenboot, W8, kommt überall hin).
-- **Insel:** Kreis mit Halbmesser 7 um (0, −24), Sand am Ufer, innen Wiese, in der Mitte der **Sockel des Leuchtturms** (3 × 3, fest; der Leuchtturm kommt mit W6).
+- **Insel:** Kreis mit Halbmesser 7 um (0, −24), Sand am Ufer, innen Wiese, in der Mitte der **Sockel des Leuchtturms** (3 × 3, fest; den Leuchtturm darauf brachte W6).
 - **Plankenbrücke** (`planke`) vom Strand im Südwesten zur Insel, zwei Felder breit, 2 × 11 Planken über dem Wasser, westlich der Insel. Sie ist der einzige Weg zu Fuß auf die Insel (Test); die Runde des Glasbodenboots liegt im Osten um den Möwenfelsen und kreuzt sie nicht.
 - **Stege** (`steg`, zwei Felder breit, Planken nur über dem Wasser, auf der Höhe des Landes; `Cell.note` sagt welcher; die Bretter liegen quer zur Laufrichtung, auch im gedrehten Gang: läuft man längs x der Karte, steht `RUN_X` in `note`, ebenso bei der Brücke): der **lange Steg** vom Pfahlhaus durch die Bucht in den See (Halt 1, am Ende der Fischschwarm), der **Inselsteg** an der Ostseite der Insel (Halt 2), der **Buchtsteg** in der Nordostbucht unter dem Wasserfall (Halt 3), der **Tauchsteg** an der Nordspitze der Insel (schläft bis zum Teil unter Wasser). Die drei Halte liegen mindestens 8 Felder auseinander (Konzept), an jedem Ende ist ringsum Wasser.
 - **Strand und Wiese:** Sand, wo Wasser höchstens 3 Felder weit ist, und im Süden bis 10 Reihen vor das Bett; sonst Wiese.
@@ -309,7 +309,7 @@ Welt-Paket Wasser 29,3 KB (30 030 Bytes; vorher 25,9 KB), über der Grenze 28,6 
 ### Offen
 
 - Mit Jonas ansehen, ob er das Riff auf den ersten Blick als Rand erkennt.
-- Der Wasserfall an der Klippe kommt mit W6; der Schaum am Ufer des Sees kam mit W3.
+- Der Wasserfall an der Klippe kam mit W6; der Schaum am Ufer des Sees kam mit W3.
 - Bildrate auf Jonas' Gerät (W12).
 
 ### Tests
@@ -417,7 +417,7 @@ In 3D kostet das Dach (ohne Dach 41,5–42,6), wie das Zelt der Wüste (34 → 2
 ### Offen
 
 - Bildrate in 3D am Bett (36 statt 46 Bilder je s im Container) auf Jonas' Gerät messen, mit Riff und Wasserbild (W3, W12; das Riff kostet im Container nichts, Abschnitt „W2“).
-- Vorlieben der Arten für Seegras oder Kokosnüsse (die Seekuh mag Seegras) mit den Tieren (W5); Glitzi führt zu Palmen und Seegras mit den Orten (W6); die Otter wohnen neben dem Pfahlhaus und die rosa Muschel liegt auf der Decke (W11); Licht im Pfahlhaus am Abend mit Abend und Gute Nacht.
+- Vorlieben der Arten für Seegras oder Kokosnüsse (die Seekuh mag Seegras) mit den Tieren (W5); Glitzi führt zu Palmen und Seegras mit den Orten (seit W6 gebaut); die Otter wohnen neben dem Pfahlhaus und die rosa Muschel liegt auf der Decke (W11); Licht im Pfahlhaus am Abend mit Abend und Gute Nacht.
 - Mit Jonas ansehen, ob er Kokosnüsse und Seegras erkennt.
 
 ### Tests
@@ -512,6 +512,61 @@ Alle aus der Pentatonik, aufsteigend wie im Konzept, ohne Gleiten, höchstens 0,
 ### Tests
 
 `worlds/wasser/mitwachsen-wasser-tiere.test.ts` (Namen und Reihenfolge, Schwimmer mit `herd` 0, Töne, Gangarten, Tricks, Modelle fein mit Zusatzteilen in der Hülle, Farben ohne Rot, Gold und Lila, in der Leiste im eigenen Platz samt Rahmen, Aussehen je Art, Größe, Fragezeichen über dem Kopf; Lieblingsorte in ihren Orten, Seeds 1–20 im tiefen Lauf und 209, 660: alle 24 Tiere an Land auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, die Möwe auf der Insel; jedes lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser und nie aus der Welt; ohne Paket und ohne Schalter keine Wohnorte; Leiste samt Schwimmern; Begegnung; Glitzi führt hin; Ruf; Futter), `worlds/wasser/mitwachsen-wasser-schwimmer.test.ts` (Plan: tiefes Wasser, Treffweite von Brücke und Stegen, Abstand; gebaut in den Seeds an derselben Stelle auf Wasser, je ein erreichbares Ufer; Treffen zu Fuß einmal je Art, nicht im Fahrzeug, im Schlaf, von weit weg; im Spiel mit dem Paket; vom Boot über `Vehicle.pass`; beim Treiben mit dem ganzen Körper über freiem Wasser; Bild: über der Wasserlinie, nur nahe der Figur, still bei reduzierter Bewegung, Sprünge unregelmäßig, Gruß beim Treffen; Ton), `src/data/games/mitwachsen-arten.test.ts` (keine Art doppelt über alle Gegenden), `mitwachsen-greet.test.ts` (Tricks der Wasserwelt), `mitwachsen-wasser-live.test.ts` (Gegend mit ihren acht Arten, Abdrücke unverändert), `mitwachsen-dev.test.ts` und `mitwachsen-album.test.ts` (Wasserwelt mit Tieren), Browser-Test „Spiel: die acht Tierarten der Wasserwelt, an Land und im See, treffen, ohne Fehler“ (2D und 3D).
+
+## W6: Orte, die antworten (#235, 27.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-wasser-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=wasser`. Konzept Teil B „Orte, die antworten“ (Tabelle der Orte: „Kein stummer Platz: Jeder Ort tut etwas, wenn Jonas hinkommt. Viele antworten nur mit Bewegung, damit die Welt ruhig klingt“) und die Liste „Alle Töne der Wasserwelt“. Muster waren die Orte der Wüste (Aufgabe 5, `worlds/sand/mitwachsen-sand-orte*.ts`): dieselbe Form (Antwort je Ort mit Dauer, einmal je Mal, Körper für das Bild, `orteScore`), eigener Code der Wasserwelt, weil Pakete einander nicht importieren.
+
+### Gebaut
+
+- **Regeln** (`worlds/wasser/mitwachsen-wasser-orte.ts`, Ereignis `wasserort` mit `ort` in `mitwachsen-pack-types.ts`): Der Leuchtturm antwortet auf Antippen und Dagegenlaufen (`rules.bump`, die Figur bleibt stehen); alles andere nach jedem Schritt (`ORTE_RULES` zusammen mit `SWIM_RULES` im `rules.herald` des Pakets), nur in der Wasserwelt, nie im Schlaf oder im Fahrzeug. Solange ein Ort antwortet (`ANSWER_TICKS`, 2 bis 9 s), antwortet er nicht noch einmal.
+- **Leuchtturm** (Körper, `mitwachsen-wasser-orte-turm.ts`; alle Körper stellt `orteBodies` in `mitwachsen-wasser-orte-bild.ts` zusammen): auf den 3 × 3 Feldern der Insel ein Sockel aus hellem Stein (`towerBoxes` in `mitwachsen-wasser-look.ts`, statt des weißen Platzhalters aus W1), darauf der Turm als Wegzeichen (`landmark`: über dem Nebel zu sehen): weißer Schaft in sechs Lagen, jede zweite in Meertürkis, Tür und zwei Fenster zur Kamera, Umgang mit Geländer, Laterne mit Glas, Schieferdach in Stufen, gut 4,5 Blöcke hoch; durchscheinend, wenn die Figur dicht hinter ihm steht (`towerSheer`). Die **Lampe** leuchtet am Abend warmweiß (`#fff6dc`, `glow` und `halo`; ab `RideAt.evening` 0,5 wie die Laterne des Muschelboots) und wirft Licht auf den Umgang (so sieht man sie auch von oben in 3D), nie in Aktionsgold. Antwortet er, dreht sich ein Lichtstrahl aus fünf kleinen warmweißen Würfeln einmal langsam um die Lampe (32 Stellungen in 4,8 s), und eine Möwe gleitet herbei, landet auf dem Geländer und fliegt am Ende wieder auf (Konzept: „Licht dreht sich einmal langsam, Möwe landet“; W5 offen: „die Möwe landet auf dem Leuchtturm“). Still.
+- **Wasserfall** (Körper, `mitwachsen-wasser-orte-fall.ts`): an der Klippe der Nordostbucht über der Nische aus W1 (`WASSER.orte.fall`) eine Felskante mit Wasser obenauf und davor der Vorhang aus fallendem Wasser, drei Felder breit, je Feld vier Streifen in zwei Blautönen vom Fels bis aufs Wasser bzw. den Boden, helle Streifen gleiten hinab (10 Stellungen, je Streifen eigene Phase), am Fuß Gischt. Steht die Figur davor oder dahinter, **teilt sich der Vorhang** um sie (die Streifen bei ihr fehlen). In der Nische dahinter ist es **heller**: ein warmweißer Schein am Boden und langsam steigende Lichtpünktchen; Vorhang und Felskante werden durchscheinend (`sheer`, der Vorhang mit `veil`). Gezeichnet nur, wenn die Figur höchstens 26 Felder entfernt ist. Ton: siehe unten.
+- **Fischschwarm** (Körper, ebenda): Kommt die Figur ans Ende des langen Stegs, springen fünf silbrige Fische nacheinander in einem Bogen über die Planken (abwechselnd hin und her, 1,2 Blöcke hoch) und platschen mit vier Tropfen zurück. Einmal je Ankunft, still.
+- **Gezeitenbecken** (`flachwasser`, `note` 0, `Cell.bath`; Bau `mitwachsen-wasser-orte-place.ts`): zwei Becken zu 2 × 2 Feldern im Westen um die Lieblingsorte von Krabbe und Seestern, knöcheltiefes, hell türkises Wasser auf Sand wie das Planschbecken (Saum aus nassem Sand), am Rand Kiesel und eine kleine Muschel (`mitwachsen-wasser-orte-look.ts`). Hineinlaufen: Spritzringe um die Füße (`splashBodies` gilt seit W6 für jedes flache Wasser der Wasserwelt), drei Blasen steigen; der nächste Seestern und die nächste Krabbe in 6 Feldern zeigen ihren Trick (Seestern dreht sich, Krabbe läuft seitwärts: `greets` am Ereignis, die Spielseite ruft `greet`; Konzept „Seestern dreht einen Arm, Krabbe winkt“). Nur die Tiertöne beim Treffen.
+- **Schilf und Lagune**: im Osten eine kleine Lagune aus 2 × 3 Feldern flachem Wasser (`flachwasser`, `note` 1) mit Seerosenblättern, auf jedem zweiten Feld eine hellrosa Blüte; darum Schilf (`reed`, begehbar wie am Teich der Lichtung) im Kreis mit Halbmesser 4 auf etwa drei von fünf Feldern, nie auf einem Lieblingsort. Unten stehen je Feld drei Halme und zwei Blätter fest (Deko), die oberen Halme mit braunen Kolben sind Körper in der Nähe der Figur (16 Felder). Hineinlaufen: Eine **Welle** läuft von der Figur aus durch das Schilf, die Halme neigen sich von ihr weg (drei Stufen, acht Richtungen); in der Lagune taucht ein **Ohr des Zwergflusspferds** samt Augen auf, zwei Blasen steigen. Still.
+- **Flaschenpost** (Körper `mitwachsen-wasser-orte-post.ts`; gespeichert in `packs.wasser.post`: ab welchem Tag die Nächte zählen, wie viele Karten gelesen): Beim ersten Schritt in der Wasserwelt beginnen die Nächte zu zählen. Nach **drei Nächten** (`WASSER.orte.nights`, `State.day`) liegt morgens eine Flasche am Strand südwestlich des Pfahlhauses (Glas in Meergrün, Korken, darin Papier). Läuft das Kind hinein, steigt eine **Postkarte** auf (Creme, Rand in Meertürkis, Briefmarke in Pfirsich), darauf ein Tier aus einer anderen Welt, das das Kind schon getroffen hat (der Reihe nach, ohne Arten der Wasserwelt; ohne eins der Hase der Lichtung), und sinkt nach 9 s wieder; dann zählen die Nächte neu. „Kommt nach Nächten, nicht nach Zufall“. Still.
+- **Hinführen** (`ORTE_SIGHTS`, gefunden durch `WASSERORT_SIGHT` in `mitwachsen-wasserort-sight.ts`): Glitzi führt zu Leuchtturm, Wasserfall (hinter den Vorhang), Fischschwarm, Gezeitenbecken, Schilf, zur liegenden Flaschenpost und zu Kokospalmen und Seegras (W4 offen), je bis zum ersten Mal. Gerufen wird still, nur am Wasserfall sein Rauschen. Pflücken an Palme und Seegras meldet sie als gefunden.
+- **Karte**: flaches Wasser hell türkis wie das Planschbecken (`WASSER_MAP.becken`).
+
+### Töne dieser Lieferung
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Herankommen an den Wasserfall (in 5 Feldern, vorher weiter weg) | leises Rauschen ohne Tonhöhe und ohne Takt (`RAUSCH`: zwei weiche Rauschen, 1,8 s und 1,2 s, 0,014 und 0,008) | höchstens einmal je 30 s plus 0 bis 10 s Streuung aus Takt und Feld, sonst still |
+| Leuchtturm, hinter dem Vorhang, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost, Palmen, Seegras | still (nur Bewegung); am Becken klingen nur die Tiere beim ersten Treffen wie immer | – |
+
+Nichts klingt von selbst: 10 Minuten Stillstand am Bett und in der Nische hinter dem Wasserfall: kein Ort antwortet (Test).
+
+### Gemessen
+
+**Seed-Verschiebung: keine** außerhalb der Wasserwelt: Der Bau setzt Becken, Lagune und Schilf nur auf freies Land seiner Orte (`placeOrte` nach dem Boot, vor dem Zuhause); die Abdrücke ohne und mit Schalter bleiben (`mitwachsen-wasser-live.test.ts`), alle Tests der Wasserwelt (Grundriss, Tiere, Rutsche, Boote) unverändert grün.
+
+**Paketzeile:** Welt-Paket Wasser 127,0 KB (vorher 107,9 KB gemessen, Grenze 118,7 KB): gut 19 KB für Regeln, Bau und Bild der sechs Orte. Nach der Regel gemessen + 10 % = 139,7 KB (`scripts/verify-bundles.ts`). Kern nicht berührt außer dem Ereignistyp, dem Ding `flachwasser`, seiner Kartenfarbe und dem Trick der Tiere am Becken (wenige Zeilen).
+
+**Bildrate:** nicht gemessen (nur schnelle Prüfungen in dieser Lieferung); der Wasserfall zeichnet nur in 26 Feldern um die Figur (drei Felder zu je vier Streifen, Kante, Gischt), die oberen Halme nur in 16 Feldern. Messen mit W12 auf Jonas' Tablet.
+
+**Bilder:** Leuchtturm bei Tag, beim Antippen mit Lichtstrahl und Möwe, am Abend; Wasserfall von vorn und hinter dem Vorhang; Fischschwarm am Stegende; Gezeitenbecken mit Spritzringen; Schilf mit Welle und Ohr in der Lagune; Flasche am Strand und Postkarte mit dem Fuchs, je in 2D und 3D (Seed 1).
+
+### Selbst entschieden (nächst am Issue und Konzept)
+
+1. **Wo die Orte liegen:** in den Orten des Grundrisses aus W1 (`WASSER.places`), neue Maße in `WASSER.orte`: die Becken am Gezeitenbecken um die Lieblingsorte von Krabbe und Seestern (beide bleiben frei), die Lagune in der Mitte des Schilfs, die Nische hinter dem Wasserfall dort, wo W1 Land unter der Klippe der Nordostbucht ließ, der Fischschwarm am Ende des langen Stegs (Konzept: „am Steg“), die Flaschenpost am Strand nahe dem Pfahlhaus (8 Felder vom Bett, das Kind findet sie morgens).
+2. **Becken und Lagune als eigenes Ding** (`flachwasser` mit `Cell.bath`, wie das Planschbecken aus W7): begehbar, füllt den Eimer nie, in 2D und 3D dieselben Quader; Becken und Lagune trennt `note`.
+3. **Leuchtturm, Wasserfall und Flaschenpost sind Körper, keine Felder:** So steht der Turm hoch über dem Nebel (`landmark`), der Vorhang teilt sich um die Figur und die Flasche liegt nur, wenn sie da ist; der Grundriss bleibt, wie er war.
+4. **Krabbe „winkt“ mit ihrem Trick** (`sidle`, seitwärts) und der Seestern dreht sich (`twirl`): Die Tiere haben keine eigenen Arm-Animationen; ihr Trick beim ersten Treffen ist die nächste Geste, über `greets` am Ereignis (die Spielseite ruft `greet` wie beim Treffen).
+5. **Das Ohr im Schilf gehört nicht zu einem Tier der Herde:** Es taucht aus der Lagune auf, auch wenn kein Zwergflusspferd in der Nähe ist (Konzept: „ein Zwergflusspferd-Ohr taucht auf“), und zählt nicht als Treffen.
+6. **Flaschenpost nach drei Nächten**, gezählt ab dem ersten Schritt in der Wasserwelt bzw. ab der letzten Karte: Das Konzept sagt „nach ein paar Nächten“; drei ist die kleinste Zahl, die nicht jeden Morgen ist.
+7. **Das Rauschen nur beim Herankommen** und höchstens alle 30 s mit Streuung (wie die singende Düne der Wüste), nie im Takt; ohne Rauschen bleibt der Ort still (kein Ersatzton).
+
+### Offen
+
+- Mit Jonas ansehen, ob er den Vorhang als Wasserfall erkennt und die Karte der Flaschenpost liest (Tier wiedererkannt?).
+- Der Pelikan auf den Pfosten der Brücke und der Reiher im flachen Wasser der Lagune (W5 offen) sind nicht Teil von W6 (Issue nennt nur die sechs Orte): bleiben offen.
+- Bildrate am Wasserfall und am Schilf auf Jonas' Tablet messen (W12).
+
+### Tests
+
+`worlds/wasser/mitwachsen-wasser-orte.test.ts` (neu: gebaut in Seeds 1–20 im tiefen Lauf, sonst 1, 2, 3, 16, und 209: Becken, Lagune, Schilf, Leuchtturm, Nische, Stegende, Platz der Flaschenpost da, begehbar und vom Bett erreichbar, Lieblingsorte frei; Leuchtturm antwortet beim Antippen, einmal je Mal; Wasserfall rauscht beim Herankommen, Nische antwortet; Rauschen höchstens alle 30 s mit Streuung; Fischschwarm einmal je Ankunft; Gezeitenbecken mit Trick von Seestern und Krabbe; Schilf als Ganzes; Flaschenpost nach drei Nächten, Karte der Reihe nach, gespeichert; nicht im Schlaf, nicht außerhalb; Gefundenes aus dem Pflücken; Hinführen; Töne; 10 Minuten Stille; Bild: Felder, Farben, 2D gleich 3D, Lampe am Abend, Antworten, still bei reduzierter Bewegung, kein Gold), angepasst: `worlds/wasser/mitwachsen-wasser-schwimmer.test.ts` (das Paket hängt die Schwimmer jetzt zusammen mit den Orten an), Listen der Pakettypen in `worlds/wald/mitwachsen-wald-toene.test.ts` und `worlds/sand/mitwachsen-sand-toene.test.ts`.
 
 ## W7: Muschelrutsche (#235, 26.12.2026)
 
