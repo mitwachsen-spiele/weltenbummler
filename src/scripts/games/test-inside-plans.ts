@@ -3,7 +3,9 @@
 // Glutküche (worlds/glutkueche/mitwachsen-glutkueche.test.ts) teilen es; jeder Ort gibt nur seine Pläne, Treppen, Tür
 // und was begehbar ist (`planTools`). Seit #255 X4a dazu: Stücke in der Wand (`inWallProblems`), feste Stücke ohne Weg
 // rundherum (`leansOnWall`), Spitzkehren (`turnsBack`), der Geheimweg über Zonen in Zahlen (`secretWay`) und die
-// Abzweigungen je Raum (`branchesPerRoom`, Hub-Seite: „höchstens eine Abzweigung je Raum“).
+// Abzweigungen je Raum (`branchesPerRoom`, Hub-Seite: „höchstens eine Abzweigung je Raum“). Seit #255 X5a wahlweise
+// Sprünge (`links`, die Hüpfkanten des Wolkenschlosses): Ein Sprung über eine Lücke zählt wie ein Schritt, mit ihm
+// rechnen Rückweg (`stepsBack`) und Hauptweg (`shortestWay`); ohne `links` bleibt alles wie vorher.
 
 import type { GeheimPlan, PlanCell } from './mitwachsen-inside-geheim';
 import {
@@ -56,10 +58,59 @@ export type PlanSetup = {
   door: { floor: string; ch: string };
   /** Was für die Prüfungen begehbar ist (ein Bett drinnen zählt fest, wie in der gebauten Welt) */
   walk: (ch: string) => boolean;
+  /**
+   * Wahlweise (seit #255 X5a): Sprünge einer Zone als Paare von Feldern [Kante, Ziel] (Reihe von unten), die in beide
+   * Richtungen wie ein Schritt zählen, etwa die Hüpfkanten über eine Lücke im Wolkenschloss
+   */
+  links?: (f: InsideFloor) => readonly (readonly [FloorCell, FloorCell])[];
 };
 
+/** Sprünge über Lücken (seit #255 X5a): Nachbarn über `links` und Schritte zu Fuß samt Sprüngen */
+function jumpTools({ walk, links }: Pick<PlanSetup, 'walk' | 'links'>) {
+  /** Die Sprünge einer Zone je Feld ("c,r" → Ziele), in beide Richtungen */
+  const jumpsOf = (f: InsideFloor) => {
+    const out = new Map<string, FloorCell[]>();
+    for (const [a, b] of links?.(f) ?? [])
+      for (const [x, y] of [
+        [a, b],
+        [b, a],
+      ] as const)
+        out.set(x.join(','), [...(out.get(x.join(',')) ?? []), y]);
+    return out;
+  };
+  /** Die Nachbarn eines Felds zu Fuß (vier Nachbarn) und über Sprünge */
+  const nextTo = (jumps: ReadonlyMap<string, readonly FloorCell[]>, [c, r]: FloorCell): FloorCell[] => [
+    ...NEAR.map(([dc, dr]) => [c + dc, r + dr] as FloorCell),
+    ...(jumps.get(`${c},${r}`) ?? []),
+  ];
+  /**
+   * Schritte von den Feldern mit einem Zeichen aus `from` zu jedem begehbaren Feld wie `stepsFrom`, dazu über die
+   * Sprünge der Zone (`links`); ohne Sprünge genau `stepsFrom`
+   */
+  const stepsVia = (f: InsideFloor, from: (ch: string) => boolean) => {
+    const jumps = jumpsOf(f);
+    if (!jumps.size) return stepsFrom(f, from, walk);
+    const { w, h } = floorSize(f);
+    const dist = new Map<string, number>();
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++) if (walk(planAt(f, c, r)) && from(planAt(f, c, r))) dist.set(`${c},${r}`, 0);
+    const todo: FloorCell[] = [...dist.keys()].map(parse);
+    for (let i = 0; i < todo.length; i++) {
+      const here = todo[i]!; // i < Länge
+      for (const n of nextTo(jumps, here))
+        if (walk(planAt(f, ...n)) && !dist.has(n.join(','))) {
+          dist.set(n.join(','), dist.get(here.join(','))! + 1); // here hat schon eine Weite
+          todo.push(n);
+        }
+    }
+    return dist;
+  };
+  return { jumpsOf, nextTo, stepsVia };
+}
+
 /** Die Grundhelfer: Felder, Wege, Breite, Übergang zurück */
-function baseTools({ plans, stairs, door, walk }: PlanSetup) {
+function baseTools({ plans, stairs, door, walk, links }: PlanSetup) {
+  const { jumpsOf, nextTo, stepsVia } = jumpTools({ walk, links });
   /** Alle Felder einer Zone als [c, r] (Reihe von unten), auf die `keep` passt */
   const cellsWhere = (f: InsideFloor, keep: (ch: string) => boolean): FloorCell[] => {
     const { w, h } = floorSize(f);
@@ -75,13 +126,12 @@ function baseTools({ plans, stairs, door, walk }: PlanSetup) {
   const floorById = (id: string) => plans.find((f) => f.id === id)!;
   /** Ein kürzester Weg in der Zone von Feld `from` zum Zeichen `to`, Feld für Feld (Breitensuche rückwärts) */
   const shortestWay = (f: InsideFloor, from: FloorCell, to: string): FloorCell[] => {
-    const steps = stepsFrom(f, (ch) => ch === to, walk);
+    const steps = stepsVia(f, (ch) => ch === to);
+    const jumps = jumpsOf(f);
     const way: FloorCell[] = [from];
     for (let here = from; steps.get(here.join(','))! > 0;) {
       const n = steps.get(here.join(','))!;
-      here = NEAR.map(([dc, dr]) => [here[0] + dc, here[1] + dr] as FloorCell).find(
-        (k) => steps.get(k.join(',')) === n - 1,
-      )!;
+      here = nextTo(jumps, here).find((k) => steps.get(k.join(',')) === n - 1)!;
       way.push(here);
     }
     return way;
@@ -98,13 +148,14 @@ function baseTools({ plans, stairs, door, walk }: PlanSetup) {
   /** Das Zeichen des Wegs zurück in einer Zone: die Tür oder die Treppe Richtung Eingang */
   const back = (f: InsideFloor) => wayBack(f.id, stairs, door)!;
   /** Schritte in der Zone vom Weg zurück (Tür oder Treppe Richtung Eingang) */
-  const stepsBack = (f: InsideFloor) => stepsFrom(f, (ch) => ch === back(f), walk);
+  const stepsBack = (f: InsideFloor) => stepsVia(f, (ch) => ch === back(f));
   /** Die Ankunft in einer Zone: der Absatz vor dem Weg zurück (vor der Tür, am Fuß der Treppe) */
   const arrival = (f: InsideFloor) => stairLanding(f, back(f), walk);
   /** Die begehbaren Nachbarn eines festen Felds (dort steht das Kind zum Anschauen) */
   const frontOf = (f: InsideFloor, [c, r]: FloorCell) =>
     NEAR.map(([dc, dr]) => [c + dc, r + dr] as FloorCell).filter(([nc, nr]) => walk(planAt(f, nc, nr)));
   return {
+    stepsVia,
     cellsWhere,
     cellsOf,
     walkables,
