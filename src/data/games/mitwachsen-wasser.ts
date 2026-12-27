@@ -6,7 +6,7 @@
 // ihnen gibt es kein Tier, das umherläuft (`herd` 0); ihr Paket zeichnet je vier an festen Stellen im See, in Treffweite
 // vom Ufer (`WASSER.swimmers`). Modelle und Lieblingsorte bringt das Welt-Paket mit (src/scripts/games/worlds/wasser/,
 // Modelle in src/data/games/worlds/wasser/mitwachsen-wasser-models.ts, eingetragen mit `addModels`). Die Otter, der
-// Bote, kommen mit W11 (keine Art der Leiste, wie die Erdmännchen der Wüste). Grundriss, Riff und Zuhause kommen mit
+// Bote (W11), sind keine Art der Leiste, wie die Erdmännchen der Wüste; sie stehen nur in `WASSER_BEINGS`. Grundriss, Riff und Zuhause kommen mit
 // dem Welt-Paket, Maße und Raum stehen in src/data/games/worlds/wasser/mitwachsen-wasser.ts (`WASSER_ROOM`, Test hält
 // ihn gleich). Rund, große Augen, keine Zähne, keine Zangen, die zwicken; nichts beißt, nichts jagt; kein Rot, Gold nur
 // für Aktionen.
@@ -110,6 +110,28 @@ export const WASSER_SPECIES: { [K in WasserSpeciesId]: SpeciesOf<K> } = {
     // freundlicher Pfiff: G5, Sinus, kurz, leise
     tone: { notes: [783.99], wave: 'sine', len: 0.14, gap: 0, gain: 0.05 },
     parts: [],
+  },
+};
+
+/** Die Arten der Wasserwelt und die Otter, ihr Bote (W11; kein Tier der Leiste, Schlüssel des Muscheltors) */
+export type WasserBeingId = WasserSpeciesId | 'otter';
+
+/**
+ * Die Otter-Familie (W11, Konzept „Der Bote: die Otter-Familie“): ein großer und zwei kleine Otter, braun mit heller
+ * Brust. Am Morgen der Öffnung bringen sie das Muschelboot ans Bett, die Kleinen klatschen mit den Pfoten; am Muscheltor
+ * sitzen sie am Becken, während das Kind auf die Wellensteine tritt, und tauchen hinein, wenn die Wasserwand sinkt.
+ * Danach wohnen sie am Strand neben dem Pfahlhaus. Sie zählen nie in der Leiste (keine Art in `REGIONS`), ihr Umriss
+ * steht in „Noch nicht“ am Muscheltor. Ton: ein sanfter Pfiff G5 → D6, leise (E5 → A5 sind die Trage-Wölkchen); Modell aus dem Welt-Paket (`OTTER_UP`)
+ */
+export const WASSER_BEINGS: { [K in WasserBeingId]: SpeciesOf<K> } = {
+  ...WASSER_SPECIES,
+  otter: {
+    id: 'otter',
+    name: 'Otter',
+    scale: 1.2,
+    gait: 'huschen',
+    tone: { notes: [783.99, 1174.66], wave: 'sine', len: 0.12, gap: 0.04, gain: 0.06 },
+    parts: [], // Modell aus dem Welt-Paket der Wasserwelt (`OTTER_UP`)
   },
 };
 

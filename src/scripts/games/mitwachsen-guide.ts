@@ -48,9 +48,11 @@ export const RITUAL = 30;
  * Hau-ruck am Tor eines Boten aus einem anderen Paket (Höhlentor mit Tok, worlds/hoehle/mitwachsen-heave.ts; nicht
  * gespeichert): das Tor, wie viele Stöße schon (0 … 3) und der Takt des letzten Stoßes (vor dem ersten: Ende des
  * Vorspiels, in dem die Kamera zur Front dreht). Nach dem dritten Stoß ist das Tor offen; `HEAVE_END` Takte danach ist
- * es vorbei (Stein in der Nische, Lampen, Fledermaus, Toks Freude), solange hüpft die Figur nur
+ * es vorbei (Stein in der Nische, Lampen, Fledermaus, Toks Freude), solange hüpft die Figur nur. Am Muscheltor (#235
+ * W11, worlds/wasser/mitwachsen-wasser-ritual.ts) zählt `n` die leuchtenden Wellensteine, `lit` sagt welche (Bits) und
+ * `on`, auf welchem das Kind steht
  */
-export type Heave = { gate: GateId; n: number; at: number };
+export type Heave = { gate: GateId; n: number; at: number; lit?: number; on?: number };
 export const HEAVE_END = 30;
 /** Takte, bis das Hau-ruck vorbei ist: bis zum dritten Stoß unbestimmt (Infinity); undefined, wenn keins läuft */
 export const heaveLeft = (s: { tick: number; heave?: Heave }): number | undefined =>

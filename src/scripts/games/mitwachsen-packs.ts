@@ -16,6 +16,7 @@ import {
   lavaWanted,
   needsPack,
   sandWanted,
+  wasserWanted,
   waldWanted,
   wolkenWanted,
   type GateAt,
@@ -33,7 +34,8 @@ import { beyondRing } from './mitwachsen-world';
 
 /**
  * Auslöser der späten Welten: Ihr Paket kommt schon vor dem Tor, sobald ihr Bote kommen kann (Glitzi `wolkenWanted`,
- * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9; die Erdmännchen `sandWanted`, #217 Aufgabe 10).
+ * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9; die Erdmännchen `sandWanted`, #217 Aufgabe 10;
+ * die Otter `wasserWanted`, #235 W11).
  * Die Pyramide von innen (#234 P11, freigeschaltet am 26.12.2026): ab Stufe 4 mit offenem Sandtor (`insideWanted`)
  */
 const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
@@ -41,6 +43,7 @@ const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
   lava: lavaWanted,
   wald: waldWanted,
   sand: sandWanted,
+  wasser: wasserWanted,
   pyramide: (need) => insideWanted('pyramide', need),
 };
 
@@ -96,7 +99,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
   // `?entwickler=wolken&innen=1`
   wolkenschloss: () => import('./worlds/wolkenschloss').then((m) => m.pack),
-  wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12): bis W11 nur per Entwickler-Schalter
+  wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12); schon vor dem Tor, wenn die Otter kommen können (`wasserWanted`, W11)
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

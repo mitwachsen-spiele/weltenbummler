@@ -189,7 +189,7 @@ const RIDE_WHATS: Record<RideEvent['what'], true> = {
 const HERALD_WHATS: Record<HeraldEvent['what'], true> = {
   ...{ appear: true, arrive: true, call: true, nap: true, snore: true, wake: true, build: true, sink: true },
   ...{ pop: true, board: true, dig: true, dug: true, rolled: true, glitter: true, tap: true, plate: true },
-  ...{ cool: true, song: true, pour: true, hum: true },
+  ...{ cool: true, song: true, pour: true, hum: true, stone: true, rush: true },
 };
 const keys = <K extends string>(r: Record<K, true>) => Object.keys(r) as K[];
 

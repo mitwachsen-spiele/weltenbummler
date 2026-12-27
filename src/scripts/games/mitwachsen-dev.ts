@@ -59,8 +59,13 @@
 // nicht mehr: Die echte Glocke steht um die Pyramide.) Die Wasserwelt (`wasser`, hinter `WASSER_LIVE`, #235, aus bis
 // W12): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und speichert nichts; seit W1 (Grundriss) wacht
 // die Figur im Bett am Pfahlhaus auf, das Muscheltor bleibt zu (Schlüssel erst mit W11); mit `&tor=1` (#235 W10b) ist es
-// offen (`devGates`), und die Fahr-Engine kommt mit: Das Muschelboot pendelt zwischen Strand und Lichtung. Mit `&probe=see` oder `glanz` zeichnet ihr Paket die See-Probe rund um die Figur
-// (worlds/wasser/mitwachsen-wasser-probe.ts).
+// offen (`devGates`), und die Fahr-Engine kommt mit: Das Muschelboot pendelt zwischen Strand und Lichtung. Mit
+// `&otter=1` (#235 W11) sind die Otter fällig: wie mit `?entwickler=sand&erdmaennchen=1`, dazu das Sandtor offen (die
+// Erdmännchen zu Hause, Stufe `offen`) und jede Art auch der Wüste getroffen (die Pakete aller Welten davor und die
+// Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`,
+// `wald`, `sand`, sonst die Lichtung), daneben wartet am Morgen das Muschelboot mit den drei Ottern (am Wolkenbett am
+// Fuß der Treppe, Glitzi fliegt hin); mit `&abend=1` kamen sie schlafend. Mit `&probe=see` oder `glanz` zeichnet ihr
+// Paket die See-Probe rund um die Figur (worlds/wasser/mitwachsen-wasser-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';
@@ -157,6 +162,21 @@ const erdIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
   if (!own.includes('sand') || q.get(DEV_ERD) !== '1') return null;
   const bed = q.get(DEV_BED) as RegionId;
   return ERD_BEDS.includes(bed) ? bed : 'lichtung';
+};
+/**
+ * Die Otter vorspielen (`&otter=1`, mit `?entwickler=wasser`, #235 W11): wie die Erdmännchen, dazu das Sandtor offen
+ * (die Erdmännchen zu Hause, Stufe `offen`), jede Art auch der Wüste getroffen, die Otter fällig (`packs.wasser.otter`,
+ * Stufe `faellig`) am Bett aus `&bett=` (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald` oder `sand`, sonst die
+ * Lichtung); die Figur wacht dort auf, daneben wartet am Morgen das Muschelboot. Mit `&abend=1` kamen sie schlafend
+ */
+export const DEV_OTTER = 'otter';
+/** Betten, die `&bett=` mit `&otter=1` kennt: die aller sieben Welten vor der Wasserwelt */
+const OTTER_BEDS: readonly RegionId[] = [...ERD_BEDS, 'sand'];
+/** Bett aus `&bett=` (sonst die Lichtung), wenn die Otter vorgespielt werden; sonst null */
+const otterIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('wasser') || q.get(DEV_OTTER) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return OTTER_BEDS.includes(bed) ? bed : 'lichtung';
 };
 /** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */
 const PINGUIN = animalId('eis', 'pinguin');
@@ -294,6 +314,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const salamander = salamanderIn(own, new URLSearchParams(search));
   const specht = spechtIn(own, new URLSearchParams(search));
   const erd = erdIn(own, new URLSearchParams(search));
+  const otter = otterIn(own, new URLSearchParams(search));
   const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search), ...inside])].filter((id) =>
     ids.includes(id),
   );
@@ -304,6 +325,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
   const home =
     inside[0] ??
+    otter ??
     erd ??
     specht ??
     salamander ??
@@ -332,6 +354,7 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
       : []),
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
     ...(erdIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'] as const) : []),
+    ...(otterIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'fahrt'] as const) : []),
   ];
 }
 
@@ -465,13 +488,18 @@ function withSpecht(given: Progress, bed: RegionId, late: boolean): Progress {
   };
 }
 
-/** Die Boten der späten Welten vorspielen: den alten Specht (`&specht=1`) und die Erdmännchen (`&erdmaennchen=1`) */
+/**
+ * Die Boten der späten Welten vorspielen: den alten Specht (`&specht=1`), die Erdmännchen (`&erdmaennchen=1`) und die
+ * Otter (`&otter=1`)
+ */
 function withLate(p: Progress, dev: readonly PackId[], q: URLSearchParams): Progress {
   const late = q.get(DEV_EVENING) === '1';
   const specht = spechtIn(dev, q);
   const spechted = specht ? withSpecht(p, specht, late) : p;
   const erd = erdIn(dev, q);
-  return erd ? withErdmaennchen(spechted, erd, late) : spechted;
+  const erded = erd ? withErdmaennchen(spechted, erd, late) : spechted;
+  const otter = otterIn(dev, q);
+  return otter ? withOtter(erded, otter, late) : erded;
 }
 
 /**
@@ -495,6 +523,29 @@ function withErdmaennchen(given: Progress, bed: RegionId, late: boolean): Progre
       ...p.packs,
       wald: { ...record(given.packs.wald), specht: { stage: 'offen' } },
       sand: { ...sand, erdmaennchen, bett: bed },
+    },
+  };
+}
+
+/**
+ * Die Otter vorspielen: wie die Erdmännchen (`withErdmaennchen`, mit Glitzi am Bett `bed`; am Zeltbett der Wüste wie am
+ * Lichtungsbett), dazu das Sandtor offen (die Erdmännchen zu Hause, Stufe `offen`), jede Art der Wüste getroffen und die
+ * Otter fällig am Bett `bed` (mit `late` schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ */
+function withOtter(given: Progress, bed: RegionId, late: boolean): Progress {
+  const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const p = withErdmaennchen(given, bed === 'sand' ? 'lichtung' : bed, false);
+  const sand = REGIONS.find((r) => r.id === 'sand')?.animals.map(({ species }) => animalId('sand', species)) ?? [];
+  const wasser = record(p.packs.wasser);
+  const otter = record(wasser.otter).stage ? wasser.otter : { stage: 'faellig', ...(late && { schlaeft: true }) };
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'sand' as const])],
+    met: [...new Set([...p.met, ...sand])].sort(),
+    packs: {
+      ...p.packs,
+      sand: { ...record(given.packs.sand), erdmaennchen: { stage: 'offen' } },
+      wasser: { ...wasser, otter, bett: bed },
     },
   };
 }

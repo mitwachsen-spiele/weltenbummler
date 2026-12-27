@@ -23,6 +23,7 @@ describe('Geschichten der Klangsteine', () => {
         'lava-offen',
         'wald-offen',
         'sand-offen',
+        'wasser-offen',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());
@@ -33,6 +34,20 @@ describe('Geschichten der Klangsteine', () => {
     );
     expect(first.text.split('. ')[0]).toBe(open.text.split('. ')[0]);
     expect(STORIES['eis-offen'].melody).toEqual(STORIES.eis.melody);
+  });
+
+  it('die Wasser-Geschichte (#235 W11): ein See mit einer Insel, ein Otter statt der Robbe; zwei Fassungen, gleicher erster Satz, gleiche Melodie', () => {
+    const [first, open] = [STORY_TEXTS.wasser, STORY_TEXTS['wasser-offen']];
+    expect(first.text).toContain('ein großer See mit einer Insel in der Mitte');
+    expect(first.text).toContain('Die Fische spielen dort gern Fangen'); // löst der Fischschwarm am Steg ein (W6)
+    expect(first.text).toContain('der Otter wartet schon auf dich');
+    for (const s of [first, open]) {
+      expect(s.text, s.title).not.toMatch(/Robbe|Inseln/); // die Robbe wohnt in der Eiswelt, es gibt eine Insel
+    }
+    expect(first.text.split('. ')[0]).toBe(open.text.split('. ')[0]);
+    expect(open.text).toContain('Wellensteine');
+    expect(STORIES['wasser-offen'].melody).toEqual(STORIES.wasser.melody);
+    expect(readFileSync('docs/games/mitwachsen.md', 'utf8').replace(/\s+/g, ' ')).toContain(open.text);
   });
 
   it('die Höhlen-Geschichte hat zwei Fassungen: gleicher erster Satz, gleiche Melodie; die erste wortgleich', () => {

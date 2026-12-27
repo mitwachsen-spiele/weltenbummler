@@ -116,6 +116,18 @@ export const sandWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Nee
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.sand);
 
 /**
+ * Können die Otter kommen (#235 W11)? Ihr Schlüssel ist im Spiel (`keyInPlay`: nur mit dem Schalter `WASSER_LIVE` oder
+ * `?entwickler=wasser`, nach der Wüste), das Muscheltor ist zu und jede Art aller erreichten Gegenden getroffen, die
+ * Wüste eingeschlossen (`OPENING.wasser`, „getroffen genügt“). Dann holt das Spiel das Paket der Wasserwelt schon vor
+ * ihrem Tor (`Packs.want`), damit die Otter beim nächsten Einschlafen in jedem Bett fällig werden können
+ * (worlds/wasser/mitwachsen-otter.ts)
+ */
+export const wasserWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Need, 'garden'>>): boolean =>
+  keyInPlay('wasser', s.openGates) &&
+  !s.openGates.includes('wasser') &&
+  allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.wasser);
+
+/**
  * Auslöser eines Innenraums (#234 P11 „Freischalten“, neutral für die Geheimorte #255): Sein Paket kommt, sobald der Ort
  * freigeschaltet ist (`placeLive`: sein Schalter und der seiner Welt), die Spielstufe der Welt reicht (`minAge`, die
  * Eltern stellen sie von Hand) und das Tor seiner Welt offen ist. Mit Stufe 3 nie: Dann wird nichts geholt und die Welt

@@ -27,7 +27,11 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
   },
   wasser: {
     title: 'Tor zur Wasserwelt',
-    text: 'Hinter diesem Tor ist überall Wasser, mit kleinen Inseln dazwischen. Die Fische spielen dort gern Fangen, und eine Robbe klatscht dazu mit den Flossen. Wenn du ganz leise bist, kannst du die Wellen hören. Das Tor ist noch zu, aber die Robbe wartet schon auf dich.',
+    text: 'Hinter diesem Tor ist überall Wasser: ein großer See mit einer Insel in der Mitte. Die Fische spielen dort gern Fangen, und ein Otter klatscht dazu mit den Pfoten. Wenn du ganz leise bist, kannst du die Wellen hören. Das Tor ist noch zu, aber der Otter wartet schon auf dich.',
+  },
+  'wasser-offen': {
+    title: 'Am offenen Muscheltor',
+    text: 'Hinter diesem Tor ist überall Wasser: ein großer See mit einer Insel in der Mitte. Jetzt ist das Tor offen. Du bist auf die vier Wellensteine getreten, und die Wasserwand ist ins Becken gesunken. Die Otter wohnen jetzt am Strand neben deinem Pfahlhaus. Über die Brücke kommst du zur Insel mit dem Leuchtturm, und am langen Steg spielen die Fische Fangen.',
   },
   lava: {
     title: 'Tor zu den Lavabergen',

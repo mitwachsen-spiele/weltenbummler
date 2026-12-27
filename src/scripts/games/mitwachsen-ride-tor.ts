@@ -16,7 +16,8 @@
 // Was ein Fahrzeug davon unterscheidet, sagt sein Paket in `TorSpec` (sein Weg `groundOf`, sein Eintrag in `RIDES`, wie
 // sanft es an- und abfährt); `torOf` baut daraus seine Fahrt, je Welt und Bett gemerkt. Pakete importieren einander
 // nicht, darum liegt die Fahrt hier und nicht im Paket der Wüste: Der Sandsegler (worlds/sand/mitwachsen-segler-tor.ts)
-// nutzt sie, das Muschelboot der Wasserwelt (#235 W10b) später ebenso.
+// nutzt sie, das Muschelboot der Wasserwelt (#235 W10b) ebenso. Seit #235 W11 auch, was beide Fahrten der Öffnung am
+// Bett teilen: die Hände werden frei (`handsFree`) und Glitzi führt zum Fahrzeug am Bett (`torSightOf`, `notDuring`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
 
 import { settleSlow } from '../../lib/games/bend-settle';
@@ -29,8 +30,9 @@ import { bedsBefore, cushionAt, footSeat as footSeatOn, seatBeside } from './mit
 import { FLOWN, wheelsOut } from './mitwachsen-foot';
 import { PLATE_ROW } from './mitwachsen-plate';
 import { gateAt, paced, sharpAt, type Ground, type Road } from './mitwachsen-ride-ground';
-import { key, slot } from './mitwachsen-ride-kit';
-import type { RideRoute } from './mitwachsen-rider';
+import { key, parked, slot } from './mitwachsen-ride-kit';
+import type { RideRoute, Rider, Vehicle } from './mitwachsen-rider';
+import type { Sight } from './mitwachsen-sight';
 import { standHeight, type GatePlace, type World } from './mitwachsen-world';
 
 /** So viele Reihen vor der Torplatte seines Tors hält es (die Fahrt der Öffnung fährt nie über eine Torplatte) */
@@ -421,3 +423,65 @@ function viaStub(
   holds.set(r, hold);
   return r;
 }
+
+/** Was die Figur tragen kann (wie `State`): Auf der Fahrt der Öffnung legt sie es ins Fahrzeug, die Hände werden frei */
+export type Hands = {
+  basket?: boolean;
+  shrooms?: boolean;
+  apples?: boolean;
+  bucket?: boolean;
+  fish?: boolean;
+  fruit?: unknown;
+};
+
+/**
+ * Die Hände frei (#217 Aufgabe 10, seit #235 W11 hier, für Sandsegler und Muschelboot): Korb, Pilze, Äpfel, Eimer, Netz
+ * und Früchte liegen jetzt im Fahrzeug (nicht gespeichert, wie das Tragen)
+ */
+export function handsFree(s: Hands) {
+  if (s.basket) s.basket = false;
+  if (s.shrooms) s.shrooms = false;
+  if (s.bucket) s.bucket = false;
+  if (s.fish) s.fish = false;
+  delete s.apples;
+  delete s.fruit;
+}
+
+/** Wann ein Fahrzeug der Öffnung am Bett lockt: Ereignis an (`on`), es schläft (`asleep`), sein Tor (`gate`) */
+export type TorEvent = {
+  /** Kennung der Sehenswürdigkeit (`sand:segler-tor`, `wasser:muschelboot-tor`) */
+  id: string;
+  gate: GateId;
+  on(s: Pick<Rider, 'packs' | 'openGates'> & { ride?: Rider['ride'] }): boolean;
+  asleep(s: Pick<Rider, 'packs' | 'openGates'> & { ride?: Rider['ride'] }): boolean;
+};
+
+/**
+ * Glitzi (der Funkelfreund, wenn sie nicht da ist) führt zum Fahrzeug `v` am Bett, solange das Ereignis gilt, es wach
+ * dort steht und die Figur nicht von selbst hingeht; Vorrang vor allem anderen in der Gegend: Es ist der nächste Schritt.
+ * Der Ruf ist sein Anstoß-Ton. Kein Zeichen auf der Karte (wie der Traktor). Aus dem Sandsegler gezogen (#217
+ * Aufgabe 10), seit #235 W11 auch für das Muschelboot
+ */
+export function torSightOf(v: Vehicle, e: TorEvent): Sight {
+  const id = v.spec.id;
+  return {
+    id: e.id,
+    cells: (world, s) => {
+      if (!e.on(s) || e.asleep(s) || s.openGates.includes(e.gate)) return [];
+      const r = v.route(world, s);
+      const at = r && !s.dozing?.includes(id) && parked(v.spec, r, s, world);
+      return at ? [at.seat] : [];
+    },
+    done: (s) => !e.on(s),
+    call: (_, [x, y]) => ({ type: 'ride', what: 'nudge', id, x, y }),
+    color: v.spec.color,
+    marks: () => [],
+    first: true,
+  };
+}
+
+/** Die Sehenswürdigkeit `sight` lockt nicht, solange das Ereignis gilt (der Halt des Pendels: Erst kommt `torSightOf`) */
+export const notDuring = (sight: Sight, on: TorEvent['on']): Sight => ({
+  ...sight,
+  cells: (world, s) => (on(s) ? [] : sight.cells(world, s)),
+});

@@ -509,6 +509,35 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(late.packs.sand).toEqual({ erdmaennchen: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
     expect(devProgress(['sand'], '?entwickler=sand', given)).toBe(given); // ohne `&erdmaennchen=1` nichts
   });
+
+  it('`?entwickler=wasser&otter=1` (#235 W11): holt alle Welten davor und die Fahr-Engine, Bett aus `&bett=` (alle sieben)', () => {
+    expect(glimpse('?entwickler=wasser&otter=1', PACK_IDS)).toEqual({
+      packs: ['wasser', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'fahrt'],
+      home: 'lichtung',
+    });
+    for (const bett of ['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand'] as const)
+      expect(glimpse(`?entwickler=wasser&otter=1&bett=${bett}`, PACK_IDS).home).toBe(bett);
+    expect(glimpse('?entwickler=wasser&otter=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=wasser', PACK_IDS).home).toBe('wasser'); // ohne: im Bett am Pfahlhaus
+    expect(glimpse('?entwickler=sand&otter=1', PACK_IDS).packs).toEqual(['sand']); // nur mit der Wasserwelt
+  });
+
+  it('spielt die Otter vor: alle Tore vor der Wasserwelt offen, alle Arten samt Wüste getroffen, fällig am Bett; `&abend=1` schlafend', () => {
+    const p = devProgress(
+      ['wasser', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'fahrt'],
+      '?entwickler=wasser&otter=1&bett=sand',
+      given,
+    );
+    expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand']);
+    const all = REGIONS.filter((x) => x.id !== 'wasser').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.met.some((id) => id.startsWith('wasser:'))).toBe(false); // Arten der Wasserwelt zählen für sie nie mit
+    expect(p.packs.sand).toEqual({ erdmaennchen: { stage: 'offen' } });
+    expect(p.packs.wasser).toEqual({ otter: { stage: 'faellig' }, bett: 'sand' });
+    const late = devProgress(['wasser'], '?entwickler=wasser&otter=1&abend=1', given);
+    expect(late.packs.wasser).toEqual({ otter: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
+    expect(devProgress(['wasser'], '?entwickler=wasser', given)).toBe(given); // ohne `&otter=1` nichts
+  });
 });
 
 describe('Test-Gang der Pyramide (#234 P0)', () => {

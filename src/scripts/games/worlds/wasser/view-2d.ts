@@ -21,6 +21,8 @@
 // W6 (Orte, die antworten): Gezeitenbecken, Lagune und Schilf unten (`decos`, mitwachsen-wasser-orte-look.ts), der
 // Leuchtturm, der Wasserfall, die oberen Halme, Fische, Ohr, Blasen und die Flaschenpost (`bodies`, gleich in 2D und 3D),
 // das leise Rauschen des Wasserfalls (`score`, mitwachsen-wasser-orte-bild.ts).
+// W11 (Öffnen): Muschel, Otter, Wellensteine und das Kind darauf (`bodies`), ihre Töne (`heraldFx`), das Muscheltor im
+// Ritual (`ajar`) und „Noch nicht“ an der Torplatte (`lacks`, mitwachsen-otter-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -37,6 +39,8 @@ import { waves } from './mitwachsen-wasser-bild';
 import { muschelbootBodies, muschelbootFx, muschelbootGoodNight } from './mitwachsen-muschelboot-look';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-wasser-orte-look';
 import { orteBodies, orteScore } from './mitwachsen-wasser-orte-bild';
+import { lacks, otterBodies, otterFx } from './mitwachsen-otter-look';
+import { wasserAjar } from './mitwachsen-wasser-ritual';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -71,6 +75,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...bootBodies(state, world, at), // das Glasbodenboot samt Fenster unter Wasser (W8)
     ...muschelbootBodies(state, world, at), // das Muschelboot, das Pendel zur Lichtung (W10b)
     ...orteBodies(state, world, at), // Leuchtturm, Wasserfall, Schilf, Fische, Flaschenpost (W6)
+    ...otterBodies(state, world, at), // Muschel, Otter, Wellensteine und das Kind darauf (Öffnung, W11)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste
@@ -81,4 +86,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
   rideFx: (e, state) => muschelFx(e) ?? bootFx(e, state) ?? muschelbootFx(e),
   // am Lichtungsbett das Muschelboot ganz leise, wenn es in Sichtweite steht (W10b)
   goodNight: (state, world) => muschelbootGoodNight(state, world),
+  heraldFx: (e) => otterFx(e), // die Otter, die Wellensteine und die Melodie (W11)
+  ajar: (state, reduced) => wasserAjar(state, reduced), // das Muscheltor im Ritual (W11)
+  lacks, // „Noch nicht“ am Muscheltor: eine Art, sonst ein Otter (W11)
 });

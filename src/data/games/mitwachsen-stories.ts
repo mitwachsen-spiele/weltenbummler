@@ -9,7 +9,8 @@
 // (`lava-offen`) am offenen Lavator und an der Mündung in der Lava-Welt; seit #147 Aufgabe 10 die zweite Fassung der
 // Wald-Geschichte (`wald-offen`) am offenen Tor im Spechtbaum und an der Ankunft im Baumwald; seit #217 Aufgabe 10 die
 // zweite Fassung der Sand-Geschichte (`sand-offen`) am offenen Sandtor und an der Ankunft in der Wüste (hinter
-// `SAND_LIVE`). Läuft die Figur hinein, erklingt die
+// `SAND_LIVE`); seit #235 W11 die zweite Fassung der Wasser-Geschichte (`wasser-offen`) am offenen Muscheltor und an der
+// Ankunft in der Wasserwelt (hinter `WASSER_LIVE`). Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).
@@ -25,6 +26,7 @@ export type StoryId =
   | 'lava-offen'
   | 'wald-offen'
   | 'sand-offen'
+  | 'wasser-offen'
   | 'lichtgeister'
   | 'lokschuppen'
   | 'bahnhof'
@@ -158,6 +160,26 @@ export const SAND_MELODY: Melody = {
   ],
 };
 
+/**
+ * Melodie der Wasser-Geschichte, beide Fassungen: auf und ab wie Wellen, aus den Tönen der vier Wellensteine C5, E5, G5,
+ * A5 (sie spielt auch, wenn alle vier im Ritual am Muscheltor leuchten, #235 W11)
+ */
+export const WASSER_MELODY: Melody = {
+  wave: 'sine',
+  gap: 0.02,
+  notes: [
+    [C5, 0.2],
+    [E5, 0.2],
+    [G5, 0.2],
+    [E5, 0.2],
+    [C5, 0.2],
+    [E5, 0.2],
+    [G5, 0.2],
+    [A5, 0.3],
+    [G5, 0.6],
+  ],
+};
+
 /** Melodie der Wald-Geschichte, beide Fassungen: dreimal klopft der Specht, dann singt ein Vogel */
 const WALD_MELODY: Melody = {
   wave: 'triangle',
@@ -208,22 +230,11 @@ export const STORIES: Record<StoryId, Story> = {
     melody: SAND_MELODY,
   },
   wasser: {
-    // auf und ab wie Wellen
-    melody: {
-      wave: 'sine',
-      gap: 0.02,
-      notes: [
-        [C5, 0.2],
-        [E5, 0.2],
-        [G5, 0.2],
-        [E5, 0.2],
-        [C5, 0.2],
-        [E5, 0.2],
-        [G5, 0.2],
-        [A5, 0.3],
-        [G5, 0.6],
-      ],
-    },
+    melody: WASSER_MELODY,
+  },
+  // Zweite Fassung der Wasser-Geschichte (die Otter wohnen am Pfahlhaus, #235 W11), an der Ankunft in der Wasserwelt
+  'wasser-offen': {
+    melody: WASSER_MELODY,
   },
   lava: {
     melody: LAVA_MELODY,
@@ -376,8 +387,8 @@ export const STORIES: Record<StoryId, Story> = {
 };
 
 /**
- * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava, Wald und
- * Sand);
+ * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava, Wald, Sand
+ * und, seit #235 W11, Wasser);
  * undefined, wenn es keine gibt. Sie erzählen der Stein vor dem offenen Tor und der Stein am Bett der Welt dahinter.
  */
 export function openStory(gate: GateId): StoryId | undefined {

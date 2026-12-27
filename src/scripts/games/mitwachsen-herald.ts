@@ -87,11 +87,13 @@ export type HeraldEvent = {
     | 'cool'
     | 'song' // der alte Specht hat das Tor im Spechtbaum aufgeklopft: Ein Vogel singt einmal (#147 Aufgabe 9); das Sandtor ist offen: die Melodie der Tor-Geschichte (#217 Aufgabe 10)
     | 'pour' // das Kind gießt Wasser aus der Kanne in die trockene Mulde am Sandtor (`n`: der wievielte Guss, 0 … 2; #217 Aufgabe 10)
-    | 'hum'; // das Kamel aus der Tor-Geschichte legt sich am Wasserloch der Oase und brummt einmal (#217 Aufgabe 10)
+    | 'hum' // das Kamel aus der Tor-Geschichte legt sich am Wasserloch der Oase und brummt einmal (#217 Aufgabe 10)
+    | 'stone' // das Kind tritt am Muscheltor auf einen Wellenstein (`n`: welcher, 0 … 3, von Westen nach Osten; #235 W11)
+    | 'rush'; // die rosa Muschel auf der Bettdecke rauscht einmal leise wie das Meer (#235 W11)
   id: string;
   x: number;
   y: number;
-  n?: number; // Glitzi (worlds/wolken/mitwachsen-glitzer.ts): Schritt des Glitzerfeuers bei `glitter`; Pünktchen: Klopfer, Platte, Schritt der Glutkaskade (`cool`); Erdmännchen: welches ploppt (`pop`), welcher Guss (`pour`)
+  n?: number; // Glitzi (worlds/wolken/mitwachsen-glitzer.ts): Schritt des Glitzerfeuers bei `glitter`; Pünktchen: Klopfer, Platte, Schritt der Glutkaskade (`cool`); Erdmännchen: welches ploppt (`pop`), welcher Guss (`pour`); Otter: welcher Wellenstein (`stone`)
   persist?: true;
   relay?: true;
 };

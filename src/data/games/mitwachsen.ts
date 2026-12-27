@@ -14,7 +14,7 @@ import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
 import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
-import { WASSER_REGION, WASSER_SPECIES, type WasserSpeciesId } from './mitwachsen-wasser';
+import { WASSER_BEINGS, WASSER_REGION, type WasserBeingId } from './mitwachsen-wasser';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -62,7 +62,7 @@ export type SpeciesId =
   | LavaBeingId // die Tiere der Lava-Welt in mitwachsen-lava.ts, dazu Pünktchen, ihr Bote (`LAVA_BEINGS` in mitwachsen-punkt.ts)
   | WaldBeingId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4), dazu der alte Specht, ihr Bote (Aufgabe 9, `WALD_BEINGS`)
   | SandBeingId // die Tiere der Wüstenwelt in mitwachsen-sand.ts (#217 Aufgabe 4), dazu die Erdmännchen, ihr Bote (Aufgabe 10, `SAND_BEINGS`)
-  | WasserSpeciesId // die Tiere der Wasserwelt in mitwachsen-wasser.ts (#235 W5)
+  | WasserBeingId // die Tiere der Wasserwelt in mitwachsen-wasser.ts (#235 W5), dazu die Otter, ihr Bote (W11, `WASSER_BEINGS`)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -391,9 +391,19 @@ export const GATES: readonly Gate[] = [
       return liveOn('sand') ? { key: 'erdmaennchen' as const, after: 'wald' as const } : ('never' as const);
     },
   },
-  // Die Wasserwelt (Plan docs/games/wasserwelt.md, #235): bleibt zu, auch mit `?entwickler=wasser`, bis W11 die Otter
-  // als Schlüssel bringt (dann ein Getter hinter `liveOn('wasser')` wie beim Sandtor, nach der Wüste)
-  { id: 'wasser', theme: 'wasser', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wasserwelt', opens: 'never' },
+  {
+    id: 'wasser',
+    theme: 'wasser',
+    kind: 'grosstor',
+    region: 'lichtung',
+    leadsTo: 'Wasserwelt',
+    // Die Wasserwelt (Plan docs/games/wasserwelt.md, #235 W11): Die Otter bringen nach der Wüste das Muschelboot, am
+    // Muscheltor tritt das Kind auf vier Wellensteine (worlds/wasser/mitwachsen-otter.ts, mitwachsen-wasser-ritual.ts),
+    // nur mit dem Schalter (`liveOn('wasser')`, aus bis W12); aus bleibt es zu
+    get opens() {
+      return liveOn('wasser') ? { key: 'otter' as const, after: 'sand' as const } : ('never' as const);
+    },
+  },
   {
     id: 'lava',
     theme: 'lava',
@@ -771,7 +781,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...LAVA_BEINGS,
   ...WALD_BEINGS,
   ...SAND_BEINGS,
-  ...WASSER_SPECIES,
+  ...WASSER_BEINGS,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */

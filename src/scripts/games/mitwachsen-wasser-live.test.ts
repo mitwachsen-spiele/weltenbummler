@@ -11,7 +11,17 @@
 // Muster: mitwachsen-sand-live.test.ts (#217 Aufgabe 0), mit denselben Helfern (`roomFrame`, `roomFields`).
 // Plan: docs/games/wasserwelt.md (W0, W1)
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
+import {
+  GATES,
+  REGIONS,
+  animalId,
+  gateOfKey,
+  keyOf,
+  roomOf,
+  type GateId,
+  type Point,
+  type Region,
+} from '../../data/games/mitwachsen';
 import {
   LAVA_LIVE,
   LIVE_IDS,
@@ -130,10 +140,13 @@ describe('Schalter WASSER_LIVE (W0)', () => {
     expect(roomOf(wasser)).toEqual(WASSER_ROOM);
   });
 
-  it('das Muscheltor geht nie auf, auch mit dem Blick hinein (Schlüssel erst mit W11)', () => {
+  it('das Muscheltor hat seinen Schlüssel nur mit dem Schalter: die Otter nach der Wüste (W11); ohne geht es nie auf', () => {
     expect(GATES.find((g) => g.id === 'wasser')?.opens).toBe('never');
+    expect(keyOf('wasser')).toBeUndefined();
+    expect(gateOfKey('otter')).toBeUndefined();
     tryLive('wasser');
-    expect(GATES.find((g) => g.id === 'wasser')?.opens).toBe('never');
+    expect(GATES.find((g) => g.id === 'wasser')?.opens).toEqual({ key: 'otter', after: 'sand' });
+    expect(gateOfKey('otter')).toBe('wasser');
   });
 });
 
