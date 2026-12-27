@@ -2,7 +2,8 @@
 // mitwachsen-bogen-guard.test.ts): Fahrten (`JOURNEYS`), Abtasten Bild für Bild (`problemsOf`, `picturesOf`), runde
 // Spuren und Quellen. Geteilt von den Dateien des Guards, seit der Sandsegler (#217 Aufgabe 9) die Datei am Stück über
 // die 8 min eines Teils des tiefen Laufs trieb: mitwachsen-bogen-guard.test.ts (alle Fahrten außer dem Sandsegler) und
-// mitwachsen-bogen-guard-segler.test.ts (Pendel und Fahrt der Öffnung des Sandseglers, eigener Teil). Nur für Tests
+// mitwachsen-bogen-guard-segler.test.ts (Pendel und Fahrt der Öffnung des Sandseglers, eigener Teil); ebenso seit #235
+// W10b mitwachsen-bogen-guard-muschelboot.test.ts (Pendel und Fahrt der Öffnung des Muschelboots). Nur für Tests
 import { appendFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -50,6 +51,8 @@ import { holdOf, torRoute as traktorTor, BEDS as TRAKTOR_BEDS } from './worlds/w
 import { traktorRoute } from './worlds/wald/mitwachsen-traktor';
 import { seglerRoute } from './worlds/sand/mitwachsen-segler';
 import { BEDS as SEGLER_BEDS, holdOf as seglerHold, seglerTor } from './worlds/sand/mitwachsen-segler-tor';
+import { muschelbootRoute } from './worlds/wasser/mitwachsen-muschelboot';
+import { BEDS as MUSCHEL_BEDS, holdOf as muschelHold, muschelTor } from './worlds/wasser/mitwachsen-muschelboot-tor';
 import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/mitwachsen-ballon';
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
 import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from './worlds/wolken/mitwachsen-flight';
@@ -591,6 +594,8 @@ export const STATE = { packs: SAVED, openGates: OPEN };
  */
 const ORDINARY: Partial<Record<RideId, (w: World) => (RideRoute | undefined)[]>> = {
   wolken: (w) => [buddyRoute(w, 'lichtung'), buddyRoute(w, 'wolken')],
+  // das Muschelboot (#235 W10b) pendelt erst bei offenem Muscheltor (`STATE` hält es zu, wie im Spiel bis W11)
+  muschelboot: (w) => [muschelbootRoute(w)],
 };
 
 /** Die gewöhnlichen Fahrten der Fahrzeuge `vehicles`: je `RideId` ihre Strecke (`Vehicle.route`, sonst `ORDINARY`) */
@@ -628,6 +633,12 @@ export const JOURNEYS: Journey[] = [
     vehicle: vehicle('segler'),
     routes: (w) => SEGLER_BEDS.map((bett) => seglerTor(w, bett, seglerRoute(w)?.stops.home)),
   },
+  // die Fahrt der Öffnung des Muschelboots von allen sieben Betten (#235 W10b, Weg für W11), mit Halt vor dem Muscheltor
+  {
+    id: 'muschelboot-tor',
+    vehicle: vehicle('muschelboot'),
+    routes: (w) => MUSCHEL_BEDS.map((bett) => muschelTor(w, bett, muschelbootRoute(w)?.stops.home)),
+  },
   // Glitzi liegt an jedem Bett (`packs.wolken.bett`, jede Gegend): erster Flug von dort, als Begleiter von dort, auch
   // vom Wolkenbett, und gerade über die Felsen (`glides`, wie `drache.route`). Ohne die Gegend in einer Gegend (#234
   // P3, die Pyramide von innen): Ohne ihren Schalter hat sie kein eigenes Bett, und Tiere kommen nicht hinein (P5)
@@ -662,6 +673,11 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
   // der Sandsegler hält auf der Fahrt der Öffnung vor dem Sandtor (#217 Aufgabe 9), über sein `ease`
   'segler-tor': (r) => {
     const at = seglerHold(r);
+    return at === undefined ? [] : [{ at, d: r.ease }];
+  },
+  // das Muschelboot hält auf der Fahrt der Öffnung vor dem Muscheltor (#235 W10b), über sein `ease`
+  'muschelboot-tor': (r) => {
+    const at = muschelHold(r);
     return at === undefined ? [] : [{ at, d: r.ease }];
   },
   dattelbahn: haltStops,

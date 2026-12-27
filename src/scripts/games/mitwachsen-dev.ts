@@ -58,7 +58,8 @@
 // `&abend=1` kamen sie schlafend. (Die Bildraten-Probe der Sturmglocke, `&probe=sturm`, gibt es seit #217 Aufgabe 11
 // nicht mehr: Die echte Glocke steht um die Pyramide.) Die Wasserwelt (`wasser`, hinter `WASSER_LIVE`, #235, aus bis
 // W12): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und speichert nichts; seit W1 (Grundriss) wacht
-// die Figur im Bett am Pfahlhaus auf, das Muscheltor bleibt zu (Schlüssel erst mit W11). Mit `&probe=see` oder `glanz` zeichnet ihr Paket die See-Probe rund um die Figur
+// die Figur im Bett am Pfahlhaus auf, das Muscheltor bleibt zu (Schlüssel erst mit W11); mit `&tor=1` (#235 W10b) ist es
+// offen (`devGates`), und die Fahr-Engine kommt mit: Das Muschelboot pendelt zwischen Strand und Lichtung. Mit `&probe=see` oder `glanz` zeichnet ihr Paket die See-Probe rund um die Figur
 // (worlds/wasser/mitwachsen-wasser-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
@@ -318,14 +319,17 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
  * Fahr-Engine; Pünktchen erst nach der Wolkenwelt (der Glutballon fliegt mit der Fahr-Engine zum Vorfeld); der alte
  * Specht erst nach der Lava-Welt (der Traktor fährt mit der Fahr-Engine durch die anderen Welten, #147 Aufgabe 9); die
  * Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7);
- * ebenso die Wüste mit `&tor=1`: Das Sandtor ist offen, der Sandsegler fährt mit der Fahr-Engine (#217 Aufgabe 9)
+ * ebenso die Wüste mit `&tor=1`: Das Sandtor ist offen, der Sandsegler fährt mit der Fahr-Engine (#217 Aufgabe 9), und
+ * die Wasserwelt mit `&tor=1`: Das Muscheltor ist offen, das Muschelboot fährt mit der Fahr-Engine (#235 W10b)
  */
 function heraldPacks(own: readonly PackId[], search: string): PackId[] {
   const q = new URLSearchParams(search);
   return [
     ...(dragonIn(own, q) ? (['eis', 'hoehle', 'fahrt'] as const) : []),
     ...(salamanderIn(own, q) ? (['eis', 'hoehle', 'wolken', 'fahrt'] as const) : []),
-    ...((own.includes('wald') || own.includes('sand')) && q.get(DEV_OPEN) === '1' ? (['fahrt'] as const) : []),
+    ...((own.includes('wald') || own.includes('sand') || own.includes('wasser')) && q.get(DEV_OPEN) === '1'
+      ? (['fahrt'] as const)
+      : []),
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
     ...(erdIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'] as const) : []),
   ];
@@ -335,10 +339,13 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
  * Tore, die der Schalter nach dem Start offen hält, obwohl sie (noch) nicht aufgehen können (`opens: 'never'`, darum
  * filtert sie `initialState` aus dem Spielstand): mit der Wald-Welt und `&tor=1` das Tor im Spechtbaum, dann pendelt der
  * Traktor (#147 Aufgabe 7, bis zur Öffnung mit Aufgabe 9); mit der Wüste und `&tor=1` das Sandtor, dann pendelt der
- * Sandsegler (#217 Aufgabe 9, bis zur Öffnung mit Aufgabe 10). Sonst keins
+ * Sandsegler (#217 Aufgabe 9, bis zur Öffnung mit Aufgabe 10); mit der Wasserwelt und `&tor=1` das Muscheltor, dann
+ * pendelt das Muschelboot (#235 W10b, bis zur Öffnung mit W11). Sonst keins
  */
 export const devGates = (dev: readonly PackId[], search: string): GateId[] =>
-  new URLSearchParams(search).get(DEV_OPEN) === '1' ? (['wald', 'sand'] as const).filter((g) => dev.includes(g)) : [];
+  new URLSearchParams(search).get(DEV_OPEN) === '1'
+    ? (['wald', 'sand', 'wasser'] as const).filter((g) => dev.includes(g))
+    : [];
 
 /**
  * Was der Schalter dem Spielstand vorspielt (nur im Arbeitsspeicher, `sandbox`): mit der Grubenbahn Funkel an seinem

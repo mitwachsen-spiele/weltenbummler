@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W7 (Muschelrutsche) und W8 (Glasbodenboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W7 (Muschelrutsche), W8 (Glasbodenboot) und W10b (Muschelboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -641,3 +641,93 @@ Das Boot kostet in 3D im Stand gut 4 % der Bilder, mit dem Fenster unterwegs gut
 ### Tests
 
 `worlds/wasser/mitwachsen-wasser-boot.test.ts` (neu: Eintrag, Signal, im Paket, Glitzi lockt; Farben ohne Rot, Gold nur an der Leiste bis zur ersten Fahrt, Karte; Runde im Grundriss: um den Möwenfelsen, nicht um die Insel, nur über dem See, Abstand zum Ufer, Bögen mindestens 3, ganz östlich der Brücke; Halte an den Enden der Stege, 8 Felder auseinander; in den Seeds 1–20 (tief) und 209: Runde auf freiem Wasser, drei Halte, Planken zum Aussteigen, Warteplätze, Möwenfelsen; kein Schwimmer zu nah, ein Delfin in Treffweite; Bild am Halt, Leiste, Dach, Fenster nur über freiem Wasser mit weichem Rand, auf und zu, Seekuh und Wesen im Fenster, reduziert still und in festen Bildern; Möwenfelsen in 2D und 3D; Töne), `mitwachsen-glasboot.test.ts` (neu, im Kern: an jedem Halt einsteigen mit der echten Fahr-Engine, leer herbei mit Glocke, an jedem anderen 3 s, auf die Planken aussteigen; am Halt unterwegs aussteigen und wieder einsteigen; per Antippen unterwegs nie ins Wasser; den Delfin vom Boot treffen; **Bild für Bild** ab jedem Halt nach den Grenzen des Bogen-Guards; Glitzi auf dem Sonnendach); angepasst: `test-bogen-guard.ts` (Halte des Boots in `STOPS`, das Bild in `NO_TRACK`: schwimmt ohne Spur), Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`, `mitwachsen-wasser-rutsche.test.ts`. Browser-Test „Spiel: Glasbodenboot fährt vom langen Steg zum Inselsteg, Fenster unter Wasser, aussteigen auf den Steg, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`). Messung `SPOT=boot` in `scripts/measure-wasser.ts`.
+
+## W10b: Muschelboot (#235, 27.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-wasser-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=wasser&tor=1` (das Muscheltor offen, die Fahr-Engine kommt mit; mit `,wolken` dazu Glitzi). Konzept „Das Fahrzeug: das Muschelboot“ und die Entscheidung vom 23.12.2026: eine rosa Schale auf vier Schaufelrädern, Glitzi oben auf der eingerollten Spitze, es fährt nur an Land wie Segler und Traktor. Muster war der Sandsegler der Wüste (Aufgabe 9): wiederverwendet, nicht kopiert. Die drei Otter, die das Boot am Morgen der Öffnung bringen, kommen mit W11 (Bote, `GATES`, `CARRIER`); hier fährt das Boot sein Pendel, und die Fahrt der Öffnung von allen sieben Betten ist als Weg gebaut und geprüft, wie beim Segler in Aufgabe 9.
+
+### Gebaut
+
+- **Gemeinsames Pendel für Pakete** (`src/scripts/games/mitwachsen-ride-pendel.ts`, `pendelOf` mit `PendelSpec`): Was der Segler bisher allein konnte (Halt am Portalstein nach der Regel der Stellplätze, Spuren durch das Tor neben der Torplatte, Warteplätze, Wahl der Strecke mit weiten Kurven), liegt jetzt dort; der Segler ist darauf umgezogen, seine Strecken sind in Seeds 1–30, 56, 87, 140, 320, 628, 2026, 123456, 233 und 3714646503 Feld für Feld dieselben (Pendel, Warteplätze, Tempo und alle Fahrten der Öffnung, vor und nach dem Umzug verglichen). Die Fahrzeuge auf der Lichtung meiden einander in der Reihenfolge ihrer Welten (`LICHTUNG_ORDER`: Traktor, Segler, Muschelboot): Jedes rechnet die Plätze der früheren nach ihrer Regel nach (`triesOf`) und meidet sie samt ihrer Linie zum Tor; ein früheres weiß nichts von einem späteren und rückt nie.
+- **Halte** (`worlds/wasser/mitwachsen-muschelboot.ts`): am Strand seitlich neben dem Pfahlhaus (`haltSpots`, `strandOk`): im Kreis der Portale ums Bett (8,5 bis 11,5 Felder), höchstens 3 Reihen vor oder hinter dem Haus (`HOUSE_ROWS`, `HOUSE_GAP`), mehr als 3 Felder vom Weg von der Mündung zum Bett (`MOUTH`, `WAY_GAP`: dort stiege das Kind beim Vorbeigehen ein) und vom Platz des Klangsteins des Muscheltors (W11), ein Platz 3 × 3 auf Sand, eben, ohne Wasser, Wiese, Palme oder Haus daneben, nicht neben Rinne und Becken der Rutsche, Stegen und Brücke; auf der Lichtung am Portalstein der Wasserwelt nach dem gemeinsamen Pendel. Über allen Seeds liegt der Halt in der Wasserwelt dort, wo das Konzept ihn zeichnet: rechts oder links neben dem Pfahlhaus.
+- **Strecke** (`mitwachsen-muschelboot-weg.ts`, `groundOf` aus W10a): nur an Land (Wasser, Stege, Brücke und Planschbecken sind nie befahrbar), durch den Gang und das Muscheltor neben der Torplatte vorbei, den Weltpfad entlang; geglättet und gerundet wie Segler und Traktor, Tempo `pace` 0,8 längs des Bogens, sanft an und gleichmäßig in den Halt (`ease` 8, `even`), in engen Kurven langsamer hin wie zurück, keine feste Dauer.
+- **Fahren** (`mitwachsen-muschelboot-fahrt.ts`, `RIDES` `'muschelboot'`: Pendel, `out` `'bereit'`, `always`, `perch`, Wimpel `'muschel'`; `rules.vehicle`): nur bei offenem Muscheltor, vom ersten Besuch an an beiden Halten, Glitzi lockt bis zur ersten Fahrt (`haltSight`); aussteigen seitlich neben der Schale, quer zur Richtung, in der es steht, lieber nach Osten oder Westen (`besideOf`). Verbunden (`links`) ist die Wasserwelt bei offenem Tor (W11 wird das wie beim Segler an die Fahrt der Öffnung knüpfen).
+- **Fahrt der Öffnung** (`mitwachsen-muschelboot-tor.ts`, `torOf` aus W10a, `muschelTor`): von allen sieben Betten vor der Wasserwelt (Lichtung, Schneebett, Grottenbett, Kachelofen-Bett, Wolkenbett ab dem Fuß der Treppe, Waldbett, Zeltbett der Wüste) gleich neben dem Bett los, aus der Welt des Betts durch ihr Tor hinaus (aus der Grotte durch den Gang, aus der Wüste durch den Sandsteinbogen), über die Lichtung, Halt vor dem Muscheltor auf seiner Spur neben der Torplatte (`holdOf`; dort warten in W11 die Wellensteine), dann durch das Tor bis an den Halt am Strand. Eingebaut als Ereignis wird sie mit den Ottern in W11.
+- **Bild** (`mitwachsen-muschelboot-look.ts`, Modell `src/data/games/worlds/wasser/mitwachsen-muschelboot-model.ts`, 2D und 3D dieselben Körper): eine rosa Muschelschale (das Rosa der Muschelrutsche) mit hellen Rippen und gewelltem Rand, innen dunkleres Rosa mit einem Sitz aus Perlmutt, hinten zu einer hohen, eingerollten Spitze gedreht (drei runde Windungen mit hellen Ringen, oben nach vorn eingerollt; dort sitzt Glitzi, `MUSCHELBOOT_SPARE`, so hoch wie im Ausguck-Korb des Seglers), vier Schaufelräder in Blau mit Schaufeln aus Holz, vorn ein türkiser Wimpel mit kleiner Muschel, abends eine kleine Laterne am Bug. Die Schaufeln drehen sich mit dem gefahrenen Weg (`turnAt`: je 0,2 Felder eine von drei Stellungen, langsamer als ein echtes Rad, so liest sich das Paddeln vorwärts und flimmert nicht; bei reduzierter Bewegung und am Halt stehen sie). Bis zur ersten Fahrt ein goldener Rand am Tritt vorn (Aktion), sonst kein Gold, nichts Rotes. An beiden Halten ein flacher Halteplatz aus Treibholz-Bohlen. Am Halt wendet es nach dem Ankommen auf der Stelle in die Richtung der nächsten Fahrt.
+
+### Töne dieser Lieferung
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Anfahren | ein weiches Plätschern D4 → G4 (Sinus, 0,03) | je Fahrt einmal |
+| Ankommen | ein einzelnes D5 (Sinus, 0,028) | je Fahrt einmal |
+| Anstoßen, vor einem Tier warten | ein leises Blubb G4 (0,12 s) | je Anstoß |
+| Gute Nacht am Lichtungsbett, wenn es in Sichtweite steht | das D5 ganz leise (0,014) | einmal je Nacht |
+| Einsteigen, Aussteigen, unterwegs | still (beim Ein- und Aussteigen ein Herz) | – |
+
+Alle Töne aus der Pentatonik, höchstens 0,035 laut, nichts im Takt. Das Signal D4 → G4 → D5 ist eigen (kein Ruf eines Tiers, kein anderes Fahrzeug).
+
+### Mess- und Nachbesserungsrunde für enge Kurven
+
+Gemessen über die Seeds 1–100 mit allen Paketen: das Pendel (100 Strecken) und die Fahrt der Öffnung von allen sieben Betten (700 Fahrten), je Strecke der engste Halbmesser (über 1,5 Felder gemessen wie `tightest`) und alles, was der Bogen-Guard prüft (Bild für Bild, nach seinen Grenzen).
+
+| | erster Bau | heutiger Halt ohne Nachbesserung | nach der Nachbesserung |
+| --- | --- | --- | --- |
+| Pendel mit Strecke | 99 von 100 (Seed 9 ohne) | 100 von 100 | 100 von 100 |
+| Fahrten der Öffnung mit Strecke | 693 von 700 (Seed 9 ohne) | 700 von 700 | 700 von 700 |
+| Fahrten, die der Bogen-Guard ablehnt | 29 in 12 Seeds (Einfahrt in den Halt vor dem Muscheltor bis 184 Bilder langsamer als halbes Tempo, erlaubt 84) | 26 in 10 Seeds (bis 182 Bilder) | 0 |
+| Pendel: engster Bogen, Median / unter 1 Feld / unter 2 Felder | 3,84 / 6 / – | 3,28 / 6 / 11 | 3,28 / 6 / 10 |
+| Öffnung: engster Bogen, Median / unter 1 Feld / unter 1,5 Felder | 2,42 / 58 / – | 2,45 / 65 / 149 | 2,56 / 51 / 101 |
+
+Die mittlere Spalte rechnet mit denselben Halten wie die rechte (Strand neben dem Pfahlhaus, Lichtung frei im Bild) und mit der Spur neben der Platte (sonst gäbe es in Seed 9 keine Strecke), nur ohne `straight` und `widen`: So zeigt der Vergleich mit rechts allein, was die Nachbesserung bringt. Dass der Median des Pendels von 3,84 auf 3,28 fiel, kommt vom Umzug des Halts am Strand (vom Riff vorn an die Seite des Pfahlhauses, siehe „Bilder“), nicht von der Nachbesserung: Mit und ohne sie ist er 3,28.
+
+Länge (Felder): Pendel 106 bis 311, im Median 154; Fahrt der Öffnung 111 bis 556, im Median 266. Die engsten Bögen liegen fast alle auf der Lichtung vor dem Muscheltor: Dort liegen oft Teiche, Schilf und das Portal gleich neben der Spur durch das Tor.
+
+Nachgebessert, je nur für das Muschelboot (der Segler fährt Feld für Feld wie vorher):
+
+1. **Halt vor dem Muscheltor mit geradem Stück davor** (`TorSpec.straight`, beim Muschelboot `STRAIGHT` 5): Bisher hielt jedes Fahrzeug auf der ersten Reihe, auf der eine Spur ging (zwei Reihen vor der Platte), und kam dort oft aus einem engen Bogen um einen Teich und kroch hinein. Jetzt sucht es auf jeder Reihe (zwei, eine Reihe vor der Platte, neben ihr) und Seite das längste gerade Stück vor dem Halt (bis 5 Felder) und nimmt die Spur, die davon am meisten hat, dann die kürzere Fahrt. Vor allem zählt dabei, dass es nicht in den Halt kriecht: Je Spur rechnet es die Einfahrt nach, wie die Fahr-Engine fährt und der Bogen-Guard misst (`crawlOf`), und nimmt eine Spur, auf der es länger als `HOLD_CRAWL` (84 Bilder, die Grenze des Guards am Halt) langsamer als halbes Tempo hineinkäme, nur, wenn keine andere geht. Das nahm alle abgelehnten Einfahrten weg, auch Seed 29 vom Wolkenbett (vorher 114 Bilder nach einem engen Bogen kurz vor dem Halt; Seed 29 steht jetzt im Bogen-Guard und in der Wegsuche von jedem Bett). Die Grenzen des Guards sind dafür nicht gehoben.
+2. **Spur neben der Platte, wenn es nicht an ihr vorbei geht** (im gemeinsamen Pendel und in der Fahrt der Öffnung, `HOLD_BESIDE`): In Seed 9 liegt zu beiden Seiten vor der Torplatte ein Teich, an das Tor kommt man nur von der Seite. Erst wenn auch über Schilf keine Spur an der Platte vorbei geht, endet die Spur neben der Platte (so ändert sich beim Segler nichts).
+3. **Weitere Plätze am Portalstein bei engem Bogen** (`PendelSpec.widen`, beim Muschelboot `WIDEN` 2): Ist die Strecke zum ersten Platz am Portalstein enger als 2 Felder, versucht es die weiteren und nimmt die mit den weitesten Kurven. Das hilft nur in einzelnen Seeds (in 1–100 allein in Seed 80: 1,68 → 3,28): Meist liegt der Engpass nicht am Halt, sondern zwischen Portal, Teich und Tor.
+4. **Halt auf der Lichtung frei im Bild** (`PendelSpec.open`, `underCrown`): Plätze am Portalstein, vor denen zur Kamera hin (2 Reihen, 2 Felder quer) ein Baum steht, versucht es erst nach allen anderen. In Seed 1 stand das Boot dort in 2D unter der Krone eines Kirschbaums.
+
+Was bleibt: In 6 von 100 Seeds biegt das Pendel enger als 1 Feld (am engsten 0,42 in Seed 7: Portal und Teich gleich neben dem Tor); der Bogen-Guard lässt das zu (langsamer in der Kurve, nie enger als 0,3, kein Ruck), im Test als gemessene Grenze je Seed (`NARROW`). Abgelehnte Fahrten gibt es in den Seeds 1–100 keine mehr.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Das Muschelboot ändert keine Felder (Halteplatz und Boot sind nur Bild); die Strecken aller anderen Fahrzeuge sind mit und ohne das Paket der Wasserwelt dieselben (Test in Seeds 1, 42, 209), der Segler fährt Feld für Feld wie vor dem Umzug ins gemeinsame Pendel.
+
+**Paketzeile:** Welt-Paket Wasser 107,9 KB (vorher 77,2 KB mit W3): Das Boot selbst bringt rund 6 KB, den Rest die gemeinsamen Module der Bodenfahrzeuge (`mitwachsen-ride-ground.ts`, `-tor.ts`, `-pendel.ts`, `-sled.ts`), die die Wasserwelt erst jetzt braucht und mit der Wüste teilt. Über der Grenze von 81,4 KB, nach der Regel gemessen + 10 % = 118,7 KB (`scripts/verify-bundles.ts`). Welt-Paket Sand unverändert 226,3 KB (die gemeinsamen Module zählen schon dort).
+
+**Bildrate** mit `RIDE=muschelboot NATURAL=1 node scripts/measure-ride.ts` (Seed 1, vom Halt am Strand durch das Muscheltor auf die Lichtung, 32 s; 2 CPUs, 960 × 540, Software-WebGL im Container, je zwei Fahrten): 3D im Stand 28,0 Bilder je s, beim Fahren 27,3 und 27,3 (0,79 bis 0,83 ms in `render`, Abstand p50 33,3 ms); 2D 60 im Stand und beim Fahren. Zum Vergleich der Sandsegler (Aufgabe 9): beim Fahren 26,6 bis 26,8. Auf Jonas' Tablet messen (W12).
+
+**Bauzeit der Strecken** im Browser (Chromium, Vite-Entwicklungsserver, 2 CPUs, `performance.now`, je Welt einmal gerechnet und gemerkt; Segler zum Vergleich in derselben Welt):
+
+| Seed | Pendel Muschelboot | Pendel Segler | Fahrt der Öffnung Muschelboot je Bett | Segler je Bett |
+| --- | --- | --- | --- | --- |
+| 1 | 0,27 s | 0,26 s | 0,17 bis 0,44 s | um 0,07 s |
+| 7 | 3,1 s | 0,19 s | 0,04 bis 0,14 s (vorher 0,19 bis 0,89 s) | um 0,08 s |
+| 9 | 0,54 s | 0,20 s | 0,53 bis 0,93 s | um 0,08 s |
+| 29 | 0,24 s | 1,18 s | 0,11 bis 0,33 s (vorher 0,17 bis 0,49 s) | um 0,08 s |
+
+Die Fahrt der Öffnung prüft mit `straight` jede Reihe und Seite; die Spuren mit dem längeren geraden Stück kommen jetzt zuerst, und eine Spur, die gegen eine schon gefundene ohne Kriechen nie gewinnen kann, sucht keinen Weg mehr (dieselbe Wahl, über Seeds 1–100 Feld für Feld verglichen). In Seed 9 (Teiche zu beiden Seiten der Torplatte, nur Spuren neben der Platte) bleibt es bei bis 0,9 s je Bett. Das Pendel braucht in Seed 7 3,1 s: Dort ist jede Strecke enger als 2 Felder, `widen` versucht alle sechs Plätze, und jeder Bogen um Portal und Teich ist teuer; in den anderen gemessenen Seeds liegt es beim Segler. Weil `widen` nur in Seed 80 hilft, die Kosten aber in Seed 7 so hoch sind, steht unter „Offen“, beides mit W11 in freie Zeit zu legen.
+
+**Bilder:** am Strand neben dem Pfahlhaus mit goldenem Tritt, auf der Lichtung am Portalstein mit Glitzi auf der Spitze, unterwegs durch das Muscheltor und den Gang, angekommen am Strand, in 2D und 3D (Seed 1), im Bilder-Branch. Nach dem ersten Ansehen nachgebessert: Der Halt lag am Riff vorn bei der Mündung, weit vom Haus; jetzt seitlich neben dem Pfahlhaus. Die Schale las sich mit dem großen weißen Boden wie eine Wanne; jetzt innen dunkleres Rosa mit kleinem Sitz aus Perlmutt, gewelltem Rand, und die Spitze als drei runde Windungen mit hellen Ringen.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Die Otter erst mit W11:** Das Issue nennt in W10b Pendel und Öffnungsfahrt, die Otter stehen bei W11 (Bote). Das Boot fährt hier ohne sie; der Weg der Öffnung ist gebaut und geprüft, das Ereignis kommt mit den Ottern.
+2. **Das Pendel ins gemeinsame Modul gezogen statt kopiert:** Halt am Portalstein, Spuren durchs Tor, Warteplätze und Wahl der Strecke waren nur im Segler; das Muschelboot hätte sie kopieren müssen (Review der Wüste: „sonst die dritte Kopie“). Der Segler fährt danach Feld für Feld gleich.
+3. **Das Muschelboot meidet Traktor und Segler auf der Lichtung**, nicht umgekehrt: Es kommt zuletzt, so rückt kein Halt einer offenen Welt.
+4. **Halt seitlich neben dem Pfahlhaus** statt irgendwo im Kreis der Portale (Konzept: „Sein Halt liegt am Strand neben dem Pfahlhaus“).
+5. **Nachbesserung nur für das Muschelboot:** Gerades Stück vor dem Halt (`straight`) und weitere Plätze am Portalstein (`widen`) sind Schalter im gemeinsamen Modul; der Segler bekommt sie nicht, damit seine Fahrten, Tests und Messungen bleiben, wie sie abgenommen sind. Ob er sie auch bekommen soll, ist eine eigene Frage.
+6. **Signal D4 → G4 → D5:** ein Plätschern beim Anfahren und ein einzelner Ton beim Ankommen; kein Glöckchen (das hat der Segler).
+
+### Offen
+
+- W11: die Otter, die rosa Muschel auf der Decke, Ereignis und Halt vor dem Muscheltor mit den Wellensteinen (der Halt liegt dank `straight` nicht immer zwei Reihen vor der Platte, sondern auf der Reihe mit dem längsten geraden Stück davor), `links` erst nach der Fahrt der Öffnung.
+- Bauzeit der Strecken (siehe „Gemessen“): Pendel in Seed 7 3,1 s, Fahrt der Öffnung in Seed 9 bis 0,9 s je Bett, deutlich über dem Segler. Mit W11, wenn die Fahrt der Öffnung zum Ereignis wird, beide in freier Zeit vorab bauen (in der Nacht vor der Öffnung, wie das Vorladen am Halt), sonst stockt das Spiel einmal kurz.
+- Bildrate beim Fahren auf Jonas' Tablet messen (W12; Messung im Container mit `RIDE=muschelboot` in `scripts/measure-ride.ts`).
+
+### Tests
+
+`worlds/wasser/mitwachsen-muschelboot.test.ts` (neu: Eintrag, Signal, im Paket, Farben ohne Rot, Rosa wie die Muschelrutsche und weit weg vom Gold, Gold nur am Tritt bis zur ersten Fahrt; Halt neben dem Pfahlhaus und am Portalstein, Strecke nur an Land in den Seeds 1–20 (tief), Stichprobe, 209, 660; nichts außerhalb rückt; Fahren hin und zurück mit der echten Fahr-Engine, seitlich aussteigen, nie ins Wasser; Bild: Halteplätze, goldener Tritt, Glitzi auf der Spitze, Schaufeln drehen sich, Laterne am Abend; Töne), `mitwachsen-muschelboot-lichtung.test.ts` (neu, im Kern, weil es die Pakete von Wald und Wüste braucht: Das Muschelboot rechnet die Plätze von Traktor und Segler nach wie ihre Pakete und meidet sie), `mitwachsen-muschelboot-tor.test.ts` (neu: Wegsuche von allen sieben Betten, Sonderfälle Wolken-, Grotten- und Zeltbett, Halt vor dem Muscheltor, Seed 9), Bogen-Guard `mitwachsen-bogen-guard-muschelboot.test.ts` (neu, eigener Teil des tiefen Laufs wie der des Seglers: Pendel `muschelboot` und Fahrt der Öffnung `muschelboot-tor` mit Halt). Angepasst: `test-bogen-guard.ts` (Fahrten des Muschelboots), die Listen der Fahrzeuge in `mitwachsen-abbau.test.ts`, `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`, `mitwachsen-wasser-rutsche.test.ts`, `mitwachsen-wasser-boot.test.ts`, Entwickler-Schalter `&tor=1` in `mitwachsen-dev.test.ts`. Teile der Pipeline nach der Regel in vitest.config.ts: tiefer Lauf achtundzwanzig Teile (Guard und Wegsuche des Muschelboots je allein, im Container mit einem Worker 173 und 183 s), Lauf mit Abdeckung dreizehn (die Wasserwelt eigener Teil). Browser-Test „Spiel: Muschelboot fährt vom Strand auf die Lichtung und zurück, nur an Land, geschmeidig, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`). Messung `RIDE=muschelboot` in `scripts/measure-ride.ts`.

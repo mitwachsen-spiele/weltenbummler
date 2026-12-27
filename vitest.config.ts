@@ -81,8 +81,17 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * in jeder Welt brauchten die Dateien von Teil 9 (ab `mitwachsen-wald-weg`) etwa 1,6-mal so lange (`mitwachsen-wald-weg`
  * 154 s, `mitwachsen-wegweiser` 248 s), der Teil riss seine 8 min; geschnitten vor `mitwachsen-welten`: die beiden
  * Welten-Tests und `mitwachsen-wolken-live` in eigenem Teil
+ * Seit 27.12.2026 (#235 W10b) achtundzwanzig: das Muschelboot der Wasserwelt, gemessen im Container mit einem Worker
+ * im tiefen Lauf: sein Bogen-Guard `mitwachsen-bogen-guard-muschelboot` 173 s (Pendel und Fahrt der Öffnung von sieben
+ * Betten in jeder Welt, wie der des Seglers), die Wegsuche von jedem Bett `wasser/mitwachsen-muschelboot-tor` 183 s,
+ * `wasser/mitwachsen-muschelboot` 74 s. Der Guard fiele nach Pfad in Teil 1 (auf main 158 s Jobdauer), die beiden
+ * Dateien in den Teil ab `wald/mitwachsen-wald` (252 s): mit ×1,34 auf dem Runner zusammen über 85 % der 8 min. Darum
+ * wie beim Segler eigene Teile: geschnitten vor dem Guard des Muschelboots (bis vor den des Seglers), vor
+ * `wasser/mitwachsen-muschelboot-tor` (allein) und vor `wasser/mitwachsen-muschelboot.test` (mit dem Rest der
+ * Wasserwelt bis vor `wolken/mitwachsen-blase`).
  */
 const DEEP_CUTS = [
+  'src/scripts/games/mitwachsen-bogen-guard-muschelboot',
   'src/scripts/games/mitwachsen-bogen-guard-segler',
   'src/scripts/games/mitwachsen-bogen-guard.test',
   'src/scripts/games/mitwachsen-lava',
@@ -104,6 +113,8 @@ const DEEP_CUTS = [
   'src/scripts/games/worlds/sand/mitwachsen-sand-weg',
   'src/scripts/games/worlds/wald',
   'src/scripts/games/worlds/wald/mitwachsen-wald',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot-tor',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
   'src/scripts/games/worlds/wolken/mitwachsen-blase',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
   'src/scripts/games/worlds/wolken/mitwachsen-schafe',
@@ -137,6 +148,13 @@ const DEEP_CUTS = [
  * `mitwachsen-wolken-steg` 104 s); geschnitten vor `mitwachsen-wegweiser`: Teil 5 bis vor den Wegweiser mit Wasser und
  * Wald auf je einem Worker, Teil 6 ab dem Wegweiser mit Wolken, Welt und dem Anfang der Bahn. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
  * Skripte `test:cov:N` braucht package.json; eine andere Zahl bricht ab (`CovShards`), statt still nach Hash zu teilen
+ * Seit 27.12.2026 (#235 W10b) sechzehn: Mit dem Muschelboot wäre Teil 10 (ab `wald/mitwachsen-traktor.test`, auf main
+ * 294 s Jobdauer) über 70 % seiner 9 min gekommen; zuerst nur vor `wasser/mitwachsen-muschelboot` geschnitten (geschätzt
+ * nach 88 s und 106 s im Container ohne Abdeckung). Auf dem Runner mit Abdeckung brauchte `wasser/mitwachsen-muschelboot`
+ * allein 328 s, `-tor` lief nach 9 min noch, und der Teil samt Wasserwelt und Wolkenwelt bis vor `wolken/mitwachsen-flight`
+ * riss seine 9 min (540 s, #300). Darum je ein eigener Teil: geschnitten vor `wasser/mitwachsen-muschelboot` (beginnt mit
+ * `-tor`, „-“ steht vor „.“), `wasser/mitwachsen-muschelboot.test` und `wasser/mitwachsen-wasser`; die übrige Wasserwelt mit der Wolkenwelt bis vor
+ * `wolken/mitwachsen-flight` (Tests dort etwa 620 s auf drei Workern) in einem Teil.
  */
 const COV_CUTS = [
   'src/scripts/games/mitwachsen-erdmaennchen',
@@ -149,6 +167,9 @@ const COV_CUTS = [
   'src/scripts/games/worlds/lava/mitwachsen-lava-abnahme',
   'src/scripts/games/worlds/sand/mitwachsen-segler',
   'src/scripts/games/worlds/wald/mitwachsen-traktor.test',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
+  'src/scripts/games/worlds/wasser/mitwachsen-wasser',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
   'src/scripts/games/worlds/wolken/mitwachsen-wolken.test',
 ];
@@ -161,7 +182,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/13`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/16`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief
@@ -189,7 +210,7 @@ class ByFolder extends BaseSequencer {
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
    * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
-   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann dreiundzwanzig, seit 25.12.2026 vierundzwanzig, dann fünfundzwanzig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann dreiundzwanzig, seit 25.12.2026 vierundzwanzig, dann fünfundzwanzig, seit 27.12.2026 achtundzwanzig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
    * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {
@@ -237,7 +258,7 @@ export default defineConfig({
         'src/lib/**/*.ts',
         'src/data/games/**/*.ts',
         'src/scripts/games/{input-pace,pwa-update}.ts',
-        'src/scripts/games/mitwachsen-{abbau,abbau-look,air,bedtime,behind,border,camera,chores,crowns,dark,deco-look,dev,dusk,fine-2d,fine-3d,fine-bodies-3d,fine-chunk-3d,fog,footprints,footprints-3d,frame,free,gait,gate-flora,growth,guide,halo,herald,hint-look,home,inside,inside-2d,inside-camera,inside-look,inside-rules,inside-steer,inside-turn,meadow,pack,packs,plate,plate-toy,portal,postcard,preload,ride-ground,ride-kit,ride-save,ride-tor,ride-view,row,save,scatter,site,spawns,stage-door,stage-lock,state,stone-look,tired,travel,tree-look,turn,turn-pace,view,view-3d,weather,wegweiser,wegweiser-look,wild,world,yard-look}.ts',
+        'src/scripts/games/mitwachsen-{abbau,abbau-look,air,bedtime,behind,border,camera,chores,crowns,dark,deco-look,dev,dusk,fine-2d,fine-3d,fine-bodies-3d,fine-chunk-3d,fog,footprints,footprints-3d,frame,free,gait,gate-flora,growth,guide,halo,herald,hint-look,home,inside,inside-2d,inside-camera,inside-look,inside-rules,inside-steer,inside-turn,meadow,pack,packs,plate,plate-toy,portal,postcard,preload,ride-ground,ride-kit,ride-pendel,ride-save,ride-tor,ride-view,row,save,scatter,site,spawns,stage-door,stage-lock,state,stone-look,tired,travel,tree-look,turn,turn-pace,view,view-3d,weather,wegweiser,wegweiser-look,wild,world,yard-look}.ts',
         'src/scripts/games/worlds/*/*.ts',
         // Test-Gang der Pyramide (#234 P0): die reinen Teile; Szene, Bedienung und Ablauf prüft der Browser-Test
         'src/scripts/games/gang/gang-{plan,walk,meter,look,camera}.ts',

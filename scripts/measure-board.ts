@@ -3,7 +3,8 @@
 // der Bilder messen. Fahrzeuge in `BOARD`: der Glutballon (Lava-Welt), die Glitzerblase (Wolkenwelt), der Schlitten (Eis),
 // seit #217 Aufgabe 8 die Dattelbahn (Wüstenwelt, `?entwickler=sand`: vom Halt der Oase einmal herum mit den Halten an
 // der Rutsche und auf dem Vorplatz), seit Aufgabe 9 der Sandsegler (`?entwickler=sand&tor=1`: vom Halt in der Oase durch
-// den Sandsteinbogen auf die Lichtung).
+// den Sandsteinbogen auf die Lichtung), seit #235 W10b das Muschelboot (`?entwickler=wasser&tor=1`: vom Halt am Strand
+// neben dem Pfahlhaus durch das Muscheltor auf die Lichtung).
 import type { Page } from '@playwright/test';
 
 /** Ein Fahrzeug: Entwickler-Schalter, Kennung des Sitzes, Vorbereitung im Spielstand, Felder, die nicht gehen, Name */
@@ -50,6 +51,13 @@ export const BOARD: Record<string, Board> = {
     avoid: [],
     decos: [],
     name: 'Sandsegler Oase → Lichtung',
+  },
+  muschelboot: {
+    dev: 'wasser&tor=1',
+    seat: 'ride:muschelboot',
+    avoid: [],
+    decos: [],
+    name: 'Muschelboot Strand → Lichtung',
   },
 };
 

@@ -27,6 +27,11 @@ export const SIGHT = 20;
 const EPS = 1e-6;
 
 export const key = (x: number, y: number) => `${x},${y}`;
+/**
+ * Schlüssel eines Felds als Zahl (für Merker, die bei der Wegsuche sehr oft gefragt werden: Eine Zahl ist dort viel
+ * schneller als `key`, #235 W10b), eindeutig für |x|, |y| < 32768
+ */
+export const slot = (x: number, y: number) => (x << 16) | (y & 0xffff);
 
 /**
  * Fahrzeug am Halt: Ende der Strecke, Sitz, Zugtier (beim Zug das nächste Feld der Strecke) und alle Felder, die es

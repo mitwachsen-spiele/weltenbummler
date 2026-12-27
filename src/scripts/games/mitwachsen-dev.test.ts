@@ -64,7 +64,13 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=wasser&probe=glanz', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'wasser' });
     expect(livesIn('?entwickler=wasser,sand')).toEqual(['sand', 'wasser']);
     expect(livesIn('?entwickler=wassermann')).toEqual([]);
-    expect(devGates(['wasser'], '?entwickler=wasser&tor=1')).toEqual([]); // das Muscheltor bleibt zu (Schlüssel erst W11)
+    expect(devGates(['wasser'], '?entwickler=wasser')).toEqual([]); // das Muscheltor bleibt zu (Schlüssel erst W11)
+  });
+
+  it('die Wasserwelt mit `&tor=1`: das Muscheltor offen, die Fahr-Engine kommt mit, das Muschelboot pendelt (#235 W10b)', () => {
+    expect(glimpse('?entwickler=wasser&tor=1', PACK_IDS)).toEqual({ packs: ['wasser', 'fahrt'], home: 'wasser' });
+    expect(devGates(['wasser', 'fahrt'], '?entwickler=wasser&tor=1')).toEqual(['wasser']);
+    expect(devGates(['sand', 'wasser', 'fahrt'], '?entwickler=sand,wasser&tor=1')).toEqual(['sand', 'wasser']);
   });
 
   it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Zeltbett (seit Aufgabe 2), auch mit Komma (#217)', () => {

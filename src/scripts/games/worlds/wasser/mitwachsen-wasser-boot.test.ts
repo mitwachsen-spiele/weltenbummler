@@ -153,7 +153,7 @@ describe('Glasbodenboot: Eintrag', () => {
     expect(BOOT_SPEC.signal.every(penta)).toBe(true);
     const signals = RIDES.map((r) => r.signal.join());
     expect(new Set(signals).size).toBe(signals.length);
-    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['muschelrutsche', GLASBOOT]);
+    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['muschelboot', 'muschelrutsche', GLASBOOT]); // W10b davor
     expect(pack.rules?.more).toContain(glasboot);
     const w = wasserWorld(1);
     const sight = pack.sights!.find((x) => x.id === `halt:${GLASBOOT}`)!;

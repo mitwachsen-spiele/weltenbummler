@@ -23,7 +23,8 @@
 // (`?entwickler=eis`, Eistor offen, Schlitten bereit): neben den Sitz getreten und hineingelaufen, gefahren bis zum
 // Aussteigen; dazu ein Lauf im Stand neben dem Sitz. Mit `RIDE=dattelbahn` (#217 Aufgabe 8) die Dattelbahn der Wüste
 // (`?entwickler=sand`): am Halt der Oase eingestiegen, einmal herum samt Halten an Rutsche und Vorplatz. Mit
-// `RIDE=segler` (#217 Aufgabe 9) der Sandsegler (`?entwickler=sand&tor=1`): vom Halt in der Oase auf die Lichtung.
+// `RIDE=segler` (#217 Aufgabe 9) der Sandsegler (`?entwickler=sand&tor=1`): vom Halt in der Oase auf die Lichtung. Mit
+// `RIDE=muschelboot` (#235 W10b) das Muschelboot (`?entwickler=wasser&tor=1`): vom Halt am Strand auf die Lichtung.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 import { BOARD, board } from './measure-board.ts';
