@@ -27,7 +27,7 @@ import {
 import type { Curve } from '../../lib/games/curve';
 import type { GateId, Point, RegionId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
-import { key } from './mitwachsen-ride-kit';
+import { key, slot } from './mitwachsen-ride-kit';
 import { sledOnLichtung } from './mitwachsen-ride-sled';
 import { STANDS, circleOf, portalStand } from './mitwachsen-ride-stand';
 import { standHeight, type GatePlace, type World } from './mitwachsen-world';
@@ -133,13 +133,13 @@ export type Ground = GroundSpec & {
 /** Ein Bogen über Feldern (`bendOf`) */
 export type Bent = { curve: Curve; path: Point[]; arcs: number[] };
 
-const costs = new WeakMap<Road, Map<string, number>>();
+const costs = new WeakMap<Road, Map<number, number>>();
 
 /** Was der Weg eines Fahrzeugs (`groundOf`) je Welt merkt, samt seiner Angabe */
 type Memo = {
   readonly spec: GroundSpec;
   readonly realms: ReadonlySet<RegionId>;
-  readonly drivables: WeakMap<World, Map<string, boolean>>;
+  readonly drivables: WeakMap<World, Map<number, boolean>>;
   readonly roads: WeakMap<World, Road>;
   readonly lichtungRoads: WeakMap<World, Map<GateId, Road>>;
   readonly reedRoads: WeakMap<World, Road>;
@@ -178,8 +178,8 @@ export function groundOf(spec: GroundSpec): Ground {
 
 function drivableIn(m: Memo, world: World, x: number, y: number): boolean {
   let memo = m.drivables.get(world);
-  if (!memo) m.drivables.set(world, (memo = new Map<string, boolean>()));
-  const k = key(x, y);
+  if (!memo) m.drivables.set(world, (memo = new Map<number, boolean>()));
+  const k = slot(x, y);
   let ok = memo.get(k);
   if (ok === undefined) memo.set(k, (ok = drive(m, world, x, y)));
   return ok;
@@ -209,10 +209,10 @@ function lichtungRoadIn(m: Memo, world: World, gate: GateId): Road {
   if (!byGate) m.lichtungRoads.set(world, (byGate = new Map<GateId, Road>()));
   let r = byGate.get(gate);
   if (!r) {
-    const memo = new Map<string, boolean>();
+    const memo = new Map<number, boolean>();
     const ok = (x: number, y: number) => {
       if (world.realm(x, y) !== 'lichtung') return false;
-      const k = key(x, y);
+      const k = slot(x, y);
       let v = memo.get(k);
       if (v === undefined) memo.set(k, (v = drive(m, world, x, y, false, gate)));
       return v;
@@ -224,10 +224,10 @@ function lichtungRoadIn(m: Memo, world: World, gate: GateId): Road {
 function reedRoadIn(m: Memo, world: World): Road {
   let r = m.reedRoads.get(world);
   if (!r) {
-    const memo = new Map<string, boolean>();
+    const memo = new Map<number, boolean>();
     const ok = (x: number, y: number) => {
       if (drivableIn(m, world, x, y)) return true;
-      const k = key(x, y);
+      const k = slot(x, y);
       let v = memo.get(k);
       if (v === undefined) memo.set(k, (v = world.cell(x, y).deco === 'reed' && drive(m, world, x, y, true)));
       return v;
@@ -241,11 +241,10 @@ const stepsOn = (road: Road, a: Point, b: Point) =>
 function wideOn(m: Memo, world: World, x: number, y: number, road: Road): boolean {
   if (!road.ok(Math.round(x), Math.round(y))) return false;
   const w = m.spec.width;
-  for (const dx of [-w, w])
-    for (const dy of [-w, w]) {
-      const [cx, cy] = [Math.round(x + dx), Math.round(y + dy)];
-      if (!road.ok(cx, cy) && !world.cell(cx, cy).garden) return false;
-    }
+  for (let i = 0; i < 4; i++) {
+    const [cx, cy] = [Math.round(x + (i & 1 ? w : -w)), Math.round(y + (i & 2 ? w : -w))];
+    if (!road.ok(cx, cy) && !world.cell(cx, cy).garden) return false;
+  }
   return true;
 }
 /**
@@ -255,8 +254,8 @@ function wideOn(m: Memo, world: World, x: number, y: number, road: Road): boolea
  */
 function costOf(m: Memo, world: World, x: number, y: number, road: Road): number {
   let memo = costs.get(road);
-  if (!memo) costs.set(road, (memo = new Map<string, number>()));
-  const k = key(x, y);
+  if (!memo) costs.set(road, (memo = new Map<number, number>()));
+  const k = slot(x, y);
   let c = memo.get(k);
   if (c === undefined) memo.set(k, (c = costHere(m, world, x, y, road) + (road.extra?.(x, y) ?? 0)));
   return c;

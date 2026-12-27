@@ -20,15 +20,16 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
 
 import { settleSlow } from '../../lib/games/bend-settle';
-import { SLOW_WIDTH, boxOf, rememberBend } from '../../lib/games/bend';
-import { speedFrom } from '../../lib/games/ramp';
+import { FRAMES, SLOW_WIDTH, boxOf, motionOf, rememberBend, type Bend } from '../../lib/games/bend';
+import { holdRamp } from '../../lib/games/hold-ramp';
+import { brake, dip, gait, ramp, speedFrom } from '../../lib/games/ramp';
 import { gateOfRegion, realmsOfBed, type GateId, type Point, type RegionId } from '../../data/games/mitwachsen';
 import { BESIDE } from './mitwachsen-bay';
 import { bedsBefore, cushionAt, footSeat as footSeatOn, seatBeside } from './mitwachsen-bedside';
 import { FLOWN, wheelsOut } from './mitwachsen-foot';
 import { PLATE_ROW } from './mitwachsen-plate';
 import { gateAt, paced, sharpAt, type Ground, type Road } from './mitwachsen-ride-ground';
-import { key } from './mitwachsen-ride-kit';
+import { key, slot } from './mitwachsen-ride-kit';
 import type { RideRoute } from './mitwachsen-rider';
 import { standHeight, type GatePlace, type World } from './mitwachsen-world';
 
@@ -59,6 +60,11 @@ export const HOLD_BESIDE = HOLD_NEAR + 1;
 const PASS: ReadonlySet<string> = new Set(['reed', 'portalrim']);
 /** Aufpreis (Zehntel je Feld) für Wiese, Gleis und Strecken anderer Fahrzeuge: nur, wo es nicht anders geht */
 const DETOUR = 60;
+/**
+ * So viele Bilder (zu 50 ms) darf es mit `TorSpec.straight` höchstens langsamer als halbes Tempo in den Halt vor seinem
+ * Tor kommen (`crawlOf`), wie der Bogen-Guard es am Halt unterwegs erlaubt (`MAX_HOLD` in test-bogen-guard.ts)
+ */
+export const HOLD_CRAWL = 84;
 /** So weit (Schachbrett) um seinen Platz am Bett liegt keine Plattform im Kreis der Portale */
 const PORTAL_GAP = 2;
 /** Richtung des geraden Stücks am Halt in seiner Welt: zu dem Feld so weit den Weg entlang (wie das Pendel) */
@@ -66,6 +72,8 @@ const AIM = 6;
 
 /** Wo es auf der Fahrt der Öffnung hält (Fortschritt: `HOLD_GAP` Reihen vor der Torplatte, auf seiner Spur) */
 const holds = new WeakMap<RideRoute, number>();
+/** Der Bogen jeder Fahrt der Öffnung (für `crawlOf`) */
+const bendFor = new WeakMap<RideRoute, Bend>();
 /** Fortschritt des Halts vor dem Tor auf der Fahrt der Öffnung `r` (undefined: keine solche Fahrt) */
 export const holdOf = (r: RideRoute): number | undefined => holds.get(r);
 
@@ -157,7 +165,7 @@ function torRoadIn(m: Memo, world: World, bett: RegionId): Road {
   const own = gate && bett !== FLOWN;
   const realms = new Set<RegionId>([...m.ground.realms, ...(own ? realmsOfBed(bett) : [])]);
   const open: GateId[] = [m.gate, ...(own ? [gate] : [])];
-  const memo = new Map<string, boolean>();
+  const memo = new Map<number, boolean>();
   const drive = (x: number, y: number): boolean => {
     if (!realms.has(world.realm(x, y))) return false;
     const c = world.cell(x, y) as ReturnType<World['cell']> | undefined; // weit draußen gibt es kein Feld
@@ -168,7 +176,7 @@ function torRoadIn(m: Memo, world: World, bett: RegionId): Road {
   };
   road = {
     ok(x, y) {
-      const k = key(x, y);
+      const k = slot(x, y);
       let ok = memo.get(k);
       if (ok === undefined) memo.set(k, (ok = drive(x, y)));
       return ok;
@@ -272,27 +280,67 @@ function build(m: Memo, world: World, bett: RegionId, halt: Point): RideRoute | 
   const road = torRoadIn(m, world, bett);
   let best: RideRoute | null = null;
   let straight = -1; // so lang ist das gerade Stück vor dem Halt auf der Spur von `best`
-  // mit `TorSpec.straight` zählt zuerst das gerade Stück vor dem Halt (bis dorthin), dann die Länge
+  let slow = 0; // so viele Bilder kriecht `best` in den Halt über `HOLD_CRAWL` hinaus (`crawlOf`, nur mit `straight`)
+  // mit `TorSpec.straight` zählt zuerst, dass es nicht in den Halt kriecht, dann das gerade Stück vor dem Halt (bis
+  // dorthin), dann die Länge
   const enough = (n: number) => (m.straight === undefined ? 0 : Math.min(n, m.straight));
-  for (const lane of lanesIn(m, world, road, g)) {
+  // die Spuren mit dem längeren geraden Stück zuerst (stabil: bei Gleichstand wie bisher), dann fallen die übrigen
+  // meist ohne Wegsuche weg: Kriecht `best` nicht, schlägt eine Spur mit kürzerem geraden Stück es nie (Bauzeit im
+  // Browser, #235 W10b; die Wahl bleibt dieselbe)
+  const lanes = lanesIn(m, world, road, g).sort((p, q) => enough(q.hold) - enough(p.hold));
+  for (const lane of lanes) {
+    if (best && slow === 0 && enough(lane.hold) < enough(straight)) continue;
     const a = lane.cells[0]!;
     for (const stub of m.ground.stubsOf(world, seat, out[0] ?? a, road)) {
       const r = viaStub(m, world, halt, road, lane, out, stub);
+      if (!r) continue;
+      const over = m.straight === undefined ? 0 : Math.max(0, crawlOf(m, r) - HOLD_CRAWL);
       // die kürzere Fahrt; bei gleicher Länge die Spur mit dem längeren geraden Stück vor dem Halt (Seed 16 des
       // Seglers vom Kachelofen-Bett: beide 223 Felder, auf der kurzen Spur kam er aus dem Bogen davor langsam an)
       const more = enough(lane.hold) - enough(straight);
       if (
-        r &&
-        (!best ||
-          more > 0 ||
-          (more === 0 &&
-            (r.path.length < best.path.length || (r.path.length === best.path.length && lane.hold > straight))))
+        !best ||
+        over < slow ||
+        (over === slow &&
+          (more > 0 ||
+            (more === 0 &&
+              (r.path.length < best.path.length || (r.path.length === best.path.length && lane.hold > straight)))))
       )
-        [best, straight] = [r, lane.hold];
-      if (r) break;
+        [best, straight, slow] = [r, lane.hold, over];
+      break;
     }
   }
   return best;
+}
+
+/**
+ * So viele Bilder (zu 50 ms) kommt es auf der Fahrt der Öffnung `r` langsamer als halbes Tempo in den Halt vor seinem
+ * Tor (`holdOf`), Kurven mitgezählt: gerechnet wie die Fahr-Engine fährt (`stepAt` in worlds/fahrt/mitwachsen-ride-pace.ts:
+ * Tempo, sanft an und ab, im Bild gleichmäßig, enge Stellen, sanft an den Halt, `holdRamp`) und gemessen wie der
+ * Bogen-Guard (`motionOf`, `settle` am Halt). Für `TorSpec.straight` (#235 W10b, Seed 29 des Muschelboots vom Wolkenbett:
+ * nach einem engen Bogen kurz vor dem Halt kroch es 114 Bilder hinein)
+ */
+function crawlOf(m: Memo, r: RideRoute): number {
+  const [hold, b] = [holds.get(r), bendFor.get(r)];
+  if (hold === undefined || !b) return 0;
+  const len = r.path.length - 1;
+  const speed = speedFrom(m.spec, len, r.seen);
+  const frames = [0];
+  let [pos, cap, held, at] = [0, hold as number | undefined, undefined as number | undefined, frames.length - 1];
+  for (let n = 0; pos < len && n < 20_000; n++) {
+    const goal = Math.min(len, cap ?? len);
+    const low = r.slow ? dip(pos, r.slow.at, r.slow.width, r.slow.low) : 1;
+    const step = gait(r.seen, pos);
+    const eased = ramp(pos, len, r.ease, r.even);
+    const v =
+      speed *
+      Math.min(step * brake(eased, low), Math.max(1, step) * brake(eased * holdRamp(pos, cap, held, r.ease), low));
+    const next = goal - pos - v < 1e-6 ? goal : pos + v;
+    for (let k = 1; k <= FRAMES; k++) frames.push(pos + ((next - pos) * k) / FRAMES);
+    pos = next;
+    if (cap !== undefined && next >= cap - 1e-6) [at, held, cap] = [frames.length - 1, cap, undefined];
+  }
+  return motionOf(b, frames, false, at).settle;
 }
 
 /** Die Fahrt der Öffnung vom Platz am Bett über das gerade Stück `stub` und die Spur `lane` (null, wenn es so nicht geht) */
@@ -309,14 +357,15 @@ function viaStub(
   const [a, b] = [straight[0]!, straight.at(-1)!];
   const from = stub.at(-1)!;
   // nie über das gerade Stück hinweg, außer auf ihm selbst
-  const taken = new Set([...straight, ...stub].map((p) => key(...p)));
-  const off = (keep: Point): Road => ({
-    ...road,
-    ok: (x, y) => road.ok(x, y) && (!taken.has(key(x, y)) || key(x, y) === key(...keep)),
-  });
+  const taken = new Set([...straight, ...stub].map((p) => slot(...p)));
+  const off = (keep: Point): Road => {
+    const kept = slot(...keep);
+    return { ...road, ok: (x, y) => road.ok(x, y) && (!taken.has(slot(x, y)) || slot(x, y) === kept) };
+  };
   const [toA, fromB] = [off(a), off(b)];
   // aus der Welt des Betts durch ihr Tor (die Felder des Wegs hinaus halten die Suche im Rechteck) zur Spur am Tor
-  const start: Road = { ...toA, ok: (x, y) => toA.ok(x, y) || key(x, y) === key(...from) };
+  const at0 = slot(...from);
+  const start: Road = { ...toA, ok: (x, y) => toA.ok(x, y) || slot(x, y) === at0 };
   const reach = (pad: number) => m.ground.treeFrom(world, from, boxOf([from, a, ...out], pad), a, start).to(a);
   const near = reach(m.ground.box);
   const first = near.length ? near : reach(2 * m.ground.box); // ein langer Gang um die Ecke (die Grotte): weiter suchen
@@ -368,6 +417,7 @@ function viaStub(
     oneway: true,
   };
   rememberBend(r, { curve, arcs });
+  bendFor.set(r, { curve, arcs });
   holds.set(r, hold);
   return r;
 }

@@ -72,8 +72,11 @@ const worldFor = (seed: number) =>
     ...DUG,
     ...BUILT,
   });
-/** Seed 9: ein Teich zu beiden Seiten vor der Torplatte des Muscheltors (man kommt nur von der Seite ans Tor) */
-const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), SAMPLE_SEEDS), 9])];
+/**
+ * Seed 9: ein Teich zu beiden Seiten vor der Torplatte des Muscheltors (man kommt nur von der Seite ans Tor); Seed 29:
+ * vom Wolkenbett kroch es nach einem engen Bogen in den Halt vor dem Tor (`HOLD_CRAWL`)
+ */
+const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), SAMPLE_SEEDS), 9, 29])];
 
 describe('Muschelboot: Wegsuche von jedem Bett (Fahrt der Öffnung, #235 W10b)', () => {
   afterEach(() => forgetWorlds(1));

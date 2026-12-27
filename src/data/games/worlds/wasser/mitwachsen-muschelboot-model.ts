@@ -20,7 +20,7 @@ export const MUSCHELBOOT_COLORS = {
   shell: MUSCHEL_COLORS.shell, // Muschelschale: Rosa wie die Muschelrutsche
   shellDeep: ['#d98aa1', '#eeb0c1'], // Innenseite und Unterkante der Schale: dunkleres Rosa
   rib: MUSCHEL_COLORS.rib, // helle Rippen
-  pearl: ['#fbefe4', '#fff8f1'], // Perlmutt in der Schale (dort sitzt das Kind)
+  pearl: ['#eec6cf', '#f7d7de'], // Sitz aus Perlmutt in der Schale (dort sitzt das Kind): blasses Rosa, kein Weiß
   wheel: ['#3f8fc0', '#5aa8d6'], // Scheiben der Schaufelräder: Blau
   paddle: ['#a88a6a', '#c2a37f'], // Schaufeln und Naben: Holz wie das Pfahlhaus
   hub: ['#e8d9b4', '#f2e6c6'],
@@ -34,11 +34,11 @@ const C = MUSCHELBOOT_COLORS;
 
 const HOLZ: Fine = { skin: 'holz' };
 const LACK: Fine = { skin: 'lack' };
-/** Feinheit: glatte, glänzende Schale wie Perlmutt (Lack), Holz an Schaufeln, Naben und Stab; Räder und Wimpel glatt */
+/** Feinheit: glatte, glänzende Schale (Lack), der Sitz matt, Holz an Schaufeln, Naben und Stab; Räder und Wimpel glatt */
 const BOOT_DRESS: Dress = {
   [C.shell[0]]: LACK,
   [C.shellDeep[0]]: LACK,
-  [C.pearl[0]]: LACK,
+  [C.pearl[0]]: {}, // matt: mit Lack glänzte der Sitz in 3D weiß wie eine Wanne
   [C.paddle[0]]: HOLZ,
   [C.pole[0]]: HOLZ,
   [C.pad[0]]: HOLZ,
@@ -116,7 +116,7 @@ const SHELL: readonly Part[] = dress(
     // Kiel und Boden: rund gestuft
     [-HL + 0.08, -HW + 0.08, KEEL, 2 * HL - 0.16, 2 * HW - 0.16, FLOOR - KEEL, ...C.shellDeep],
     [-HL + 0.02, -HW + 0.14, KEEL + 0.04, 2 * HL - 0.04, 2 * HW - 0.28, FLOOR - KEEL - 0.04, ...C.shellDeep],
-    [-0.3, -0.2, FLOOR - 0.01, 0.34, 0.4, 0.05, ...C.pearl], // Sitz aus Perlmutt (dort sitzt das Kind)
+    [-0.3, -0.2, FLOOR, 0.34, 0.4, 0.06, ...C.pearl], // Sitz aus Perlmutt über dem Boden, in 2D wie in 3D zu sehen
     // Bordwände links und rechts, zum Bug hin schmaler (drei Stufen)
     ...both([-HL, -HW, KEEL + 0.06, 1.3 * HL, 0.08, RIM - KEEL - 0.06, ...C.shell]),
     ...both([0.3 * HL, -HW + 0.05, KEEL + 0.08, 0.4 * HL, 0.08, RIM - KEEL - 0.1, ...C.shell]),

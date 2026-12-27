@@ -671,23 +671,26 @@ Alle Töne aus der Pentatonik, höchstens 0,035 laut, nichts im Takt. Das Signal
 
 Gemessen über die Seeds 1–100 mit allen Paketen: das Pendel (100 Strecken) und die Fahrt der Öffnung von allen sieben Betten (700 Fahrten), je Strecke der engste Halbmesser (über 1,5 Felder gemessen wie `tightest`) und alles, was der Bogen-Guard prüft (Bild für Bild, nach seinen Grenzen).
 
-| | erster Bau | nach der Nachbesserung |
-| --- | --- | --- |
-| Pendel mit Strecke | 99 von 100 (Seed 9 ohne) | 100 von 100 |
-| Fahrten der Öffnung mit Strecke | 693 von 700 (Seed 9 ohne) | 700 von 700 |
-| Fahrten, die der Bogen-Guard ablehnt | 29 in 12 Seeds (Einfahrt in den Halt vor dem Muscheltor bis 184 Bilder langsamer als halbes Tempo, erlaubt 84) | 1 (Seed 29 vom Wolkenbett, 114 Bilder) |
-| Pendel: engster Bogen, Median / 10 % / unter 1 Feld | 3,84 / 1,75 / 6 | 3,28 / 1,74 / 6 |
-| Öffnung: engster Bogen, Median / 10 % / unter 1 Feld | 2,42 / 1,11 / 58 | 2,56 / 1,27 / 51 |
+| | erster Bau | heutiger Halt ohne Nachbesserung | nach der Nachbesserung |
+| --- | --- | --- | --- |
+| Pendel mit Strecke | 99 von 100 (Seed 9 ohne) | 100 von 100 | 100 von 100 |
+| Fahrten der Öffnung mit Strecke | 693 von 700 (Seed 9 ohne) | 700 von 700 | 700 von 700 |
+| Fahrten, die der Bogen-Guard ablehnt | 29 in 12 Seeds (Einfahrt in den Halt vor dem Muscheltor bis 184 Bilder langsamer als halbes Tempo, erlaubt 84) | 26 in 10 Seeds (bis 182 Bilder) | 0 |
+| Pendel: engster Bogen, Median / unter 1 Feld / unter 2 Felder | 3,84 / 6 / – | 3,28 / 6 / 11 | 3,28 / 6 / 10 |
+| Öffnung: engster Bogen, Median / unter 1 Feld / unter 1,5 Felder | 2,42 / 58 / – | 2,45 / 65 / 149 | 2,56 / 51 / 101 |
+
+Die mittlere Spalte rechnet mit denselben Halten wie die rechte (Strand neben dem Pfahlhaus, Lichtung frei im Bild) und mit der Spur neben der Platte (sonst gäbe es in Seed 9 keine Strecke), nur ohne `straight` und `widen`: So zeigt der Vergleich mit rechts allein, was die Nachbesserung bringt. Dass der Median des Pendels von 3,84 auf 3,28 fiel, kommt vom Umzug des Halts am Strand (vom Riff vorn an die Seite des Pfahlhauses, siehe „Bilder“), nicht von der Nachbesserung: Mit und ohne sie ist er 3,28.
 
 Länge (Felder): Pendel 106 bis 311, im Median 154; Fahrt der Öffnung 111 bis 556, im Median 266. Die engsten Bögen liegen fast alle auf der Lichtung vor dem Muscheltor: Dort liegen oft Teiche, Schilf und das Portal gleich neben der Spur durch das Tor.
 
 Nachgebessert, je nur für das Muschelboot (der Segler fährt Feld für Feld wie vorher):
 
-1. **Halt vor dem Muscheltor mit geradem Stück davor** (`TorSpec.straight`, beim Muschelboot `STRAIGHT` 5): Bisher hielt jedes Fahrzeug auf der ersten Reihe, auf der eine Spur ging (zwei Reihen vor der Platte), und kam dort oft aus einem engen Bogen um einen Teich und kroch hinein. Jetzt sucht es auf jeder Reihe (zwei, eine Reihe vor der Platte, neben ihr) und Seite das längste gerade Stück vor dem Halt (bis 5 Felder) und nimmt die Spur, die davon am meisten hat, dann die kürzere Fahrt. Das nahm 28 der 29 abgelehnten Einfahrten weg.
+1. **Halt vor dem Muscheltor mit geradem Stück davor** (`TorSpec.straight`, beim Muschelboot `STRAIGHT` 5): Bisher hielt jedes Fahrzeug auf der ersten Reihe, auf der eine Spur ging (zwei Reihen vor der Platte), und kam dort oft aus einem engen Bogen um einen Teich und kroch hinein. Jetzt sucht es auf jeder Reihe (zwei, eine Reihe vor der Platte, neben ihr) und Seite das längste gerade Stück vor dem Halt (bis 5 Felder) und nimmt die Spur, die davon am meisten hat, dann die kürzere Fahrt. Vor allem zählt dabei, dass es nicht in den Halt kriecht: Je Spur rechnet es die Einfahrt nach, wie die Fahr-Engine fährt und der Bogen-Guard misst (`crawlOf`), und nimmt eine Spur, auf der es länger als `HOLD_CRAWL` (84 Bilder, die Grenze des Guards am Halt) langsamer als halbes Tempo hineinkäme, nur, wenn keine andere geht. Das nahm alle abgelehnten Einfahrten weg, auch Seed 29 vom Wolkenbett (vorher 114 Bilder nach einem engen Bogen kurz vor dem Halt; Seed 29 steht jetzt im Bogen-Guard und in der Wegsuche von jedem Bett). Die Grenzen des Guards sind dafür nicht gehoben.
 2. **Spur neben der Platte, wenn es nicht an ihr vorbei geht** (im gemeinsamen Pendel und in der Fahrt der Öffnung, `HOLD_BESIDE`): In Seed 9 liegt zu beiden Seiten vor der Torplatte ein Teich, an das Tor kommt man nur von der Seite. Erst wenn auch über Schilf keine Spur an der Platte vorbei geht, endet die Spur neben der Platte (so ändert sich beim Segler nichts).
-3. **Weitere Plätze am Portalstein bei engem Bogen** (`PendelSpec.widen`, beim Muschelboot `WIDEN` 2): Ist die Strecke zum ersten Platz am Portalstein enger als 2 Felder, versucht es die weiteren und nimmt die mit den weitesten Kurven. Das hilft nur in einzelnen Seeds: Meist liegt der Engpass nicht am Halt, sondern zwischen Portal, Teich und Tor.
+3. **Weitere Plätze am Portalstein bei engem Bogen** (`PendelSpec.widen`, beim Muschelboot `WIDEN` 2): Ist die Strecke zum ersten Platz am Portalstein enger als 2 Felder, versucht es die weiteren und nimmt die mit den weitesten Kurven. Das hilft nur in einzelnen Seeds (in 1–100 allein in Seed 80: 1,68 → 3,28): Meist liegt der Engpass nicht am Halt, sondern zwischen Portal, Teich und Tor.
+4. **Halt auf der Lichtung frei im Bild** (`PendelSpec.open`, `underCrown`): Plätze am Portalstein, vor denen zur Kamera hin (2 Reihen, 2 Felder quer) ein Baum steht, versucht es erst nach allen anderen. In Seed 1 stand das Boot dort in 2D unter der Krone eines Kirschbaums.
 
-Was bleibt: In 6 von 100 Seeds biegt das Pendel enger als 1 Feld (am engsten 0,42 in Seed 7: Portal und Teich gleich neben dem Tor); der Bogen-Guard lässt das zu (langsamer in der Kurve, nie enger als 0,3, kein Ruck), im Test als gemessene Grenze je Seed (`NARROW`). Seed 29 vom Wolkenbett: zwischen Portal und Bäumen neben der Spur kommt das Boot nur über ein kurzes gerades Stück in den Halt und braucht 5,7 s langsamer als halbes Tempo; die Seeds des Guards (1–20 und Stichprobe) sind ohne Befund.
+Was bleibt: In 6 von 100 Seeds biegt das Pendel enger als 1 Feld (am engsten 0,42 in Seed 7: Portal und Teich gleich neben dem Tor); der Bogen-Guard lässt das zu (langsamer in der Kurve, nie enger als 0,3, kein Ruck), im Test als gemessene Grenze je Seed (`NARROW`). Abgelehnte Fahrten gibt es in den Seeds 1–100 keine mehr.
 
 ### Gemessen
 
@@ -696,6 +699,17 @@ Was bleibt: In 6 von 100 Seeds biegt das Pendel enger als 1 Feld (am engsten 0,4
 **Paketzeile:** Welt-Paket Wasser 107,9 KB (vorher 77,2 KB mit W3): Das Boot selbst bringt rund 6 KB, den Rest die gemeinsamen Module der Bodenfahrzeuge (`mitwachsen-ride-ground.ts`, `-tor.ts`, `-pendel.ts`, `-sled.ts`), die die Wasserwelt erst jetzt braucht und mit der Wüste teilt. Über der Grenze von 81,4 KB, nach der Regel gemessen + 10 % = 118,7 KB (`scripts/verify-bundles.ts`). Welt-Paket Sand unverändert 226,3 KB (die gemeinsamen Module zählen schon dort).
 
 **Bildrate** mit `RIDE=muschelboot NATURAL=1 node scripts/measure-ride.ts` (Seed 1, vom Halt am Strand durch das Muscheltor auf die Lichtung, 32 s; 2 CPUs, 960 × 540, Software-WebGL im Container, je zwei Fahrten): 3D im Stand 28,0 Bilder je s, beim Fahren 27,3 und 27,3 (0,79 bis 0,83 ms in `render`, Abstand p50 33,3 ms); 2D 60 im Stand und beim Fahren. Zum Vergleich der Sandsegler (Aufgabe 9): beim Fahren 26,6 bis 26,8. Auf Jonas' Tablet messen (W12).
+
+**Bauzeit der Strecken** im Browser (Chromium, Vite-Entwicklungsserver, 2 CPUs, `performance.now`, je Welt einmal gerechnet und gemerkt; Segler zum Vergleich in derselben Welt):
+
+| Seed | Pendel Muschelboot | Pendel Segler | Fahrt der Öffnung Muschelboot je Bett | Segler je Bett |
+| --- | --- | --- | --- | --- |
+| 1 | 0,27 s | 0,26 s | 0,17 bis 0,44 s | um 0,07 s |
+| 7 | 3,1 s | 0,19 s | 0,04 bis 0,14 s (vorher 0,19 bis 0,89 s) | um 0,08 s |
+| 9 | 0,54 s | 0,20 s | 0,53 bis 0,93 s | um 0,08 s |
+| 29 | 0,24 s | 1,18 s | 0,11 bis 0,33 s (vorher 0,17 bis 0,49 s) | um 0,08 s |
+
+Die Fahrt der Öffnung prüft mit `straight` jede Reihe und Seite; die Spuren mit dem längeren geraden Stück kommen jetzt zuerst, und eine Spur, die gegen eine schon gefundene ohne Kriechen nie gewinnen kann, sucht keinen Weg mehr (dieselbe Wahl, über Seeds 1–100 Feld für Feld verglichen). In Seed 9 (Teiche zu beiden Seiten der Torplatte, nur Spuren neben der Platte) bleibt es bei bis 0,9 s je Bett. Das Pendel braucht in Seed 7 3,1 s: Dort ist jede Strecke enger als 2 Felder, `widen` versucht alle sechs Plätze, und jeder Bogen um Portal und Teich ist teuer; in den anderen gemessenen Seeds liegt es beim Segler. Weil `widen` nur in Seed 80 hilft, die Kosten aber in Seed 7 so hoch sind, steht unter „Offen“, beides mit W11 in freie Zeit zu legen.
 
 **Bilder:** am Strand neben dem Pfahlhaus mit goldenem Tritt, auf der Lichtung am Portalstein mit Glitzi auf der Spitze, unterwegs durch das Muscheltor und den Gang, angekommen am Strand, in 2D und 3D (Seed 1), im Bilder-Branch. Nach dem ersten Ansehen nachgebessert: Der Halt lag am Riff vorn bei der Mündung, weit vom Haus; jetzt seitlich neben dem Pfahlhaus. Die Schale las sich mit dem großen weißen Boden wie eine Wanne; jetzt innen dunkleres Rosa mit kleinem Sitz aus Perlmutt, gewelltem Rand, und die Spitze als drei runde Windungen mit hellen Ringen.
 
@@ -711,7 +725,7 @@ Was bleibt: In 6 von 100 Seeds biegt das Pendel enger als 1 Feld (am engsten 0,4
 ### Offen
 
 - W11: die Otter, die rosa Muschel auf der Decke, Ereignis und Halt vor dem Muscheltor mit den Wellensteinen (der Halt liegt dank `straight` nicht immer zwei Reihen vor der Platte, sondern auf der Reihe mit dem längsten geraden Stück davor), `links` erst nach der Fahrt der Öffnung.
-- Seed 29 vom Wolkenbett: Einfahrt in den Halt vor dem Muscheltor 5,7 s langsamer als halbes Tempo (Grenze des Guards 4,2 s), außerhalb der Seeds des Guards.
+- Bauzeit der Strecken (siehe „Gemessen“): Pendel in Seed 7 3,1 s, Fahrt der Öffnung in Seed 9 bis 0,9 s je Bett, deutlich über dem Segler. Mit W11, wenn die Fahrt der Öffnung zum Ereignis wird, beide in freier Zeit vorab bauen (in der Nacht vor der Öffnung, wie das Vorladen am Halt), sonst stockt das Spiel einmal kurz.
 - Bildrate beim Fahren auf Jonas' Tablet messen (W12; Messung im Container mit `RIDE=muschelboot` in `scripts/measure-ride.ts`).
 
 ### Tests

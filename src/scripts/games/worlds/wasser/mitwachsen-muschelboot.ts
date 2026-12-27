@@ -136,6 +136,7 @@ const PENDEL = pendelOf({
   homes: haltSpots,
   busy,
   widen: WIDEN,
+  open: true,
 });
 
 /**

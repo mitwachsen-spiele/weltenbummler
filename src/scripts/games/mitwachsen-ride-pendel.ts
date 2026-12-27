@@ -82,7 +82,28 @@ export type PendelSpec = {
    * dem eine Strecke geht (der Segler, wie bisher)
    */
   readonly widen?: number;
+  /**
+   * Halt auf der Lichtung frei im Bild (#235 W10b, das Muschelboot, Review: in Seed 1 stand es in 2D unter der Krone
+   * eines Kirschbaums): Plätze, vor denen zur Kamera hin ein Baum steht (`underCrown`), versucht es erst nach allen
+   * anderen. Ohne: alle Plätze nach der Regel (der Segler, wie bisher)
+   */
+  readonly open?: true;
 };
+
+/**
+ * So viele Reihen vor einem Halt (zur Kamera hin, Süden) und so weit quer zu seiner Mitte verdeckt die Krone eines Baums
+ * ihn in 2D (`PendelSpec.open`): Die Krone steht dort über dem Stamm und reicht im Bild gut drei Reihen nach oben und
+ * über die Felder daneben
+ */
+export const CROWN_ROWS = 2;
+export const CROWN_SIDE = 2;
+
+/** Steht vor dem Platz 3 × 3 um p (zur Kamera hin) ein Baum, dessen Krone ihn in 2D verdeckt (`CROWN_ROWS`, `CROWN_SIDE`)? */
+export function underCrown(world: World, [x, y]: Point): boolean {
+  for (let dy = 2; dy < 2 + CROWN_ROWS; dy++)
+    for (let dx = -CROWN_SIDE; dx <= CROWN_SIDE; dx++) if (world.cell(x + dx, y + dy).deco === 'tree') return true;
+  return false;
+}
 
 /** So viel weiter (Halbmesser, Felder) muss die Strecke zu einem späteren Platz sein, damit er den früheren schlägt */
 export const WIDER = 0.25;
@@ -114,7 +135,8 @@ export type Pendel = {
 };
 
 type Fleet = { near: Set<string>; stops: Point[] };
-type Try = { r: RideRoute; radius: number; cost: number };
+/** Ein Versuch: Bogen zum Halt `home` in seiner Welt, engster Halbmesser, Kosten des Wegs (die Strecke baut erst der beste) */
+type Try = { bend: Bent; home: Point; radius: number; cost: number };
 type Memo = {
   readonly p: PendelSpec;
   readonly gate: GateId;
@@ -238,16 +260,19 @@ function triesIn(m: Memo, world: World, gate: GateId): Point[] {
     const road = own ? m.p.ground.roadOf(world) : m.p.ground.lichtungRoad(world, gate);
     const step = own ? 0 : (o?.step ?? 0);
     const fleet = fleetIn(m, world, gate);
-    all.set(
-      gate,
-      (out = findStops(
+    const tries = o?.tries ?? 6;
+    const stops = (free: (p: Point) => boolean) =>
+      findStops(
         world,
         gate,
         (q) => fleet.near.has(key(...q)),
-        o?.tries ?? 6,
-        (p) => padFree(world, p, road, step),
-      )),
-    );
+        tries,
+        (p) => padFree(world, p, road, step) && free(p),
+      );
+    // mit `open` die Plätze frei im Bild zuerst, dann die übrigen (so hat es immer einen, wenn es einen gibt)
+    const open = own && m.p.open ? stops((p) => !underCrown(world, p)) : [];
+    const rest = stops(() => true).filter((p) => !open.some((q) => key(...q) === key(...p)));
+    all.set(gate, (out = [...open, ...rest].slice(0, tries)));
   }
   return out;
 }
@@ -376,10 +401,10 @@ function laneOf(m: Memo, world: World, g: GatePlace, road: Road, u: number, past
  * Die beste Strecke unter den Versuchen: unter denen mit weiten Kurven (`PendelSpec.wide`) die kürzeste, sonst die mit
  * den weitesten Kurven (bei Gleichstand die kürzere)
  */
-function bestOf(m: Memo, all: readonly Try[]): RideRoute | null {
+function bestOf(m: Memo, all: readonly Try[]): Try | undefined {
   const wide = all.filter((t) => t.radius >= m.p.wide);
-  if (wide.length) return [...wide].sort((a, b) => a.cost - b.cost)[0]!.r;
-  return [...all].sort((a, b) => b.radius - a.radius || a.cost - b.cost)[0]?.r ?? null;
+  if (wide.length) return [...wide].sort((a, b) => a.cost - b.cost)[0];
+  return [...all].sort((a, b) => b.radius - a.radius || a.cost - b.cost)[0];
 }
 
 /** So viele Plätze in seiner Welt versucht es je Spur durchs Tor (die mit dem kürzesten Weg zuerst) */
@@ -455,12 +480,13 @@ function buildTo(m: Memo, world: World, out: Point, road: Road, lanes: Point[][]
       ];
       if (new Set(grid.map((p) => key(...p))).size !== grid.length) continue; // es kreuzt seinen eigenen Weg nie
       const bend = ground.bendOf(world, grid, road);
-      if (!bend) continue;
-      const r = routeOf(m, world, home, out, bend);
-      if (r) tries.push({ r, radius: tightest(bend.curve), cost: own.cost(home) + lichtung.cost(out) });
+      // die Strecke (Tempo, Warteplätze) baut erst der beste Versuch (`routeOf`): Sie ändert an der Wahl nichts
+      if (bend && bend.path.length >= 2)
+        tries.push({ bend, home, radius: tightest(bend.curve), cost: own.cost(home) + lichtung.cost(out) });
     }
   }
-  return bestOf(m, tries);
+  const best = bestOf(m, tries);
+  return best ? (routeOf(m, world, best.home, out, best.bend) ?? null) : null;
 }
 
 /** Die Strecke aus dem Bogen `bend` zwischen den Halten `home` und `out` */

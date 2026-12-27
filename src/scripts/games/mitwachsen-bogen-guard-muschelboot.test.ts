@@ -5,7 +5,8 @@
 // Wegsuche seiner acht Strecken je Welt trüge sonst den Guard über die Frist eines Teils des tiefen Laufs; so liegt er
 // in einem eigenen Teil (`DEEP_CUTS` in vitest.config.ts). Ganze Welten mit allen Paketen über dieselben Seeds wie der
 // Guard (Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20), dazu die Seeds der Mess- und Nachbesserungsrunde
-// für enge Kurven (docs/games/wasserwelt.md, „W10b: Muschelboot“). Bis W12 nur mit Schalter (`tryLive('wasser')`)
+// für enge Kurven (docs/games/wasserwelt.md, „W10b: Muschelboot“): Seed 29, in dem es vom Wolkenbett nach einem engen
+// Bogen kurz vor dem Muscheltor 114 Bilder in den Halt kroch (`HOLD_CRAWL` in mitwachsen-ride-tor.ts). Bis W12 nur mit Schalter (`tryLive('wasser')`)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { JOURNEYS, SEEDS, problemsOf, worldFor } from './test-bogen-guard';
@@ -21,7 +22,10 @@ describe('Guard: das Muschelboot auf dem gemeinsamen Bogen-Modul', () => {
     expect(boot.map((j) => j.id)).toEqual(['muschelboot', 'muschelboot-tor']);
   });
 
-  it.each(SEEDS)('Seed %i: das Muschelboot fährt auf dem Bogen und natürlich, Pendel und Öffnung', (seed) => {
-    expect(problemsOf(boot, worldFor(seed), seed)).toEqual([]);
-  });
+  it.each([...new Set([...SEEDS, 29])])(
+    'Seed %i: das Muschelboot fährt auf dem Bogen und natürlich, Pendel und Öffnung',
+    (seed) => {
+      expect(problemsOf(boot, worldFor(seed), seed)).toEqual([]);
+    },
+  );
 });
