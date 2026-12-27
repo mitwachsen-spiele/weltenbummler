@@ -113,7 +113,7 @@ const DEEP_CUTS = [
   'src/scripts/games/worlds/sand/mitwachsen-sand-weg',
   'src/scripts/games/worlds/wald',
   'src/scripts/games/worlds/wald/mitwachsen-wald',
-  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot-tor',
   'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
   'src/scripts/games/worlds/wolken/mitwachsen-blase',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
@@ -182,7 +182,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/13`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/16`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief
