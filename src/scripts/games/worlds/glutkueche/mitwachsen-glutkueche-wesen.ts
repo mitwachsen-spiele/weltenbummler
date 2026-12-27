@@ -13,7 +13,15 @@
 // Jonas daran entlang, klingen sie nacheinander tief und warm.“ Sie sind kein Wesen der Hub-Seite, nur ein Ding, das
 // antwortet, und nutzen dieselben Regeln wie die Eiszapfen der Eisgrotte (`steppedOn`): Jeder hat seinen eigenen, tiefen
 // Ton, einmal je Darunter-Gehen; die Abstände im Plan sind ungleich, so klingen sie nie im Takt.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Tür und Zone 1 (#255 X4b)“)
+// Seit Schritt c (#255 X4c) die Wesen der Backstube und des Speisesaals:
+// - Fünkchen dösen, wo die Hub-Seite sie hinsetzt: zwei im Aschenest (E) der Backstube, sechs auf den Bänken an der
+//   langen Tafel im Saal, in ungleichen Abständen. Sie antworten wie die in der Gästestube und bleiben an ihrem Platz.
+// - Die kleine Mühle der Mühlenkammer (D, Hub-Seite: „deren kleine Mühle sich dreht, wenn Jonas hineinläuft“): Sie
+//   steht am Ende der Kammer an der Wand auf den zwei Feldern dort. Läuft Jonas in sie hinein, dreht sich die Kurbel
+//   zweimal herum, ein wenig Mehl stäubt, dazu ein leises, hölzernes Klappern. Sie ist kein Wesen der Hub-Seite, nur ein
+//   Ding, das antwortet, und nutzt dieselben Regeln (wie der Krug der Pyramide).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
+// und 3 (#255 X4c)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, planCells, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
@@ -25,18 +33,20 @@ import { GLUTKUECHE_BUILT } from './mitwachsen-glutkueche-bau';
 export const TOPF_ARTEN = ['topf-1', 'topf-2', 'topf-3', 'topf-4', 'topf-5', 'topf-6', 'topf-7'] as const;
 export type TopfArt = (typeof TOPF_ARTEN)[number];
 
-/** Die Arten der Wesen in der Glutküche (seit Schritt b die Fünkchen und die klingenden Töpfe) */
-export type GlutkuecheArt = 'fuenkchen' | TopfArt;
+/** Die Arten der Wesen in der Glutküche (seit Schritt b die Fünkchen und die klingenden Töpfe, seit c die Mühle) */
+export type GlutkuecheArt = 'fuenkchen' | 'muehle' | TopfArt;
 
 /** Ein Topf klingt 1,6 s lang (er schwingt sacht an seinem Haken); man geht unter ihm hindurch */
 const TOPF_ART: BeingKind = { answer: 16, steppedOn: true };
 
 /**
  * Was jede Art tut (Takte zu 100 ms): Ein Fünkchen antwortet 2 s lang (es blinzelt und leuchtet kurz heller, dann döst
- * es weiter); es rollt nicht (keine Bahn, es bleibt an seinem Platz). Die Töpfe klingen, wenn Jonas darunter tritt
+ * es weiter); es rollt nicht (keine Bahn, es bleibt an seinem Platz). Die Töpfe klingen, wenn Jonas darunter tritt.
+ * Die Mühle dreht sich 2,4 s lang und steht dann wieder still
  */
 export const GLUTKUECHE_ARTEN: Readonly<Record<GlutkuecheArt, BeingKind>> = {
   fuenkchen: { answer: 20 },
+  muehle: { answer: 24 },
   ...(Object.fromEntries(TOPF_ARTEN.map((a) => [a, TOPF_ART])) as Record<TopfArt, BeingKind>),
 };
 
@@ -66,12 +76,40 @@ export const GLUTKUECHE_TOEPFE: readonly GlutkuecheWesenPlan[] = planCells(GLUTK
     look: [-1, 0],
   }));
 
-/** Alle Wesen der Glutküche im Plan: seit Schritt b die Fünkchen und die Töpfe des warmen Gangs */
-export const GLUTKUECHE_ALLE_WESEN: readonly GlutkuecheWesenPlan[] = [...GLUTKUECHE_WESEN_PLAN, ...GLUTKUECHE_TOEPFE];
+/**
+ * Seit Schritt c die Wesen der Zonen 2 und 3. In der Backstube die Mühle am Ende der Mühlenkammer auf dem Fund `D`
+ * (Spalte 13, Zeile 27) und dem Feld daneben (Zeile 28), mit dem Gesicht in die Kammer, woher Jonas kommt; zwei
+ * Fünkchen im Aschenest auf den zwei Feldern am Ende (Spalten 27 und 28, Zeile 26, eins davon der Fund `E`), mit dem
+ * Blick hinaus. Im Speisesaal sechs Fünkchen auf den Bänken `n`: vier auf der Ostbank am Weg entlang der Tafel (Spalte
+ * 14, Zeilen 8, 10, 13, 16: Abstände 2, 3, 3, nie im Takt), zwei auf der Westbank (Spalte 11, Zeilen 12 und 15), jedes
+ * mit dem Blick von der Tafel weg in den Saal
+ */
+const ZONEN_2_UND_3: readonly GlutkuecheWesenPlan[] = [
+  { id: 'muehle', kind: 'muehle', floor: 'backstube', at: [13, 27], look: [1, 0], more: [[13, 28]] },
+  { id: 'fuenkchen-nest-1', kind: 'fuenkchen', floor: 'backstube', at: [27, 26], look: [0, -1] },
+  { id: 'fuenkchen-nest-2', kind: 'fuenkchen', floor: 'backstube', at: [28, 26], look: [0, -1] },
+  { id: 'fuenkchen-bank-1', kind: 'fuenkchen', floor: 'speisesaal', at: [14, 8], look: [1, 0] },
+  { id: 'fuenkchen-bank-2', kind: 'fuenkchen', floor: 'speisesaal', at: [14, 10], look: [1, 0] },
+  { id: 'fuenkchen-bank-3', kind: 'fuenkchen', floor: 'speisesaal', at: [14, 13], look: [1, 0] },
+  { id: 'fuenkchen-bank-4', kind: 'fuenkchen', floor: 'speisesaal', at: [14, 16], look: [1, 0] },
+  { id: 'fuenkchen-bank-5', kind: 'fuenkchen', floor: 'speisesaal', at: [11, 12], look: [-1, 0] },
+  { id: 'fuenkchen-bank-6', kind: 'fuenkchen', floor: 'speisesaal', at: [11, 15], look: [-1, 0] },
+];
 
-/** Größe eines Fünkchens nach seiner Kennung (Anteil der vollen Größe): nicht alle gleich groß */
+/** Alle Wesen der Glutküche im Plan: die Fünkchen und Töpfe des warmen Gangs, seit Schritt c die der Zonen 2 und 3 */
+export const GLUTKUECHE_ALLE_WESEN: readonly GlutkuecheWesenPlan[] = [
+  ...GLUTKUECHE_WESEN_PLAN,
+  ...GLUTKUECHE_TOEPFE,
+  ...ZONEN_2_UND_3,
+];
+
+/**
+ * Größe eines Fünkchens nach seiner Kennung (Anteil der vollen Größe): nicht alle gleich groß; die im Aschenest sind die
+ * Kleinsten
+ */
 export function fuenkchenSize(id: string): number {
-  return id.endsWith('-2') ? 0.82 : id.endsWith('-3') ? 0.9 : 1;
+  if (id.includes('nest')) return id.endsWith('-2') ? 0.66 : 0.74;
+  return id.endsWith('-2') || id.endsWith('-5') ? 0.82 : id.endsWith('-3') || id.endsWith('-6') ? 0.9 : 1;
 }
 
 /** Die Wesen der gebauten Glutküche auf der Karte (ohne Innenraum keine; nur in gebauten Zonen; je Welt einmal) */

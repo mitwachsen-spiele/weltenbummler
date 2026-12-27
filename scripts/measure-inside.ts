@@ -14,7 +14,8 @@
 // (`SPOTS=halle,see`); seit Schritt d (#255 X3d) im Flockensaal vor der großen Flocke (`SPOTS=saal`, mit `STORY=1` alle
 // Fenster frei, die Flocke leuchtet, das Polarlicht zieht).
 // Glutküche (#255 X4b, Zone 1): im Raum an der Ofenklappe, im Gang (2), im Gang mit der Topf-Orgel und in der Gästestube
-// vor den Fünkchen.
+// vor den Fünkchen; seit X4c in der Backstube vor dem Plätzchen-Ofen und im Speisesaal an der Tafel
+// (`SPOTS=backstube,saal`).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -111,7 +112,9 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // die Glutküche (#255 X4b), Zone 1: der Raum an der Ofenklappe (Plan 15, 25), der Gang (2) mit dem Bild der Durchreiche
   // (16, 18), der Gang mit der Topf-Orgel (15, 8, Blick zur Treppe, die Töpfe rechts) und die Gästestube vor den
   // Fünkchen (23, 23, Blick zur Nordwand); die Tür drinnen liegt im Plan bei (15, 28), die Zonen liegen in jedem Seed
-  // gleich im Platz weit weg
+  // gleich im Platz weit weg. Seit X4c Zone 2, mitten in der runden Backstube (Plan der Backstube 18, 12, Blick zum
+  // Plätzchen-Ofen und zur Treppe hinauf), und Zone 3, im Speisesaal neben der Tafel (Plan des Saals 17, 18, Blick die
+  // Tafel entlang mit den Fünkchen auf den Bänken)
   glutkueche: {
     url: '?entwickler=lava&innen=1',
     region: 'glutkueche',
@@ -120,6 +123,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       gang: { dx: 1, dy: -10, dir: 'n' },
       orgel: { dx: 0, dy: -20, dir: 'n' },
       stube: { dx: 8, dy: -5, dir: 'n' },
+      backstube: { dx: 34, dy: -18, dir: 'n' },
+      saal: { dx: 2, dy: -50, dir: 'n' },
     },
   },
 };

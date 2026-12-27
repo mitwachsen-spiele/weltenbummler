@@ -10,10 +10,15 @@
 // - Kupfertöpfe der Topf-Orgel: je ein runder Kupfertopf mit Henkel an einem Haken unter der Stange (die Stange zeichnet
 //   das Aussehen des Gangs), über dem Feld `o`. Tritt Jonas darunter, schwingt der Topf sacht an seinem Haken aus und
 //   klingt tief und warm.
+// - Seit Schritt c (#255 X4c) die Mühle der Mühlenkammer: ein Holzbock mit zwei runden Mühlsteinen, oben ein Trichter
+//   aus Holz und eine Kurbel, daneben ein Mehlsack. Läuft Jonas hinein, dreht sich die Kurbel zweimal herum (vier
+//   Stellungen je Runde) und ein wenig Mehl stäubt vorn aus dem Spalt der Steine. Die Fünkchen auf den Bänken im Saal
+//   sitzen auf der Bank (so hoch wie ihr Sitz), die im Aschenest in ihrer Mulde.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand: das Fünkchen
-// mit offenen Augen hell, der Topf in der Mitte), der Ton bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne
+// mit offenen Augen hell, der Topf in der Mitte, die Kurbel vorn mit Mehl), der Ton bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne
 // in der Glutküche“ in docs/games/glutkueche.md).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Tür und Zone 1 (#255 X4b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
+// und 3 (#255 X4c)“)
 
 import type { Fine, Part } from '../../../../lib/games/front';
 import { beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
@@ -22,6 +27,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
+import { SAAL_MOEBEL } from './mitwachsen-glutkueche-dinge';
 import {
   GLUTKUECHE_ARTEN,
   GLUTKUECHE_WESEN,
@@ -44,6 +50,12 @@ export const WESEN_COLORS = {
   copperTop: '#d88e4e',
   copperDark: '#9a5a2a',
   hook: '#5e4a3c',
+  wood: '#8a5a34',
+  woodTop: '#a87444',
+  stone: '#9a8e86',
+  stoneTop: '#b4a89e',
+  flour: '#fff4e2',
+  flourShade: '#ecd8bc',
 } as const;
 const C = WESEN_COLORS;
 const GLOW: Fine = { halo: true, noShadow: true };
@@ -183,7 +195,8 @@ function fuenkchen(b: BeingShown, world: World, state: State, at: RideAt): RideB
     key: `innen:fuenkchen:${size}:${eyes}:${glow}:${flicker}`,
     x: b.x,
     y: b.y,
-    z: world.cell(b.x, b.y).h,
+    // auf einer Bank im Saal (fest) sitzt es auf dem Sitz, sonst auf dem Boden
+    z: world.cell(b.x, b.y).h + (world.cell(b.x, b.y).solid ? SAAL_MOEBEL.bench : 0),
     dir: b.plan.dir,
     parts: fuenkchenParts(size, eyes, glow, flicker),
     landmark: true, // drinnen gibt es keinen Nebel: Wesen sind immer zu sehen
@@ -219,11 +232,98 @@ function topf(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
   };
 }
 
+/** Maße der Mühle (Felder): der Bock, die Steine, wie weit sie an der Wand steht (hinter der Mitte ihrer Felder) */
+export const MUEHLE_FORM = { back: 0.28, stand: 0.36, stone: 0.62, crank: 0.24 } as const;
+
+/** Die vier Stellungen der Kurbel (vorn, rechts, hinten, links) als Schritt im Modell (vorn, rechts) */
+const KURBEL: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
+
+/**
+ * Die Teile der Mühle: ein Bock aus Holz, darauf zwei runde Mühlsteine (Lagen, in der Mitte breiter), oben ein Trichter
+ * aus Holz, daneben die Kurbel in Stellung `turn` (0 … 3, 0 vorn) mit einem Griff; rechts daneben ein Mehlsack. Mit
+ * `dust` stäubt vorn ein wenig Mehl aus dem Spalt der Steine (0 nichts, 1 und 2 zwei Bilder)
+ */
+export function muehleParts(turn: number, dust: number): Part[] {
+  const f0 = -MUEHLE_FORM.back;
+  const st = MUEHLE_FORM.stone;
+  const z0 = MUEHLE_FORM.stand;
+  const out: Part[] = [
+    bx(f0, 0, 0, 0.5, 0.7, z0, C.wood, C.woodTop),
+    // der untere Stein, rund aus zwei Lagen, dann der obere
+    bx(f0, 0, z0, st * 0.8, st, 0.12, C.stone, C.stoneTop),
+    bx(f0, 0, z0, st, st * 0.8, 0.12, C.stone, C.stoneTop),
+    bx(f0, 0, z0 + 0.13, st * 0.74, st * 0.92, 0.11, C.stone, C.stoneTop),
+    bx(f0, 0, z0 + 0.13, st * 0.92, st * 0.74, 0.11, C.stone, C.stoneTop),
+    // der Trichter oben aus Holz, mit Körnern
+    bx(f0, 0, z0 + 0.24, 0.2, 0.2, 0.12, C.wood, C.woodTop),
+    bx(f0, 0, z0 + 0.36, 0.3, 0.3, 0.06, C.wood, C.flourShade),
+    // ein Mehlsack rechts daneben
+    bx(f0 + 0.05, 0.62, 0, 0.34, 0.32, 0.4, C.flourShade, C.flour),
+    bx(f0 + 0.05, 0.62, 0.4, 0.18, 0.16, 0.08, C.flour, C.flour),
+  ];
+  // die Kurbel: ein Arm vom Rand des oberen Steins nach außen, am Ende ein Griff nach oben
+  const [kf, kr] = KURBEL[((turn % 4) + 4) % 4]!;
+  const reach = st / 2 + MUEHLE_FORM.crank / 2;
+  const [af, ar] = [f0 + kf * reach, kr * reach];
+  out.push(
+    bx(af, ar, z0 + 0.2, kf ? MUEHLE_FORM.crank : 0.05, kr ? MUEHLE_FORM.crank : 0.05, 0.05, C.woodTop, C.woodTop),
+    bx(f0 + kf * (st / 2 + MUEHLE_FORM.crank), kr * (st / 2 + MUEHLE_FORM.crank), z0 + 0.2, 0.06, 0.06, 0.2, C.wood),
+  );
+  // Mehl stäubt vorn aus dem Spalt: kleine Wölkchen, im zweiten Bild etwas höher und weiter
+  if (dust > 0) {
+    const f = f0 + st / 2 + 0.04 + dust * 0.06;
+    out.push(bx(f, -0.1, z0 + 0.04 + dust * 0.06, 0.08, 0.08, 0.08, C.flour, C.flour, BODY));
+    out.push(bx(f + 0.04, 0.12, z0 + 0.1 + dust * 0.08, 0.06, 0.06, 0.06, C.flour, C.flour, BODY));
+    out.push(bx(f0 + st / 2 + 0.06, 0, 0, 0.2, 0.3, 0.03, C.flourShade, C.flour));
+  }
+  return out;
+}
+
+/** Stellung der Kurbel bei der Antwort (`p` 0 … 1): zweimal herum, vier Stellungen je Runde; still vorn */
+export function turnOf(p: number | undefined, quiet: boolean): number {
+  if (p === undefined || quiet) return 0;
+  return Math.floor(p * 8) % 4;
+}
+
+/** Mehlstaub bei der Antwort: in der ersten Hälfte zwei Bilder, dann keiner mehr; still ein Bild */
+export function dustOf(p: number | undefined, quiet: boolean): number {
+  if (p === undefined) return 0;
+  if (quiet) return 1;
+  return p < 0.6 ? 1 + (Math.floor(p * 8) % 2) : 0;
+}
+
+/** Die Mühle im Bild: steht still an der Wand, dreht bei der Antwort ihre Kurbel und stäubt ein wenig Mehl */
+function muehle(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
+  const p = answerOf(b, 'muehle', state, at);
+  const turn = turnOf(p, still(at));
+  const dust = dustOf(p, still(at));
+  return {
+    id: `innen:${b.plan.id}`,
+    key: `innen:muehle:${turn}:${dust}`,
+    x: b.x,
+    y: b.y,
+    z: world.cell(b.plan.cells[0]![0], b.plan.cells[0]![1]).h,
+    dir: b.plan.dir,
+    parts: muehleParts(turn, dust),
+    landmark: true,
+    foot: 0,
+  };
+}
+
 /** Alle Wesen der Glutküche im Bild, nur wenn die Figur in der Glutküche ist */
 export function glutkuecheWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('glutkueche') || world.realm(state.player.x, state.player.y) !== 'glutkueche') return [];
   return beingsShown(GLUTKUECHE_WESEN, world, state.packs, state.tick).map((b) =>
-    b.plan.kind === 'fuenkchen' ? fuenkchen(b, world, state, at) : topf(b, world, state, at),
+    b.plan.kind === 'fuenkchen'
+      ? fuenkchen(b, world, state, at)
+      : b.plan.kind === 'muehle'
+        ? muehle(b, world, state, at)
+        : topf(b, world, state, at),
   );
 }
 
@@ -231,7 +331,8 @@ export function glutkuecheWesenBodies(state: State, world: World, at: RideAt): R
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne in der Glutküche“ in docs/games/glutkueche.md): nur als Antwort.
  * Das Fünkchen macht ein leises, warmes „fff“: ein kurzer Sinus G4, dann ein leiserer C5, zusammen unter 0,3 s. Jeder Topf
  * klingt tief und warm: ein Sinus mit einem leisen Oberton, knapp eine Sekunde, von Süden nach Norden aufsteigend (wer
- * zur Treppe geht, hört eine kleine Leiter, die Abstände sind ungleich: nie im Takt). Ein anderes Ereignis: undefined
+ * zur Treppe geht, hört eine kleine Leiter, die Abstände sind ungleich: nie im Takt). Seit Schritt c klappert die Mühle
+ * leise und hölzern: drei kurze, tiefe Töne in ungleichen Abständen. Ein anderes Ereignis: undefined
  */
 const TOPF_HZ: Readonly<Record<TopfArt, number>> = {
   'topf-1': 293.66, // D4, ganz im Norden an der Treppe
@@ -247,6 +348,12 @@ export const GLUTKUECHE_WESEN_TOENE: Readonly<Record<GlutkuecheArt, readonly Sco
   fuenkchen: [
     [392.0, 0.12, 'sine', 0.018, 0.92, 0],
     [523.25, 0.16, 'sine', 0.011, 1, 0.1],
+  ],
+  // die Mühle: ein leises, hölzernes Klappern, drei kurze tiefe Töne in ungleichen Abständen, zusammen gut 1 s
+  muehle: [
+    [220.0, 0.09, 'sine', 0.016, 0.9, 0],
+    [196.0, 0.09, 'sine', 0.013, 0.9, 0.38],
+    [220.0, 0.09, 'sine', 0.011, 0.9, 1.0],
   ],
   ...(Object.fromEntries(
     TOPF_ARTEN.map((a): [TopfArt, readonly Scored[]] => [

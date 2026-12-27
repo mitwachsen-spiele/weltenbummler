@@ -9,13 +9,13 @@ import { FAR_SLOTS } from '../../../../data/games/mitwachsen-geheimorte';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { insideGrid } from '../../mitwachsen-inside-look';
-import { planArea, stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { planArea, stairsBuilt, stairsClosed, zoneOf } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { GLUTKUECHE_PACK, LAVA_PACK } from '../../test-worlds';
 import { BED } from '../../mitwachsen-inside';
 import type { Cell } from '../../mitwachsen-cell';
-import { DURCH, GLUTKUECHE_PLANS, GLUTKUECHE_STAIRS, TOPF, WALK, WARMGANG } from './mitwachsen-glutkueche';
+import { DURCH, GLUTKUECHE_PLACE, GLUTKUECHE_PLANS, GLUTKUECHE_STAIRS, TOPF, WALK } from './mitwachsen-glutkueche';
 import { GLUTKUECHE_BUILT, MAUER, buildGlutkueche, cellOf } from './mitwachsen-glutkueche-bau';
 import {
   GLUTKUECHE_COLORS,
@@ -30,6 +30,7 @@ import {
   ortOf,
 } from './mitwachsen-glutkueche-look';
 import {
+  GLUTKUECHE_ALLE_WESEN,
   GLUTKUECHE_ARTEN,
   GLUTKUECHE_TOEPFE,
   GLUTKUECHE_WESEN_PLAN,
@@ -86,7 +87,7 @@ function go(w: World, s: State, ...cmds: Cmd[]): { s: State; events: GameEvent[]
 const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
 const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 
-describe('Bau: der warme Gang an der Stelle weit weg (#255 X4b)', () => {
+describe('Bau: die Glutküche an der Stelle weit weg (#255 X4b, seit X4c drei Zonen)', () => {
   it.each([1, 42, 96, 7])('Seed %i: nur Felder des Platzes, das Bett drinnen in der Gästestube', (seed) => {
     const w = world(seed);
     expect(w.worlds).toContain('glutkueche');
@@ -99,24 +100,26 @@ describe('Bau: der warme Gang an der Stelle weit weg (#255 X4b)', () => {
     }
     expect(w.cell(...w.homes.glutkueche.bed).deco).toBe('bed');
     expect(w.homes.glutkueche.realm).toBe('glutkueche');
-    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich), noch
-    // keine Treppe offen
+    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich); seit
+    // Schritt c sind die Treppen U und V offen (je 2 Felder in beiden Zonen)
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(0);
+    expect(way.stairs.size).toBe(8);
   });
 
-  it('gebaut ist nur der warme Gang; die Treppe hinab ist zu, bis die Backstube kommt (Schritt c)', () => {
-    expect(GLUTKUECHE_BUILT.map((f) => f.id)).toEqual(['warmgang']);
-    expect(stairsBuilt(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT)).toEqual([]);
-    expect([...stairsClosed(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT)]).toEqual(['U', 'V', 'W']);
+  it('gebaut sind warmer Gang, Backstube und Speisesaal; die Treppe hinauf in die Küchenhalle ist zu (Schritt d)', () => {
+    expect(GLUTKUECHE_BUILT.map((f) => f.id)).toEqual(['warmgang', 'backstube', 'speisesaal']);
+    expect(stairsBuilt(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
+    expect([...stairsClosed(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT)]).toEqual(['W']);
     expect(stairsBuilt(GLUTKUECHE_STAIRS, GLUTKUECHE_PLANS).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('glutkueche')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
     // begehbar wie im Plan, ohne das Bett und ohne die zwei Felder der Treppe, die zu ist
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'U';
-    expect(open).toHaveLength(planArea(WARMGANG, walk));
-    for (const p of glutkuecheCells(w, 'U')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'glutkueche' });
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
+    expect(open).toHaveLength(GLUTKUECHE_BUILT.reduce((n, f) => n + planArea(f, walk), 0));
+    expect(glutkuecheCells(w, 'W')).toHaveLength(2);
+    for (const p of glutkuecheCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'glutkueche' });
+    for (const p of glutkuecheCells(w, 'U')) expect(w.cell(...p).solid).toBe(false);
   });
 
   it('gebaut mit allen vier Zonen ginge es auch (für Schritt c bis e): ein Bett, alle Treppen offen', () => {
@@ -148,6 +151,11 @@ describe('Bau: der warme Gang an der Stelle weit weg (#255 X4b)', () => {
     expect(cellOf(DURCH.back, 0)).toMatchObject({ solid: true, region: 'border' }); // das Bild der Durchreiche: Wand
     expect(cellOf('B', 0)).toMatchObject({ h: 1, solid: true, deco: 'bed', region: 'glutkueche' });
     expect(cellOf('U', 0, new Set(['U']))).toMatchObject({ h: 1, solid: true, region: 'glutkueche' });
+    // seit Schritt c: Tafel und Bänke fest auf der Höhe des Saals, der Plätzchen-Ofen in der Wand
+    expect(cellOf('L', 1)).toMatchObject({ h: 2, solid: true, region: 'glutkueche' });
+    expect(cellOf('n', 1)).toMatchObject({ h: 2, solid: true, region: 'glutkueche' });
+    expect(cellOf('O', 1)).toMatchObject({ solid: true, region: 'border' });
+    expect(cellOf('p', 0)).toMatchObject({ h: 1, solid: false });
     expect(MAUER.deco).toBeNull();
   });
 });
@@ -215,11 +223,14 @@ describe('Wesen: die Fünkchen in der Gästestube und die Töpfe der Topf-Orgel 
   it('drei Fünkchen in der Gästestube, auf Boden, nicht im Ring ums Bett, ohne Bahn; der Weg ins Bett bleibt frei', () => {
     const w = world();
     const all = glutkuecheWesenOf(w);
-    expect(all.map((b) => b.id)).toEqual([...GLUTKUECHE_WESEN_PLAN, ...GLUTKUECHE_TOEPFE].map((p) => p.id));
+    // seit Schritt c kommen die Wesen der Zonen 2 und 3 dazu (mitwachsen-glutkueche-zonen.test.ts); hier der warme Gang
+    expect(all.map((b) => b.id).slice(0, 10)).toEqual(
+      [...GLUTKUECHE_WESEN_PLAN, ...GLUTKUECHE_TOEPFE].map((p) => p.id),
+    );
     const way = w.insides!.get('glutkueche')!;
     const grid = insideGrid(w, way);
     const [bx, by] = w.homes.glutkueche.bed;
-    const fuenkchen = all.filter((b) => b.kind === 'fuenkchen');
+    const fuenkchen = all.filter((b) => GLUTKUECHE_WESEN_PLAN.some((p) => p.id === b.id));
     expect(fuenkchen).toHaveLength(3);
     for (const b of fuenkchen) {
       expect(b.lane).toBeUndefined(); // „sie bleiben an ihrem Platz“
@@ -231,7 +242,11 @@ describe('Wesen: die Fünkchen in der Gästestube und die Töpfe der Topf-Orgel 
     }
     // vom Raum an der Klappe kommt man auch mit den Fünkchen an ihrem Platz zu Fuß ans Bett (Felder ohne Wesen)
     const held = new Set(fuenkchen.flatMap((b) => b.cells.map(key)));
-    const open = new Set(grid.floors.filter(([x, y]) => !w.cell(x, y).solid && !held.has(key([x, y]))).map(key));
+    // nur der warme Gang (seit Schritt c liegen die anderen Zonen hinter Treppen)
+    const inZone1 = (p: readonly [number, number]) => zoneOf(w, 'glutkueche', GLUTKUECHE_PLACE, p) === 'warmgang';
+    const open = new Set(
+      grid.floors.filter(([x, y]) => !w.cell(x, y).solid && !held.has(key([x, y])) && inZone1([x, y])).map(key),
+    );
     const seen = new Set([key(way.landing[0]!)]);
     const todo = [way.landing[0]!];
     while (todo.length) {
@@ -356,7 +371,7 @@ describe('Wesen: die Fünkchen in der Gästestube und die Töpfe der Topf-Orgel 
     const AT = { now: 0, frac: 0, reduced: false, lit: true };
     expect(glutkuecheWesenBodies(at(w, w.homes.lava.bed), w, AT)).toEqual([]);
     const bodies = glutkuecheWesenBodies(at(w, glutkuecheCells(w, '1')[0]!), w, AT);
-    expect(bodies).toHaveLength(10);
+    expect(bodies).toHaveLength(GLUTKUECHE_ALLE_WESEN.length); // seit Schritt c auch die der Zonen 2 und 3
     expect(bodies.every((b) => b.landmark)).toBe(true);
   });
 });
