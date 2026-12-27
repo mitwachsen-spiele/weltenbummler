@@ -1,14 +1,18 @@
 // Die Glutküche von innen – Dinge in Backstube und Speisesaal (#255 X4c, Schritt c „Zonen 2 und 3“): die offenen
 // Treppen, der Plätzchen-Ofen mit der Trittplatte, die lange Tafel mit den Bänken und den Hängelampen (noch aus), das
 // Aschenest der Fünkchen und die kleinen Dinge an den Wänden von Backstube und Saal. Für das Aussehen der Glutküche
-// (`glutkuecheThings` in mitwachsen-glutkueche-look.ts), in 2D und 3D dieselben Teile. Kein Gold: Backen und Licht
-// kommen mit der Geschichte (Schritt d).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Zonen 2 und 3 (#255 X4c)“)
+// (`glutkuecheThings` in mitwachsen-glutkueche-look.ts), in 2D und 3D dieselben Teile. Seit Schritt d (#255 X4d) ist
+// die Trittplatte golden (Backen ist eine Aktion), und die Küchenhalle bekommt ihre Dinge: den goldenen Kochplatz und
+// Oma Glimms Ofenbank (`halle`); der Kessel, die Lampen im Licht und die Durchreiche sind Körper der Geschichte
+// (mitwachsen-glutkueche-geschichte-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Zonen 2 und 3 (#255 X4c)“ und „Glutküche: Zone 4 und
+// die Geschichte (#255 X4d)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
 import { STEP, cellHash, faceBox, type LookGrid } from '../../mitwachsen-inside-look';
 import type { World } from '../../mitwachsen-world';
-import { BANK, OFEN, TAFEL, TRITT } from './mitwachsen-glutkueche';
+import { GOLD } from '../../../../data/games/mitwachsen-portals';
+import { BANK, KOCHPLATZ, OFEN, OFENBANK, TAFEL, TRITT } from './mitwachsen-glutkueche';
 import {
   GLUTKUECHE_COLORS as C,
   METALL,
@@ -45,8 +49,8 @@ export function openStairs(world: World, grid: LookGrid): Part[] {
 /**
  * Der Plätzchen-Ofen in der Nordwand der Backstube (`O`, 2 Felder), auf die Seite zur Trittplatte gemalt: eine Front aus
  * Cremekacheln, darin über beide Felder ein rundes Fenster aus Ofenglas mit Glut dahinter (leuchtet weich; Glut nur
- * hinter Glas), darüber ein Bogen aus Kupfer und ein Brett mit Backblechen. Die Trittplatte `p` davor: Kacheln mit einem
- * Rand aus Kupfer, flach im Boden (kein Gold, Backen kommt mit der Geschichte, Schritt d)
+ * hinter Glas), darüber ein Bogen aus Kupfer und ein Brett mit Backblechen. Die Trittplatte `p` davor: seit Schritt d
+ * golden mit einem Rand aus Kupfer, flach im Boden (Backen ist eine Aktion: Gold nur für Aktionen)
  */
 export function ofen(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
@@ -84,7 +88,31 @@ export function ofen(world: World, grid: LookGrid): Part[] {
   for (const [x, y] of cellsOn(world, TRITT)) {
     const h = grid.cell(x, y).h;
     out.push([x + 0.06, y + 0.06, h, 0.88, 0.88, 0.03, C.copperDark, C.copper, undefined, METALL]);
-    out.push([x + 0.12, y + 0.12, h + 0.03, 0.76, 0.76, 0.02, C.tileShade, C.tile]);
+    out.push([x + 0.12, y + 0.12, h + 0.03, 0.76, 0.76, 0.02, GOLD.side, GOLD.top]);
+  }
+  return out;
+}
+
+/** Höhe von Oma Glimms Ofenbank (Oberkante des Sitzes über dem Boden) */
+export const OFENBANK_Z = 0.45;
+
+/**
+ * Die Dinge der Küchenhalle (#255 X4d): der goldene Kochplatz `k` vor dem Kessel (Platten aus Gold in einem Rand aus
+ * Kupfer, flach im Boden: Gold ist hier Aktion, Hub-Seite „Gold ist hier auch der Kochplatz“) und Oma Glimms Ofenbank `S`
+ * an der Rückwand gleich neben dem Kessel (eine Bank aus Cremekacheln mit einem Kissen in Honig). Der Kessel selbst ist ein Körper der Geschichte, weil seine Suppe die Farbe wechselt
+ */
+export function halle(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const [x, y] of cellsOn(world, KOCHPLATZ)) {
+    const h = grid.cell(x, y).h;
+    out.push([x + 0.02, y + 0.02, h, 0.96, 0.96, 0.03, C.copperDark, C.copper, undefined, METALL]);
+    out.push([x + 0.08, y + 0.08, h + 0.03, 0.84, 0.84, 0.02, GOLD.side, GOLD.top]);
+  }
+  for (const [x, y] of cellsOn(world, OFENBANK)) {
+    const h = grid.cell(x, y).h;
+    out.push([x + 0.04, y + 0.05, h, 0.92, 0.9, OFENBANK_Z - 0.06, C.tileShade, C.tile]);
+    out.push([x + 0.02, y + 0.03, h + OFENBANK_Z - 0.06, 0.96, 0.94, 0.06, C.tile, C.tile]);
+    out.push([x + 0.1, y + 0.08, h + OFENBANK_Z, 0.8, 0.6, 0.05, C.bandDot, C.bandDot]); // ein Kissen in Honig
   }
   return out;
 }
@@ -160,21 +188,32 @@ export function tafel(world: World, grid: LookGrid): Part[] {
     for (const d of ends)
       out.push([x + 0.2, d === 'n' ? y + 0.06 : y + 0.82, h, 0.6, 0.12, SAAL_MOEBEL.bench - 0.07, C.wood, C.wood]);
   }
-  // drei Hängelampen über der Tafel, gleichmäßig über ihre Länge (aus: Glas in Creme, ohne Schein)
-  if (tafelCells.length) {
-    const xs = tafelCells.map(([x]) => x);
-    const ys = tafelCells.map(([, y]) => y);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
-    const h = grid.cell(tafelCells[0]![0], tafelCells[0]![1]).h;
-    const long = y1 - y0 >= x1 - x0;
-    for (const q of [1 / 6, 1 / 2, 5 / 6]) {
-      const [mx, my] = long ? [(x0 + x1) / 2, y0 + (y1 - y0) * q] : [x0 + (x1 - x0) * q, (y0 + y1) / 2];
-      out.push([mx - 0.02, my - 0.02, h + LAMPE.z + 0.36, 0.04, 0.04, 0.6, C.copperDark]);
-      out.push([mx - 0.24, my - 0.24, h + LAMPE.z + 0.2, 0.48, 0.48, 0.16, C.copperDark, C.copper, undefined, METALL]);
-      out.push([mx - 0.16, my - 0.16, h + LAMPE.z, 0.32, 0.32, 0.2, C.lampOff, C.lampOff]);
-    }
+  // drei Hängelampen über der Tafel, gleichmäßig über ihre Länge (aus: Glas in Creme, ohne Schein; am Ende der
+  // Geschichte leuchten sie, ein Körper der Geschichte legt dann leuchtendes Glas darüber)
+  for (const { x: mx, y: my, h } of lampSpots(world, (x, y) => grid.cell(x, y).h)) {
+    out.push([mx - 0.02, my - 0.02, h + LAMPE.z + 0.36, 0.04, 0.04, 0.6, C.copperDark]);
+    out.push([mx - 0.24, my - 0.24, h + LAMPE.z + 0.2, 0.48, 0.48, 0.16, C.copperDark, C.copper, undefined, METALL]);
+    out.push([mx - 0.16, my - 0.16, h + LAMPE.z, 0.32, 0.32, 0.2, C.lampOff, C.lampOff]);
   }
   return out;
+}
+
+/**
+ * Wo die drei Hängelampen über der Tafel hängen: Mitte (Felder) und die Höhe des Bodens darunter (`h` je Feld), gleich
+ * verteilt über die Länge der Tafel; ohne Tafel keine
+ */
+export function lampSpots(world: World, hOf: (x: number, y: number) => number): { x: number; y: number; h: number }[] {
+  const tafelCells = cellsOn(world, TAFEL);
+  if (!tafelCells.length) return [];
+  const xs = tafelCells.map(([x]) => x);
+  const ys = tafelCells.map(([, y]) => y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
+  const h = hOf(tafelCells[0]![0], tafelCells[0]![1]);
+  const long = y1 - y0 >= x1 - x0;
+  return [1 / 6, 1 / 2, 5 / 6].map((q) => {
+    const [x, y] = long ? [(x0 + x1) / 2, y0 + (y1 - y0) * q] : [x0 + (x1 - x0) * q, (y0 + y1) / 2];
+    return { x, y, h };
+  });
 }
 
 /**

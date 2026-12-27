@@ -10,7 +10,14 @@ import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { GLUTKUECHE_PACK, LAVA_PACK } from '../../test-worlds';
 import { TRAIL } from '../../mitwachsen-ground-2d';
+import { markKeepsake } from '../../mitwachsen-stage-door';
+import { BERG_AT, CRATER } from './mitwachsen-lava-berg-look';
+import { lavaField } from './mitwachsen-lava-wetter';
 import {
+  ANDENKEN_FARBEN,
+  ANDENKEN_RING,
+  andenkenBob,
+  andenkenParts,
   KLAPPE,
   KLAPPE_COLORS,
   PLATTE_DICKE,
@@ -93,4 +100,26 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
       expect(new Set(still).size).toBe(1);
     },
   );
+});
+
+describe('Das Andenken der Glutküche: der bunte Ring über dem Kochtopfberg (#255 X4d)', () => {
+  it('erst nach der Geschichte, für immer; knapp über dem Krater, breiter als der erste Dampfring; kein Gold', () => {
+    tryInside('glutkueche');
+    const w = createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK]);
+    const before = state(w, true);
+    expect(ofenklappeBodies(before, w, AT).map((b) => b.id)).not.toContain('lava:andenken');
+    const after = { ...before, packs: markKeepsake(before.packs, 'glutkueche') };
+    const ring = ofenklappeBodies(after, w, AT).find((b) => b.id === 'lava:andenken')!;
+    expect(ring).toBeDefined();
+    expect([ring.x, ring.y]).toEqual(lavaField(w)!(...BERG_AT));
+    const parts = andenkenParts(0);
+    expect(parts).toHaveLength(ANDENKEN_RING.n);
+    for (const p of parts) expect(p[2]).toBeGreaterThan(CRATER + 0.6); // über der Mulde
+    expect(ANDENKEN_RING.r).toBeGreaterThan(0.7 + 0.35); // breiter als der erste Dampfring (`ringParts(1)`)
+    expect(colorsOf(parts)).toEqual(new Set(ANDENKEN_FARBEN));
+    for (const g of GOLDS) expect(colorsOf(parts).has(g)).toBe(false);
+    // es wiegt sich langsam; still in der Mitte
+    expect(new Set([0, 1750, 3500, 5250].map((now) => andenkenBob(now, false))).size).toBeGreaterThan(1);
+    expect(andenkenBob(1750, true)).toBe(0);
+  });
 });

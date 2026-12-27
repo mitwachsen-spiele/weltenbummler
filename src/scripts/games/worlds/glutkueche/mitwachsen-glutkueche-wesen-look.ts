@@ -17,8 +17,9 @@
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand: das Fünkchen
 // mit offenen Augen hell, der Topf in der Mitte, die Kurbel vorn mit Mehl), der Ton bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne
 // in der Glutküche“ in docs/games/glutkueche.md).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
-// und 3 (#255 X4c)“)
+// Seit Schritt d (#255 X4d) Oma Glimm auf ihrer Ofenbank und der Blasebalg (Bild in mitwachsen-glutkueche-glimm-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“, „Glutküche: Zonen 2
+// und 3 (#255 X4c)“ und „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
 
 import type { Fine, Part } from '../../../../lib/games/front';
 import { beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
@@ -26,8 +27,9 @@ import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import type { Scored } from '../../sfx';
+import { RAUSCHEN, type Scored } from '../../sfx';
 import { SAAL_MOEBEL } from './mitwachsen-glutkueche-dinge';
+import { balgOf, balgParts, glimmParts, glimmPose } from './mitwachsen-glutkueche-glimm-look';
 import {
   GLUTKUECHE_ARTEN,
   GLUTKUECHE_WESEN,
@@ -315,15 +317,53 @@ function muehle(b: BeingShown, world: World, state: State, at: RideAt): RideBody
   };
 }
 
+/**
+ * Oma Glimm im Bild (#255 X4d): sitzt auf ihrer Ofenbank, döst, gähnt, rührt und kichert bei der Antwort. Der Kessel
+ * steht rechts von ihr, wenn ihr rechtes Feld näher an ihm liegt (der Kessel steht im Plan links neben der Bank)
+ */
+function glimm(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
+  const pose = glimmPose(answerOf(b, 'glimm', state, at), still(at));
+  const [c0, c1] = [b.plan.cells[0]!, b.plan.cells[1] ?? b.plan.cells[0]!];
+  // ihr rechtes Feld liegt vom Blick aus rechts; der Kessel liegt auf der Seite ihres ersten Felds (im Plan links)
+  const RIGHT = { n: [1, 0], e: [0, 1], s: [-1, 0], w: [0, -1] } as const;
+  const [rx, ry] = RIGHT[b.plan.dir];
+  const toFirst = Math.sign((c0[0] - c1[0]) * rx + (c0[1] - c1[1]) * ry) || 1;
+  const kessel = toFirst > 0 ? 1 : -1;
+  return {
+    id: `innen:${b.plan.id}`,
+    key: `innen:glimm:${pose}:${kessel}`,
+    x: b.x,
+    y: b.y,
+    z: world.cell(c0[0], c0[1]).h,
+    dir: b.plan.dir,
+    parts: glimmParts(pose, kessel),
+    landmark: true,
+    foot: 0,
+  };
+}
+
+/** Der Blasebalg im Bild (#255 X4d): steht still an der Wand, zieht sich bei der Antwort dreimal zusammen */
+function blasebalg(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
+  const squeeze = balgOf(answerOf(b, 'blasebalg', state, at), still(at));
+  return {
+    id: `innen:${b.plan.id}`,
+    key: `innen:blasebalg:${squeeze}`,
+    x: b.x,
+    y: b.y,
+    z: world.cell(b.plan.cells[0]![0], b.plan.cells[0]![1]).h,
+    dir: b.plan.dir,
+    parts: balgParts(squeeze),
+    landmark: true,
+    foot: 0,
+  };
+}
+
 /** Alle Wesen der Glutküche im Bild, nur wenn die Figur in der Glutküche ist */
 export function glutkuecheWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('glutkueche') || world.realm(state.player.x, state.player.y) !== 'glutkueche') return [];
+  const draw = { fuenkchen, muehle, glimm, blasebalg } as const;
   return beingsShown(GLUTKUECHE_WESEN, world, state.packs, state.tick).map((b) =>
-    b.plan.kind === 'fuenkchen'
-      ? fuenkchen(b, world, state, at)
-      : b.plan.kind === 'muehle'
-        ? muehle(b, world, state, at)
-        : topf(b, world, state, at),
+    (draw[b.plan.kind as keyof typeof draw] ?? topf)(b, world, state, at),
   );
 }
 
@@ -354,6 +394,19 @@ export const GLUTKUECHE_WESEN_TOENE: Readonly<Record<GlutkuecheArt, readonly Sco
     [220.0, 0.09, 'sine', 0.016, 0.9, 0],
     [196.0, 0.09, 'sine', 0.013, 0.9, 0.38],
     [220.0, 0.09, 'sine', 0.011, 0.9, 1.0],
+  ],
+  // Oma Glimm (#255 X4d): ein leises Gähnen (gleitet hinab), dann kichert sie „hi-hi-hi“ in drei kurzen Tönen
+  glimm: [
+    [329.63, 0.5, 'sine', 0.014, 0.8, 0],
+    [523.25, 0.07, 'sine', 0.011, 1, 2.1],
+    [587.33, 0.07, 'sine', 0.01, 1, 2.26],
+    [523.25, 0.07, 'sine', 0.009, 1, 2.46],
+  ],
+  // der Blasebalg (#255 X4d): dreimal ein weiches Pusten, in ungleichen Abständen
+  blasebalg: [
+    [320, 0.4, RAUSCHEN, 0.012, 1, 0],
+    [320, 0.4, RAUSCHEN, 0.011, 1, 0.9],
+    [320, 0.45, RAUSCHEN, 0.01, 1, 1.98],
   ],
   ...(Object.fromEntries(
     TOPF_ARTEN.map((a): [TopfArt, readonly Scored[]] => [

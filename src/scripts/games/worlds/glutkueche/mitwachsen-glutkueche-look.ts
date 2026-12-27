@@ -27,8 +27,12 @@
 // Wänden Mehlsäcke und Backbleche in der Backstube, Krüge und Tellerborde im Saal. Die Mühle der Mühlenkammer ist ein
 // Wesen (sie antwortet, mitwachsen-glutkueche-wesen-look.ts). Die Dinge der Zonen 2 und 3 liegen in
 // mitwachsen-glutkueche-dinge.ts, Farben und kleine Helfer in mitwachsen-glutkueche-teile.ts.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
-// und 3 (#255 X4c)“)
+// Seit Schritt d (#255 X4d) die Küchenhalle, der große Schlussraum: am hellsten und wärmsten, Honig und Kupfer, der Gang
+// (8) aus dem Block Terrakotta, die Blasebalgkammer holzig. Dinge: der goldene Kochplatz und Oma Glimms Ofenbank
+// (`halle` in -dinge.ts); der Kessel, die Durchreiche und die leuchtenden Lampen im Saal sind Körper der Geschichte
+// (mitwachsen-glutkueche-geschichte-look.ts), weil sie sich mit dem Spielstand ändern.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“, „Glutküche: Zonen 2
+// und 3 (#255 X4c)“ und „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import {
@@ -48,6 +52,9 @@ import {
   BANK,
   DURCH,
   GLUTKUECHE_DOOR,
+  KESSEL,
+  KOCHPLATZ,
+  OFENBANK,
   GLUTKUECHE_PLACE,
   GLUTKUECHE_STAIRS,
   OFEN,
@@ -66,7 +73,16 @@ import {
   cellsOn,
   floorsBeside,
 } from './mitwachsen-glutkueche-teile';
-import { aschenest, backClutter, mehl, ofen, openStairs, saalClutter, tafel } from './mitwachsen-glutkueche-dinge';
+import {
+  aschenest,
+  backClutter,
+  halle,
+  mehl,
+  ofen,
+  openStairs,
+  saalClutter,
+  tafel,
+} from './mitwachsen-glutkueche-dinge';
 
 export { GLUTKUECHE_COLORS };
 const C = GLUTKUECHE_COLORS;
@@ -92,6 +108,11 @@ export const GLUTKUECHE_NOTES = {
   aufgang: { band: '#f3dcc0', floor: ['#cc7c4c', '#c67648', '#d28252'] },
   saal: { band: '#ffe4b0', floor: ['#dc9e62', '#d6985c', '#e0a468'] },
   teestube: { band: '#fadcd0', floor: ['#e4a684', '#dea07e', '#e8ac8a'] },
+  // Zone 4, die Küchenhalle (#255 X4d): am hellsten und wärmsten, Honig und Kupfer; der Gang (8) Terrakotta, die
+  // Blasebalgkammer holzig
+  hallgang: { band: '#f3dcc0', floor: ['#d08250', '#ca7c4c', '#d68856'] },
+  halle: { band: '#ffe8c0', floor: ['#e8ae78', '#e2a872', '#ecb47e'] },
+  balg: { band: '#f0d4b0', floor: ['#d4a070', '#ce9a6a', '#d8a676'] },
 } as const satisfies Record<string, InsideNote>;
 export type GlutkuecheOrt = keyof typeof GLUTKUECHE_NOTES;
 
@@ -117,14 +138,25 @@ function saalOrt(c: number, r: number): GlutkuecheOrt {
 }
 
 /**
+ * Welcher Raum ist ein Feld im Plan der Küchenhalle (#255 X4d)? Der Gang (8) im Block unter der Mitte (Spalten 19 bis 24
+ * ab Zeile 20), links unten die Blasebalgkammer (bis Spalte 4, ab Zeile 18), sonst die Halle
+ */
+function halleOrt(c: number, r: number): GlutkuecheOrt {
+  if (r >= 20 && c >= 19 && c <= 24) return 'hallgang';
+  if (r >= 18 && c <= 4) return 'balg';
+  return 'halle';
+}
+
+/**
  * Welcher Raum ist ein Feld im Plan (Spalte, Zeile wie im Text, Zone)? Im warmen Gang unten (ab Zeile 20) rechts hinter
  * der Wand die Gästestube (ab Spalte 19), ganz links die Vorratskammer (bis Spalte 3), sonst der Raum an der Klappe;
  * darüber die Gewürzstube rechts vom Gang (Zeilen 13 und 14, ab Spalte 18), der Gang (2) bis Zeile 12 hinauf, oben der
- * Gang mit der Topf-Orgel; seit Schritt c die Räume von Backstube und Speisesaal
+ * Gang mit der Topf-Orgel; seit Schritt c die Räume von Backstube und Speisesaal, seit Schritt d die der Küchenhalle
  */
 export function ortOf(c: number, r: number, floor = 'warmgang'): GlutkuecheOrt {
   if (floor === 'backstube') return backOrt(c, r);
   if (floor === 'speisesaal') return saalOrt(c, r);
+  if (floor === 'kuechenhalle') return halleOrt(c, r);
   if (r >= 20) return c >= 19 ? 'stube' : c <= 3 ? 'vorrat' : 'klappe';
   if (r >= 13 && r <= 14 && c >= 18) return 'gewuerz';
   if (r >= 12) return 'gang';
@@ -308,8 +340,8 @@ function wallFaces(world: World, grid: LookGrid): Part[] {
 }
 
 /**
- * Die Funde am Ende der Nebenräume, bis zur Geschichte (Schritt d) nur zum Anschauen: in der Vorratskammer `R` ein Regal
- * mit Körben voller Beeren und Glutpilzen, in der Gewürzstube `C` ein Regal mit bunten Gläsern
+ * Die Funde am Ende der Nebenräume: in der Vorratskammer `R` ein Regal mit Körben voller Beeren und Glutpilzen, in der
+ * Gewürzstube `C` ein Regal mit bunten Gläsern; seit Schritt d nimmt Jonas dort, was er für die Suppe trägt
  */
 function finds(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
@@ -378,14 +410,14 @@ export const GLUTKUECHE_CLUTTER = { share: 0.12, gap: 3 } as const;
 
 /**
  * Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Töpfe, Bett, Ankunft; seit Schritt c auch nicht an
- * Mühle, Nest, Teestube, Ofen und Trittplatte, Tafel und Bänke
+ * Mühle, Nest, Teestube, Ofen und Trittplatte, Tafel und Bänke; seit Schritt d nicht an Kessel, Ofenbank, Kochplatz,
+ * Blasebalg und Durchreiche (dort steht der Wegweiser)
  */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('glutkueche');
+  const chars = ['T', 'U', 'V', 'W', 'R', 'C', 'B', TOPF, 'D', 'E', 'F', 'G', TRITT, OFEN, TAFEL, BANK];
   return [
-    ...['T', 'U', 'V', 'W', 'R', 'C', 'B', TOPF, 'D', 'E', 'F', TRITT, OFEN, TAFEL, BANK].flatMap((ch) =>
-      cellsOn(world, ch),
-    ),
+    ...[...chars, KESSEL, OFENBANK, KOCHPLATZ, DURCH.wall].flatMap((ch) => cellsOn(world, ch)),
     ...(way?.landing ?? []),
   ];
 }
@@ -447,6 +479,7 @@ export const glutkuecheThings = (world: World, grid: LookGrid): Part[] => [
   ...openStairs(world, grid),
   ...ofen(world, grid),
   ...tafel(world, grid),
+  ...halle(world, grid),
   ...aschenest(world, grid),
   ...mehl(world, grid),
   ...bedParts(world, grid),

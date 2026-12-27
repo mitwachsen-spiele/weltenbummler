@@ -26,9 +26,9 @@ export const RULES: Rule[] = [
     name: 'Spiel lädt 3D erst bei Bedarf',
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
-    // Grenze nach gemessen + 10 % bei 288,1 KB (25.12.2026, #255 K1: die Geheimorte in der Liste der Spielstufe und ihre
-    // Schalter im Kern; mit 2,9 % blieb unter der Grenze von 296,7 KB weniger als 3 % Luft)
-    budget: 316.9 * 1024,
+    // Grenze nach gemessen + 10 % bei 308,3 KB (27.12.2026, #255 X4d: das Ding eines Geheimorts in der Hand,
+    // `State.thing` mit den Teilen `THINGS`; mit 2,7 % blieb unter der Grenze von 316,9 KB weniger als 3 % Luft)
+    budget: 339.1 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
   },
@@ -295,10 +295,10 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-glutkueche-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-glutkueche)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 75,5 KB (27.12.2026, #255 X4c: dazu Backstube und Speisesaal mit ihren Dingen, Fünkchen und der Mühle,
-    // samt dem Neutralen drinnen); Grenze nach gemessen + 10 % beim Anheben in X4c (Hub-Seite: die ganze Glutküche 60
-    // bis 95 KB)
-    budget: 83.1 * 1024,
+    // Gemessen 93,2 KB (27.12.2026, #255 X4d: dazu die Küchenhalle mit Kessel, Oma Glimm, Blasebalg, der Geschichte, dem
+    // Album der Kekse und der Durchreiche, samt dem Neutralen drinnen; über der Grenze von 83,1 KB aus X4c): Grenze nach
+    // gemessen + 10 % (Hub-Seite: die ganze Glutküche 60 bis 95 KB)
+    budget: 102.5 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -12,7 +12,8 @@
 // misst nur diese Stellen); seit Schritt d (#255 X1d) im Garten im Lichtschacht vor der Sonnenblume (`SPOTS=garten`).
 // Eisgrotte (#255 X3b, Zone 1): im Raum am Spalt, im Eisgang am ersten Fenster und in der Krümel-Kammer; seit X3c die Klingende Halle und der Eissee
 // (`SPOTS=halle,see`); seit Schritt d (#255 X3d) im Flockensaal vor der großen Flocke (`SPOTS=saal`, mit `STORY=1` alle
-// Fenster frei, die Flocke leuchtet, das Polarlicht zieht).
+// Fenster frei, die Flocke leuchtet, das Polarlicht zieht). Glutküche seit Schritt d (#255 X4d) in der Küchenhalle vor
+// dem Kessel (`SPOTS=halle`, mit `STORY=1` die Suppe gekocht).
 // Glutküche (#255 X4b, Zone 1): im Raum an der Ofenklappe, im Gang (2), im Gang mit der Topf-Orgel und in der Gästestube
 // vor den Fünkchen; seit X4c in der Backstube vor dem Plätzchen-Ofen und im Speisesaal an der Tafel
 // (`SPOTS=backstube,saal`).
@@ -114,7 +115,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // Fünkchen (23, 23, Blick zur Nordwand); die Tür drinnen liegt im Plan bei (15, 28), die Zonen liegen in jedem Seed
   // gleich im Platz weit weg. Seit X4c Zone 2, mitten in der runden Backstube (Plan der Backstube 18, 12, Blick zum
   // Plätzchen-Ofen und zur Treppe hinauf), und Zone 3, im Speisesaal neben der Tafel (Plan des Saals 17, 18, Blick die
-  // Tafel entlang mit den Fünkchen auf den Bänken)
+  // Tafel entlang mit den Fünkchen auf den Bänken). Seit X4d Zone 4, in der Küchenhalle vor dem Kochplatz (Plan der Halle
+  // 22, 9, Blick zum Kessel mit Oma Glimm daneben; mit `STORY=1` ist die Suppe gekocht und die Lampen im Saal leuchten)
   glutkueche: {
     url: '?entwickler=lava&innen=1',
     region: 'glutkueche',
@@ -125,6 +127,7 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       stube: { dx: 8, dy: -5, dir: 'n' },
       backstube: { dx: 34, dy: -18, dir: 'n' },
       saal: { dx: 2, dy: -50, dir: 'n' },
+      halle: { dx: 51, dy: -52, dir: 'n' },
     },
   },
 };
@@ -159,13 +162,18 @@ async function place(page: Page, region: string, spot: Spot) {
           frei: Object.fromEntries([...fenster, 'saal-links', 'saal-rechts'].map((f) => [f, done])),
           flocke: done,
         };
-        const packs = !story
-          ? el.state.packs
-          : region === 'garten'
-            ? { ...el.state.packs, garten: { geschichte } }
-            : region === 'eisgrotte'
-              ? { ...el.state.packs, eisgrotte: { geschichte: eis } }
-              : el.state.packs;
+        // die Glutküche mit erzählter Geschichte (#255 X4d): die Suppe gekocht, alle Kekse im Album, die Lampen an
+        const glut = {
+          kessel: ['beeren', 'keks', 'tee'],
+          zonen: ['warmgang', 'backstube', 'speisesaal'],
+          album: ['phoenix', 'feuersalamander', 'lavawal'],
+          gebacken: 3,
+          zuletzt: done,
+          fertig: done,
+        };
+        const told: Record<string, unknown> = { garten: { geschichte }, eisgrotte: { geschichte: eis } };
+        told.glutkueche = { geschichte: glut };
+        const packs = story && told[region] ? { ...el.state.packs, [region]: told[region] } : el.state.packs;
         el.state = { ...el.state, packs, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
         el.lift();
         return;

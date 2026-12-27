@@ -87,7 +87,7 @@ function go(w: World, s: State, ...cmds: Cmd[]): { s: State; events: GameEvent[]
 const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
 const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 
-describe('Bau: die Glutküche an der Stelle weit weg (#255 X4b, seit X4c drei Zonen)', () => {
+describe('Bau: die Glutküche an der Stelle weit weg (#255 X4b, seit X4c drei Zonen, seit X4d alle vier)', () => {
   it.each([1, 42, 96, 7])('Seed %i: nur Felder des Platzes, das Bett drinnen in der Gästestube', (seed) => {
     const w = world(seed);
     expect(w.worlds).toContain('glutkueche');
@@ -101,25 +101,24 @@ describe('Bau: die Glutküche an der Stelle weit weg (#255 X4b, seit X4c drei Zo
     expect(w.cell(...w.homes.glutkueche.bed).deco).toBe('bed');
     expect(w.homes.glutkueche.realm).toBe('glutkueche');
     // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich); seit
-    // Schritt c sind die Treppen U und V offen (je 2 Felder in beiden Zonen)
+    // Schritt c sind die Treppen U und V offen, seit Schritt d auch W (je 2 Felder in beiden Zonen)
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(8);
+    expect(way.stairs.size).toBe(12);
   });
 
-  it('gebaut sind warmer Gang, Backstube und Speisesaal; die Treppe hinauf in die Küchenhalle ist zu (Schritt d)', () => {
-    expect(GLUTKUECHE_BUILT.map((f) => f.id)).toEqual(['warmgang', 'backstube', 'speisesaal']);
-    expect(stairsBuilt(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
-    expect([...stairsClosed(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT)]).toEqual(['W']);
+  it('gebaut sind alle vier Zonen (seit Schritt d die Küchenhalle), alle Treppen offen', () => {
+    expect(GLUTKUECHE_BUILT.map((f) => f.id)).toEqual(['warmgang', 'backstube', 'speisesaal', 'kuechenhalle']);
+    expect(stairsBuilt(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
+    expect([...stairsClosed(GLUTKUECHE_STAIRS, GLUTKUECHE_BUILT)]).toEqual([]);
     expect(stairsBuilt(GLUTKUECHE_STAIRS, GLUTKUECHE_PLANS).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('glutkueche')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    // begehbar wie im Plan, ohne das Bett und ohne die zwei Felder der Treppe, die zu ist
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
+    // begehbar wie im Plan, ohne das Bett
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED;
     expect(open).toHaveLength(GLUTKUECHE_BUILT.reduce((n, f) => n + planArea(f, walk), 0));
-    expect(glutkuecheCells(w, 'W')).toHaveLength(2);
-    for (const p of glutkuecheCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'glutkueche' });
-    for (const p of glutkuecheCells(w, 'U')) expect(w.cell(...p).solid).toBe(false);
+    for (const ch of ['U', 'V', 'W'])
+      for (const p of glutkuecheCells(w, ch)) expect(w.cell(...p).solid, `${ch} ${key(p)}`).toBe(false);
   });
 
   it('gebaut mit allen vier Zonen ginge es auch (für Schritt c bis e): ein Bett, alle Treppen offen', () => {

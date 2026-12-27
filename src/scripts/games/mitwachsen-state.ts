@@ -40,6 +40,7 @@ import type { InsideEvent, PackEvent, Ride, RideEvent, WorldRules } from './mitw
 import { linkedBy, type MoveCmd, type OnDeck, type RideEngine, type RideRules, type Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { BasketFruit } from '../../data/games/mitwachsen-strand';
+import { THINGS } from '../../data/games/mitwachsen-dinge';
 import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwachsen-herald';
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
 import { dozingOf } from './mitwachsen-preload';
@@ -96,6 +97,7 @@ export type State = Omit<Progress, 'position'> & {
   bucket: boolean; // Eimer mit Wasser in der Hand (nach dem Schöpfen, bis zum Wassertrog)
   fish: boolean; // Netz mit Fischen in der linken Hand (nach dem Fangen an der Fischkiste, bis zur Eisschale)
   lamp?: RegionId; // Laterne dieser Gegend in der Hand (Grotte: Kristall-Laterne, Regel im Welt-Paket); bleibt in ihrer Gegend, über Nacht zurück an ihren Platz (nicht gespeichert)
+  thing?: string; // Ding eines Geheimorts in der Hand (#255 X4d: eine Zutat der Glutküche, `THINGS` in data/games/mitwachsen-dinge.ts, Regel im Paket des Orts); bleibt in seiner Gegend wie die Laterne, über Nacht weg (nicht gespeichert)
   calm: number; // Tag, an dem der Pinguin auf die Schneewiese gezogen ist: an ihm weht kein Pustewind (nicht gespeichert)
   guideDue: number; // verlaufener Pinguin: Takt, ab dem er auftaucht bzw. aufgetaucht ist (nicht gespeichert, mitwachsen-guide.ts)
   ritual: number; // Takt, an dem das Ritual am Eistor beginnt, nach dem Vorspiel (-1: noch nicht; nicht gespeichert, worlds/eis/mitwachsen-ritual.ts)
@@ -467,10 +469,12 @@ function insideTick(s: State, world: World, events: GameEvent[], rules: StepRule
 
 /**
  * Die Laterne bleibt in ihrer Gegend: Wer sie verlässt (zu Fuß, mit Portal oder Fahrzeug), hat sie nicht mehr, sie steht
- * wieder auf ihrem Platz
+ * wieder auf ihrem Platz. Ebenso ein Ding eines Geheimorts (#255 X4d, `thing`): Es bleibt drinnen
  */
 function keepLamp(s: State, world: World) {
-  if (s.lamp && world.realm(s.player.x, s.player.y) !== s.lamp) delete s.lamp;
+  const realm = world.realm(s.player.x, s.player.y);
+  if (s.lamp && realm !== s.lamp) delete s.lamp;
+  if (s.thing && realm !== THINGS[s.thing]?.realm) delete s.thing;
 }
 
 /** Eigene Kopie einer leeren Fahrt (die Fahr-Engine ändert sie je Takt), sonst undefined */
@@ -751,6 +755,7 @@ function sleep(s: State, world: World, events: GameEvent[]) {
   s.followers = [];
   s.arrived = null;
   delete s.lamp; // die Laterne steht über Nacht wieder auf ihrem Platz am Bett
+  delete s.thing; // ein Ding eines Geheimorts ist über Nacht weg (#255 X4d)
   delete s.deck; // im Bett ist niemand mehr oben auf der Krone
   s.player = { x: bx, y: by, dir: 's' };
   // Türen der Stufe wachen über Schlaf auf (#234 P2); ein Ort kann eine volle Leiste verlangen (#255 X1e)

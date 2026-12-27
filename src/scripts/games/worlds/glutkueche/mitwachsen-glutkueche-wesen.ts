@@ -20,8 +20,16 @@
 //   steht am Ende der Kammer an der Wand auf den zwei Feldern dort. Läuft Jonas in sie hinein, dreht sich die Kurbel
 //   zweimal herum, ein wenig Mehl stäubt, dazu ein leises, hölzernes Klappern. Sie ist kein Wesen der Hub-Seite, nur ein
 //   Ding, das antwortet, und nutzt dieselben Regeln (wie der Krug der Pyramide).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
-// und 3 (#255 X4c)“)
+// Seit Schritt d (#255 X4d) die Küchenhalle:
+// - Oma Glimm, die Salamanderfrau (Hub-Seite: „Oma Glimm döst auf der Ofenbank neben dem Kessel. Steht Jonas auf dem
+//   Kochplatz, gähnt sie, rührt einmal und kichert. Sie kommt nie auf ihn zu.“): Sie sitzt auf ihrer Ofenbank `S` an der
+//   Rückwand neben dem Kessel, auf beiden Feldern, mit dem Blick in die Halle. Sie antwortet, wenn Jonas auf den Kochplatz
+//   tritt (die Geschichte ruft `beingSays`) oder in sie hineinläuft.
+// - Der Blasebalg der Blasebalgkammer (G): ein großer Blasebalg aus Holz und Leder auf den zwei Feldern am Ende der
+//   Kammer. Läuft Jonas hinein, pustet er einmal sacht; am Ende der Geschichte zieht er dreimal (die Geschichte ruft
+//   `beingSays`). Ein Ding, das antwortet, wie die Mühle.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“, „Glutküche: Zonen 2
+// und 3 (#255 X4c)“ und „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, planCells, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
@@ -33,8 +41,11 @@ import { GLUTKUECHE_BUILT } from './mitwachsen-glutkueche-bau';
 export const TOPF_ARTEN = ['topf-1', 'topf-2', 'topf-3', 'topf-4', 'topf-5', 'topf-6', 'topf-7'] as const;
 export type TopfArt = (typeof TOPF_ARTEN)[number];
 
-/** Die Arten der Wesen in der Glutküche (seit Schritt b die Fünkchen und die klingenden Töpfe, seit c die Mühle) */
-export type GlutkuecheArt = 'fuenkchen' | 'muehle' | TopfArt;
+/**
+ * Die Arten der Wesen in der Glutküche (seit Schritt b die Fünkchen und die klingenden Töpfe, seit c die Mühle, seit d
+ * Oma Glimm und der Blasebalg)
+ */
+export type GlutkuecheArt = 'fuenkchen' | 'muehle' | 'glimm' | 'blasebalg' | TopfArt;
 
 /** Ein Topf klingt 1,6 s lang (er schwingt sacht an seinem Haken); man geht unter ihm hindurch */
 const TOPF_ART: BeingKind = { answer: 16, steppedOn: true };
@@ -47,6 +58,9 @@ const TOPF_ART: BeingKind = { answer: 16, steppedOn: true };
 export const GLUTKUECHE_ARTEN: Readonly<Record<GlutkuecheArt, BeingKind>> = {
   fuenkchen: { answer: 20 },
   muehle: { answer: 24 },
+  // Oma Glimm gähnt, rührt einmal im Kessel und kichert: 3 s; der Blasebalg pustet dreimal: 3 s
+  glimm: { answer: 30 },
+  blasebalg: { answer: 30 },
   ...(Object.fromEntries(TOPF_ARTEN.map((a) => [a, TOPF_ART])) as Record<TopfArt, BeingKind>),
 };
 
@@ -96,11 +110,25 @@ const ZONEN_2_UND_3: readonly GlutkuecheWesenPlan[] = [
   { id: 'fuenkchen-bank-6', kind: 'fuenkchen', floor: 'speisesaal', at: [11, 15], look: [-1, 0] },
 ];
 
-/** Alle Wesen der Glutküche im Plan: die Fünkchen und Töpfe des warmen Gangs, seit Schritt c die der Zonen 2 und 3 */
+/**
+ * Seit Schritt d die Küchenhalle: Oma Glimm auf ihrer Ofenbank `S` (Spalten 25 und 26, Zeile 1, an der Rückwand gleich
+ * rechts neben dem Kessel), Blick in die Halle nach Süden; der Blasebalg am Ende der Blasebalgkammer auf dem Fund `G`
+ * (Spalte 1, Zeile 18) und dem Feld darunter, das Gesicht nach Osten in die Halle
+ */
+const ZONE_4: readonly GlutkuecheWesenPlan[] = [
+  { id: 'glimm', kind: 'glimm', floor: 'kuechenhalle', at: [25, 1], look: [0, 1], more: [[26, 1]] },
+  { id: 'blasebalg', kind: 'blasebalg', floor: 'kuechenhalle', at: [1, 18], look: [1, 0], more: [[1, 19]] },
+];
+
+/**
+ * Alle Wesen der Glutküche im Plan: die Fünkchen und Töpfe des warmen Gangs, seit Schritt c die der Zonen 2 und 3, seit
+ * Schritt d Oma Glimm und der Blasebalg
+ */
 export const GLUTKUECHE_ALLE_WESEN: readonly GlutkuecheWesenPlan[] = [
   ...GLUTKUECHE_WESEN_PLAN,
   ...GLUTKUECHE_TOEPFE,
   ...ZONEN_2_UND_3,
+  ...ZONE_4,
 ];
 
 /**

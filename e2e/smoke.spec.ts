@@ -3628,8 +3628,9 @@ test(
 // Entwickler-Schalter `?entwickler=lava&innen=1`: Pakete von Lava-Welt und Glutküche (`welt-glutkueche`) kommen, die Figur
 // wacht in Oma Glimms Ofenbett in der Gästestube auf (das Bett steht drinnen), die Ofenklappe am Kochtopfberg ist wach.
 // Drinnen zeichnet der warme Gang in 2D und 3D ohne Fehler; ein Fünkchen antwortet, wenn Jonas hineinläuft; seit
-// Schritt c (#255 X4c) über jede Treppe (`U`, `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Backstube und Saal
-// zeichnen ohne Fehler; der goldene Raus-Knopf bringt die Figur mit einem Tippen auf die Platten vor der Klappe in der
+// Schritt c (#255 X4c) über jede Treppe (`U`, `V`, seit Schritt d auch `W`, je 2 breit, in beiden Zonen) in die nächste
+// Zone, Backstube, Saal und Küchenhalle zeichnen ohne Fehler; seit Schritt d (#255 X4d) kommen Beeren vom goldenen
+// Kochplatz in den Kessel; der goldene Raus-Knopf bringt die Figur mit einem Tippen auf die Platten vor der Klappe in der
 // Lava-Welt, und von dort geht es wieder hinein; gespeichert wird nichts
 test(
   'Spiel: Glutküche, im Ofenbett aufwachen, Fünkchen, Treppen, Raus und durch die Ofenklappe wieder hinein, ohne Fehler',
@@ -3667,14 +3668,14 @@ test(
         worlds: el.world.worlds.includes('glutkueche'),
         realm: el.world.realm(x, y),
         bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
-        stairs: way.stairs.size, // U und V offen (je 2 Felder in beiden Zonen), W zu bis Schritt d
+        stairs: way.stairs.size, // U, V und seit Schritt d W offen (je 2 Felder in beiden Zonen)
         plates: way.porch.every(([px, py]) => {
           const c = el.world.cell(px, py);
           return !c.solid && c.ground === 'basalt' && c.h === 0;
         }),
       };
     });
-    expect(where).toEqual({ worlds: true, realm: 'glutkueche', bed: true, stairs: 8, plates: true });
+    expect(where).toEqual({ worlds: true, realm: 'glutkueche', bed: true, stairs: 12, plates: true });
     const raus = page.getByRole('button', { name: 'Raus' });
     await expect(raus).toBeHidden(); // die Figur schläft im Ofenbett
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
@@ -3726,9 +3727,22 @@ test(
       }
       return out;
     });
-    expect(stairs).toHaveLength(8);
+    expect(stairs).toHaveLength(12);
     expect(stairs.every((r) => r.realm === 'glutkueche' && r.there)).toBe(true);
-    // in Backstube oder Saal (die letzte Ankunft): zeichnet ohne Fehler
+    // in einer der tieferen Zonen (die letzte Ankunft): zeichnet ohne Fehler
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
+    // Schritt d: am goldenen Kochplatz (Plan der Halle 22, 4; die Tür drinnen liegt im Plan des warmen Gangs bei 15, 28)
+    // mit Beeren in der Hand in den Kessel: Die Suppe hat sie, die Hand ist leer, es zeichnet ohne Fehler
+    const kocht = await game.evaluate((node) => {
+      const el = node as unknown as Game & { state: { thing?: string } };
+      const i = el.world.insides.get('glutkueche')!.inner[0]!;
+      el.state = { ...el.state, thing: 'glutkueche:beeren', player: { x: i[0] + 51, y: i[1] - 57, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' });
+      const own = el.state.packs.glutkueche as { geschichte?: { kessel?: string[] } } | undefined;
+      return { kessel: own?.geschichte?.kessel ?? [], hand: el.state.thing ?? null };
+    });
+    expect(kocht).toEqual({ kessel: ['beeren'], hand: null });
     await ticks(page, 10);
     await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');
