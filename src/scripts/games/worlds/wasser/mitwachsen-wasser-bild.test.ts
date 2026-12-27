@@ -6,15 +6,22 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { WASSER_COLORS } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { GAME_COLORS } from '../../../../data/games/mitwachsen';
+import { projection } from '../../../../lib/games/front';
+import { Renderer } from '../../mitwachsen-render';
 import { Views3D } from '../../mitwachsen-view-3d';
 import type { WaterMark } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
-import { EIS_PACK, WASSER_PACK, worldOf } from '../../test-worlds';
+import { EIS_PACK, HOEHLE_PACK, WASSER_PACK, worldOf } from '../../test-worlds';
 import {
   BILD,
   BILD_COLORS,
   FRONT_HIDE,
+  GLANZ_HELL,
+  brightAt,
   darkFrame,
+  foamAt,
+  glanzAt,
   glanzMarks,
   schaumMarks,
   shimmerMarks,
@@ -90,6 +97,26 @@ describe('Wasserbild: Glanz in 2D', () => {
     expect(Math.max(...changed.values())).toBeLessThanOrEqual(ALL.length * 0.05);
   });
 
+  it('Seed 1: wenig Glanz (höchstens 12 % der Felder zugleich), nur wo die Wellen von 3D das Wasser hell machen', () => {
+    const lake = lakeOf(worldOf(1, [WASSER_PACK]));
+    const bad: string[] = [];
+    let most = 0;
+    let some = 0;
+    for (let t = 0; t <= 30_000; t += 370) {
+      const lit = lake.filter(([x, y]) => glanzAt(x, y, t, false).length);
+      most = Math.max(most, lit.length / lake.length);
+      some += lit.length ? 1 : 0;
+      for (const [x, y] of lit) {
+        // hell in 3D zur selben Zeit: Der Glanz hält seine Helligkeit höchstens einen Schritt (0,6 s), die Wellen
+        // ändern sich darin um weniger als (0,55 + 0,4 + 0,3) · 0,6 = 0,75
+        if (brightAt(x + 0.5, y + 0.5, t / 1000) <= GLANZ_HELL - 0.75) bad.push(`${x},${y} @${t}`);
+      }
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect(most).toBeLessThanOrEqual(0.12);
+    expect(some).toBeGreaterThan(70); // er verschwindet nie ganz
+  });
+
   it('steht bei reduzierter Bewegung und „Kamera bewegen: aus“: immer das erste Bild, der Schaum in Ruhe', () => {
     const w = { cell: (x: number) => ({ ground: x === 0 ? 'sand' : 'water' }) } as unknown as World;
     const first = waves(w, 1, 5, 0, true);
@@ -122,6 +149,36 @@ describe('Wasserbild: Schaum am Ufer', () => {
     expect(FRONT_HIDE).toBeCloseTo((0.2 * 40) / 44, 6);
     const south = schaumMarks(3, 4, { n: false, e: false, s: true, w: false }, 2);
     expect(south).toEqual([[0, 1 - BILD.foam[2] - FRONT_HIDE, 1, BILD.foam[2] + FRONT_HIDE, BILD_COLORS.schaum]]);
+  });
+
+  it('Seed 1: der Schaum läuft als eine ruhige Welle das Ufer entlang, Nachbarn an derselben Seite höchstens eine Stufe auseinander', () => {
+    const w = worldOf(1, [WASSER_PACK]);
+    const lake = lakeOf(w);
+    const bad: string[] = [];
+    const steps = new Set<number>();
+    for (let t = 0; t <= 8_000; t += 130)
+      for (const [x, y] of lake) {
+        const shore = shoreOf(w, x, y);
+        const a = foamAt(x, y, t, false);
+        for (const [dx, dy] of [
+          [1, 0],
+          [0, 1],
+        ] as const) {
+          const other = shoreOf(w, x + dx, y + dy);
+          if (w.cell(x + dx, y + dy).ground !== 'water') continue;
+          const same = (['n', 'e', 's', 'w'] as const).some((k) => shore[k] && other[k]);
+          if (!same) continue;
+          const d = Math.abs(a - foamAt(x + dx, y + dy, t, false));
+          steps.add(Math.min(d, BILD.stufen - d));
+          if (Math.min(d, BILD.stufen - d) > 1) bad.push(`${x},${y} @${t}`);
+        }
+      }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect([...steps].sort()).toEqual([0, 1]); // sie wandert: Nachbarn sind mal gleich, mal eine Stufe weiter
+    // je Feld ein Wechsel nur alle `foamMs`, still bei reduzierter Bewegung
+    expect([0, 799, 800, 1_600].map((t) => foamAt(0, 0, t, false))).toEqual([0, 0, 1, 2]);
+    expect(foamAt(-3, -9, 5_000, false)).toBeGreaterThanOrEqual(0);
+    expect(foamAt(5, 5, 12_345, true)).toBe(0);
   });
 
   it('Seed 1: Schaum genau an den Ufern des Sees, in 2D und 3D an denselben Seiten; in 3D fest und in Ruhe', () => {
@@ -173,5 +230,57 @@ describe('Wasserbild: nur in der Wasserwelt', () => {
     expect(v.shimmer(w, water as never, 0, 0)).toBeNull(); // Teich der Lichtung
     expect(v.shimmer(w, { ...water, biome: 'eis' } as never, 0, 0)).toBeNull();
     v.stop();
+  });
+
+  it('2D im Kern (`Renderer`): Wasser der Wasserwelt zeigt Glanz und Schaum aus `waves`, anderes Wasser glitzert wie bisher', () => {
+    /** Ein Wasserfeld (4, 6) mit Ufer im Norden, gezeichnet über einen Kontext, der jede Fläche mit Farbe mitschreibt */
+    const paint = (biome: string | undefined, now: number) => {
+      const log: string[] = [];
+      const ctx = {
+        fillStyle: '',
+        fillRect: (x: number, y: number, w: number, h: number) =>
+          log.push(`${ctx.fillStyle}:${[x, y, w, h].map((v) => v.toFixed(2)).join(',')}`),
+      };
+      const r = Object.assign(Object.create(Renderer.prototype) as object, {
+        ctx,
+        views: new Map([
+          ['wasser', WASSER_PACK.view],
+          ['hoehle', HOEHLE_PACK.view],
+          ['eis', EIS_PACK.view],
+        ]),
+      });
+      const world = {
+        cell: (_x: number, y: number) => ({ ground: y === 5 ? 'sand' : 'water', biome }),
+      } as unknown as World;
+      const water = (Renderer.prototype as unknown as Record<string, (...a: unknown[]) => void>).water!;
+      water.call(r, projection(0, 0, 0, 0), world, 4, 6, { now, reduced: false, calm: false });
+      return log;
+    };
+    const fills = (log: string[]) => new Set(log.map((l) => l.split(':')[0]));
+    // draußen: Teich der Lichtung (ohne Welt) und Eis-Welt blau, Grotte türkis, je mit dem Glitzern, das wandert
+    for (const [biome, glint] of [
+      [undefined, GAME_COLORS.waterLight],
+      ['eis', GAME_COLORS.waterLight],
+      ['hoehle', '#8fe0ea'],
+    ] as const) {
+      const log = paint(biome, 1_000);
+      expect(
+        log.filter((l) => l.startsWith(`${glint}:`)),
+        String(biome),
+      ).toHaveLength(2);
+      expect(paint(biome, 3_000), String(biome)).not.toEqual(log); // es wandert
+      expect([...fills(log)].some((c) => (Object.values(BILD_COLORS) as (string | undefined)[]).includes(c))).toBe(
+        false,
+      );
+    }
+    // Wasserwelt: genau die Flecken aus `waves` (Schaum im Norden, Glanz nur, wo es hell ist), kein Glitzern des Kerns
+    const world = { cell: (_x: number, y: number) => ({ ground: y === 5 ? 'sand' : 'water' }) } as unknown as World;
+    for (const now of [0, 1_000, 2_500, 7_000]) {
+      const log = paint('wasser', now);
+      expect(fills(log).has(GAME_COLORS.waterLight)).toBe(false);
+      const marks = waves(world, 4, 6, now, false);
+      expect(log.slice(-marks.length).map((l) => l.split(':')[0])).toEqual(marks.map((m) => m[4]));
+      expect(fills(log).has(BILD_COLORS.schaum)).toBe(true);
+    }
   });
 });
