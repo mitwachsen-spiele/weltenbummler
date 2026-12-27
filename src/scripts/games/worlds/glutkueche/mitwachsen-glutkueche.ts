@@ -442,7 +442,8 @@ export const GLUTKUECHE_PLANS: readonly InsideFloor[] = [WARMGANG, BACKSTUBE, SP
 /**
  * Der Geheimweg (Hub-Seite, H: „die Durchreiche in der Küchenhalle. Jonas läuft hinein, eine Klappe schwingt auf, und er
  * steht wieder im warmen Gang“): die Durchreiche `H` in der Ostwand der Küchenhalle, davor zwei Felder Boden; drüben
- * kommt Jonas im Gang (2) des warmen Gangs heraus, vor dem Bild der Durchreiche `h`, den Blick in den Gang nach Westen.
+ * kommt Jonas im Gang (2) des warmen Gangs heraus, vor dem Bild der Durchreiche `h`, den Blick den Gang hinab nach Süden
+ * zur Ofenklappe (seit Schritt d; vorher nach Westen).
  * Eine neutrale Geheimwand über zwei Zonen (`toFloor`) wie die Schmelzwand der Eisgrotte: Das Aufschwingen der Klappe
  * und das Abblenden sind der Weg, die Zonen bleiben, wie sie sind. Zurück Richtung Eingang, nie tiefer hinein, nötig nie
  */
@@ -466,7 +467,9 @@ export const DURCHREICHE: GeheimPlan = {
     [18, 16],
     [18, 17],
   ],
-  look: [-1, 0],
+  // #255 X4d: Blick den Gang hinab zur Ofenklappe und zur Gästestube (zurück Richtung Eingang); mit dem Blick nach Westen
+  // stünde die Kamera über der Schulter in der Wand mit dem Bild der Durchreiche
+  look: [0, 1],
 };
 
 /**

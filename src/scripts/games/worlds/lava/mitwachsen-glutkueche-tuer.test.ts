@@ -5,15 +5,23 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { STERN_COLORS } from '../../mitwachsen-inside-stern';
+import { STERN_COLORS, sternParts } from '../../mitwachsen-inside-stern';
 import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { GLUTKUECHE_PACK, LAVA_PACK } from '../../test-worlds';
 import { TRAIL } from '../../mitwachsen-ground-2d';
+import { markKeepsake } from '../../mitwachsen-stage-door';
+import { BERG_AT, TIERS } from './mitwachsen-lava-berg-look';
+import { lavaField } from './mitwachsen-lava-wetter';
 import {
+  ANDENKEN_FARBEN,
+  ANDENKEN_RING,
+  andenkenBob,
+  andenkenParts,
   KLAPPE,
   KLAPPE_COLORS,
   PLATTE_DICKE,
+  STERN_AT,
   klappeParts,
   ofenklappeBodies,
   ofenklappeOf,
@@ -93,4 +101,35 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
       expect(new Set(still).size).toBe(1);
     },
   );
+});
+
+describe('Das Andenken der Glutküche: der bunte Ring um den Kochtopfberg (#255 X4d)', () => {
+  it('erst nach der Geschichte, für immer; frei um den Hals des Bergs über Ofenhaus und Wach-Stern, im Bild; kein Gold', () => {
+    tryInside('glutkueche');
+    const w = createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK]);
+    const before = state(w, true);
+    expect(ofenklappeBodies(before, w, AT).map((b) => b.id)).not.toContain('lava:andenken');
+    const after = { ...before, packs: markKeepsake(before.packs, 'glutkueche') };
+    const ring = ofenklappeBodies(after, w, AT).find((b) => b.id === 'lava:andenken')!;
+    expect(ring).toBeDefined();
+    expect([ring.x, ring.y]).toEqual(lavaField(w)!(...BERG_AT));
+    const parts = andenkenParts(0);
+    expect(parts).toHaveLength(ANDENKEN_RING.n);
+    // frei um die Stufe auf seiner Höhe (berührt den Berg nicht), über dem Wach-Stern der Klappe, und so tief, dass die
+    // Kamera draußen ihn mit dem Berg zeigt (Review X4d: über dem Krater lag er in 3D immer über dem Bild)
+    const low = Math.min(...[-1, 0, 1].flatMap((b) => andenkenParts(b).map((p) => p[2])));
+    const high = Math.max(...[-1, 0, 1].flatMap((b) => andenkenParts(b).map((p) => p[2] + p[5])));
+    const tier = TIERS.find(([, z0, z1]) => z0 <= low && high <= z1)!;
+    expect(tier).toBeDefined();
+    for (const p of parts) expect(Math.hypot(p[0] + p[3] / 2, p[1] + p[4] / 2) - p[4] / 2).toBeGreaterThan(tier[0]);
+    const starTop =
+      STERN_AT.z + Math.max(...([0, 1, 2] as const).flatMap((k) => sternParts(k).map((p) => p[2] + p[5])));
+    expect(low).toBeGreaterThan(starTop);
+    expect(high).toBeLessThan(3.6);
+    expect(colorsOf(parts)).toEqual(new Set(ANDENKEN_FARBEN));
+    for (const g of GOLDS) expect(colorsOf(parts).has(g)).toBe(false);
+    // es wiegt sich langsam; still in der Mitte
+    expect(new Set([0, 1750, 3500, 5250].map((now) => andenkenBob(now, false))).size).toBeGreaterThan(1);
+    expect(andenkenBob(1750, true)).toBe(0);
+  });
 });

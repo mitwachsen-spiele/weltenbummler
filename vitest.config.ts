@@ -16,7 +16,7 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
-// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:12`): Die Schwellen gelten erst für die zusammengeführte
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:13`): Die Schwellen gelten erst für die zusammengeführte
 // Abdeckung (`test:cov:merge`), ein Teil allein deckt nur einen Teil ab
 const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
@@ -131,7 +131,11 @@ const DEEP_CUTS = [
  * etwa 30 % langsamer); geschnitten vor `mitwachsen-erdmaennchen`: Teil 1 bis vor die Erdmännchen mit den drei langen
  * Dateien `mitwachsen-bogen-guard` (247 s), `-segler` (124 s) und `mitwachsen-apron-traktor` (76 s) auf je einem Worker
  * (Tests etwa 500 s), Teil 2 von den Erdmännchen bis vor `mitwachsen-ride-height` (Tests etwa 455 s, längste Datei
- * `mitwachsen-pyramide-live` 74 s). Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
+ * `mitwachsen-pyramide-live` 74 s). Seit 27.12.2026 (#255 X4d) dreizehn: Teil 5 (ab `mitwachsen-tracks` bis vor
+ * `bahn/mitwachsen-rail-look`) lag auf main bei 538 s von 9 min (#297) und riss sie mit 545 s (Tests 531 s auf dem
+ * Runner, längste Dateien `mitwachsen-wasser-live` 345 s, `mitwachsen-wald-live` 197 s, `mitwachsen-wegweiser` 180 s,
+ * `mitwachsen-wolken-steg` 104 s); geschnitten vor `mitwachsen-wegweiser`: Teil 5 bis vor den Wegweiser mit Wasser und
+ * Wald auf je einem Worker, Teil 6 ab dem Wegweiser mit Wolken, Welt und dem Anfang der Bahn. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
  * Skripte `test:cov:N` braucht package.json; eine andere Zahl bricht ab (`CovShards`), statt still nach Hash zu teilen
  */
 const COV_CUTS = [
@@ -139,6 +143,7 @@ const COV_CUTS = [
   'src/scripts/games/mitwachsen-ride-height',
   'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-tracks',
+  'src/scripts/games/mitwachsen-wegweiser',
   'src/scripts/games/worlds/bahn/mitwachsen-rail-look',
   'src/scripts/games/worlds/eis/mitwachsen-valley',
   'src/scripts/games/worlds/lava/mitwachsen-lava-abnahme',
@@ -156,7 +161,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/12`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/13`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief

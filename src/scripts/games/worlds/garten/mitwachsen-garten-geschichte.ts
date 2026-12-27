@@ -31,7 +31,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { dirOf } from '../../mitwachsen-inside-look';
-import { settledTick } from '../../mitwachsen-inside-geheim';
+import { isRecord, settled, settledAll, storyRecord, writePackKey } from '../../mitwachsen-inside-geschichte';
 import { insideSink } from '../../mitwachsen-inside-rules';
 import { beingSays, beingsOf, cellsNow } from '../../mitwachsen-inside-wesen';
 import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
@@ -46,11 +46,8 @@ import { GARTEN_WESEN, gartenWesenOf } from './mitwachsen-garten-wesen';
 export const GROW = 20;
 export const TURN = 10;
 export const OPEN = 40;
-/**
- * Der Takt, der im Spielstand „längst fertig“ heißt (gegossen und gewachsen, gedreht, offen): weit vor jedem Takt eines
- * Ladens, so gilt er immer als fertig, und kein Takt trifft je wieder genau das Ende des Wachsens
- */
-export const DONE = -1_000_000;
+/** Der Takt, der im Spielstand „längst fertig“ heißt (gegossen und gewachsen, gedreht, offen), und wie weit etwas ist */
+export { DONE, progressOf } from '../../mitwachsen-inside-geschichte';
 /** In so vielen sichtbaren Stufen wächst der Spross (Hub-Seite: „in drei sichtbaren Stufen, in etwa 2 Sekunden“) */
 export const GROW_STEPS = 3;
 
@@ -69,7 +66,6 @@ export type GartenGeschichte = {
   readonly still?: string;
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const ticks = (v: unknown): Record<string, number> =>
   isRecord(v)
     ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => typeof e[1] === 'number'))
@@ -80,9 +76,8 @@ const ticks = (v: unknown): Record<string, number> =>
  * gegossenen Knospis eines anderen Tags nicht mehr: Sie schlafen wieder
  */
 export function geschichteOf(packs: Readonly<Record<string, unknown>>, day?: number): GartenGeschichte {
-  const own = packs.garten;
-  const v = isRecord(own) ? own.geschichte : undefined;
-  if (!isRecord(v)) return { gegossen: {}, album: [], strahlen: {} };
+  const v = storyRecord(packs, 'garten');
+  if (!v) return { gegossen: {}, album: [], strahlen: {} };
   const tag = typeof v.tag === 'number' ? v.tag : undefined;
   const today = day === undefined || tag === day;
   return {
@@ -96,27 +91,7 @@ export function geschichteOf(packs: Readonly<Record<string, unknown>>, day?: num
 }
 
 /** Den Stand ersetzen (der übrige Spielstand des Pakets bleibt) */
-function written(s: State, next: GartenGeschichte) {
-  const own = s.packs.garten;
-  s.packs = { ...s.packs, garten: { ...(isRecord(own) ? own : {}), geschichte: next } };
-}
-
-/**
- * Wie weit etwas ist, das zum Takt `at` begann (0 … 1); `DONE` oder ein Takt aus einem früheren Laden (später als jetzt,
- * noch nicht aufgeräumt): fertig
- */
-export const progressOf = (at: number | undefined, tick: number, span: number): number =>
-  at === undefined ? 0 : at === DONE || at > tick ? 1 : Math.max(0, Math.min(1, (tick - at) / span));
-
-/** Alle Takte eines Eintrags aufgeräumt (`settledTick`); derselbe Eintrag, wenn sich nichts ändert */
-function settledAll(
-  rec: Readonly<Record<string, number>>,
-  tick: number,
-  span: number,
-): Readonly<Record<string, number>> {
-  const stale = Object.entries(rec).filter(([, at]) => settledTick(at, tick, span, DONE) !== at);
-  return stale.length ? { ...rec, ...Object.fromEntries(stale.map(([id]) => [id, DONE])) } : rec;
-}
+const written = (s: State, next: GartenGeschichte) => writePackKey(s, 'garten', 'geschichte', next);
 
 /**
  * Je Takt, vor allem anderen: Was fertig ist oder aus einem früheren Laden stammt, auf `DONE` setzen (gegossen, Strahlen,
@@ -124,12 +99,11 @@ function settledAll(
  * damit `gartenTick` das Aufgehen noch sieht. Ändert nichts, wenn alles schon so steht
  */
 export function gartenSettle(s: State) {
-  const own = s.packs.garten;
-  if (!isRecord(own) || !isRecord(own.geschichte)) return;
+  if (!storyRecord(s.packs, 'garten')) return;
   const st = geschichteOf(s.packs, s.day);
   const gegossen = settledAll(st.gegossen, s.tick, GROW + 1);
   const strahlen = settledAll(st.strahlen, s.tick, TURN);
-  const offen = st.offen === undefined ? undefined : settledTick(st.offen, s.tick, OPEN, DONE);
+  const offen = settled(st.offen, s.tick, OPEN);
   if (gegossen === st.gegossen && strahlen === st.strahlen && offen === st.offen) return;
   written(s, { ...st, gegossen, strahlen, ...(offen !== undefined && { offen }) });
 }

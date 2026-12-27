@@ -13,7 +13,13 @@
 // drinnen (Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Ofenbett der Gästestube; alles neutral), das erste Wesen:
 // die Fünkchen in der Gästestube (blinzeln und leuchten kurz heller, bleiben an ihrem Platz), und die Töpfe der
 // Topf-Orgel, die klingen, wenn Jonas darunter geht.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Tür und Zone 1 (#255 X4b)“)
+// Seit Schritt c (#255 X4c) Backstube und Speisesaal mit ihren Wesen. Seit Schritt d (#255 X4d) die Küchenhalle mit der
+// Geschichte (Zutaten holen und tragen, Kekse backen, kochen am goldenen Kochplatz, am Ende der große bunte Ring und die
+// Lampen im Saal; `withGlutkuecheGeschichte`, Bild und Ton in -geschichte-look.ts), Oma Glimm und dem Blasebalg, dem
+// Geheimweg (die Durchreiche zurück in den warmen Gang, mit dem Wegweiser) und dem Andenken draußen (neutral
+// `markKeepsake`: der bunte Ring um den Kochtopfberg, worlds/lava/mitwachsen-glutkueche-tuer-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“, „Glutküche: Zonen 2 und 3
+// (#255 X4c)“ und „Glutküche: Zone 4 und die Geschichte (#255 X4d)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
 import type { HeraldRules } from '../../mitwachsen-herald';
@@ -30,26 +36,34 @@ import { buildGlutkueche } from './mitwachsen-glutkueche-bau';
 import { GLUTKUECHE_LOOK } from './mitwachsen-glutkueche-look';
 import { GLUTKUECHE_WESEN } from './mitwachsen-glutkueche-wesen';
 import { glutkuecheWesenBodies, glutkuecheWesenScore } from './mitwachsen-glutkueche-wesen-look';
+import { withGlutkuecheGeschichte } from './mitwachsen-glutkueche-geschichte';
+import { GLUTKUECHE_THINGS } from './mitwachsen-glutkueche-hand';
+import { geschichteBodies, geschichteScore, glutkuecheFinds } from './mitwachsen-glutkueche-geschichte-look';
 
 /**
  * Die Ansicht von oben drinnen ohne 3D: die Felder aus den Teilen der Glutküche mit feinen Mustern (ohne Dunkel, es ist
- * warm erleuchtet, mitwachsen-inside-2d.ts); die Wesen als Körper (in 2D und 3D dieselben) und ihre Töne
+ * warm erleuchtet, mitwachsen-inside-2d.ts); die Wesen und seit Schritt d die Geschichte als Körper (in 2D und 3D
+ * dieselben), ihre Töne und die Kekse im Album
  */
 export const view: View2D = {
   decos: {},
   ground: () => null,
   inside: new InsideTop(GLUTKUECHE_LOOK),
-  bodies: (state, world, at) => glutkuecheWesenBodies(state, world, at),
-  score: (e) => glutkuecheWesenScore(e),
+  bodies: (state, world, at) => [...glutkuecheWesenBodies(state, world, at), ...geschichteBodies(state, world, at)],
+  score: (e) => glutkuecheWesenScore(e) ?? geschichteScore(e),
+  finds: glutkuecheFinds,
 };
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'glutkueche',
   inside: (seed, slot, map) => buildGlutkueche(seed, slot, map),
   // die Regeln drinnen (neutral): Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Ofenbett; Tiere warten draußen;
-  // dazu die Wesen (antworten beim Hineinlaufen oder Darunter-Gehen, kommen nie auf Jonas zu)
-  rules: { bump: () => false, inside: withBeings(INSIDE_RULES, GLUTKUECHE_WESEN) },
+  // dazu die Wesen (antworten beim Hineinlaufen oder Darunter-Gehen, kommen nie auf Jonas zu), seit Schritt d die
+  // Geschichte und die Durchreiche
+  rules: { bump: () => false, inside: withGlutkuecheGeschichte(withBeings(INSIDE_RULES, GLUTKUECHE_WESEN)) },
   view,
+  // die Zutaten in der Hand (`State.thing`); der Kern trägt sie beim Ankommen ein
+  things: GLUTKUECHE_THINGS,
   // die eigene Ansicht drinnen über der Schulter, erst mit der 3D-Ansicht: `_astro/welt-glutkueche-3d.<hash>.js`
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

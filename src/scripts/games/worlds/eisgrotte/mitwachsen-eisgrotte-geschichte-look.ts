@@ -20,12 +20,11 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { DIRS, type Fine, type Part } from '../../../../lib/games/front';
 import { SHOULDER } from '../../mitwachsen-inside-camera';
-import { SLIDE, wayBackSign, type Geheim } from '../../mitwachsen-inside-geheim';
+import { geheimBodies } from '../../mitwachsen-inside-geheim-look';
 import { zoneOf } from '../../mitwachsen-inside-zonen';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
-import { wayBackBody } from '../../mitwachsen-wegweiser-look';
 import type { World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
 import { EISGROTTE_PLACE } from './mitwachsen-eisgrotte';
@@ -314,46 +313,12 @@ export function schmelzwandParts(p: number): Part[] {
   return out;
 }
 
-/** Wie weit die Schmelzwand geschmolzen ist (0 … 1); ein Takt aus einem früheren Laden heißt ganz, bei stillem Bild auch */
-function melted(at: number | undefined, state: State, ride: RideAt): number {
-  if (at === undefined) return 0;
-  if (at > state.tick || still(ride)) return 1;
-  return ease(Math.max(0, Math.min(1, (state.tick - at + ride.frac) / SLIDE)));
-}
-
-/** Die Schmelzwand und der Wegweiser daneben */
+/** Die Schmelzwand und der Wegweiser daneben (neutral wie jede Geheimwand, `geheimBodies`) */
 function schmelzBodies(world: World, state: State, at: RideAt): RideBody[] {
   const open = schmelzOpen(state.packs);
-  return schmelzOf(world).flatMap((g: Geheim) => {
-    const p = Math.round(melted(open[g.id], state, at) * 10) / 10;
-    const [x, y] = mid(g.from);
-    const sign = wayBackSign(world, g);
-    return [
-      {
-        id: `innen:${g.id}`,
-        key: `innen:schmelzwand:${p}`,
-        x,
-        y,
-        z: world.cell(...g.from[0]!).h,
-        dir: g.into,
-        parts: schmelzwandParts(p),
-        landmark: true,
-        fixed: true,
-        foot: 0,
-      } satisfies RideBody,
-      ...(sign
-        ? [
-            wayBackBody(
-              g.id,
-              sign.at,
-              world.cell(Math.floor(sign.at[0]), Math.floor(sign.at[1])).h,
-              sign.to,
-              sign.facing,
-            ),
-          ]
-        : []),
-    ];
-  });
+  return schmelzOf(world).flatMap((g) =>
+    geheimBodies(world, g, open[g.id], state.tick, at, 'schmelzwand', schmelzwandParts),
+  );
 }
 
 /** Alles der Geschichte im Bild, nur in der Zone der Figur (die anderen Zonen sind eigene Karten, nicht zu sehen) */

@@ -1,5 +1,5 @@
 // Glutküche, Schritt c „Zonen 2 und 3“ (#255 X4c, Plan docs/games/glutkueche.md): die Backstube und der Speisesaal
-// gebaut, über die Treppen `U` und `V` zu Fuß erreichbar (`W` hinauf in die Küchenhalle bleibt bis Schritt d zu), das
+// gebaut, über die Treppen `U` und `V` zu Fuß erreichbar (seit Schritt d auch `W` hinauf in die Küchenhalle), das
 // Aussehen je Zone (jede in ihrem eigenen Ton), die Dinge (offene Treppen, Plätzchen-Ofen mit Trittplatte, Aschenest,
 // Tafel, Bänke und Hängelampen, Teestube) und die Wesen mit ihren Antworten: die Fünkchen im Aschenest und auf den
 // Bänken, die Mühle der Mühlenkammer. Nur mit `tryInside('glutkueche')`; ohne Schalter prüft
@@ -76,7 +76,7 @@ const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: true };
 const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 
 describe('Bau: Backstube und Speisesaal (#255 X4c)', () => {
-  it('über die Treppen zu Fuß hinab und wieder hinauf, mit kurzem Abblenden; die Treppe zur Küchenhalle bleibt zu', () => {
+  it('über die Treppen zu Fuß hinab und wieder hinauf, mit kurzem Abblenden (seit Schritt d auch in die Küchenhalle)', () => {
     const w = world();
     const way = w.insides!.get('glutkueche')!;
     const zones = new Set<string>();
@@ -95,18 +95,9 @@ describe('Bau: Backstube und Speisesaal (#255 X4c)', () => {
       expect(zone(w, arrival.to)).not.toBe(zone(w, front.to));
       zones.add(zone(w, arrival.to)!);
     }
-    expect([...zones].sort()).toEqual(['backstube', 'speisesaal', 'warmgang']);
-    // die Treppe hinauf in die Küchenhalle: zu, man stößt sanft an und bleibt im Saal
-    const ws = glutkuecheCells(w, 'W');
-    expect(ws).toHaveLength(2);
-    for (const p of ws) expect(way.stairs.has(key(p))).toBe(false);
-    const below = on(w, 'speisesaal', 19, 2);
-    const d = dirOf(
-      below,
-      ws.find((p) => Math.abs(p[0] - below[0]) + Math.abs(p[1] - below[1]) === 1)!,
-    )!;
-    const { s } = go(w, at(w, below, d), { type: 'move', dir: d });
-    expect([s.player.x, s.player.y]).toEqual([...below]);
+    // seit Schritt d auch die Küchenhalle über die Treppe W
+    expect([...zones].sort()).toEqual(['backstube', 'kuechenhalle', 'speisesaal', 'warmgang']);
+    for (const p of glutkuecheCells(w, 'W')) expect(way.stairs.has(key(p))).toBe(true);
   });
 
   it('Tafel und Bänke fest auf der Höhe des Saals, kein Weg um die Tafel; die Trittplatte begehbar vor dem Ofen', () => {
@@ -178,11 +169,19 @@ describe('Aussehen: Backstube und Saal, jede Zone in ihrem Ton (#255 X4c)', () =
       }
   });
 
-  it('Dinge: offene Treppen, Ofen mit Glut nur hinter Glas, Trittplatte, Nest, Tafel, Bänke, Lampen aus, Teestube; kein Gold', () => {
+  it('Dinge: offene Treppen, Ofen mit Glut nur hinter Glas, Trittplatte, Nest, Tafel, Bänke, Lampen aus, Teestube; Gold nur auf Trittplatte und Kochplatz', () => {
     const w = world();
     const grid = insideGrid(w, w.insides!.get('glutkueche')!);
     const parts = glutkuecheThings(w, grid);
-    for (const p of parts) for (const c of [p[6], p[7]]) if (c) expect(GOLDS, String(c)).not.toContain(c);
+    // Gold nur, wo es Aktion ist (seit Schritt d): auf der Trittplatte und dem Kochplatz, flach im Boden
+    const action = [...glutkuecheCells(w, TRITT), ...glutkuecheCells(w, 'k')];
+    for (const p of parts)
+      for (const c of [p[6], p[7]])
+        if (c && GOLDS.includes(c))
+          expect(
+            action.some((q) => p[0] >= q[0] && p[0] < q[0] + 1 && p[1] >= q[1] && p[1] < q[1] + 1 && p[5] < 0.05),
+            JSON.stringify(p),
+          ).toBe(true);
     const inBox = (p: (typeof parts)[number], q: readonly [number, number]) =>
       p[0] < q[0] + 1 && p[0] + p[3] > q[0] && p[1] < q[1] + 1 && p[1] + p[4] > q[1];
     // offene Treppen: Pfosten aus Holz auf den Treppen-Feldern U und V

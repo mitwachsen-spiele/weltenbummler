@@ -29,7 +29,8 @@
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { DIRS, type Dir } from '../../../../lib/games/front';
-import { geheimWalls, settledTick, type Geheim } from '../../mitwachsen-inside-geheim';
+import { geheimWalls, type Geheim } from '../../mitwachsen-inside-geheim';
+import { isRecord, settled, settledAll, storyRecord, writePackKey } from '../../mitwachsen-inside-geschichte';
 import { dirOf } from '../../mitwachsen-inside-look';
 import { placeMap, planCells, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { MoveCmd } from '../../mitwachsen-rider';
@@ -41,11 +42,8 @@ import { EISGROTTE_PLACE, FLOCKE, FLOCKENSAAL, SCHMELZWAND, WALK } from './mitwa
 /** Takte (100 ms): Ein Fenster wird in 1,5 s frei, die große Flocke leuchtet in 3 s auf */
 export const PUST = 15;
 export const LEUCHT = 30;
-/**
- * Der Takt, der im Spielstand „längst fertig“ heißt (frei gepustet, leuchtet): weit vor jedem Takt eines Ladens, so gilt
- * er immer als fertig
- */
-export const DONE = -1_000_000;
+/** Der Takt, der im Spielstand „längst fertig“ heißt (frei gepustet, leuchtet), und wie weit etwas ist (neutral) */
+export { DONE, progressOf } from '../../mitwachsen-inside-geschichte';
 
 /** Was hinter einem Fenster steckt (Hub-Seite: „der Schal des Pinguins, ein alter Schlitten, ein schlafender Silberfisch, Eisblumen“) */
 export type FensterBild = 'eisblumen' | 'schal' | 'schlitten' | 'silberfisch';
@@ -149,14 +147,12 @@ export type EisgrotteGeschichte = {
   readonly still?: string;
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const KNOWN = new Set(FENSTER_PLAN.map((f) => f.id));
 
 /** Der Stand aus dem Spielstand (fehlt oder kaputt: nichts geschafft; unbekannte Fenster fallen weg) */
 export function geschichteOf(packs: Readonly<Record<string, unknown>>): EisgrotteGeschichte {
-  const own = packs.eisgrotte;
-  const v = isRecord(own) ? own.geschichte : undefined;
-  if (!isRecord(v)) return { frei: {} };
+  const v = storyRecord(packs, 'eisgrotte');
+  if (!v) return { frei: {} };
   const frei = isRecord(v.frei)
     ? Object.fromEntries(
         Object.entries(v.frei).filter((e): e is [string, number] => KNOWN.has(e[0]) && typeof e[1] === 'number'),
@@ -170,30 +166,18 @@ export function geschichteOf(packs: Readonly<Record<string, unknown>>): Eisgrott
 }
 
 /** Den Stand ersetzen (der übrige Spielstand des Pakets, Wesen und Schmelzwand, bleibt) */
-function written(s: State, next: EisgrotteGeschichte) {
-  const own = s.packs.eisgrotte;
-  s.packs = { ...s.packs, eisgrotte: { ...(isRecord(own) ? own : {}), geschichte: next } };
-}
-
-/**
- * Wie weit etwas ist, das zum Takt `at` begann (0 … 1); `DONE` oder ein Takt aus einem früheren Laden (später als jetzt,
- * noch nicht aufgeräumt): fertig
- */
-export const progressOf = (at: number | undefined, tick: number, span: number): number =>
-  at === undefined ? 0 : at === DONE || at > tick ? 1 : Math.max(0, Math.min(1, (tick - at) / span));
+const written = (s: State, next: EisgrotteGeschichte) => writePackKey(s, 'eisgrotte', 'geschichte', next);
 
 /**
  * Je Takt, vor allem anderen: Was fertig ist oder aus einem früheren Laden stammt, auf `DONE` setzen (frei gepustete
  * Fenster, die Flocke), wie im Garten oben. Ändert nichts, wenn alles schon so steht
  */
 export function eisgrotteSettle(s: State) {
-  const own = s.packs.eisgrotte;
-  if (!isRecord(own) || !isRecord(own.geschichte)) return;
+  if (!storyRecord(s.packs, 'eisgrotte')) return;
   const st = geschichteOf(s.packs);
-  const stale = Object.entries(st.frei).filter(([, at]) => settledTick(at, s.tick, PUST, DONE) !== at);
-  const flocke = st.flocke === undefined ? undefined : settledTick(st.flocke, s.tick, LEUCHT, DONE);
-  if (!stale.length && flocke === st.flocke) return;
-  const frei = stale.length ? { ...st.frei, ...Object.fromEntries(stale.map(([id]) => [id, DONE])) } : st.frei;
+  const frei = settledAll(st.frei, s.tick, PUST);
+  const flocke = settled(st.flocke, s.tick, LEUCHT);
+  if (frei === st.frei && flocke === st.flocke) return;
   written(s, { ...st, frei, ...(flocke !== undefined && { flocke }) });
 }
 

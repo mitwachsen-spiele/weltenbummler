@@ -10,11 +10,21 @@
 // Die Platten über die Lava (`PLATTE_CELL`) liegen auf der Höhe der Lava; in 2D zeichnet die Welt dort keinen Block
 // (Boden auf Höhe 0 ist sonst Himmel), darum legt `platteBox` eine flache, helle Basaltplatte hin wie die des Rundwegs; in
 // 3D zeichnet die Welt sie selbst.
+// - Das Andenken (#255 X4d, Hub-Seite: „draußen der bunte Ring“; Entscheidung vom 24.12.2026: „je Geheimort genau ein
+//   kleines bleibendes Zeichen in der Welt (… bunter Ring …), aber kein neues Tier“): Hat Jonas drinnen die
+//   Geburtstagssuppe gekocht (`keepsakes`), schwebt für immer ein bunter Ring aus Wölkchen in Honig, Rosa, Lila,
+//   Himmelblau, Mint und Pfirsich um den Hals des Kochtopfbergs, wie eine Kette, die der Berg sich umgelegt hat: über
+//   dem Ofenhaus und dem Wach-Stern, frei um die dritte Stufe. Review X4d: Knapp über dem Krater (7,6 hoch) lag er in 3D
+//   immer über dem Bild (die Kamera draußen zeigt den Berg nur bis etwa 3 hoch, von der Klappe wie vom Ufer); so tief
+//   sieht man ihn in 3D und in 2D. Er wiegt sich langsam auf und ab (nach der Uhr, drei Stufen; bei reduzierter Bewegung
+//   still). Nur Bild, kein Feld ändert sich, kein Tier, kein Ton.
 // Nur mit dem Schalter `GLUTKUECHE_LIVE` (sonst gibt es die Klappe nicht, `ofenklappeOn`). Wo sie sitzt, sagt die Tür, die
 // die Welt gelegt hat (`World.insides`, `ofenklappeOf`), nicht ein zweites Rechnen.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Tür und Zone 1 (#255 X4b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zone 4
+// und die Geschichte (#255 X4d)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
+import { GLUTKUECHE_RING } from '../../../../data/games/mitwachsen-geheimorte';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -24,6 +34,9 @@ import type { Cell } from '../../mitwachsen-cell';
 import { trailOf } from '../../mitwachsen-ground-2d';
 import type { Box } from '../../mitwachsen-view';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
+import { keepsakes } from '../../mitwachsen-stage-door';
+import { BERG_AT } from './mitwachsen-lava-berg-look';
+import { lavaField } from './mitwachsen-lava-wetter';
 import { ofenklappeOn, ofenklappeWach, type Ofenklappe } from './mitwachsen-glutkueche-tuer';
 
 /**
@@ -198,7 +211,51 @@ const body = (
   parts: readonly Part[],
 ) => ({ id, key, x, y, z, dir, parts, foot: 0, fixed: true, landmark: true }) satisfies RideBody;
 
-/** Die Tür zur Glutküche je Bild: das Ofenhaus mit der Klappe, wach dazu der Wach-Stern (nur mit `GLUTKUECHE_LIVE`) */
+/** Farben des bunten Rings: dieselben wie der große Ring drinnen (eine Liste für beide, `GLUTKUECHE_RING`) */
+export const ANDENKEN_FARBEN = GLUTKUECHE_RING;
+/**
+ * Der bunte Ring: so viele Wölkchen, Halbmesser, Höhe der Unterkante (über dem Ofenhaus samt Wach-Stern), so weit wiegt
+ * er sich, so lang dauert es (ms)
+ */
+export const ANDENKEN_RING = { n: 18, r: 2.05, z: 2.9, bob: 0.12, period: 7000 } as const;
+
+/** Der bunte Ring um den Hals des Bergs (`bob` −1, 0 oder 1: wiegt sich so weit hinab oder hinauf), um seine Mitte */
+export function andenkenParts(bob: number): Part[] {
+  const A = ANDENKEN_RING;
+  const z = A.z + bob * A.bob;
+  const t = 0.24;
+  return Array.from({ length: A.n }, (_, i): Part => {
+    const a = (Math.PI * 2 * i) / A.n;
+    const color = ANDENKEN_FARBEN[i % ANDENKEN_FARBEN.length]!;
+    return [A.r * Math.cos(a) - t, A.r * Math.sin(a) - t, z, 2 * t, 2 * t, t * 1.1, color, color, undefined, GLOW];
+  });
+}
+
+/** Wie weit sich der Ring gerade wiegt: drei Stufen langsam nach der Uhr; still in der Mitte */
+export const andenkenBob = (now: number, still: boolean): number =>
+  still ? 0 : Math.round(Math.sin((now / ANDENKEN_RING.period) * Math.PI * 2));
+
+/** Das Andenken der Glutküche je Bild: der bunte Ring um den Kochtopfberg, sobald die Suppe gekocht ist */
+export function andenkenBodies(state: State, world: World, at: RideAt): RideBody[] {
+  if (!keepsakes(state.packs).includes('glutkueche')) return [];
+  const field = lavaField(world);
+  if (!field) return [];
+  const [x, y] = field(...BERG_AT);
+  const bob = andenkenBob(at.now, at.reduced || !!at.calm);
+  // nicht durchscheinend wie der Berg in der Nähe (`bergSheer`): Der Ring liegt frei um den Hals und verdeckt die Figur
+  // nicht; durchscheinend wäre er gerade an der Klappe, wo Jonas ihn sieht, nur ein Hauch (Review X4d)
+  return [
+    {
+      ...body('lava:andenken', `lava:andenken:${bob}`, [x, y], world.cell(x, y).h, 's', andenkenParts(bob)),
+      shine: true,
+    },
+  ];
+}
+
+/**
+ * Die Tür zur Glutküche je Bild: das Ofenhaus mit der Klappe, wach dazu der Wach-Stern, nach der Geschichte das
+ * Andenken über dem Berg (alles nur mit `GLUTKUECHE_LIVE`)
+ */
 export function ofenklappeBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!ofenklappeOn()) return [];
   const klappe = ofenklappeOf(world);
@@ -209,7 +266,10 @@ export function ofenklappeBodies(state: State, world: World, at: RideAt): RideBo
   const mid: [number, number] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];
   const z = world.cell(...g0).h;
   const [fx, fy] = STEP[out];
-  const bodies: RideBody[] = [body('lava:ofenklappe', `lava:ofenklappe:${wach}`, mid, z, out, klappeParts(wach))];
+  const bodies: RideBody[] = [
+    body('lava:ofenklappe', `lava:ofenklappe:${wach}`, mid, z, out, klappeParts(wach)),
+    ...andenkenBodies(state, world, at),
+  ];
   if (!wach) return bodies;
   const still = at.reduced || !!at.calm;
   const step = starStep(at.now, still, 600);

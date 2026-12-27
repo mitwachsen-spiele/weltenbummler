@@ -1,6 +1,7 @@
 // Was die Figur trägt, als Teile ihres Modells, gleich für 2D und 3D: Korb mit Beeren (in der Lava-Welt mit Kürbissen,
 // von der Krone des Riesenbaums mit Äpfeln, #161 Aufgabe B4) oder mit Leuchtpilzen auf dem Rücken, Eimer (in der Grotte
-// eine Kanne aus Stein) in der rechten Hand, Netz mit Fischen in der linken, davor die Kristall-Laterne der Grotte.
+// eine Kanne aus Stein) in der rechten Hand, Netz mit Fischen in der linken, davor die Kristall-Laterne der Grotte; seit
+// #255 X4d links daneben ein Ding eines Geheimorts (`thing`, eingetragen vom Paket des Orts, `thingOf`).
 // Spezifikation: docs/specs/mitwachsen.md (Regeln 3a und 3b, Abschnitte „Sammeln in der Grotte“ und „Licht der Grotte“)
 
 import type { Part } from '../../lib/games/front';
@@ -11,9 +12,13 @@ import { JUG_PARTS, LANTERN_PARTS, SHROOM_BASKET_PARTS } from '../../data/games/
 import { CLAY_JUG_PARTS, DATE_BASKET_PARTS, FIG_BASKET_PARTS } from '../../data/games/mitwachsen-oase';
 import { KOKOS_BASKET_PARTS, SEEGRAS_BASKET_PARTS } from '../../data/games/mitwachsen-strand';
 import { SUNBALL_PARTS } from '../../data/games/mitwachsen-sonnenkugel';
+import { thingOf } from '../../data/games/mitwachsen-dinge';
 import type { Hands } from './mitwachsen-chores';
 
-export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish' | 'apples' | 'fruit'> & { lamp?: unknown };
+export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish' | 'apples' | 'fruit'> & {
+  lamp?: unknown;
+  thing?: string;
+};
 
 /**
  * Was im Korb liegt: Äpfel (`apples`, gleich in welcher Gegend), Datteln oder Feigen aus der Oase (`fruit`, #217
@@ -55,15 +60,16 @@ export const carried = (s: Carry, realm: RegionId): Part[] => [
   ...(s.bucket ? WATER[jugOf(realm)] : []),
   ...(s.fish ? FISH_PARTS : []),
   ...(s.lamp ? lampOf(realm)[1] : []),
+  ...(s.thing ? (thingOf(s.thing)?.parts ?? []) : []),
 ];
 
 /** Schlüssel des Modells dazu (die 3D-Ansicht baut je Schlüssel ein Modell) */
 export const carryKey = (s: Carry, realm: RegionId) =>
-  `${s.basket ? `-${fruitOf(s, realm)}` : s.shrooms ? '-shrooms' : ''}${s.bucket ? `-${jugOf(realm)}` : ''}${s.fish ? '-fish' : ''}${s.lamp ? lampOf(realm)[0] : ''}`;
+  `${s.basket ? `-${fruitOf(s, realm)}` : s.shrooms ? '-shrooms' : ''}${s.bucket ? `-${jugOf(realm)}` : ''}${s.fish ? '-fish' : ''}${s.lamp ? lampOf(realm)[0] : ''}${s.thing ? `-${s.thing}` : ''}`;
 
 /**
- * Sind die Hände frei zum Wärmen am Rand der Lava? Eimer oder Kanne (rechts), Netz (links) und Laterne hält die Figur in
- * den hängenden Händen; damit wärmt sie nicht, sonst schwebte das Getragene neben den Armen vorn (`warmFigure`). Der
+ * Sind die Hände frei zum Wärmen am Rand der Lava? Eimer oder Kanne (rechts), Netz (links), Laterne und ein Ding eines
+ * Geheimorts (`thing`) hält die Figur in den hängenden Händen; damit wärmt sie nicht, sonst schwebte das Getragene neben den Armen vorn (`warmFigure`). Der
  * Korb auf dem Rücken stört nicht
  */
-export const handsFree = (s: Partial<Carry>): boolean => !s.bucket && !s.fish && !s.lamp;
+export const handsFree = (s: Partial<Carry>): boolean => !s.bucket && !s.fish && !s.lamp && !s.thing;
