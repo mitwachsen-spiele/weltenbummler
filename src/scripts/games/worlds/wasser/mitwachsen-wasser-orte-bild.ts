@@ -50,12 +50,16 @@ export { cardSpecies } from './mitwachsen-wasser-orte-post';
 
 /** So nah (Felder) muss die Figur sein, damit die oberen Halme gezeichnet werden */
 export const REED_SEEN = 16;
-/** So schnell (Felder je Anteil der Antwort) läuft die Welle durchs Schilf; so breit ist sie */
+/**
+ * So schnell (Felder je Anteil der Antwort) läuft die Welle durchs Schilf; so breit ist sie; so viel ihrer Höhe hat sie
+ * am Ende verloren (sie ebbt ab, bleibt aber bis zuletzt sichtbar)
+ */
 export const WAVE_RUN = 12;
-export const WAVE_WIDTH = 1.6;
-/** Neigung der Halme in Stufen (0: aufrecht); so weit (Felder) neigt sich die Spitze je Stufe */
+export const WAVE_WIDTH = 2.4;
+export const WAVE_FADE = 0.5;
+/** Neigung der Halme in Stufen (0: aufrecht); so weit (Felder) neigt sich die Spitze je Stufe (ganz geneigt fast ½ Feld) */
 export const LEANS = 3;
-const LEAN = 0.08;
+const LEAN = 0.15;
 const TOPS = [1.0, 1.16, 1.08] as const;
 
 /** Die oberen Halme eines Schilffelds (Anordnung `v`), um `lean` Stufen in Richtung `d` (0 … 7, je 45°) geneigt */
@@ -81,7 +85,7 @@ export function leanAt(x: number, y: number, a: Answer | undefined, calm: boolea
   if (!a || calm) return { lean: 0, d: 0 };
   const dist = Math.hypot(x - a.x, y - a.y);
   const front = a.p * WAVE_RUN;
-  const w = Math.max(0, 1 - Math.abs(dist - front) / WAVE_WIDTH) * (1 - a.p);
+  const w = Math.max(0, 1 - Math.abs(dist - front) / WAVE_WIDTH) * (1 - WAVE_FADE * a.p);
   const lean = Math.round(LEANS * w);
   const d = (Math.round((Math.atan2(y - a.y, x - a.x) / (Math.PI * 2)) * 8) + 8) % 8;
   return { lean, d: lean ? d : 0 };

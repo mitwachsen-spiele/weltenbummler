@@ -364,11 +364,18 @@ export const WASSER_COLORS = {
   glas: ['#cfe9ee', '#e8f6f8'] as const,
   dach: ['#4a5a63', '#5d6e77'] as const,
   licht: '#fff6dc',
+  /** Tür in dunklem Meertürkis, Fenster schiefergrau, die Lampe aus (am Tag) blass */
+  turmTuer: '#3d6f78',
+  turmFenster: '#46616b',
+  lampeAus: ['#e2ddd0', '#ece8dd'] as const,
   /** Wasserfall: Vorhang in zwei Blautönen (Streifen im Wechsel), Streifen und Schaum weiß, das Licht dahinter warmweiß */
   fall: ['#6fbfd4', '#a3dceb'] as const,
   fallHell: ['#8fd0e2', '#bde8f2'] as const,
   gischt: '#f4fbfb',
   hell: '#fffbe8',
+  /** Fischschwarm: silbriger Leib, Schwanz- und Rückenflosse dunkler in Meerblau */
+  fisch: ['#a9c4d2', '#d3e3ea'] as const,
+  fischFlosse: ['#5f86ab', '#7a9fc2'] as const,
   /** Schilf: Halme grün, Kolben braun; Seerosen in der Lagune mit Blüte in hellem Rosa (kein Rot) */
   halm: ['#6f9a4a', '#88b25c'] as const,
   kolben: ['#7a5a3c', '#8c6a48'] as const,

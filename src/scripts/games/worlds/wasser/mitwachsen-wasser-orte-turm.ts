@@ -38,10 +38,9 @@ export function towerParts(): Part[] {
     out.push([-hw, -hw, 0.3 + i * TIER_H, 2 * hw, 2 * hw, TIER_H, side, top]);
   }
   const top = SHAFT - 0.05 * (TIERS - 1); // halbe Breite der obersten Lage
-  const door = '#3d6f78';
-  out.push(cube(-0.17, SHAFT, 0.3, 0.34, 0.012, 0.56, door)); // Tür zur Kamera
-  out.push(cube(-0.08, SHAFT - 0.1, 1.5, 0.16, 0.012, 0.26, '#46616b')); // Fenster
-  out.push(cube(-0.08, SHAFT - 0.15, 2.5, 0.16, 0.012, 0.26, '#46616b'));
+  out.push(cube(-0.17, SHAFT, 0.3, 0.34, 0.012, 0.56, C.turmTuer)); // Tür zur Kamera
+  out.push(cube(-0.08, SHAFT - 0.1, 1.5, 0.16, 0.012, 0.26, C.turmFenster)); // Fenster
+  out.push(cube(-0.08, SHAFT - 0.15, 2.5, 0.16, 0.012, 0.26, C.turmFenster));
   const [us, ut] = C.umgang;
   const g = top + 0.3; // halbe Breite des Umgangs
   out.push([-g, -g, GALLERY, 2 * g, 2 * g, 0.1, us, ut]); // Umgang
@@ -88,8 +87,8 @@ const lampParts = (on: boolean): Part[] => {
     0.4,
     0.4,
     0.4,
-    on ? C.licht : '#e2ddd0',
-    on ? C.licht : '#ece8dd',
+    on ? C.licht : C.lampeAus[0],
+    on ? C.licht : C.lampeAus[1],
     undefined,
     on ? { halo: true } : {},
   ];
@@ -107,13 +106,21 @@ const lampParts = (on: boolean): Part[] => {
 
 /** So viele Stellungen hat der Lichtstrahl in einer Runde */
 export const BEAM_STEPS = 32;
-/** Der Lichtstrahl in Stellung `i`: fünf Lichtwürfel vom Glas aus nach außen, kleiner werdend */
+/** Lichtwürfel des Strahls: so viele, so weit auseinander (Blöcke), der innerste so groß, jeder weitere kleiner */
+export const BEAM_CUBES = 7;
+const BEAM_GAP = 0.5;
+const BEAM_SIZE = 0.3;
+/**
+ * Der Lichtstrahl in Stellung `i`: Lichtwürfel vom Glas aus weit über den Umgang hinaus nach außen, kleiner werdend,
+ * warmweiß mit Leuchten (`halo`), so hebt er sich auch vom hellen Rand der Lampe ab; nie Aktionsgold
+ */
 const beamParts = (i: number): Part[] => {
   const a = (i / BEAM_STEPS) * Math.PI * 2;
-  return Array.from({ length: 5 }, (_, k) => {
-    const d = 0.6 + 0.5 * k;
-    const s = 0.24 - 0.03 * k;
-    return cube(Math.cos(a) * d - s / 2, Math.sin(a) * d - s / 2, LAMP_Z - s / 2, s, s, s, C.licht);
+  return Array.from({ length: BEAM_CUBES }, (_, k) => {
+    const d = 0.6 + BEAM_GAP * k;
+    const s = BEAM_SIZE - 0.025 * k;
+    const [f, r] = [Math.cos(a) * d - s / 2, Math.sin(a) * d - s / 2];
+    return [f, r, LAMP_Z - s / 2, s, s, s, C.licht, C.licht, undefined, { halo: true }];
   });
 };
 

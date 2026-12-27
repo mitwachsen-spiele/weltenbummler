@@ -27,6 +27,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { WASSER, inBlock, type Spot } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import { hash } from '../../../../lib/games/rng';
+import { answerBook, type Answer as BookAnswer } from '../../mitwachsen-answer-book';
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldEvents, HeraldRules } from '../../mitwachsen-herald';
 import type { WasserOrt, WasserortEvent, WorldRules } from '../../mitwachsen-pack-types';
@@ -59,9 +60,6 @@ export const RAUSCH_SPREAD = 100;
 /** So weit (Felder, Schachbrett) dürfen Seestern und Krabbe vom Becken sein, um ihren Trick zu zeigen */
 export const GREET_NEAR = 6;
 
-/** Welcher Ort zuletzt wann geantwortet hat, je Feld "x,y", und die Zahl seines Ereignisses (nur Bild) */
-const told = new Map<string, { what: Ort; tick: number }>();
-const ns = new Map<string, number>();
 /** Wo die Figur nach dem letzten Schritt stand (am Wasserfall, in der Nische, am Stegende, im Becken, im Schilf) */
 const memo = {
   near: false,
@@ -73,49 +71,27 @@ const memo = {
   rauschAt: -1,
 };
 
+/** Welcher Ort zuletzt wann geantwortet hat (mitwachsen-answer-book.ts, wie in der Wüste); dazu das Rauschen */
+const book = answerBook<Ort>(ANSWER_TICKS, WHOLE, (tick) => {
+  if (memo.rauschAt > tick) Object.assign(memo, { rausch: 0, rauschAt: -1 });
+});
+const busy = book.busy;
+
 /** Vergessen, was geantwortet hat (für Tests und eine neue Welt) */
 export function forgetOrte() {
-  told.clear();
-  ns.clear();
+  book.forget();
   Object.assign(memo, { near: false, behind: false, end: false, pool: false, reed: false, rausch: 0, rauschAt: -1 });
 }
 
-/** Einträge aus einem früheren Spiel vergessen (eine neue Welt beginnt wieder bei Takt 0) */
-function forgetLater(tick: number) {
-  for (const [k, a] of told) if (a.tick > tick) told.delete(k);
-  if (memo.rauschAt > tick) Object.assign(memo, { rausch: 0, rauschAt: -1 });
-}
-
 /** Ein Ort, der gerade antwortet: Feld, Art, Zahl des Ereignisses (`n`) und wie weit (0 … 1) */
-export type Answer = { x: number; y: number; what: Ort; n: number; p: number };
+export type Answer = BookAnswer<Ort>;
 
 /** Die Orte, die zur Zeit `tick` (plus `frac` eines Takts) gerade antworten */
-export function answering(tick: number, frac = 0): Answer[] {
-  forgetLater(tick);
-  const out: Answer[] = [];
-  for (const [k, a] of told) {
-    const p = (tick - a.tick + frac) / ANSWER_TICKS[a.what];
-    if (p < 0 || p >= 1) continue;
-    const [x, y] = k.split(',').map(Number) as [number, number];
-    out.push({ x, y, what: a.what, n: ns.get(k) ?? 0, p });
-  }
-  return out;
-}
-
-/** Antwortet ein Ort der Art `what` (auf dem Feld `k` oder, als Ganzes, irgendwo) gerade? */
-function busy(tick: number, what: Ort, k?: string): boolean {
-  forgetLater(tick);
-  for (const [at, a] of told)
-    if (a.what === what && (!k || at === k) && tick >= a.tick && tick - a.tick < ANSWER_TICKS[what]) return true;
-  return false;
-}
+export const answering = (tick: number, frac = 0): Answer[] => book.answering(tick, frac);
 
 /** Ein Ort antwortet: merken (Bild) und das Ereignis (Ton, Hinführen, Trick der Tiere) */
 function answer(tick: number, what: Ort, x: number, y: number, events: Answers, n = 0, greets?: readonly string[]) {
-  const k = key(x, y);
-  if (WHOLE.has(what)) for (const [at, a] of told) if (a.what === what) told.delete(at);
-  told.set(k, { what, tick });
-  ns.set(k, n);
+  book.tell(tick, what, x, y, n);
   events.push({ type: 'wasserort', x, y, ort: what, n, ...(greets?.length && { greets }) });
 }
 

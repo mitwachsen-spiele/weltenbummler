@@ -3291,6 +3291,97 @@ test(
   },
 );
 
+// Das Gezeitenbecken der Wasserwelt (#235 W6), über den Entwickler-Schalter (`?entwickler=wasser`): Seestern und Krabbe
+// (schon getroffen) stehen drei Felder neben einem Becken; läuft die Figur hinein, nennt das Ereignis `wasserort` beide in
+// `greets`, und die Komponente legt ihre Trick-Haltung auf sie (`greet:<id>`); Antwort und Trick spielen keinen Ton (nur
+// Glitzi meldet das Becken beim ersten Mal als gefunden, das ist ein eigenes Ereignis)
+test('Spiel: Gezeitenbecken der Wasserwelt, Seestern und Krabbe zeigen still ihren Trick', async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
+  type Animal = { id: string; species: string; x: number; y: number };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; homes: { wasser: { bed: [number, number] } } };
+    state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
+    hops: Map<string, number>;
+    sfx: { score(notes: unknown[]): void };
+    notes?: number;
+    events?: { type: string; ort?: string; greets?: string[]; notes?: number }[];
+    chore(e: { type: string; ort?: string; greets?: string[] }, now: number): void;
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wasser' });
+  await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  const ids = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.wasser.bed;
+    const free = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return !c.solid && !c.deco && c.ground !== 'water';
+    };
+    for (let y = by - 80; y <= by + 80; y++)
+      for (let x = bx - 80; x <= bx + 80; x++) {
+        const c = el.world.cell(x, y);
+        if (c.deco !== 'flachwasser' || c.note !== 0 || !free(x, y + 1)) continue;
+        // Seestern und Krabbe drei Felder neben dem Becken, schon getroffen (kein Ton beim Treffen)
+        const spots = [
+          [x - 3, y + 1],
+          [x + 3, y + 1],
+          [x - 3, y + 2],
+          [x + 3, y + 2],
+        ].filter(([a, b]) => free(a!, b!));
+        const star = el.state.animals.find((a) => a.species === 'seestern');
+        const crab = el.state.animals.find((a) => a.species === 'krabbe');
+        if (spots.length < 2 || !star || !crab) continue;
+        const moved = new Map([
+          [star.id, spots[0]!],
+          [crab.id, spots[1]!],
+        ]);
+        el.state = {
+          ...el.state,
+          animals: el.state.animals
+            .filter((a) => moved.has(a.id) || Math.hypot(a.x - x, a.y - y) > 8)
+            .map((a) => (moved.has(a.id) ? { ...a, x: moved.get(a.id)![0]!, y: moved.get(a.id)![1]! } : a)),
+          met: [...new Set([...el.state.met, star.id, crab.id])],
+          player: { x, y: y + 1, dir: 'n' },
+        };
+        el.lift();
+        return [star.id, crab.id];
+      }
+    return null;
+  });
+  expect(ids).not.toBeNull();
+  await ticks(page, 3);
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [score, chore] = [el.sfx.score.bind(el.sfx), el.chore.bind(el)];
+    el.notes = 0;
+    el.events = [];
+    el.sfx.score = (n) => {
+      el.notes! += n.length;
+      score(n);
+    };
+    el.chore = (e, now) => {
+      const before = el.notes!;
+      chore(e, now);
+      el.events!.push({ ...e, notes: el.notes! - before });
+    };
+    el.apply({ type: 'move', dir: 'n', fresh: true });
+  });
+  await ticks(page, 3);
+  const seen = await game.evaluate((node, ids) => {
+    const el = node as unknown as Game;
+    const pool = el.events!.find((e) => e.type === 'wasserort' && e.ort === 'becken');
+    return { greets: pool?.greets, poses: ids.map((id) => el.hops.has(`greet:${id}`)), notes: pool?.notes };
+  }, ids!);
+  expect(seen).toEqual({ greets: ids, poses: [true, true], notes: 0 });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Die Pyramide von innen (#234 P3b, Bau-Notiz docs/games/pyramide-innen.md), hinter `PYRAMIDE_LIVE`; der Test geht über
 // den Entwickler-Schalter `?entwickler=sand&innen=1`: Pakete von Wüste und Pyramide (`welt-pyramide`, noch ohne eigene
 // Ansicht in 2D und 3D) kommen, die Figur wacht in der Bettkammer auf, die Halle wird in 2D und 3D ohne Fehler gezeichnet,

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, animalId, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { WASSER, type WasserHaunt } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { WASSER, WASSER_COLORS, type WasserHaunt } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { PackEvent } from '../../mitwachsen-pack-types';
@@ -363,6 +363,44 @@ describe('Töne der Orte', () => {
 });
 
 describe('Bild der Orte', () => {
+  it('die Farben der Orte stehen in WASSER_COLORS: nichts Rotes, kein Gold', () => {
+    const W6 = [
+      'turm',
+      'turmBand',
+      'sockel',
+      'umgang',
+      'glas',
+      'dach',
+      'licht',
+      'turmTuer',
+      'turmFenster',
+      'lampeAus',
+      'fall',
+      'fallHell',
+      'gischt',
+      'hell',
+      'fisch',
+      'fischFlosse',
+      'halm',
+      'kolben',
+      'seerose',
+      'bluete',
+      'kiesel',
+      'muschel',
+      'flasche',
+      'korken',
+      'papier',
+      'karte',
+      'karteRand',
+      'marke',
+    ] as const;
+    for (const k of W6)
+      for (const c of [WASSER_COLORS[k]].flat()) {
+        expect(GOLDS.includes(c.toLowerCase()), `${k} ${c}`).toBe(false);
+        expect(red(c), `${k} ${c}`).toBeLessThan(60);
+      }
+  });
+
   it('Becken, Lagune und Schilf: in ihrem Feld, nichts Rotes, kein Gold; in 2D und 3D dieselben Quader', () => {
     const w = W1();
     for (const d of ORTE_DECOS) expect(view.decos[d] === view3d.decos[d], d).toBe(true);
