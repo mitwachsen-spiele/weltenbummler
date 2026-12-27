@@ -12,7 +12,7 @@ import type { Cell } from './mitwachsen-cell';
 import type { GateLook } from './mitwachsen-gate-kit';
 import type { Tile } from './mitwachsen-geo';
 import type { BedFrame } from './mitwachsen-yard-look';
-import type { Box, DecoAt, Deck, DrawDeco, DrawRails, View2D } from './mitwachsen-view';
+import type { Box, DecoAt, Deck, DrawDeco, DrawRails, View2D, WaterMark } from './mitwachsen-view';
 import type { WorldPack } from './mitwachsen-pack-types';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { Scene } from './mitwachsen-render';
@@ -195,6 +195,12 @@ export type View3D = {
   /** Farbe des Wassers dieser Welt (Grotte: türkis), sonst blau wie überall */
   water?: string;
   /**
+   * Wasser dieser Welt schimmert (Wasserwelt, #235 W3): Liefert es für ein Wasserfeld (x, y) eine Liste, liegt sein Wasser
+   * im Material mit langsamem Schimmern über die Zeit (ohne Spiegelung, ohne Textur, ohne zweiten Durchgang,
+   * `shimmer` in mitwachsen-fine-3d.ts), die Flecken darauf (Schaum am Ufer) fest im Stück; null: Wasser wie überall
+   */
+  shimmer?(world: World, x: number, y: number): readonly WaterMark[] | null;
+  /**
    * Laub wird in dieser Welt (`air.realm`) nicht nur vor der Figur durchsichtig, sondern auch vor den nächsten Tieren und
    * Fahrzeugen (Wald-Welt, #147 Aufgabe 3: `seeTargets` in mitwachsen-crowns.ts)
    */
@@ -279,6 +285,11 @@ export class Views3D {
   /** Farbe des Wassers auf einem Feld aus dem 3D-Teil der Welt des Felds (`biome`), sonst undefined: blau */
   water(c: Cell): string | undefined {
     return c.biome && this.views.find((v) => v.gate === c.biome)?.water;
+  }
+
+  /** Schimmern und Flecken auf einem Wasserfeld aus dem 3D-Teil der Welt des Felds (`View3D.shimmer`), sonst null */
+  shimmer(world: World, c: Cell, x: number, y: number): readonly WaterMark[] | null {
+    return (c.biome && this.views.find((v) => v.gate === c.biome)?.shimmer?.(world, x, y)) || null;
   }
 
   /** Leuchten der Quader `'glow'` aus dem 3D-Teil des (einzigen) Pakets mit `glow` (multipliziert), sonst wie gebaut */

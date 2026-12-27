@@ -14,6 +14,8 @@
 // aufsteigenden Blasen (`rideFx`, mitwachsen-wasser-rutsche-look.ts).
 // W8 (Glasbodenboot): der Möwenfelsen (`decos`), das Boot mit Kind und Glitzi und das Fenster unter Wasser (`bodies`,
 // gleich in 2D und 3D), Tuten und Glocke (`rideFx`, mitwachsen-wasser-boot-look.ts).
+// W3 (Wasserbild): Glanzbilder, die nur etwa alle halbe Sekunde wechseln, und Schaum am Ufer (`waves`,
+// mitwachsen-wasser-bild.ts) statt des wandernden Glitzerns des Kerns.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -26,6 +28,7 @@ import { meetScore } from './mitwachsen-wasser-tiere';
 import { riffDeco } from './mitwachsen-wasser-riff-look';
 import { MUSCHEL_DECOS, muschelBodies, muschelDeco, muschelFx } from './mitwachsen-wasser-rutsche-look';
 import { bootBodies, bootFx, rockDeco } from './mitwachsen-wasser-boot-look';
+import { waves } from './mitwachsen-wasser-bild';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -50,6 +53,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
   },
   crowns: true, // Felsen vor Figur, Tieren und Booten scheinen durch (W2, wie die Sandberge der Wüste)
   ground: () => null,
+  waves, // Glanz und Schaum auf dem See (W3)
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'wasser' ? WASSER_BED : null), // Bett aus Treibholz im Pfahlhaus (W4)
   bodies: (state, world, at) => [

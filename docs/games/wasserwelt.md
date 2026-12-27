@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W4 (Zuhause), W5 (Tiere), W7 (Muschelrutsche) und W8 (Glasbodenboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W7 (Muschelrutsche) und W8 (Glasbodenboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -31,7 +31,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | W0 | Platz und Schalter (**gebaut**, unten) | Gegend, Schalter und Raum mit freier Fläche, Abdruck-Test; Grotten-Verschiebungen über Seeds 1–900 mit und ohne Fläche; See-Probe für die Bildrate | Wüste Aufgabe 10, P3a |
 | W1 | Grundriss (**gebaut**, unten) | See, Insel, Strand, Stege (`'steg'`), Brücke und Bettplatz; alles zu Fuß erreichbar, höchstens 80 Schritte, keine Sackgassen; dazu die offenen Punkte aus W0 (Fälle ohne Platz, Grotte in 660) | W0 |
 | W2 | Riff als Rand (**gebaut**, unten) | 2D, 3D und Kontrast | W1 |
-| W3 | Wasserbild | Schimmern, Schaum, Glanz in 2D, Bildrate am Bett und über dem See (nur, wenn die Probe aus W0 gut war) | W1 |
+| W3 | Wasserbild (**gebaut**, unten) | Schimmern, Schaum, Glanz in 2D, Bildrate am Bett und über dem See (nur, wenn die Probe aus W0 gut war) | W1 |
 | W4 | Zuhause (**gebaut**, unten) | Pfahlhaus mit Bett, Tröge, Kokosnüsse und Seegras, die langsam nachwachsen | W1 |
 | W5 | Tiere | 8 × 4; Schwimmer an festen Stellen in Treffweite vom Ufer, Treffen vom Boot über `onTick`; Prüfung auf doppelte Arten über alle Gegenden | W1 |
 | W6 | Orte, die antworten | Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost | W4, W5 |
@@ -309,12 +309,65 @@ Welt-Paket Wasser 29,3 KB (30 030 Bytes; vorher 25,9 KB), über der Grenze 28,6 
 ### Offen
 
 - Mit Jonas ansehen, ob er das Riff auf den ersten Blick als Rand erkennt.
-- Der Wasserfall an der Klippe kommt mit W6, der Schaum am Ufer des Sees mit W3.
+- Der Wasserfall an der Klippe kommt mit W6; der Schaum am Ufer des Sees kam mit W3.
 - Bildrate auf Jonas' Gerät (W12).
 
 ### Tests
 
 `worlds/wasser/mitwachsen-wasser-riff.test.ts` (Seeds 1, 2, 16: Höhe in `note`, Regel am Rand, hohe Klippe im Norden, Kamm; vorn niedrig, über der untersten Lage durchscheinend, unterste Lage, Fuß und Schaum fest und höchstens `foot` hoch, ohne Schattenwurf, hinten fest, alles im eigenen Feld, so hoch wie `note`; nasser Fuß mit Schaum an jeder Seite zu Land und See, tief im Riff nur Fels; 2D und 3D dieselben Quader, nie rot, nie golden, `crowns`; helle, warme Felsen, Lagen nach oben schmaler, ohne Oberkante; Kontrast 3 : 1 des Fußes gegen Sand, Gras und Weg in 2D und 3D, die hellen Felsen allein nicht; Böden am Riff sind nur Sand, Gras und Weg; Karte; `WALLED`, nichts Fremdes aufgedeckt; Antwort `riff`, im Spiel höchstens alle 1,5 s), `mitwachsen-fog.test.ts` (`WALLED`), `worlds/wasser/mitwachsen-wasser.test.ts` (Platzhalter ohne Riff, Karte). Gemeinsame Rechnung für Kontrast und Zeichnen in 2D (auch im Test der Sandberge): `src/scripts/games/test-contrast.ts`.
+
+## W3: Wasserbild (#235, 26.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe, und das Wasser draußen (Lichtung, Grotte, Eis-Welt) sieht aus wie vorher: Nur Wasser mit der Welt `wasser` bekommt das neue Bild. Zu sehen mit `?entwickler=wasser`. Konzept „Technik“, Wasserbild: „In 3D bekommt das Wasser ein langsames Schimmern über einen Zeitwert, ohne Spiegelung, ohne Textur und ohne zweiten Durchgang. Am Ufer kommt ein heller Schaumstreifen dazu. In 2D wechseln 2 bis 3 Glanzbilder nur etwa alle halbe Sekunde.“ Die Probe aus W0 war gut (Glanz und Schaum kosteten 0,2 Bilder je s), darum gebaut wie geplant.
+
+### Gebaut
+
+- **Rein im Paket** (`worlds/wasser/mitwachsen-wasser-bild.ts`): was 2D und 3D je Wasserfeld zeigen, als flache Flecken im Feld (`WaterMark`: Lage und Größe als Anteil des Felds, Farbe). Zwei kleine Haken im Kern: `View2D.waves` (2D fragt je Bild und Wasserfeld die Welt des Felds; liefert sie Flecken, zeichnet 2D sie statt des wandernden Glitzerns) und `View3D.shimmer` (liefert sie für ein Wasserfeld eine Liste, liegt sein Wasser im Material mit Schimmern, die Flecken fest im Stück).
+- **Glanz in 2D:** nur, wo dieselben drei Wellen wie das Schimmern in 3D das Wasser hell machen (`brightAt` in der Feldmitte über `GLANZ_HELL` = 1,4, wo in 3D das helle Band beginnt; die Zeit hält jedes Feld für seinen Schritt fest, `heldAt`). So glänzt der See in wenigen weichen Gruppen, die langsam wandern wie die hellen Flecken in 3D, auf Seed 1 im Mittel ein Feld von 11 (höchstens 9 %, im Test höchstens 12 %). Dort je Feld drei Glanzbilder, eines davon ohne Glanz (`darkFrame`, fest aus der Lage); in den anderen ein kurzer weißer Strich mit hellerem Kern, je Bild an einer anderen Stelle. Jedes Feld wechselt in seinem eigenen Takt zwischen 0,44 und 0,6 s mit eigener Phase (`stageAt`): nie alle Felder zugleich (im Test nie mehr als 5 % im selben Augenblick), nichts im Gleichschritt.
+- **Schaum am Ufer in 2D:** an jeder Seite eines Wasserfelds, deren Nachbar kein Wasser ist (Strand, Wiese, Steg, Brücke, Riff, Möwenfelsen), ein heller Streifen im Weiß des Riffs (`WASSER_COLORS.schaum`, halb durchsichtig), der in vier Stufen von 0,8 s ein Stück aufläuft (0,10 → 0,14 → 0,18 Feld) und sich zurückzieht; ein Takt für alle Ufer, die Phase wandert mit der Lage (0,15 Stufen je Schritt in x + y, `foamAt`), so läuft er als eine ruhige Welle das Ufer entlang, Nachbarn an derselben Seite höchstens eine Stufe auseinander; beim Auflaufen davor ein, zwei Bläschen. An der Südseite deckt in 2D das Land davor ein Stück des Wassers (es steht 0,2 Ebenen höher, `FRONT_HIDE` = 0,18 Feld); dort reicht der Streifen darum vom Rand so weit ins Feld, dass er davor so breit zu sehen ist wie an den anderen Seiten.
+- **Schimmern in 3D** (`shimmer` in `composeShader`, `src/scripts/games/mitwachsen-fine-3d.ts`): ein eigenes Material für das Wasser der Wasserwelt (`World3D.shine`, sonst wie das Wasser: Vertex-Farben, 0,8 durchsichtig), im Fragment-Shader nach den Vertex-Farben drei langsame Wellen über Ort und Zeit (`mwWave`, s); wo sie zusammenkommen, wird das Wasser etwas heller (weiche, wandernde Lichtflecken), in den Tälern einen Hauch dunkler. Keine Textur, keine Spiegelung, kein zweiter Durchgang, ein Zeichenaufruf mehr je Stück mit Wasser der Wasserwelt.
+- **Schaum in 3D:** derselbe Streifen wie in 2D in Ruhe (0,12 Feld, an der Südseite wie in 2D bis an den Rand), als flache Vierecke 0,01 über dem Wasser im selben Stück; er atmet im Shader nur in seiner Deckkraft (0,78 bis 0,98, je Stelle versetzt), fast weiße Vertex-Farbe erkennt ihn.
+- **Still:** bei reduzierter Bewegung und „Kamera bewegen: aus“ steht alles: in 2D das erste Glanzbild und der Schaum in Ruhe, in 3D steht die Zeit des Schimmerns (`mwWave` = 0), das Muster bleibt. Keine Töne (kein Dauerrauschen, Entscheidung vom 23.12.2026).
+- **Farben:** nur Weiß (Glanz) und das Weiß des Riffs (Schaum); kein Gold, keine neue Farbe.
+
+### Gemessen
+
+**Bildrate** mit `node scripts/measure-wasser.ts` (`PROBES=`), am Bett (`SPOT=bett`), am Ende des langen Stegs wie in W8 (`SPOT=boot`, `STILL=1`, der See dort noch im Nebel) und neu über dem erkundeten See (`SPOT=see`: erst die ganze Wasserwelt erkundet, dann im Stand am Ende des langen Stegs, das Bild voll Wasser, Schaum an Steg und Ufer), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, je zwei Läufe; vorher der Stand von W8 (derselbe Branch ohne W3), nachher dieser:
+
+| Ansicht und Ort | vorher | nachher |
+| --- | --- | --- |
+| 3D am Bett, Bilder je s (ms in `render`) | 35,0 und 34,9 (0,39–0,41) | 35,0 und 35,0 (0,36–0,40) |
+| 3D am Ende des Stegs (See im Nebel) | 36,7 und 36,7 (0,36) | 35,6 und 35,5 (0,35) |
+| 3D über dem erkundeten See | 35,4 und 36,0 (0,38–0,40) | 35,0 und 35,2 (0,35) |
+| 3D, Abstand der Bilder p50 / p95 | 33,3 / 33,4 ms | 33,3 / 33,4 ms |
+| 2D am Bett, Bilder je s (ms je Bild in `draw`) | 59,8 und 59,8 (1,57–1,61) | 59,9 und 59,8 (1,50–1,52) |
+| 2D am Ende des Stegs (See im Nebel) | 59,9 und 59,9 (0,93–0,94) | 59,9 und 59,8 (0,93–0,95) |
+| 2D über dem erkundeten See | 59,9 und 59,9 (1,88–1,90) | 59,9 und 59,9 (1,92–1,93) |
+
+Das Schimmern kostet in 3D über dem See gut 2 % der Bilder (0,6 Bilder je s), am Steg 3 %, am Bett nichts (dort ist kein Wasser im Bild); die Bilder hängen weiter am Takt von 33,3 ms der Software-Grafik, die Zeit in `render` bleibt gleich (die Arbeit liegt in der Grafik, ein Zeichenaufruf mehr je Stück und ein paar Rechnungen je Bildpunkt). In 2D bleibt es bei 60 Bildern je s, Glanz und Schaum kosten je Bild 0,03 ms. Das passt zur Probe aus W0 (Glanz und Schaum 0,2 Bilder je s in 3D, 0,5 in 2D). Auf Jonas' Tablet misst W12 (`?entwickler=wasser&messen=1`); bleibt es zu langsam, wird nach dem Konzept das tiefe Wasser undurchsichtig (nicht gebaut).
+
+**Seed-Verschiebung: keine.** W3 ändert keine Felder; ohne Schalter derselbe Abdruck, auch „Gelände bleibt Block“ unverändert (das Wasser draußen geht weiter in sein Material wie vorher).
+
+**Paketzeile:** 3D-Ansicht 108,8 KB von 113,1 KB (Konzept: „etwa 1 KB für das Schimmern“), Welt-Paket Wasser 76,8 KB von 81,4 KB; vorab gespeichert ohne Three.js 1 711,9 von 1 796,6 KiB. Keine Grenze angehoben (überall mehr als 3 % Luft).
+
+**Bilder:** über dem See und am Bett, in 2D und 3D, je zwei Bilder gut 0,35 s auseinander (der Glanz wechselt, das Schimmern zieht) und bei reduzierter Bewegung (gleich), im Bilder-Branch des Pull Requests. Nach dem ersten Ansehen nachgebessert: Der Glanz war in 2D nur ein Punkt (jetzt ein kurzer Strich, 0,3 bis 0,44 Feld breit), und der Schaum an der Südseite lag in 2D und 3D ganz unter dem Land davor (jetzt reicht er vom Rand bis davor). Nach dem Review: Der Glanz lag auf zwei Dritteln aller Felder, der See glitzerte überall und sah anders aus als in 3D (jetzt nur, wo die Wellen von 3D hell sind); der Schaum wählte je Feld eigenen Takt und Phase und franste aus (jetzt eine Welle das Ufer entlang).
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Zwei Glanzbilder und ein leeres** statt drei mit Glanz: „2 bis 3 Glanzbilder“; mit einem Bild ohne Glanz je Feld blitzt der See ruhiger, und jedes Feld zeigt den Wechsel.
+2. **Eigener Takt je Feld** (0,44 bis 0,6 s) für den Glanz statt eines gemeinsamen Takts von 0,5 s: Sonst wechselten alle Felder im selben Augenblick, das Bild ruckte im Takt („nichts im Takt“). Der Schaum dagegen hat einen Takt, versetzt nach der Lage: So wechselt auch er nie überall zugleich, bleibt aber an einem Ufer eine Linie.
+3. **Schaum an jeder Seite ohne Wasser**, auch an Stegen, Brücke und Möwenfelsen, nicht nur am Strand: Das Konzept sagt „am Ufer“; an Planken und Fels sieht es ebenso nach Wasser aus, das anschlägt. Am Riff liegt er vor dem Schaum am nassen Fuß aus W2.
+4. **Der Haken im Kern, das Bild im Paket:** Was je Feld gezeichnet wird, liegt im Paket der Wasserwelt; der Kern kennt nur Flecken auf dem Wasser und ein Material mit Schimmern (wie die Block-Lava ihr Material im Kern hat). Anderes Wasser bleibt in seinem Material, sein Bild unverändert.
+5. **Die See-Probe aus W0 bleibt** bis W12: Mit ihr lässt sich auf Jonas' Tablet die obere Grenze messen (`&probe=glanz`); weg kommt sie, wenn dort gemessen ist.
+
+### Offen
+
+- Bildrate auf Jonas' Tablet über dem See (W12); wenn zu langsam: das tiefe Wasser undurchsichtig (Konzept).
+- Mit Jonas ansehen, ob der Glanz in 2D ruhig genug ist.
+
+### Tests
+
+`worlds/wasser/mitwachsen-wasser-bild.test.ts` (neu: je Feld drei Glanzbilder, eins ohne Glanz, Strich und Kern im Feld, an anderer Stelle je Bild; Wechsel je Feld alle 0,44 bis 0,6 s in festem Takt; nie mehr als 5 % der Felder zugleich; Seed 1: höchstens 12 % der Felder mit Glanz, nur wo die Wellen von 3D hell sind; Schaum als Welle das Ufer entlang, Nachbarn höchstens eine Stufe auseinander; im Kern `Renderer`: Wasser der Wasserwelt zeichnet die Flecken aus `waves`, Teich der Lichtung, Eis-Welt und Grotte glitzern wie bisher; still bei reduzierter Bewegung; nur Weiß; Schaum in vier Stufen mit Bläschen, an der Südseite bis vor das Land davor; Seed 1: Schaum genau an den Ufern des Sees, in 2D und 3D an denselben Seiten, in 3D fest; nur Wasser der Welt `wasser` schimmert, das Wasser der Lichtung und der Eis-Welt nicht), `mitwachsen-fine-3d.test.ts` (eigener Schlüssel `mw-fog-shimmer`, Wellen nach den Vertex-Farben und vor dem Nebel, ohne Textur und Spiegelung, nur wer es will), `mitwachsen-terrain-hash.test.ts` (unverändert grün: „Gelände bleibt Block“), Browser „Spiel: Welt wasser wird gezeichnet, ohne Fehler“ (neu: am Ende des langen Stegs zeichnen Glanz, Schaum und Schimmern über gut zwei Sekunden ohne Fehler, 2D und 3D). Messung `SPOT=see` in `scripts/measure-wasser.ts`.
 
 ## W4: Zuhause (#235, 26.12.2026)
 

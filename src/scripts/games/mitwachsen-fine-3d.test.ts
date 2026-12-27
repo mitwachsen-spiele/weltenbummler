@@ -93,6 +93,7 @@ describe('Shader-Zusatz der 3D-Ansicht', () => {
       { fog: true, fine: true },
       { fine: true },
       { fog: true, see: true, fine: true },
+      { fog: true, shimmer: true },
     ].map(shaderKey);
     expect(new Set(keys).size).toBe(keys.length);
     expect(shaderKey({ fog: true })).toBe('mw-fog'); // die alten Schlüssel bleiben
@@ -142,6 +143,19 @@ describe('Shader-Zusatz der 3D-Ansicht', () => {
     const noSkin = compile({ fog: true, fine: true }, false);
     expect(noSkin.key).toBe('mw-fog'); // ohne Textur kein feiner Zweig
     expect(noSkin.s.fragmentShader).not.toContain('mwSkin');
+  });
+
+  it('Schimmern (Wasserwelt, #235 W3): helle Flecken über Ort und Zeit nach den Vertex-Farben, Schaum atmet, ohne Textur', () => {
+    const { s, key } = compile({ fog: true, shimmer: true });
+    expect(key).toBe('mw-fog-shimmer');
+    expect(s.fragmentShader).toContain('uniform float mwWave;');
+    expect(s.fragmentShader).toContain('mwWave * 0.55'); // langsam: unter einer Welle je 10 s an einem Ort
+    expect(s.fragmentShader).toContain('diffuseColor.a = 0.88'); // Schaum (fast weiß) atmet in seiner Deckkraft
+    expect(s.fragmentShader).not.toContain('texture2D(mwSkin'); // keine Textur
+    expect(s.fragmentShader).not.toContain('envMap'); // keine Spiegelung
+    expect(s.fragmentShader.indexOf('mwWave * 0.55')).toBeGreaterThan(s.fragmentShader.indexOf('<color_fragment>'));
+    expect(s.fragmentShader.indexOf('mwWave * 0.55')).toBeLessThan(s.fragmentShader.indexOf('mwSeen')); // vor dem Nebel
+    expect(compile({ fog: true }).s.fragmentShader).not.toContain('mwWave * 0.55'); // nur, wer es will
   });
 
   it('gilt für Lambert und Basic gleich', () => {

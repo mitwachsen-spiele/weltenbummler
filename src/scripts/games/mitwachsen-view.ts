@@ -260,6 +260,12 @@ export type BedFrame = readonly [string, string | null, Skin, string?, ('bank' |
  */
 export type Deck = { readonly z: number; readonly cells: readonly (readonly [number, number])[] };
 
+/**
+ * Ein flacher Fleck auf dem Wasser eines Felds (Glanz, Schaum; `View2D.waves`, `View3D.shimmer`): Lage und Größe als
+ * Anteil des Felds [quer, nach vorn (Süden), breit, tief] und Farbe (auch mit Deckkraft, `rgba(…)`)
+ */
+export type WaterMark = readonly [number, number, number, number, string];
+
 /** Zeichenteile einer Welt aus ihrem Paket (ein Paket ohne eigene Welt, die Bahn, hat keinen Himmel, `sky`) */
 export type View2D = {
   /** je Deko-Art, die nur diese Welt hat, ihre Zeichnung */
@@ -323,6 +329,12 @@ export type View2D = {
   heaven?: readonly string[];
   /** Wasser dieser Welt (Grotte: türkis): Farbe und Glanz, sonst blau wie überall */
   water?: readonly [string, string];
+  /**
+   * Glanz und Schaum auf dem Wasser eines Felds dieser Welt (Wasserwelt, #235 W3: wenige Glanzbilder, die nur etwa alle
+   * halbe Sekunde wechseln, Schaum am Ufer), je Bild gefragt; `still`: reduzierte Bewegung oder „Kamera bewegen: aus“,
+   * dann steht es. null oder fehlt es: das Glitzern des Kerns, das langsam wandert
+   */
+  waves?(world: World, x: number, y: number, now: number, still: boolean): readonly WaterMark[] | null;
   trail?: Trail;
   /**
    * Töne zu Ereignissen der Regeln dieser Welt (Eis-Welt: Ploppen, wenn ein Schneemann wächst); ein Ereignis einer

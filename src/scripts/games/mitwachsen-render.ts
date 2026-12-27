@@ -845,7 +845,15 @@ export class Renderer {
     if (shore.includes('n')) ctx.fillRect(ax, ay, w, Math.max(2, d * 0.08));
     if (shore.includes('w')) ctx.fillRect(ax, ay, Math.max(2, w * 0.06), d);
     if (shore.includes('e')) ctx.fillRect(bx - Math.max(2, w * 0.06), ay, Math.max(2, w * 0.06), d);
-    // Glitzern, das langsam wandert
+    // Glanz und Schaum der Welt (Wasserwelt, `View2D.waves`), sonst Glitzern, das langsam wandert
+    const marks = biome && this.views.get(biome)?.waves?.(world, x, y, sc.now, sc.reduced || !!sc.calm);
+    if (marks) {
+      for (const [u, v, mw, md, color] of marks) {
+        ctx.fillStyle = color;
+        ctx.fillRect(ax + u * w, ay + v * d, mw * w, md * d);
+      }
+      return;
+    }
     const t = sc.reduced ? 0 : sc.now / 1600;
     ctx.fillStyle = glint;
     for (let i = 0; i < 2; i++) {
