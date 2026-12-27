@@ -1589,6 +1589,21 @@ Plan: docs/games/glutkueche.md, Abschnitt „Schritt b“. Hinter `GLUTKUECHE_LI
 | **Bundle-Gate:** neue Zeile „Welt-Paket Glutküche“ (`welt-glutkueche`, `welt-glutkueche-3d`), gemessen 67,4 KB, Grenze gemessen + 10 % (74,1 KB) | `npm run verify:bundles` |
 | **Messung** (kein Gate): `ORT=glutkueche node scripts/measure-inside.ts`, Zahlen in docs/games/glutkueche.md | – |
 
+### Glutküche: Zonen 2 und 3 (#255 X4c)
+
+Plan: docs/games/glutkueche.md, Abschnitt „Schritt c“. Hinter `GLUTKUECHE_LIVE` (aus): Die Welt des Kindes bleibt gleich (Abdrücke in `mitwachsen-glutkueche-live.test.ts`). Im Blick hinein: `?entwickler=lava&innen=1`. Tests: `worlds/glutkueche/mitwachsen-glutkueche-zonen.test.ts`.
+
+| Regel | Test |
+| --- | --- |
+| **Bau** (`GLUTKUECHE_BUILT`): warmer Gang, Backstube, Speisesaal; Treppen `U` und `V` offen (8 Felder, je 2 breit in beiden Zonen, kurzes Abblenden wie jede Treppe), `W` hinauf in die Küchenhalle zu bis Schritt d (die Holztür); alle begehbaren Felder der drei Pläne außer Bett und `W` begehbar. Die lange Tafel `L` und die Bänke `n` liegen fest in der Gegend auf der Höhe des Saals (`IM_SAAL`, `SAAL_STUFE`), der Plätzchen-Ofen `O` ist Wand, die Trittplatte `p` Boden | „über die Treppen zu Fuß …“, „Tafel und Bänke fest …“; `mitwachsen-glutkueche-bau.test.ts` („gebaut sind warmer Gang, Backstube und Speisesaal …“) |
+| **Raus und Mond-Knopf** aus Backstube und Saal wie im warmen Gang (neutral): auf die Platten vor der Ofenklappe, am Abend ins Ofenbett | „Raus aus Backstube und Saal …“ |
+| **Aussehen**: Räume je Zone (`ortOf` mit Zone: Mehlgang, Backstube, Mühlenkammer, Aschenest; Aufgang, Saal, Teestube), jede Zone mit eigenen Bändern, alle Böden warm; offene Treppen mit Kupferkanten und Pfosten aus Holz; der Plätzchen-Ofen gekachelt in der Nordwand mit einem runden Fenster aus Ofenglas (Glut nur dahinter, flach an der Wand), davor die Trittplatte aus Kacheln mit Kupferrand, flach im Boden, kein Gold; das Aschenest als graue Mulde; die Tafel mit Tischtuch, Tellern und Bechern, die Bänke, drei Hängelampen darüber (aus, ohne Schein, über Jonas' Kopf); in der Teestube Teegläser und eine Kupferkanne; an den Wänden Mehlsäcke und Backbleche, im Saal Krüge und Tellerborde, nie vor Ofen, Trittplatte, Mühle, Nest, Teestube, Tafel, Bänken und Treppen | „Räume je Zone …“, „jede Zone hat ihren Ton …“, „Dinge: …“, „nichts an die Wand …“ |
+| **Fünkchen** in Backstube und Saal (Art `fuenkchen`, wie in der Gästestube): zwei kleine im Aschenest (eins auf dem Fund `E`), sechs auf den Bänken (vier auf der Ostbank am Weg in ungleichen Abständen, zwei auf der Westbank), auf dem Sitz gezeichnet (`SAAL_MOEBEL.bench`); keins rollt, keins auf Hauptweg, Treppe oder Trittplatte; Hineinlaufen: Antwort einmal, gehaltener Pfeil still | „alle stehen in gebauten Zonen …“, „Hineinlaufen: Fünkchen auf der Bank …“, „im Bild: …“ |
+| **Mühle** der Mühlenkammer (Art `muehle`, ein Ding, das antwortet, wie der Krug der Pyramide): auf dem Fund `D` und dem Feld daneben am Ende der Kammer, an der Wand gezeichnet; Hineinlaufen (von jedem der zwei Felder davor): die Kurbel dreht sich zweimal herum (`turnOf`, vier Stellungen je Runde), vorn stäubt Mehl (`dustOf`), leises hölzernes Klappern (drei kurze Sinustöne A3, G3, A3 in ungleichen Abständen, 0,016 und leiser); bei stillem Bild die Kurbel vorn mit Mehl; kein Gold | „Mühle: …“, „Bild: die Mühle …“ |
+| **Töne:** jede Art antwortet nur, keine meldet sich von selbst (`near` fehlt) | „Töne: …“ |
+| **Bundle-Gate:** „Welt-Paket Glutküche“, Zahlen in docs/games/glutkueche.md | `npm run verify:bundles` |
+| **Messung** (kein Gate): `ORT=glutkueche SPOTS=backstube,saal node scripts/measure-inside.ts`, Zahlen in docs/games/glutkueche.md | – |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |

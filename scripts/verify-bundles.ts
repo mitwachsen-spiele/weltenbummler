@@ -286,8 +286,8 @@ export const RULES: Rule[] = [
     name: 'Welt-Paket Glutküche',
     pages: /^index\.html$/,
     // Die Glutküche (#255 X4, der Geheimort der Lava-Welt an der Stelle weit weg): seit Schritt b der warme Gang mit
-    // Aussehen, Regeln drinnen, den Fünkchen und den Töpfen der Topf-Orgel (das Neutrale aus mitwachsen-inside*.ts teilt
-    // es mit Pyramide, Garten und Eisgrotte), nur mit `GLUTKUECHE_LIVE` oder `?entwickler=lava&innen=1`; kein Bedarf holt
+    // Aussehen, Regeln drinnen, den Fünkchen und den Töpfen der Topf-Orgel, seit Schritt c Backstube und Speisesaal mit
+    // der Mühle (das Neutrale aus mitwachsen-inside*.ts teilt es mit Pyramide, Garten und Eisgrotte), nur mit `GLUTKUECHE_LIVE` oder `?entwickler=lava&innen=1`; kein Bedarf holt
     // es. Die Ofenklappe draußen liegt im Paket der Lava-Welt
     parts: [
       { chunks: /\/welt-glutkueche\.[\w-]+\.js$/ },
@@ -295,9 +295,10 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-glutkueche-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-glutkueche)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 67,4 KB (26.12.2026, #255 X4b: warmer Gang, Regeln, Fünkchen und Töpfe, samt dem Neutralen drinnen), neue
-    // Zeile: Grenze nach gemessen + 10 % (Hub-Seite: die ganze Glutküche 60 bis 95 KB)
-    budget: 74.1 * 1024,
+    // Gemessen 75,5 KB (27.12.2026, #255 X4c: dazu Backstube und Speisesaal mit ihren Dingen, Fünkchen und der Mühle,
+    // samt dem Neutralen drinnen); Grenze nach gemessen + 10 % beim Anheben in X4c (Hub-Seite: die ganze Glutküche 60
+    // bis 95 KB)
+    budget: 83.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

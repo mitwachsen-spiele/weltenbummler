@@ -17,7 +17,18 @@
 // kommt später der Geheimweg an), Regale mit Beeren und Glutpilzen in der Vorratskammer, bunte Gläser in der
 // Gewürzstube, und kleine Dinge an den Wänden (Kochlöffel, Kupferschalen, Kräuterbündel). Kein Gold (Gold ist hier erst
 // der Kochplatz, Schritt d).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Tür und Zone 1 (#255 X4b)“)
+// Seit Schritt c (#255 X4c) die Backstube und der Speisesaal, jede Zone mit ihrem Ton: die Backstube mehlig hell (der
+// Mehlgang wie bestäubt, die Mühlenkammer holzig, das Aschenest grau), der Speisesaal in Honig und Holz (der Aufgang
+// Terrakotta, die Teestube rosig). Dinge: die offenen Treppen (Kupferkanten und Pfosten aus Holz mit Kupferkappe), der
+// Plätzchen-Ofen in der Nordwand der Backstube (gekachelt, ein rundes Fenster aus Ofenglas mit Glut dahinter) mit der
+// Trittplatte davor (Kacheln mit Kupferrand, kein Gold: Backen kommt mit der Geschichte, Schritt d), das Aschenest der
+// Fünkchen, die lange Tafel mit Tischtuch, Tellern und Bechern, die Bänke, darüber Hängelampen (noch aus: Sie gehen am
+// Ende der Geschichte an, Schritt d), in der Teestube ein Regal mit bunten Teegläsern und einer Kupferkanne, an den
+// Wänden Mehlsäcke und Backbleche in der Backstube, Krüge und Tellerborde im Saal. Die Mühle der Mühlenkammer ist ein
+// Wesen (sie antwortet, mitwachsen-glutkueche-wesen-look.ts). Die Dinge der Zonen 2 und 3 liegen in
+// mitwachsen-glutkueche-dinge.ts, Farben und kleine Helfer in mitwachsen-glutkueche-teile.ts.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
+// und 3 (#255 X4c)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import {
@@ -31,49 +42,34 @@ import {
   type NoteAt,
   type WallSpot,
 } from '../../mitwachsen-inside-look';
-import { placeCells, placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { DURCH, GLUTKUECHE_DOOR, GLUTKUECHE_PLACE, GLUTKUECHE_STAIRS, TOPF } from './mitwachsen-glutkueche';
+import {
+  BANK,
+  DURCH,
+  GLUTKUECHE_DOOR,
+  GLUTKUECHE_PLACE,
+  GLUTKUECHE_STAIRS,
+  OFEN,
+  TAFEL,
+  TOPF,
+  TRITT,
+} from './mitwachsen-glutkueche';
 import { GLUTKUECHE_BUILT } from './mitwachsen-glutkueche-bau';
+import {
+  BACK,
+  GLUTKUECHE_COLORS,
+  METALL,
+  SHINE,
+  WOOD,
+  across,
+  cellsOn,
+  floorsBeside,
+} from './mitwachsen-glutkueche-teile';
+import { aschenest, backClutter, mehl, ofen, openStairs, saalClutter, tafel } from './mitwachsen-glutkueche-dinge';
 
-/** Farben drinnen: Basalt, Terrakotta, Creme, Honig, Kupfer, Holz; kein Gold */
-export const GLUTKUECHE_COLORS = {
-  wall: '#5e4a40',
-  wallTop: '#7a6252',
-  floor: '#a85e3a',
-  floorTop: '#d98a5a',
-  band: '#f3dcc0',
-  bandDot: '#ffc070',
-  lamp: '#ffd9a0',
-  bracket: '#9a5a2a',
-  stair: '#c98a5a',
-  dark: '#3a241c',
-  tile: '#f3dcc0',
-  tileShade: '#e8c8a4',
-  copper: '#c47a3a',
-  copperDark: '#9a5a2a',
-  wood: '#8a5a34',
-  woodTop: '#a87444',
-  quilt: '#d8564a',
-  quiltTop: '#e86a6a',
-  sheet: '#fff6ea',
-  ember: '#ffb04a',
-  emberCore: '#ffe2a0',
-  glass: '#ffc070',
-  outside: '#ff9a50',
-  outsideCore: '#ffd27a',
-  berry: '#c8406a',
-  berry2: '#7a52b8',
-  mushroom: '#ffb85a',
-  mushroomStem: '#f3dcc0',
-  herb: '#7a9a4a',
-  jar: ['#f7b6c8', '#9fd8c8', '#ffd27a', '#b8a8f0', '#ffffff'],
-  drift: '#e8c8a4',
-} as const;
+export { GLUTKUECHE_COLORS };
 const C = GLUTKUECHE_COLORS;
-const SHINE: Fine = { halo: true, noShadow: true };
-const WOOD: Fine = { skin: 'holz' };
-const METALL: Fine = { skin: 'metall' };
 
 /**
  * Note je Raum des warmen Gangs: der Raum an der Klappe in Honig, der Gang (2) Terrakotta, der Gang mit der Topf-Orgel
@@ -87,16 +83,48 @@ export const GLUTKUECHE_NOTES = {
   stube: { band: '#f8e2c8', floor: ['#e0a070', '#da9a6a', '#e4a676'] },
   vorrat: { band: '#f3dcc0', floor: ['#e2a676', '#dca070', '#e6ac7c'] },
   gewuerz: { band: '#f3dcc0', floor: ['#e2a676', '#dca070', '#e6ac7c'] },
+  // Zone 2, die Backstube (#255 X4c): mehlig hell, der Mehlgang wie bestäubt, die Mühlenkammer holzig, das Aschenest grau
+  mehlgang: { band: '#fbe8d0', floor: ['#e4b08a', '#deaa84', '#e8b690'] },
+  backstube: { band: '#fff0dc', floor: ['#ecbc94', '#e6b68e', '#f0c29a'] },
+  muehle: { band: '#f0d4b0', floor: ['#d4a070', '#ce9a6a', '#d8a676'] },
+  aschenest: { band: '#e8d8c8', floor: ['#bca48e', '#b69e88', '#c2aa94'] },
+  // Zone 3, der Speisesaal (#255 X4c): Honig und Holz, der Aufgang Terrakotta, die Teestube rosig
+  aufgang: { band: '#f3dcc0', floor: ['#cc7c4c', '#c67648', '#d28252'] },
+  saal: { band: '#ffe4b0', floor: ['#dc9e62', '#d6985c', '#e0a468'] },
+  teestube: { band: '#fadcd0', floor: ['#e4a684', '#dea07e', '#e8ac8a'] },
 } as const satisfies Record<string, InsideNote>;
 export type GlutkuecheOrt = keyof typeof GLUTKUECHE_NOTES;
 
 /**
- * Welcher Raum ist ein Feld im Plan des warmen Gangs (Spalte, Zeile wie im Text)? Unten (ab Zeile 20) rechts hinter der
- * Wand die Gästestube (ab Spalte 19), ganz links die Vorratskammer (bis Spalte 3), sonst der Raum an der Klappe; darüber
- * die Gewürzstube rechts vom Gang (Zeilen 13 und 14, ab Spalte 18), der Gang (2) bis Zeile 12 hinauf, oben der Gang mit
- * der Topf-Orgel
+ * Welcher Raum ist ein Feld im Plan der Backstube (#255 X4c)? Oben bis Zeile 23 die runde Backstube, rechts unten das
+ * Aschenest (ab Spalte 27), links die Mühlenkammer (Zeilen 27 und 28, bis Spalte 17), sonst der Mehlgang
  */
-export function ortOf(c: number, r: number): GlutkuecheOrt {
+function backOrt(c: number, r: number): GlutkuecheOrt {
+  if (r <= 23) return 'backstube';
+  if (c >= 27) return 'aschenest';
+  if (r >= 27 && r <= 28 && c <= 17) return 'muehle';
+  return 'mehlgang';
+}
+
+/**
+ * Welcher Raum ist ein Feld im Plan des Speisesaals (#255 X4c)? Der Aufgang im Block unter der Mitte (Spalten 19 bis 21
+ * ab Zeile 22), rechts die Teestube (Zeilen 20 und 21, ab Spalte 37), sonst der Saal rings um den Block
+ */
+function saalOrt(c: number, r: number): GlutkuecheOrt {
+  if (r >= 22 && c >= 19 && c <= 21) return 'aufgang';
+  if (r >= 20 && r <= 21 && c >= 37) return 'teestube';
+  return 'saal';
+}
+
+/**
+ * Welcher Raum ist ein Feld im Plan (Spalte, Zeile wie im Text, Zone)? Im warmen Gang unten (ab Zeile 20) rechts hinter
+ * der Wand die Gästestube (ab Spalte 19), ganz links die Vorratskammer (bis Spalte 3), sonst der Raum an der Klappe;
+ * darüber die Gewürzstube rechts vom Gang (Zeilen 13 und 14, ab Spalte 18), der Gang (2) bis Zeile 12 hinauf, oben der
+ * Gang mit der Topf-Orgel; seit Schritt c die Räume von Backstube und Speisesaal
+ */
+export function ortOf(c: number, r: number, floor = 'warmgang'): GlutkuecheOrt {
+  if (floor === 'backstube') return backOrt(c, r);
+  if (floor === 'speisesaal') return saalOrt(c, r);
   if (r >= 20) return c >= 19 ? 'stube' : c <= 3 ? 'vorrat' : 'klappe';
   if (r >= 13 && r <= 14 && c >= 18) return 'gewuerz';
   if (r >= 12) return 'gang';
@@ -113,35 +141,6 @@ export function glutkuecheNotes(world: World, grid: LookGrid): NoteAt {
   return (x, y) => {
     const o = orte.get(`${x},${y}`);
     return o && GLUTKUECHE_NOTES[o];
-  };
-}
-
-/** Felder eines Zeichens in den gebauten Zonen auf der Karte (neutral `placeCells`) */
-const cellsOn = (world: World, ch: string, floor?: string) =>
-  placeCells(world, 'glutkueche', GLUTKUECHE_PLACE, GLUTKUECHE_BUILT, ch, floor);
-
-const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
-
-/** Die Nachbarn eines Felds, die im Gitter Boden sind, je mit der Richtung von dort zurück zum Feld */
-function floorsBeside(grid: LookGrid, x: number, y: number): { x: number; y: number; to: Dir }[] {
-  const out: { x: number; y: number; to: Dir }[] = [];
-  for (const d of ['n', 'e', 's', 'w'] as const) {
-    const [nx, ny] = [x + STEP[d][0], y + STEP[d][1]];
-    if (!grid.cell(nx, ny).wall) out.push({ x: nx, y: ny, to: BACK[d] });
-  }
-  return out;
-}
-
-/** Ein Quader quer über die Felder `cells` an ihrer Seite `to` (Richtung von den Feldern in die Wand) */
-function across(cells: readonly (readonly [number, number])[], to: Dir) {
-  const xs = cells.map(([x]) => x);
-  const ys = cells.map(([, y]) => y);
-  return {
-    x0: Math.min(...xs),
-    x1: Math.max(...xs) + 1,
-    y0: Math.min(...ys),
-    y1: Math.max(...ys) + 1,
-    flat: !STEP[to][0],
   };
 }
 
@@ -352,6 +351,20 @@ function finds(world: World, grid: LookGrid): Part[] {
           return [sx - 0.3 + i * 0.22, sy - 0.06, z, 0.12, 0.12, 0.18, color, C.sheet];
         }),
       );
+  // seit Schritt c: in der Teestube `F` ein Regal mit bunten Teegläsern, oben eine Kanne aus Kupfer
+  for (const [x, y] of cellsOn(world, 'F'))
+    for (const w of wallsBeside(grid, x, y).slice(0, 1))
+      shelf(x, y, w, grid.cell(x, y).h, (k, sx, sy, z) =>
+        k
+          ? [
+              [sx - 0.16, sy - 0.12, z, 0.26, 0.24, 0.2, C.copper, C.copperDark, undefined, METALL],
+              [sx + 0.1, sy - 0.04, z + 0.08, 0.12, 0.06, 0.05, C.copperDark],
+            ]
+          : [0, 1, 2, 3].map((i): Part => {
+              const color = C.jar[(i + 1) % C.jar.length]!;
+              return [sx - 0.34 + i * 0.18, sy - 0.07, z, 0.13, 0.13, 0.17, color, C.sheet];
+            }),
+      );
   return out;
 }
 
@@ -363,10 +376,18 @@ function wallsBeside(grid: LookGrid, x: number, y: number): Dir[] {
 /** Kleine Dinge an den Wänden: Kochlöffel, Kupferschalen und Kräuterbündel, fest je Feld */
 export const GLUTKUECHE_CLUTTER = { share: 0.12, gap: 3 } as const;
 
-/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Töpfe, Bett, Ankunft */
+/**
+ * Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde, Töpfe, Bett, Ankunft; seit Schritt c auch nicht an
+ * Mühle, Nest, Teestube, Ofen und Trittplatte, Tafel und Bänke
+ */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('glutkueche');
-  return [...['T', 'U', 'V', 'W', 'R', 'C', 'B', TOPF].flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
+  return [
+    ...['T', 'U', 'V', 'W', 'R', 'C', 'B', TOPF, 'D', 'E', 'F', TRITT, OFEN, TAFEL, BANK].flatMap((ch) =>
+      cellsOn(world, ch),
+    ),
+    ...(way?.landing ?? []),
+  ];
 }
 
 /** Wo die kleinen Dinge an den Wänden stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Treppen, Funden */
@@ -380,14 +401,25 @@ export function glutkuecheClutterSpots(world: World, grid: LookGrid): WallSpot[]
   });
 }
 
-/** Kochlöffel an Haken, Kupferschalen auf einem Brett und Kräuterbündel dicht an geraden Wänden */
+/** In welcher Zone ein Ding an der Wand steht (für die Dinge je Zone): Backstube, Saal oder sonst der warme Gang */
+const BACK_ORTE: ReadonlySet<GlutkuecheOrt> = new Set(['mehlgang', 'backstube', 'muehle', 'aschenest']);
+const SAAL_ORTE: ReadonlySet<GlutkuecheOrt> = new Set(['aufgang', 'saal', 'teestube']);
+
+/**
+ * Kleine Dinge an den Wänden: im warmen Gang Kochlöffel an Haken, Kupferschalen auf einem Brett und Kräuterbündel; seit
+ * Schritt c in der Backstube Mehlsäcke und Backbleche, im Saal Krüge und Tellerborde
+ */
 export function glutkuecheClutter(world: World, grid: LookGrid): Part[] {
+  const orte = glutkuecheOrte(world, grid);
   return glutkuecheClutterSpots(world, grid).flatMap(({ x, y, to }): Part[] => {
     const h = grid.cell(x, y).h;
     const [dx, dy] = STEP[to];
     const mx = x + 0.5 + dx * 0.42;
     const my = y + 0.5 + dy * 0.42;
     const k = cellHash(x, y, 63);
+    const ort = orte.get(`${x},${y}`);
+    if (ort && BACK_ORTE.has(ort)) return backClutter(x, y, h, to, k);
+    if (ort && SAAL_ORTE.has(ort)) return saalClutter(mx, my, h, k);
     if (k < 0.4)
       // ein Kochlöffel aus Holz, Stiel nach oben
       return [
@@ -412,6 +444,11 @@ export function glutkuecheClutter(world: World, grid: LookGrid): Part[] {
 export const glutkuecheThings = (world: World, grid: LookGrid): Part[] => [
   ...klappeInside(world, grid),
   ...closedStair(world, grid),
+  ...openStairs(world, grid),
+  ...ofen(world, grid),
+  ...tafel(world, grid),
+  ...aschenest(world, grid),
+  ...mehl(world, grid),
   ...bedParts(world, grid),
   ...stange(world, grid),
   ...wallFaces(world, grid),

@@ -2,7 +2,7 @@
 
 Der Geheimort der Lava-Welt, X4 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Die Glutküche“ (Skizzen 7a und 7b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1) und die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Ofenklappe am Westfuß des Kochtopfbergs mit den Platten über die Lava, Zone 1 mit Aussehen, Regeln, den Fünkchen und der Topf-Orgel, erste Messung), alles hinter dem eigenen Schalter `GLUTKUECHE_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=lava&innen=1` (mit `&messen=1` die Leiste zum Messen). Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Ofenklappe am Westfuß des Kochtopfbergs mit den Platten über die Lava, Zone 1 mit Aussehen, Regeln, den Fünkchen und der Topf-Orgel, erste Messung), Schritt c gebaut (Backstube und Speisesaal mit offenen Treppen, Aussehen je Zone, den Fünkchen im Aschenest und auf den Bänken und der Mühle der Mühlenkammer), alles hinter dem eigenen Schalter `GLUTKUECHE_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=lava&innen=1` (mit `&messen=1` die Leiste zum Messen). Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -132,4 +132,50 @@ Zeichenaufrufe in 3D: im Mittel 25 bis 49 je Bild, höchstens 101 (im Gehen am G
 - **Die Topf-Orgel klingt schon:** Sie steht im warmen Gang und ist „Was Jonas tut“ in Zone 1; gebaut mit den neutralen Regeln der Eiszapfen. Sie ist kein Wesen der Hub-Seite und wird nie gesammelt.
 - **Die Treppe hinab ist bis Schritt c zu:** eine kleine Holztür mit Kupferbeschlag und warmem Licht im Fensterchen, gegen die man sanft stößt, statt ins Leere zu führen.
 - **Holen nur im Blick hinein:** Wie die Pakete von Pyramide, Garten und Eisgrotte holt das Spiel das Paket der Glutküche nie von selbst; das Holen bei wacher Klappe kommt mit dem Freischalten.
+
+## Schritt c: Zonen 2 und 3
+
+Spec: Abschnitt „Glutküche: Zonen 2 und 3 (#255 X4c)“. Alles hinter `GLUTKUECHE_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich (`mitwachsen-glutkueche-live.test.ts`). Tests: `worlds/glutkueche/mitwachsen-glutkueche-zonen.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `GLUTKUECHE_BUILT` hat jetzt warmen Gang, Backstube und Speisesaal. Die Treppen `U` (hinab in die Backstube) und `V` (hinauf in den Saal) sind offen: 8 Treppen-Felder, kurzes Abblenden wie jede Treppe drinnen. `W` hinauf in die Küchenhalle bleibt bis Schritt d zu (die kleine Holztür). Die lange Tafel `L` und die Bänke `n` liegen fest in der Gegend auf der Höhe des Saals (`IM_SAAL`, `SAAL_STUFE`: der Baukasten gibt einem festen Stück die Höhe seiner begehbaren Nachbarn, die Mitte der 2 breiten Tafel hat keine), der Plätzchen-Ofen `O` ist Wand, die Trittplatte `p` Boden | worlds/glutkueche/mitwachsen-glutkueche-bau.ts, mitwachsen-glutkueche.ts |
+| Aussehen | Note je Raum (`ortOf` mit Zone): die Backstube mehlig hell (Mehlgang wie bestäubt, die runde Backstube am hellsten, die Mühlenkammer holzig, das Aschenest grau), der Speisesaal in Honig und Holz (Aufgang Terrakotta, Saal honiggelb, Teestube rosig); jede Zone mit eigenen Bändern, alle Böden warm, kein Gold. Dinge: offene Treppen mit Kanten aus Kupfer und Pfosten aus Holz mit Kupferkappe; der Plätzchen-Ofen gekachelt in der Nordwand der Backstube, ein rundes Fenster aus Ofenglas über beide Felder mit Glut dahinter (flach an der Wand: Glut nur hinter Glas), ein Bogen aus Kupfer; davor die Trittplatte aus Kacheln mit Kupferrand, flach im Boden; das Aschenest als graue Mulde mit niedrigem Rand; die lange Tafel aus Holz mit Tischtuch, Tellern und Bechern, die Bänke daneben, darüber drei Hängelampen an einer Schnur (aus: Creme ohne Schein, über Jonas' Kopf); in der Teestube ein Regal mit bunten Teegläsern und einer Kupferkanne; an den Wänden der Backstube Mehlsäcke und Backbleche, im Saal Krüge und Tellerborde | worlds/glutkueche/mitwachsen-glutkueche-look.ts |
+| Fünkchen | wie in der Gästestube (Art `fuenkchen`, „fff“), dazu zwei kleine im Aschenest (eins auf dem Fund `E`) und sechs auf den Bänken an der Tafel: vier auf der Ostbank am Weg (Plan Spalte 14, Zeilen 8, 10, 13, 16, ungleiche Abstände), zwei auf der Westbank (Spalte 11, Zeilen 12 und 15), mit dem Blick von der Tafel weg. Auf einer Bank sitzt ein Fünkchen auf dem Sitz (`SAAL_MOEBEL.bench`). Sie bleiben an ihrem Platz, keins steht auf dem Hauptweg, vor einer Treppe oder auf der Trittplatte | worlds/glutkueche/mitwachsen-glutkueche-wesen.ts, -wesen-look.ts |
+| Mühle | die kleine Mühle der Mühlenkammer (Hub-Seite: „deren kleine Mühle sich dreht, wenn Jonas hineinläuft“): ein Holzbock mit zwei runden Mühlsteinen, oben ein Trichter, eine Kurbel, daneben ein Mehlsack, an der Wand am Ende der Kammer auf dem Fund `D` und dem Feld daneben. Läuft Jonas hinein, dreht sich die Kurbel zweimal herum (vier Stellungen je Runde), vorn stäubt ein wenig Mehl, dazu ein leises, hölzernes Klappern. Ein Ding, das antwortet, kein Wesen der Hub-Seite (wie der Krug der Pyramide), mit denselben neutralen Regeln | ebenda |
+
+Nichts Neues im Neutralen: Treppen, Räume und Wesen vom Plan, Wesen mit mehreren Feldern (`more`) und fest auf Bänken gab es schon.
+
+### Alle Töne in der Glutküche (Schritt c)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Fünkchen „fff“ | wie in Schritt b, auch im Aschenest und auf den Bänken | wie in Schritt b |
+| Topf der Topf-Orgel | wie in Schritt b | wie in Schritt b |
+| Mühle | nur als Antwort, wenn Jonas in die Mühle läuft, einmal je Annäherung | drei kurze Sinustöne A3, G3, A3 (0,09 s, 0,016, 0,013, 0,011), nach 0 s, 0,38 s und 1,0 s: ungleiche Abstände, nie im Takt |
+
+Die Treppen klingen wie jede Treppe drinnen (neutral). Nichts meldet sich von selbst.
+
+### Messung (Container, Schritt c)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, auf dem Stand dieses Schritts (27.12.2026), `taskset -c 0,1`, `ORT=glutkueche SPOTS=backstube,saal node scripts/measure-inside.ts`. Die Stellen: mitten in der runden Backstube (Plan der Backstube 18, 12, Blick zum Plätzchen-Ofen) und im Saal neben der Tafel (Plan des Saals 17, 18, Blick die Tafel entlang mit den Fünkchen). Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Backstube Stand / Gehen | Saal an der Tafel Stand / Gehen |
+| --- | --- | ---: | ---: |
+| 3D über der Schulter | fein | 21,2 / 11,8 | 9,0 / 9,8 |
+| 3D über der Schulter | einfach | 58,9 / 29,7 | 29,1 / 32,0 |
+| 2D von oben | fein | 59,9 / 59,9 (1,4 ms je Bild) | 59,8 / 59,8 (1,5 ms) |
+
+Zeichenaufrufe in 3D: im Stand 24 (Backstube) und 35 (Saal), im Gehen bis 128 (in der Backstube, wenn die Wände neu geschnitten werden). Der Saal liegt mit den feinen Wänden gleichauf mit dem Gang (2) des warmen Gangs (9,3 / 10,8) und dem Eissee der Eisgrotte (8,0 / 8,4): viel Tafel, Bänke, Teller und acht Körper im Bild. Mit einfachen Wänden um 30. Die echten Zahlen kommen vom Tablet (`?entwickler=lava&innen=1&messen=1`, die neuen Stellen: Backstube, Saal an der Tafel).
+
+**Bundle:** „Welt-Paket Glutküche“ gemessen 75,5 KB, über der Grenze von 74,1 KB; die Grenze steigt nach der Regel auf gemessen + 10 % (83,1 KB). Vorab gespeichert 1 744,6 von 1 796,6 KiB (ohne Three.js), nur noch 2,9 % Luft; nach der Regel steigt die Grenze auf gemessen + 10 % (1 919,1 KiB). Die Lava-Welt bleibt, wie sie ist.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Backen kommt mit der Geschichte:** Die Hub-Seite lässt den Plätzchen-Ofen auf der Trittplatte nach 3 bis 4 Sekunden einen leuchtenden Keks backen, der ins Album kommt und den die Feuerwesen draußen bekommen. Das ist Geschichte und Spielstand (Schritt d: Holen und Tragen, Fortschritt). In Schritt c stehen Ofen und Trittplatte schon da, die Platte noch ohne Gold (Gold nur für Aktionen); sie wird mit dem Backen golden.
+- **Die Lampen im Saal sind aus:** „im Speisesaal gehen alle Lampen an“ ist das Ende der Geschichte. Die drei Hängelampen über der Tafel hängen schon, noch ohne Schein; hell ist der Saal trotzdem durch die neutralen Lampen hinter Glas an den Wänden.
+- **Die Mühle antwortet beim Hineinlaufen in sie:** „dreht sich, wenn Jonas hineinläuft“; wie bei jedem Wesen drinnen antwortet sie, wenn Jonas in sie hineinläuft (am Ende der Kammer), einmal je Annäherung. Sie hält die zwei Felder am Ende, wie der Silberfisch der Eisgrotte seinen Fund.
+- **Fünkchen auf den Bänken antworten beim Hineinlaufen:** „Läuft Jonas vorbei, blinzelt eins“; wie in der Gästestube (Schritt b) antwortet ein Fünkchen, wenn Jonas in es hineinläuft, also an die Bank tritt, auf der es sitzt. Ein Blinzeln schon beim bloßen Vorbeigehen hätte beim Gang die Tafel entlang viele Antworten hintereinander gebracht, fast im Schritt.
+- **Acht Fünkchen:** Die Hub-Seite nennt keine Zahl. Zwei im kleinen Nest, sechs auf den 15 Bänken, damit die Tafel bewohnt aussieht und nicht voll; mehr Körper kosten im Saal Bildrate.
+- **Blick der Fünkchen auf den Bänken:** von der Tafel weg in den Saal, so sieht Jonas ihre Gesichter, wenn er an der Tafel entlanggeht.
 
