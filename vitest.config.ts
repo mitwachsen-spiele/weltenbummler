@@ -113,7 +113,7 @@ const DEEP_CUTS = [
   'src/scripts/games/worlds/sand/mitwachsen-sand-weg',
   'src/scripts/games/worlds/wald',
   'src/scripts/games/worlds/wald/mitwachsen-wald',
-  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot-tor',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
   'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
   'src/scripts/games/worlds/wolken/mitwachsen-blase',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
@@ -148,10 +148,13 @@ const DEEP_CUTS = [
  * `mitwachsen-wolken-steg` 104 s); geschnitten vor `mitwachsen-wegweiser`: Teil 5 bis vor den Wegweiser mit Wasser und
  * Wald auf je einem Worker, Teil 6 ab dem Wegweiser mit Wolken, Welt und dem Anfang der Bahn. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
  * Skripte `test:cov:N` braucht package.json; eine andere Zahl bricht ab (`CovShards`), statt still nach Hash zu teilen
- * Seit 27.12.2026 (#235 W10b) dreizehn: Mit dem Muschelboot (`wasser/mitwachsen-muschelboot` 88 s und
- * `-tor` 106 s im Container mit einem Worker, ohne Abdeckung) wäre Teil 10 (ab `wald/mitwachsen-traktor.test`, auf main
- * 294 s Jobdauer) über 70 % seiner 9 min gekommen; geschnitten vor `wasser/mitwachsen-muschelboot`: die Wasserwelt samt
- * dem Muschelboot und der Wolkenwelt bis vor `wolken/mitwachsen-flight` in einem eigenen Teil.
+ * Seit 27.12.2026 (#235 W10b) sechzehn: Mit dem Muschelboot wäre Teil 10 (ab `wald/mitwachsen-traktor.test`, auf main
+ * 294 s Jobdauer) über 70 % seiner 9 min gekommen; zuerst nur vor `wasser/mitwachsen-muschelboot` geschnitten (geschätzt
+ * nach 88 s und 106 s im Container ohne Abdeckung). Auf dem Runner mit Abdeckung brauchte `wasser/mitwachsen-muschelboot`
+ * allein 328 s, `-tor` lief nach 9 min noch, und der Teil samt Wasserwelt und Wolkenwelt bis vor `wolken/mitwachsen-flight`
+ * riss seine 9 min (540 s, #300). Darum je ein eigener Teil: geschnitten vor `wasser/mitwachsen-muschelboot` (beginnt mit
+ * `-tor`, „-“ steht vor „.“), `wasser/mitwachsen-muschelboot.test` und `wasser/mitwachsen-wasser`; die übrige Wasserwelt mit der Wolkenwelt bis vor
+ * `wolken/mitwachsen-flight` (Tests dort etwa 620 s auf drei Workern) in einem Teil.
  */
 const COV_CUTS = [
   'src/scripts/games/mitwachsen-erdmaennchen',
@@ -165,6 +168,8 @@ const COV_CUTS = [
   'src/scripts/games/worlds/sand/mitwachsen-segler',
   'src/scripts/games/worlds/wald/mitwachsen-traktor.test',
   'src/scripts/games/worlds/wasser/mitwachsen-muschelboot',
+  'src/scripts/games/worlds/wasser/mitwachsen-muschelboot.test',
+  'src/scripts/games/worlds/wasser/mitwachsen-wasser',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
   'src/scripts/games/worlds/wolken/mitwachsen-wolken.test',
 ];
