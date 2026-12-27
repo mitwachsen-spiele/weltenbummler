@@ -10,36 +10,13 @@ import { describe, expect, it } from 'vitest';
 import type { InsideEvent } from '../../mitwachsen-pack-types';
 import { packScore } from '../../mitwachsen-view';
 import { RAUSCHEN, type Scored } from '../../sfx';
+import { inPenta, missingNotes, nameOf, toneTable } from '../../test-inside-toene';
 import { view } from './index';
 import { GESCHICHTE_TOENE } from './mitwachsen-eisgrotte-geschichte-look';
 import { EISGROTTE_ARTEN, ZAPFEN_ARTEN, type EisgrotteArt } from './mitwachsen-eisgrotte-wesen';
 
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H'];
-const midiOf = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
-/** Name der nächsten Note (A4 = 440 Hz), H statt B wie im Deutschen */
-const nameOf = (hz: number): string => `${NAMES[midiOf(hz) % 12]}${Math.floor(midiOf(hz) / 12) - 1}`;
-/** Gleitet ein Ton um einen Ganzton oder mehr, zählt auch seine Zielnote */
-const glides = (t: Scored) => Math.abs(12 * Math.log2(t[4])) >= 2;
-/** Die Noten eines Klangs; Rauschen (Hauchen, Rieseln) hat keine */
-const namesOf = (score: readonly Scored[]): string[] =>
-  score
-    .filter((t) => t[2] !== RAUSCHEN)
-    .flatMap((t) => (glides(t) ? [nameOf(t[0]), nameOf(t[0] * t[4])] : [nameOf(t[0])]));
-
 /** Die Zeilen der Liste „Alle Töne in der Eisgrotte“ (Schritt e), je Zeile die Zellen ohne Rand */
-function table(): string[][] {
-  const doc = readFileSync('docs/games/eisgrotte.md', 'utf8');
-  const from = doc.indexOf('### Alle Töne in der Eisgrotte\n');
-  expect(from, 'Abschnitt „Alle Töne in der Eisgrotte“').toBeGreaterThan(0);
-  const end = doc.slice(from + 1).search(/\n#{2,3} /);
-  return doc
-    .slice(from, end < 0 ? undefined : from + 1 + end)
-    .split('\n')
-    .filter((l) => l.startsWith('| ') && !l.startsWith('| ---') && !l.startsWith('| Ton '))
-    .map((l) => l.slice(2, -2).split(' | '));
-}
-/** Nennt `line` die Note `n` als ganzes Wort („C5“ nicht in „C56“)? */
-const said = (line: string, n: string) => new RegExp(`(^|[^A-Z#])${n}(?![0-9])`).test(line);
+const table = () => toneTable(readFileSync('docs/games/eisgrotte.md', 'utf8'), '### Alle Töne in der Eisgrotte');
 
 /** Die Zeile je Wesen (seine Antwort); die sieben Eiszapfen teilen sich eine Zeile */
 const ROW = (who: EisgrotteArt): string =>
@@ -56,8 +33,6 @@ const STORY_ROW: Readonly<Record<string, string>> = {
   schmelzwand: 'Schmelzwand',
   flocke: 'Flocke leuchtet',
 };
-/** Die C-Pentatonik: C D E G A */
-const PENTA = new Set([0, 2, 4, 7, 9]);
 
 describe('Alle Töne in der Eisgrotte (#255 X3e)', () => {
   const rows = table();
@@ -79,17 +54,7 @@ describe('Alle Töne in der Eisgrotte (#255 X3e)', () => {
 
   it('jede Antwort jedes Wesens und jedes Ereignis der Geschichte: genau eine Zeile, die jede Note nennt', () => {
     expect(Object.keys(STORY_ROW).sort()).toEqual(Object.keys(GESCHICHTE_TOENE).sort());
-    const bad: string[] = [];
-    for (const [who, label, score] of all()) {
-      const hits = row(label);
-      if (!score.length || hits.length !== 1) {
-        bad.push(`${who}: ${score.length} Töne, ${hits.length} Zeilen „${label}“`);
-        continue;
-      }
-      const line = hits[0]!.join(' | ');
-      for (const n of namesOf(score)) if (!said(line, n)) bad.push(`${label}: ${n} fehlt`);
-    }
-    expect(bad).toEqual([]);
+    expect(missingNotes(rows, all())).toEqual([]);
   });
 
   it('leise, kurz und aus der C-Pentatonik; Melden („nah“) ist still', () => {
@@ -97,7 +62,7 @@ describe('Alle Töne in der Eisgrotte (#255 X3e)', () => {
       for (const t of score) {
         expect(t[3], who).toBeLessThanOrEqual(0.03);
         expect(t[5] + t[1], who).toBeLessThanOrEqual(1.2);
-        if (t[2] !== RAUSCHEN) expect(PENTA.has(midiOf(t[0]) % 12), `${who}: ${nameOf(t[0])}`).toBe(true);
+        if (t[2] !== RAUSCHEN) expect(inPenta(t[0]), `${who}: ${nameOf(t[0])}`).toBe(true);
       }
     for (const who of Object.keys(EISGROTTE_ARTEN))
       expect(packScore([view], { type: 'innenwesen', x: 0, y: 0, who, act: 'nah' }), who).toEqual([]);

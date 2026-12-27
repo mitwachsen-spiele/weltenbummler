@@ -38,6 +38,7 @@ import { OPEN, STEPS } from './mitwachsen-glut';
 import { ROW, plattenOf, punktBett, punktOf } from './mitwachsen-lava-save';
 import { GATE, KOMM_FOR, PUNKT, greetedAt, punktHome, punktReady, rowAt, seatAt } from './mitwachsen-puenktchen';
 import { yardOf } from './mitwachsen-lava';
+import { punktAnDerKlappe } from './mitwachsen-glutkueche-tuer';
 
 /** In der Nacht leuchtet je so viele Takte (0,5 s) ein Pünktchen mehr im Gras neben dem Bett auf */
 export const DOT_TICKS = 5;
@@ -225,6 +226,8 @@ export class PunktCheer {
   step(state: State, world: World, now: number): Scored[] {
     const bed = world.homes.lava?.bed;
     if (!bed || state.sleeping || !punktHome(state.packs)) return [];
+    // #255 X4e: wartet er an der wachen Ofenklappe der Glutküche (nur mit `GLUTKUECHE_LIVE`), ist er nicht am Bett
+    if (punktAnDerKlappe(state.packs, state.age)) return [];
     const n = metLava(state.met);
     if (this.told === undefined || n < this.told) this.told = n;
     const [x, y] = yardOf(bed).warm;
@@ -255,6 +258,8 @@ export const cheer = new PunktCheer();
 export function dayBodies(state: State, world: World, at: RideAt): RideBody[] {
   const bed = world.homes.lava?.bed;
   if (!bed || state.sleeping || !punktHome(state.packs)) return [];
+  // #255 X4e: wartet er an der wachen Ofenklappe der Glutküche (nur mit `GLUTKUECHE_LIVE`), ist er nicht am Bett
+  if (punktAnDerKlappe(state.packs, state.age)) return [];
   const [x, y] = yardOf(bed).warm;
   if (world.cell(x, y).deco !== 'warmstone') return [];
   const z = world.cell(x, y).h + ON_STONE + cheer.hop(at.now, at.reduced);

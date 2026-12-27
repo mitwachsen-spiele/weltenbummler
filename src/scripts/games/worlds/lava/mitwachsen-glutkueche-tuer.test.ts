@@ -89,8 +89,11 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
       expect([asleep[0]!.x, asleep[0]!.y]).toEqual([(g0![0] + g1![0]) / 2, (g0![1] + g1![1]) / 2]);
       // auf Stufe 3 schläft die Tür, auch wenn sie im Spielstand wach ist (Geheimorte sind Stufe 4)
       expect(ofenklappeWach(state(w, true, 3).packs, 3)).toBe(false);
-      const awake = ofenklappeBodies(state(w, true), w, AT);
-      expect(awake.map((b) => b.id)).toEqual(['lava:ofenklappe', 'lava:stern']);
+      // schlafend (der Anfang: im Bett) ohne Pünktchen, er liegt nachts am Bett
+      expect(ofenklappeBodies(state(w, true), w, AT).map((b) => b.id)).toEqual(['lava:ofenklappe', 'lava:stern']);
+      const awake = ofenklappeBodies({ ...state(w, true), sleeping: false }, w, AT);
+      // bis Jonas einmal drin war, wartet Pünktchen davor (#255 X4e, mitwachsen-glutkueche-feinschliff.test.ts)
+      expect(awake.map((b) => b.id)).toEqual(['lava:ofenklappe', 'lava:stern', 'lava:punkt:klappe']);
       const star = awake[1]!;
       expect(colorsOf(star.parts).has(STERN_COLORS.arm)).toBe(true);
       for (const g of GOLDS) expect(colorsOf(star.parts).has(g)).toBe(false);

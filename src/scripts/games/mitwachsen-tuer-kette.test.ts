@@ -78,8 +78,11 @@ afterEach(() => {
   for (const id of INSIDE_IDS) tryInside(id, false);
 });
 
-/** Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e) und des Eises (Eisgrotte, #255 X3e) */
-const FULL: readonly RegionId[] = ['hoehle', 'eis'];
+/**
+ * Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e), des Eises (Eisgrotte, #255 X3e) und
+ * der Lava-Welt (Glutküche, #255 X4e)
+ */
+const FULL: readonly RegionId[] = ['hoehle', 'eis', 'lava'];
 
 /** Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist; `full`: Gegenden mit voller Leiste */
 function night(
@@ -193,12 +196,45 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
     try {
       const packs = enter(night(FIRES).packs, 'pyramide');
       expect(STAGE_PLACES.find((p) => p.id === 'eisgrotte')!.full).toBe('eis');
-      expect(chainNext(packs, 4, ALL, ['hoehle'])).toBe('glutkueche');
-      const r = night(packs, 4, ALL, ['hoehle', 'lichtung']); // andere volle Leisten zählen nicht
+      expect(chainNext(packs, 4, ALL, ['hoehle', 'lava'])).toBe('glutkueche');
+      const r = night(packs, 4, ALL, ['hoehle', 'lava', 'lichtung']); // andere volle Leisten zählen nicht
       expect(r.woke).toEqual(['glutkueche']);
-      expect(night(enter(r.packs, 'glutkueche'), 4, ALL, ['hoehle']).woke).toEqual([]);
+      expect(night(enter(r.packs, 'glutkueche'), 4, ALL, ['hoehle', 'lava']).woke).toEqual([]);
       // ist die Eis-Leiste später voll, kommt die Eisgrotte in einer eigenen Nacht dazu
       expect(night(enter(r.packs, 'glutkueche')).woke).toEqual(['eisgrotte']);
+    } finally {
+      tryLive('lava', false);
+    }
+  });
+
+  it('Glutküche (#255 X4e): erst mit voller Lava-Leiste; bis dahin übersprungen, die nächste ist dran', () => {
+    on('pyramide', 'glutkueche', 'wolkenschloss');
+    tryLive('lava');
+    tryLive('wolken');
+    try {
+      const packs = enter(night(FIRES).packs, 'pyramide');
+      expect(STAGE_PLACES.find((p) => p.id === 'glutkueche')!.full).toBe('lava');
+      expect(chainNext(packs, 4, ALL, ['eis'])).toBe('wolkenschloss');
+      const r = night(packs, 4, ALL, ['eis', 'lichtung']); // andere volle Leisten zählen nicht
+      expect(r.woke).toEqual(['wolkenschloss']);
+      expect(night(enter(r.packs, 'wolkenschloss'), 4, ALL, ['eis']).woke).toEqual([]);
+      // ist die Lava-Leiste später voll, kommt die Glutküche in einer eigenen Nacht dazu
+      expect(night(enter(r.packs, 'wolkenschloss')).woke).toEqual(['glutkueche']);
+    } finally {
+      tryLive('lava', false);
+      tryLive('wolken', false);
+    }
+  });
+
+  it('Glutküche: eine wache Ofenklappe schläft nicht wieder ein, wenn die Lava-Leiste nicht mehr voll ist', () => {
+    on('pyramide', 'glutkueche');
+    tryLive('lava');
+    try {
+      const awake = {
+        ...FIRES,
+        [DOORS_KEY]: { wach: ['glutkueche', 'pyramide'], betreten: ['glutkueche', 'pyramide'] },
+      };
+      expect(wakeDoors(awake, 4, ALL, [])).toBe(awake);
     } finally {
       tryLive('lava', false);
     }

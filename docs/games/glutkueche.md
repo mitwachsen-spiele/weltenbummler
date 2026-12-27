@@ -2,7 +2,7 @@
 
 Der Geheimort der Lava-Welt, X4 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Die Glutküche“ (Skizzen 7a und 7b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1) und die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Ofenklappe am Westfuß des Kochtopfbergs mit den Platten über die Lava, Zone 1 mit Aussehen, Regeln, den Fünkchen und der Topf-Orgel, erste Messung), Schritt c gebaut (Backstube und Speisesaal mit offenen Treppen, Aussehen je Zone, den Fünkchen im Aschenest und auf den Bänken und der Mühle der Mühlenkammer), Schritt d gebaut (die Küchenhalle mit Kessel, goldenem Kochplatz, Oma Glimm und Blasebalg, die Geschichte von der Geburtstagssuppe mit Holen, Tragen, Backen und Kochen, der bunte Ring, die Lampen im Saal, die Durchreiche mit dem Wegweiser und das Andenken draußen), alles hinter dem eigenen Schalter `GLUTKUECHE_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=lava&innen=1` (mit `&wegweiser=1` der Wegweiser an der Durchreiche, mit `&messen=1` die Leiste zum Messen). Es folgen e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Ofenklappe am Westfuß des Kochtopfbergs mit den Platten über die Lava, Zone 1 mit Aussehen, Regeln, den Fünkchen und der Topf-Orgel, erste Messung), Schritt c gebaut (Backstube und Speisesaal mit offenen Treppen, Aussehen je Zone, den Fünkchen im Aschenest und auf den Bänken und der Mühle der Mühlenkammer), Schritt d gebaut (die Küchenhalle mit Kessel, goldenem Kochplatz, Oma Glimm und Blasebalg, die Geschichte von der Geburtstagssuppe mit Holen, Tragen, Backen und Kochen, der bunte Ring, die Lampen im Saal, die Durchreiche mit dem Wegweiser und das Andenken draußen), Schritt e gebaut (Feinschliff: Platz in der Tür-Kette mit voller Lava-Leiste, Pünktchen mit dem Kochlöffel an der Klappe, jede Zone ihr warmes Licht, alle Töne in einer Liste, zweite Messung; Anleitung fürs Tablet [glutkueche-messen.md](glutkueche-messen.md)), alles hinter dem eigenen Schalter `GLUTKUECHE_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=lava&innen=1` (mit `&wegweiser=1` der Wegweiser an der Durchreiche, mit `&messen=1` die Leiste zum Messen). Es folgt f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -243,3 +243,75 @@ Zeichenaufrufe in 3D: im Stand 22, im Gehen im Mittel 69, höchstens 131 (wenn d
 - **Der Keks für die Feuerwesen draußen:** Die Hub-Seite lässt die Feuerwesen draußen an der Tür warten und den Keks bekommen. Das wäre ein zweites Zeichen draußen und brächte Tiere an die Tür; nach der Regel „genau ein Andenken, kein neues Tier“ und „nichts kommt auf Jonas zu“ geht der Keks in den Kessel oder bleibt drinnen (über Nacht weg), seine Form bleibt im Album.
 - **Nach der Durchreiche den Gang hinab:** Drüben schaut Jonas jetzt nach Süden den Gang (2) hinab zur Ofenklappe und zur Gästestube (`DURCHREICHE.look`, in Schritt a nach Westen). Mit dem Blick nach Westen stand die Kamera über der Schulter in der Wand mit dem Bild der Durchreiche (Bildprüfung); so geht der Blick „zurück Richtung Eingang“, wie der Geheimweg es will.
 - **Das Andenken schwebt:** „draußen der bunte Ring“ ist kein Dampfring, der nur ab und zu kommt und nachts schläft, sondern ein bleibendes Zeichen ohne Ton. Erst stand er knapp über dem Krater; die Bilder im Review zeigten, dass die Kamera draußen in 3D den Berg nur bis etwa 3 hoch zeigt, der Ring lag also immer über dem Bild. Jetzt liegt er um den Hals des Bergs wie eine Kette, die der Berg sich umgelegt hat: von der Klappe und den Platten in 3D und 2D zu sehen, vom Südufer in 2D. Nicht durchscheinend wie der nahe Berg, sonst wäre er gerade an der Klappe nur ein Hauch.
+
+## Schritt e: Feinschliff mit zweiter Messung
+
+Spec: Abschnitt „Glutküche: Feinschliff (#255 X4e)“. Hub-Seite, Schritt e: „Geheimweg mit Wegweiser, Andenken draußen, Töne, Elternmenü, Platz in der Tür-Kette, Vorab-Speicher nach der Regel anheben. Zweite Messung auf dem Tablet, alle Zonen.“ Geheimweg mit Wegweiser und Andenken kamen schon mit Schritt d. Alles hinter `GLUTKUECHE_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-glutkueche-live.test.ts` unverändert grün). Tests: `worlds/glutkueche/mitwachsen-glutkueche-feinschliff.test.ts`, `worlds/glutkueche/mitwachsen-glutkueche-toene.test.ts`, `worlds/lava/mitwachsen-glutkueche-punkt.test.ts`, `mitwachsen-stage.test.ts`, `mitwachsen-tuer-kette.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Platz in der Tür-Kette | Die Ofenklappe wacht erst, wenn die Lava-Leiste voll ist (von jeder Art der Lava-Welt wohnt ein Tier zu Hause) und Jonas geschlafen hat (Hub-Seite „Hinein“: „Ist die Lava-Leiste voll und Jonas hat geschlafen“). Dasselbe neutrale `StagePlace.full` wie bei Garten oben und Eisgrotte, hier `lava`. Ist die Leiste nicht voll, wird die Glutküche übersprungen (die nächste Tür der Kette ist dran) und kommt in einer späteren Nacht dazu; eine wache Klappe schläft nicht wieder ein | src/data/games/mitwachsen-stage.ts |
+| Elternmenü | Text und Satz beim Hochstellen sagen, worauf die Klappe wartet: „… wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt“ | src/data/games/mitwachsen-stage.ts |
+| Pünktchen wartet an der Klappe | Hub-Seite „Hinein“: „liegt morgens Pünktchen mit einem Kochlöffel … Pünktchen bringt Jonas bis an die Ofenklappe und wartet draußen“. Ist die Klappe wach und Jonas war noch nie drin (`punktAnDerKlappe`), sitzt Pünktchen vor der Klappe auf der Platte, so groß wie am Bett, schaut zu Jonas, ein hölzerner Kochlöffel liegt neben ihm. Solange sitzt er nicht auf seinem warmen Stein am Bett (nie zweimal zu sehen); nach dem ersten Besuch ist er wieder dort. Nachts liegt er wie immer am Bett | worlds/lava/mitwachsen-glutkueche-tuer.ts, -tuer-look.ts, mitwachsen-puenktchen-look.ts |
+| Jede Zone ihr warmes Licht | Bilder vorher: Über der Schulter lag in jeder Zone ein dunkelbrauner Dunst, über den Wänden stand fast Schwarz, die ferne Wand von Speisesaal und Halle verschwand darin. Jetzt hat jede Zone ihr Licht wie ein Bauernhaus am Abend (Hub-Seite): Helligkeit je Zone (`GLUTKUECHE_LIFT`: warmer Gang 0,5, Backstube 0,62, Speisesaal 0,7, Küchenhalle 0,88; neutral `lift`, je Zone über das neue neutrale `zoneLift`), Hintergrund und Dunst gleiten damit vom warmen Braun zum Honig `#f6d6aa` (neutral `open`), in hellen Zonen kommt warmes Licht vom Terrakotta-Boden zurück (neutral `light.bounce`). Der Gang bleibt am gedämpftesten (dort tragen die Lichtinseln), die Halle ist am hellsten. Von oben (2D) ändert sich nichts | worlds/glutkueche/mitwachsen-glutkueche-licht.ts, -look.ts |
+| Dunst weiter weg | `InsideLook3D.fog` (neutral seit der Eisgrotte): 8 bis 24 Felder statt 5 bis 13, Saal und Halle sind über 40 Felder breit | -licht.ts |
+| Töne | eine Liste für die ganze Glutküche (unten), gegen den Code geprüft wie in Garten und Eisgrotte; das Werkzeug dafür ist jetzt neutral (`test-inside-toene.ts`, genutzt von allen drei Orten). Dabei glitten Kessel und Blubb aus der Pentatonik hinaus (in Ais3, Fis3, Cis4 und Gis3); jetzt gleitet jedes Blubb in einen Ton der Pentatonik (E4 bis C4, C4 bis G3, G4 bis D4, D4 bis A3). Das dritte Blubb des Kessels kommt nach 0,5 s statt 0,47 s: Die Abstände 0,19 und 0,28 s lagen fast gleich, jetzt klar ungleich | -geschichte-look.ts, src/scripts/games/test-inside-toene.ts |
+| Ansehen und Messen | Anleitung für den Vater: [glutkueche-messen.md](glutkueche-messen.md) | – |
+
+Neu und neutral: `zoneLift` (Helligkeit je Zone aus einer Tabelle, mitwachsen-inside-zonen.ts; die Eisgrotte nutzt es jetzt auch) und das Werkzeug der Ton-Listen `test-inside-toene.ts` (nur für Tests; Garten, Eisgrotte und Glutküche).
+
+### Alle Töne in der Glutküche
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/glutkueche/mitwachsen-glutkueche-toene.test.ts`): Jede Antwort jedes Wesens und jedes Ereignis der Geschichte läuft durch den Ton-Haken der Glutküche; klingt es, steht es hier in seiner Zeile mit jeder Note, ein Gleiten um einen Ganzton oder mehr mit seiner Zielnote. Alles aus der C-Pentatonik (auch wohin ein Ton gleitet; Rauschen hat keine Note), höchstens 0,032 laut (die tiefen Töpfe), jeder Ton höchstens 1 s, jede Antwort nach höchstens 2,6 s vorbei, nur als Antwort. Was mehrmals klopft oder pustet (Mühle, Blasebalg, Kessel), tut es in ungleichen Abständen, nie im Takt. Melden ist still, von selbst klingt nichts: zehn Minuten in der Halle ohne Zutun bleiben still (`mitwachsen-glutkueche-geschichte.test.ts`).
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Fünkchen „fff“ | als Antwort, wenn Jonas in ein Fünkchen läuft, einmal je Annäherung | G4 leicht fallend, dann C5, Sinus, leise (0,018 und 0,011), zusammen unter 0,3 s |
+| Topf der Topf-Orgel | als Antwort, wenn Jonas unter einen Topf tritt, einmal je Darunter-Gehen | je Topf ein Ton von Süden nach Norden C3, D3, E3, G3, A3, C4, D4, Sinus 0,9 s (0,032), dazu sehr leise (0,008) seine Oktave C4, D4, E4, G4, A4, C5, D5 |
+| Mühle | als Antwort, wenn Jonas in die Mühle läuft, einmal je Annäherung | A3, G3, A3, kurz (0,09 s, 0,016 bis 0,011), nach 0, 0,38 und 1,0 s |
+| Oma Glimm | wenn Jonas auf den Kochplatz tritt oder in sie hineinläuft, am Ende | ein leises Gähnen E4 hinab gleitend bis C4 (0,014), nach 2,1 s „hi-hi-hi“ C5 D5 C5, sehr leise (0,011 bis 0,009) |
+| Blasebalg | wenn Jonas hineinläuft, am Ende | dreimal weiches Pusten (Rauschen um 0,3 kHz, 0,012 bis 0,01) nach 0, 0,9 und 1,98 s, keine Note |
+| Nehmen | Jonas nimmt eine Zutat, einmal | G4, dann C5, Sinus, leise (0,014 und 0,011) |
+| Keks | der Keks ist fertig, einmal je Stehen | warmes Pusten (Rauschen um 0,5 kHz, 0,01), dann E4 (0,014); kein „Pling“ |
+| Kessel | etwas kommt in den Kessel | „blubb-blubb“: E4 hinab gleitend bis C4, C4 hinab gleitend bis G3, G4 hinab gleitend bis D4, je kurz, nach 0, 0,19 und 0,5 s (ungleich), leise (0,02 bis 0,012) |
+| Blubb | mit leeren Händen am Kessel, einmal je Annäherung | D4 hinab gleitend bis A3, kurz (0,012) |
+| Ring | das Ende, einmal | weiches Rauschen (um 0,4 kHz), dann C5 D5 E5 G5 A5 nacheinander, weich (0,024 bis 0,016) |
+| Durchreiche | die Klappe schwingt auf, einmal | G3 (Dreieck), dann D3, leise (0,012) |
+| Schritte | jeder Schritt auf den Platten | der Tapp drinnen (gebaut, `step`) |
+| Tür hinein | Jonas läuft in die wache Ofenklappe | tiefer Glockenton G4, Oberton G5 leise (gebaut, `bell`), wie jede Tür |
+| Ofenklappe schläft | Jonas läuft gegen die schlafende Klappe | sanft anstoßen wie an allem Festen (gebaut, `bump`), kein eigener Ton |
+| Treppe | zwischen zwei Zonen, kurzes Abblenden | Pling der Treppe (gebaut) |
+| Hindurch | durch die offene Durchreiche in den warmen Gang | Pling der Treppe (gebaut), kurzes Abblenden |
+| Tür hinaus zu Fuß, Raus-Knopf | hinaus auf die Platten vor der Klappe | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`) |
+| Mond-Knopf | am Abend in Oma Glimms Ofenbett | gebaut wie in der Pyramide |
+| Morgen-Ruf | Glitzi bringt Jonas am Morgen vor die frisch erwachte Klappe | gebaut (#255 K2), still abgeblendet |
+
+### Zweite Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=glutkueche node scripts/measure-inside.ts` (die allgemeine Messung der Orte) an allen sieben Stellen in einem Lauf, am 27.12.2026 mit dem Feinschliff (dazu `WALLS=einfach` und `TWO_D=1`). Bilder je Sekunde, je 10 s im Stand und im Gehen; „erste Messung“ ist die Zahl aus dem Schritt der Zone (b, c, d):
+
+| Stelle | erste Messung, 3D fein | jetzt, 3D fein | erste Messung, 3D einfach | jetzt, 3D einfach | jetzt, 2D (ms je Bild) | Zeichenaufrufe jetzt (höchstens) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Raum an der Klappe | 15,5 / 13,5 (b) | 15,4 / 11,5 | 37,7 / 33,7 | 37,5 / 29,0 | 59,8 / 59,9 (1,0 und 1,2) | 52–70 (132) |
+| Gang (2) | 9,3 / 10,8 (b) | 7,5 / 7,7 | 24,3 / 30,5 | 19,6 / 19,8 | 59,8 / 59,9 (1,3 und 1,2) | 101–105 (111) |
+| Gang mit der Topf-Orgel | 12,7 / 12,0 (b) | 7,5 / 6,8 | 32,9 / 28,7 | 20,3 / 18,5 | 59,9 / 59,9 (1,2 und 1,1) | 103–106 (117) |
+| Gästestube | 12,0 / 10,5 (b) | 8,9 / 8,1 | 32,9 / 25,3 | 23,7 / 19,7 | 59,8 / 59,8 (1,1 und 1,2) | 97–110 (131) |
+| Backstube | 21,2 / 11,8 (c) | 9,9 / 9,3 | 58,9 / 29,7 | 27,2 / 22,1 | 59,8 / 59,9 (1,3 und 1,2) | 110–112 (113) |
+| Speisesaal an der Tafel | 9,0 / 9,8 (c) | 9,0 / 9,6 | 29,1 / 32,0 | 28,0 / 30,6 | 59,9 / 59,9 (1,3 und 1,3) | 29–37 (37) |
+| Küchenhalle vor dem Kessel | 21,1 / 11,7 (d) | 16,9 / 14,3 | 60,0 / 29,6 (d, erzählt) | 47,0 / 31,0 | 59,8 / 59,9 (1,3 und 1,2) | 26–34 (112) |
+
+Was die Zahlen sagen: In 2D bleibt jede Stelle bei vollen 60 Bildern (gut 1 ms je Bild). In 3D liegen Raum an der Klappe, Speisesaal und Küchenhalle gleichauf mit der ersten Messung (die Halle im Gehen sogar darüber). Langsamer sind die Stellen im warmen Gang und die Backstube: Dort stieg die Zahl der Zeichenaufrufe von 24 bis 49 (nur der warme Gang war gebaut) auf über 100, weil warmer Gang und Backstube nebeneinander im Platz liegen und die Stücke der Nachbarzone hinter der Wand mit ins Bild fallen (der weitere Dunst schneidet sie nicht mehr weg: Three.js lässt nur weg, was ganz außerhalb des Bilds liegt). Dasselbe zeigte die Eisgrotte in Schritt e (Krümel-Kammer und Klingende Halle). Mit „Feine Wände drinnen: aus“ liegt jede Stelle bei gut 18 bis 47 Bildern. Nichts an der Ansicht wird hier geändert: Ob das Tablet mit feinen Wänden reicht, zeigt erst die Messung dort ([glutkueche-messen.md](glutkueche-messen.md)); reicht es nicht, ist der nächste Schritt, nur die Zone der Figur zu zeichnen (neutral, für alle Orte), nicht ein Sparen an der Glutküche.
+
+### Vorab-Speicher und Bundle
+
+- **Vorab-Speicher:** vorab gespeichert 2 297,4 KiB, ohne Three.js 1 762,5 KiB von 1 919,1 KiB Budget (8,2 % Luft). Nach der Regel (`PRECACHE_BUDGET` in scripts/verify-pwa.ts: angehoben erst unter 3 % Luft, dann auf gemessen + 10 %, nie auf Vorrat) bleibt die Grenze; sie stieg schon in Schritt c. Die ganze Glutküche ist darin: 45,4 KiB vorab (Paket 45,2 KiB und 3D-Teil 0,2 KiB).
+- **Bundle-Gate:** „Welt-Paket Glutküche“ 95,0 KB von 102,5 KB (7,3 % Luft), Grenze bleibt; die Hub-Seite rechnete mit 60 bis 95 KB.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **„Lava-Leiste voll“ als Bedingung der Kette, wie in Garten oben und Eisgrotte:** dasselbe Feld `full`, keine eigene Regel für die Glutküche.
+- **Pünktchen wartet an der Klappe, nicht am Bett:** Die Hub-Seite lässt ihn morgens mit dem Kochlöffel am Bett liegen und Jonas bis an die Klappe bringen. Am Morgen der wachen Tür bringt Glitzi Jonas schon vor die Klappe (Morgen-Ruf, K2; keine langen Wege), am Bett sähe er Pünktchen also nicht. Darum wartet Pünktchen dort, wo Jonas ankommt: vor der Klappe, mit dem Kochlöffel, bis Jonas einmal drin war. Er folgt nicht und läuft nicht (nichts kommt auf Jonas zu), und es gibt ihn nie zweimal.
+- **Die Platten legen sich nicht sichtbar hin:** Schritt b stellte „Pünktchen klopft dreimal, die Platten legen sich“ für den Feinschliff in Aussicht. Die Felder einer Welt hängen nicht am Spielstand (Schritt b): Die Platten liegen, sobald der Schalter an ist. Ein Hinlegen am Morgen sieht Jonas nur, wenn er gerade dort steht, und bräuchte ein eigenes Bild je Stand. Der Morgen-Ruf bringt ihn vor die wache Klappe, Pünktchen wartet dort; ob ihm das Hinlegen fehlt, zeigt der Spieltest (f).
+- **Die Klappe bekommt keinen eigenen Ton:** wie Spalt und Wurzeltreppe: hinein die Glocke jeder Tür, schlafend das Anstoßen.
+- **Warmes Licht statt dunklem Braun:** Die Hub-Seite will „heller und wärmer als der Krater“. Das dunkle Braun als Hintergrund las sich über der Schulter als Dunkelheit. Gewählt: die neutralen Bausteine von Garten und Eisgrotte (`lift`, `open`, `bounce`, `fog`), jede Zone ihr Ton, der Gang am gedämpftesten; 2D bleibt, wie es ist.
+- **Ein Ton geändert statt die Regel aufzuweichen:** Kessel und Blubb glitten aus der Pentatonik hinaus; jetzt gleiten sie in Quarte und große Terz hinab. Das dritte Blubb kommt etwas später, damit die drei klar ungleich bleiben.

@@ -394,6 +394,41 @@ describe('Eisgrotte: der Spalt wacht erst mit voller Eis-Leiste (#255 X3e, Hub-S
   });
 });
 
+describe('Glutküche: die Ofenklappe wacht erst mit voller Lava-Leiste (#255 X4e, Hub-Seite „Hinein“)', () => {
+  /** von jeder Art der Lava-Welt wohnt eines zu Hause, ohne `ohne` */
+  const lava = (ohne?: string) =>
+    REGIONS.find((r) => r.id === 'lava')!
+      .animals.filter(({ species }) => species !== ohne)
+      .map(({ species }) => ({ id: animalId('lava', species), species }));
+  const entered = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
+  const open: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
+
+  it('beim Einschlafen: Leiste voll, die Klappe wacht; fehlt eine Art, schläft sie weiter', () => {
+    tryInside('pyramide');
+    tryInside('glutkueche');
+    tryLive('lava');
+    try {
+      const world = worldOf(1);
+      const missing = lava()[0]!.species;
+      const not = intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden: lava(missing) }), world);
+      expect(not.state.sleeping).toBe(true);
+      expect(awakeDoors(not.state.packs)).toEqual(['pyramide']);
+      const full = intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden: lava() }), world);
+      expect(awakeDoors(full.state.packs)).toEqual(['glutkueche', 'pyramide']);
+    } finally {
+      tryInside('glutkueche', false);
+      tryLive('lava', false);
+    }
+  });
+
+  it('der Satz im Menü sagt den Eltern, worauf die Ofenklappe wartet', () => {
+    const glut = STAGE_PLACES.find((p) => p.id === 'glutkueche')!;
+    expect(glut.full).toBe('lava');
+    expect(glut.wakes).toContain('wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt');
+    expect(glut.text).toContain('wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt');
+  });
+});
+
 describe('Blick hinein: eine Tür wecken (#255 X1b, `withAwake`, nur der Entwickler-Schalter)', () => {
   it('weckt dazu, was genannt ist, ohne doppelte, der übrige Spielstand bleibt; nichts Neues: dasselbe Objekt', () => {
     const packs = { ...FIRES, innen: { wach: ['pyramide'], betreten: ['pyramide'] } };

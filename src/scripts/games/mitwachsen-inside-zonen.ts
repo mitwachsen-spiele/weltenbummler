@@ -128,6 +128,18 @@ export function zoneOf(world: Insides, region: RegionId, place: InsidePlace, [x,
   return zones.get(`${x},${y}`);
 }
 
+/**
+ * #255 X4e (aus der Eisgrotte verallgemeinert): Helligkeit je Zone für `InsideLook3D.lift`: an jedem Feld einer Zone
+ * (samt Wänden) ihr Wert aus `lifts`, außerhalb und in einer Zone ohne Wert 0. Für Orte, die je Zone eine eigene Stimmung
+ * haben (Eisgrotte: jede Zone ihr Blau, Glutküche: jede Zone ihr Licht); der Garten oben rechnet feiner, je Raum
+ */
+export const zoneLift =
+  (region: RegionId, place: InsidePlace, lifts: Readonly<Record<string, number>>) =>
+  (world: Insides, x: number, y: number): number => {
+    const zone = zoneOf(world, region, place, [x, y]);
+    return (zone && lifts[zone]) || 0;
+  };
+
 // Bauen in Schritten (#255 X3b, aus dem Garten oben verallgemeinert): Ein Ort baut Zone für Zone (a bis e); was schon
 // gebaut ist, reicht das Paket als Liste seiner Zonen (`floors`), in der Reihe des Hauptwegs.
 

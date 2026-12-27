@@ -20,7 +20,7 @@ import type { Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
-import { doorAwake } from '../../mitwachsen-stage-door';
+import { doorAwake, enteredPlaces } from '../../mitwachsen-stage-door';
 
 /**
  * Wo die Ofenklappe sitzt [quer, vom Tor weg] im Grundriss der Lava-Welt (`lavaPlan`, in jedem Seed gleich): die zwei
@@ -115,3 +115,11 @@ export function ofenklappeDoors(at: (u: number, o: number) => Point, map: Map<st
 /** Ist die Ofenklappe wach (für das Bild)? */
 export const ofenklappeWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
   doorAwake(packs, 'glutkueche', age ?? 3);
+
+/**
+ * #255 X4e (Hub-Seite „Hinein“: „Pünktchen bringt Jonas bis an die Ofenklappe und wartet draußen“): Wartet Pünktchen mit
+ * dem Kochlöffel an der Klappe? Ja, solange sie wach ist und Jonas die Glutküche noch nie betreten hat; danach sitzt er
+ * wieder auf seinem warmen Stein am Bett. Ohne Schalter nie
+ */
+export const punktAnDerKlappe = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
+  ofenklappeOn() && ofenklappeWach(packs, age) && !enteredPlaces(packs).includes('glutkueche');
