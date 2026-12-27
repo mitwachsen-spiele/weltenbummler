@@ -40,33 +40,20 @@ import {
   Sprite,
   SpriteMaterial,
   type BufferGeometry,
+  type Material,
   type Object3D,
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three';
-import type { Dir, Part } from '../../lib/games/front';
+import type { Part } from '../../lib/games/front';
 import type { Look, RegionId } from '../../data/games/mitwachsen';
 import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { carried, carryKey } from './mitwachsen-carry';
 import { chunkMesh, figureModel, quarterYaw, seeThrough, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
-import {
-  SHOULDER,
-  boundsOf,
-  cutOf,
-  follow,
-  tallCells,
-  thingsCut,
-  forward,
-  shoulderOf,
-  standZ,
-  viewOf,
-  type InsidePose,
-  type InsideView,
-  type Shoulder,
-  type V3,
-} from './mitwachsen-inside-camera';
+import { cutOf, tallCells, thingsCut, forward, type InsidePose, type V3 } from './mitwachsen-inside-camera';
+import { GAP_MS, InsideEye } from './mitwachsen-inside-eye';
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
   bandParts,
@@ -90,7 +77,7 @@ import {
   type Lantern,
   type LookGrid,
 } from './mitwachsen-inside-look';
-import { ShownTurn, steerInside } from './mitwachsen-inside-steer';
+import { steerInside } from './mitwachsen-inside-steer';
 import { DARK_STORE, WALLS_STORE, switchOf } from './mitwachsen-switch';
 
 import type { InsideWay } from './mitwachsen-pack-types';
@@ -103,14 +90,6 @@ import type { World } from './mitwachsen-world';
 /** Hände ohne alles (nur das Licht in der Hand zählt) */
 const noHands = { basket: false, shrooms: false, bucket: false, fish: false } as const;
 
-/**
- * Von oben drinnen (#234 P8; bei reduzierter Bewegung und „Kamera bewegen: aus“, der Rückfall „von oben“ aus P1): so hoch
- * über der Figur, etwa 65° steil: steiler als draußen von oben, damit eine Wand im Gang 2 Felder breit die Figur nicht
- * verdeckt, aber flach genug, dass Rücken und Gesicht zu sehen bleiben (nicht nur der Haarschopf, Spieltest P6); Blick
- * nach Norden, das Bild dreht nicht mit, die Pfeile gelten wie draußen
- */
-export const INSIDE_TOP = { up: 9.5, south: 4.4, fov: 44 } as const;
-
 /** Tageslicht an der Tür von oben: so stark (über der Schulter ganz); vier Flecken übereinander blieben sonst nur Weiß */
 export const DOOR_TOP = 0.45;
 
@@ -122,19 +101,29 @@ export const INSIDE_FOG = { from: 5, far: 13 } as const;
 const NEAR_LIGHT = { ahead: 0.9, up: 1.5, reach: 6.5 } as const;
 /** Laternen, die echt auf die Wände leuchten (die nächsten), und wie weit */
 const LIT = { count: 2, reach: 5 } as const;
-/** Länger als so viele ms kein Bild, oder die Figur sprang weiter als ein Feld: Kamera und Blick sofort an Ort und Stelle */
-const GAP_MS = 400;
 /** Schein eines glimmenden Wesens (P9, `RideBody.beacon`): so groß, so hoch über seinem Boden */
 const BEACON = { size: 0.9, up: 0.35 } as const;
-/** Kamera von oben über der Figur (`INSIDE_TOP`), Blick nach Norden auf sie */
-export const topView = (pose: InsidePose): InsideView => {
-  const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
-  return {
-    eye: [cx, pose.z + INSIDE_TOP.up, cz + INSIDE_TOP.south],
-    look: [cx, pose.z + 0.4, cz],
-    fov: INSIDE_TOP.fov,
-  };
-};
+/**
+ * Boden fein im feinen Stoff; Felder ohne Muster (`InsideNote.plain`, #255 X5b: der Dunst unter den Wolkenwegen) im
+ * einfachen, der ist günstiger je Bildpunkt. Mit einfachen Wänden alles im einfachen
+ */
+const floorMeshes = (parts: readonly Part[], fine: boolean, rich: Material, plain: Material): Group[] =>
+  fine
+    ? [
+        chunkMesh(
+          parts.filter((p) => p[9]),
+          rich,
+        ),
+        chunkMesh(
+          parts.filter((p) => !p[9]),
+          plain,
+        ),
+      ]
+    : [chunkMesh(parts, plain)];
+
+/** #255 X5b: Trägt ein Körper die Figur über eine Lücke (`RideBody.cam`), sein Hinweis an die Kamera; im Schlaf keiner */
+const carryHint = (rides: readonly RideBody[], asleep: boolean) =>
+  asleep ? undefined : rides.find((r) => r.carry && r.cam)?.cam;
 
 /** Die Laternen, nächste zuerst, zum Punkt (x, y) */
 const nearest = (lanterns: readonly Lantern[], x: number, y: number) =>
@@ -157,52 +146,6 @@ type Built = {
   /** Felder mit hohen Dingen und ihre Oberkante (P10 Review: das Himmelbett), sie fallen weg wie Wände */
   tall: Map<string, number>;
 };
-
-/**
- * Kamera drinnen Bild für Bild (rein, ohne Zeichner): Drehen im Bild (`ShownTurn`), über der Schulter geglättet, aber
- * auch dazwischen nie in einer Wand und nie zu steil (`boundsOf`), von oben (`kind` 'oben', P8) fest über der Figur
- * (`topView`), dort ohne Drehen im Bild. Sprang die Figur weiter als ein Feld oder kam länger kein Bild (`fresh`), steht
- * alles sofort an Ort und Stelle. Von oben läuft die Schulter-Kamera mit ihrem Ziel mit, so springt sie beim Wechsel
- * zurück („Kamera bewegen: an“) nicht von einem alten Ort her
- */
-export class InsideEye {
-  readonly turn = new ShownTurn();
-  cam: Shoulder = { back: SHOULDER.back, up: SHOULDER.up };
-  private aim: { key: string; cam: Shoulder } = { key: '', cam: { back: SHOULDER.back, up: SHOULDER.up } };
-  private last = -Infinity;
-  private at: { x: number; y: number } | null = null;
-
-  /** Neues Gitter (eine neue Welt): das Ziel der Schulter-Kamera neu rechnen */
-  regrid() {
-    this.aim.key = '';
-  }
-
-  /** Ein Bild: Lage der Figur `body`, ihre Richtung `dir`, Zeit `now` (ms) */
-  frame(
-    cell: LookGrid['cell'],
-    body: { x: number; y: number; z: number },
-    dir: Dir,
-    now: number,
-    reduced: boolean,
-    kind: 'schulter' | 'oben',
-  ): { pose: InsidePose; view: InsideView; fresh: boolean; dt: number } {
-    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
-    const jumped = !this.at || Math.hypot(body.x - this.at.x, body.y - this.at.y) > 1.5;
-    const fresh = jumped || now - this.last > GAP_MS;
-    this.last = now;
-    this.at = { x: body.x, y: body.y };
-    const top = kind === 'oben';
-    // von oben dreht das Bild nicht: die Figur schaut gleich in ihre Richtung
-    const quarter = this.turn.at(dir, now, fresh || reduced || top);
-    const pose = { x: body.x, y: body.y, z: standZ(cell, body), quarter }; // vom Boden aus, auch im Sitzen
-    const key = `${pose.x},${pose.y},${pose.z},${pose.quarter}`;
-    if (key !== this.aim.key) this.aim = { key, cam: shoulderOf(cell, pose) };
-    const aim = this.aim.cam;
-    this.cam = fresh || top ? aim : follow(this.cam, aim, dt, boundsOf(cell, pose));
-    const view = top ? topView(pose) : viewOf(cell, pose, 'schulter', this.cam);
-    return { pose, view, fresh, dt };
-  }
-}
 
 /** Die Ansicht drinnen eines Pakets (`View3D.inside`) */
 export class InsideScene {
@@ -288,7 +231,7 @@ export class InsideScene {
           fine ? this.fineMat : this.wallMat,
         ),
       ),
-      add(chunkMesh(floorParts(grid, look, fine, note), fine ? this.floorMat : this.plainMat)),
+      ...floorMeshes(floorParts(grid, look, fine, note), fine, this.floorMat, this.plainMat).map(add),
       add(chunkMesh(behind(fine), fine ? this.floorMat : this.wallMat)),
     ]);
     // Treppen heller (eine Platte mit zwei Stufenkanten)
@@ -390,7 +333,8 @@ export class InsideScene {
     const body = asleep ? bed : (sc.bodies.get('player') ?? bed);
     const seen = asleep ? 'oben' : kind;
     const dir = asleep ? 's' : state.player.dir;
-    const { pose, view, fresh, dt } = this.eye.frame(b.grid.cell, body, dir, sc.now, sc.reduced, seen);
+    const hint = carryHint(sc.rides, asleep);
+    const { pose, view, fresh, dt } = this.eye.frame(b.grid.cell, body, dir, sc.now, sc.reduced, seen, hint);
     const quarter = pose.quarter;
     // was jetzt zwischen Auge und Figur steht, fällt weg, Bild für Bild am geglätteten Auge
     const things = thingsCut(b.tall, pose, view.eye); // auch hohe Dinge (P10 Review: das Himmelbett am Morgen)

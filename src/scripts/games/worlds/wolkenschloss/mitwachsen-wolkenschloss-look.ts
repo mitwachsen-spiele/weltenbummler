@@ -68,14 +68,15 @@ const CLOUD: Fine = { skin: 'schnee', noShadow: true };
 /**
  * Note je Stück der Wolkenwege: die breite Wolke an der Tür weiß, die Wege zwischen den Lücken mit einem Hauch Rosa, der
  * Kissengarten rosig, die Brücke in den Farben des Regenbogens (Streifen quer zum Weg, je Spalte, `bruecke-<n>`), der
- * Dunst unten hellblau (zum Rand hin blasser)
+ * Dunst unten hellblau (zum Rand hin blasser), ohne feines Muster
  */
 const STUECKE = {
   wolke: { floor: ['#fbfcff', '#f7f9ff', '#fdfbff'], side: '#e3eaf8' },
   weg: { floor: ['#fdf6fb', '#f9f2fa', '#fff8fc'], side: '#ebe2f2' },
   garten: { floor: ['#fde9f2', '#fbe3ef', '#fff0f6'], side: '#f0d6e4' },
-  dunst: { floor: [C.haze, '#d0e7fb', '#dbeefd'], side: C.hazeSide },
-  fern: { floor: ['#e3f1fd', '#e6f2fd'], side: C.hazeSide },
+  // der Dunst ohne feines Muster (`plain`): weite Fläche, von weitem; das Muster kostete in 3D die meiste Zeit je Bild
+  dunst: { floor: [C.haze, '#d0e7fb', '#dbeefd'], side: C.hazeSide, plain: true },
+  fern: { floor: ['#e3f1fd', '#e6f2fd'], side: C.hazeSide, plain: true },
 } as const satisfies Record<string, InsideNote>;
 /** Ein Stück der Wolkenwege: eins der festen oder ein Streifen der Brücke (0 bis 5, von links) */
 export type WolkenschlossOrt = keyof typeof STUECKE | `bruecke-${number}`;

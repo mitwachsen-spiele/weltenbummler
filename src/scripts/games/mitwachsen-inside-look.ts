@@ -82,6 +82,11 @@ export type InsideNote = {
   readonly mosaic?: string;
   /** #255 X1e: Farbe der Seiten des Bodens (Stufenkanten), sonst die des Aussehens */
   readonly side?: string;
+  /**
+   * #255 X5b: der Boden hier ohne feines Muster, auch mit feinen Wänden (weite Flächen wie der Dunst unter den
+   * Wolkenwegen: das Muster kostete dort in 3D die meiste Zeit je Bild, man sieht es von weitem ohnehin nicht)
+   */
+  readonly plain?: true;
 };
 /** Note je Boden-Feld (keine: die Farben des Aussehens) */
 export type NoteAt = (x: number, y: number) => InsideNote | undefined;
@@ -247,8 +252,8 @@ export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean, note
   const { floor } = look.colors;
   for (const [x, y] of grid.floors) {
     const c = grid.cell(x, y);
-    const f: Fine | undefined = fine ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
     const here = note?.(x, y);
+    const f: Fine | undefined = fine && !here?.plain ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
     const top = toneAt(look, here, x, y, !c.ramp && inRoom(grid, x, y));
     const side = here?.side ?? floor;
     if (c.ramp) {

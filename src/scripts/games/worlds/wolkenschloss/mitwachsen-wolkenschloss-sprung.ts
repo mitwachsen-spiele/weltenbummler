@@ -12,13 +12,19 @@
 //   Wölkchen schwebt erst heran (`PENDEL_TAKTE.come`), dann trägt es Jonas hinüber (`PENDEL_TAKTE.ride`).
 // Während des Bogens und der Fahrt halten die Regeln die Figur fest (jeder Druck wartet, bis sie gelandet ist), das Bild
 // führt sie (`carry`, mitwachsen-ride-view.ts). Der Raus-Knopf geht auch dann. Gemerkt wird im Spielstand des Pakets
-// (`packs.wolkenschloss.hop`, ersetzt, nie verändert) in Takten (`State.tick`, nach dem Laden wieder 0: ein Hüpfer aus
-// einem früheren Laden ist vorbei). Jede Landung klingt (ein Ereignis `innenwesen` mit `who` `huepf-<n>` oder `pendel`).
+// (`packs.wolkenschloss.hop`, ersetzt, nie verändert) in Takten (`State.tick`, nach dem Laden wieder 0). Der Takt der
+// Regeln (`sprungTick`) räumt den Hüpfer weg, sobald er vorbei ist, sobald die Figur nicht mehr drinnen ist und wenn er
+// aus einem früheren Laden stammt (sein Takt liegt nach dem jetzigen, wie `settledTick` der Geheimwände): Sonst holte der
+// neue Takt den alten Wert ein, und ein alter Bogen hielte Jonas fest. Raus und der Mond-Knopf räumen ihn gleich weg.
+// Töne nur als Antwort: Beim Abheben meldet sich ein Hüpfer (`innenwesen`, `who` `huepf-<n>` still, `pendel` ein leises
+// „puff“), die Landung erst, wenn sie geschieht (`who` `landung-<n>` oder `pendel-ab`, im Takt der Regeln). Wer mitten im
+// Bogen hinausgeht, hört also keine Landung mehr.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wolkenschloss: Tür und Zone 1 (#255 X5b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { dirOf } from '../../mitwachsen-inside-look';
+import { INSIDE_FADE } from '../../mitwachsen-inside-rules';
 import { placeMap } from '../../mitwachsen-inside-zonen';
 import type { MoveCmd } from '../../mitwachsen-rider';
 import type { GameEvent, InsideRules, State } from '../../mitwachsen-state';
@@ -44,7 +50,7 @@ export type Luecke = {
 };
 export type LueckenSeite = { readonly cells: readonly Point[]; readonly dir: Dir };
 
-/** Ein Hüpfer gerade: welche Lücke, Art, von wo nach wo, Richtung, seit welchem Takt */
+/** Ein Hüpfer gerade: welche Lücke, Art, von wo nach wo, Richtung, seit welchem Takt; `landed`: die Landung klang schon */
 export type Hop = {
   readonly id: string;
   readonly kind: 'sprung' | 'pendel';
@@ -53,11 +59,15 @@ export type Hop = {
   readonly to: Point;
   readonly dir: Dir;
   readonly at: number;
+  readonly landed?: true;
 };
 
-/** Wie lange die Regeln die Figur bei einem Hüpfer festhalten (Takte) */
+/** Wie lange die Regeln die Figur bei einem Hüpfer festhalten (Takte): danach ist sie gelandet */
 export const holdOf = (kind: Hop['kind']): number =>
   kind === 'sprung' ? SPRUNG_TAKTE : PENDEL_TAKTE.come + PENDEL_TAKTE.ride;
+
+/** Wie lange ein Hüpfer im Spielstand bleibt (Takte): der Sprung bis zur Landung, das Pendel-Wölkchen bis es zurück ist */
+export const spanOf = (kind: Hop['kind']): number => holdOf(kind) + (kind === 'pendel' ? PENDEL_TAKTE.back : 0);
 
 const LUECKEN = new WeakMap<object, readonly Luecke[]>();
 
@@ -123,10 +133,18 @@ export const holding = (s: Pick<State, 'packs' | 'tick'>): boolean => {
   return age !== undefined && age < holdOf(hop!.kind);
 };
 
-/** Den Hüpfer in den Spielstand schreiben (der übrige Spielstand des Pakets bleibt) */
-function written(s: State, hop: Hop) {
+/** Den Hüpfer in den Spielstand schreiben, ohne `hop` wegräumen (der übrige Spielstand des Pakets bleibt) */
+function written(s: State, hop: Hop | undefined) {
   const own = s.packs.wolkenschloss;
-  s.packs = { ...s.packs, wolkenschloss: { ...(own && typeof own === 'object' ? own : {}), hop } };
+  const rest: Record<string, unknown> = { ...(own && typeof own === 'object' ? own : {}) };
+  delete rest.hop;
+  s.packs = { ...s.packs, wolkenschloss: hop ? { ...rest, hop } : rest };
+}
+
+/** Einen Hüpfer im Spielstand wegräumen (keiner: nichts ändert sich) */
+function dropped(s: State) {
+  const own = s.packs.wolkenschloss;
+  if (own && typeof own === 'object' && 'hop' in own) written(s, undefined);
 }
 
 /** Ist die Figur im Wolkenschloss? */
@@ -153,17 +171,55 @@ export function sprungMeet(s: State, world: World, cmd: MoveCmd, events: GameEve
       s.arrived = null;
       written(s, { id: l.id, kind: l.kind, n: l.n, from, to, dir: cmd.dir, at: s.tick });
       const who = l.kind === 'sprung' ? `huepf-${l.n}` : 'pendel';
-      events.push({ type: 'innenwesen', x: to[0], y: to[1], who, act: 'antwort' });
+      // bei reduzierter Bewegung kein Bogen: kurzes Abblenden wie auf einer Treppe (die Spielseite, `fade`)
+      events.push({ type: 'innenwesen', x: to[0], y: to[1], who, act: 'antwort', fade: INSIDE_FADE.stair });
       return true;
     }
   return false;
 }
 
-/** Die Regeln drinnen samt Sprung und Pendel-Wölkchen: zuerst der Hüpfer, dann alles andere (`rules`) */
+/**
+ * Je Takt (`InsideRules.tick`): Ist die Figur gelandet, klingt die Landung (einmal, `landed`); ist der Hüpfer ganz vorbei,
+ * die Figur nicht mehr drinnen oder stammt er aus einem früheren Laden, fällt er aus dem Spielstand
+ */
+export function sprungTick(s: State, world: World, events: GameEvent[]) {
+  const hop = hopOf(s.packs);
+  if (!hop) return;
+  const age = hopAge(hop, s.tick);
+  if (age === undefined || !inside(s, world)) return dropped(s);
+  if (!hop.landed && age >= holdOf(hop.kind)) {
+    const who = hop.kind === 'sprung' ? `landung-${hop.n}` : 'pendel-ab';
+    events.push({ type: 'innenwesen', x: hop.to[0], y: hop.to[1], who, act: 'antwort' });
+    if (age < spanOf(hop.kind)) written(s, { ...hop, landed: true });
+  }
+  if (age >= spanOf(hop.kind)) dropped(s);
+}
+
+/**
+ * Die Regeln drinnen samt Sprung und Pendel-Wölkchen: zuerst der Hüpfer, dann alles andere (`rules`); Raus und der
+ * Mond-Knopf räumen einen Hüpfer weg (keine Landung klingt mehr draußen oder im Bett)
+ */
 export function withSprung(rules: InsideRules): InsideRules {
+  const mond = rules.mond;
   return {
     ...rules,
     meet: (s, world, cmd, events) => sprungMeet(s, world, cmd, events) || rules.meet(s, world, cmd, events),
+    raus: (s, world, events) => {
+      const done = rules.raus(s, world, events);
+      if (done) dropped(s);
+      return done;
+    },
+    tick: (s, world, events) => {
+      rules.tick?.(s, world, events);
+      sprungTick(s, world, events);
+    },
+    ...(mond && {
+      mond: (s: State, world: World, events: GameEvent[]) => {
+        const done = mond(s, world, events);
+        if (done) dropped(s);
+        return done;
+      },
+    }),
   };
 }
 

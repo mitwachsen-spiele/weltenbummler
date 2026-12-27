@@ -59,6 +59,11 @@ export type RideBody = {
    * so ein Sitz bleibt nur ohne Fahrt (`ownSeat`), nie neben einer
    */
   carry?: true;
+  /**
+   * #255 X5b: mit `carry` ein Hinweis für die Kamera drinnen über der Schulter (`CamHint`, mitwachsen-inside-camera.ts):
+   * von welchem Boden aus sie rechnet (nicht vom Bogen), wie weit sie sich hebt und zurückzieht. Danach gleitet sie zurück
+   */
+  cam?: { readonly floor: number; readonly lift: number; readonly back: number };
 };
 
 /**

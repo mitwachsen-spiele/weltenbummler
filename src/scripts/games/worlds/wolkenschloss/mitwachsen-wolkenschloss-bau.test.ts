@@ -8,7 +8,8 @@ import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../../../data/games/mitwachsen-geheimorte';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { bandParts, insideGrid, lanternSpots } from '../../mitwachsen-inside-look';
+import { bandParts, floorParts, insideGrid, lanternSpots } from '../../mitwachsen-inside-look';
+import { INSIDE_FADE } from '../../mitwachsen-inside-rules';
 import { planArea, stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
 import { ownSeat, seatOf } from '../../mitwachsen-ride-view';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
@@ -21,16 +22,19 @@ import {
   WOLKENSCHLOSS_LOOK,
   ortOf,
   wolkenschlossCells,
+  wolkenschlossNotes,
   wolkenschlossOrtAt,
   wolkenschlossThings,
 } from './mitwachsen-wolkenschloss-look';
-import { PENDEL_TAKTE, SPRUNG_TAKTE, holding, hopOf, lueckenOf } from './mitwachsen-wolkenschloss-sprung';
+import { PENDEL_TAKTE, SPRUNG_TAKTE, holding, hopOf, lueckenOf, spanOf } from './mitwachsen-wolkenschloss-sprung';
 import {
   LANDUNG_HZ,
   SPRUNG_BOGEN,
+  SPRUNG_KAMERA,
   pendelAt,
   sprungAt,
   sprungBodies,
+  sprungCam,
   sprungScore,
 } from './mitwachsen-wolkenschloss-sprung-look';
 import { WOLKENSCHLOSS_ARTEN, wolkenschlossWesenOf } from './mitwachsen-wolkenschloss-wesen';
@@ -220,12 +224,17 @@ describe('Sprung und Pendel-Wölkchen (#255 X5b)', () => {
     expect([s.player.x, s.player.y]).toEqual([...to]);
     expect(s.player.dir).toBe(l.sides[0].dir);
     const said = events.filter((e) => e.type === 'innenwesen');
-    expect(said).toEqual([{ type: 'innenwesen', x: to[0], y: to[1], who: 'huepf-0', act: 'antwort' }]);
-    // jeder Druck wartet, bis sie gelandet ist
+    const up = { type: 'innenwesen', x: to[0], y: to[1], who: 'huepf-0', act: 'antwort', fade: INSIDE_FADE.stair };
+    expect(said).toEqual([up]);
+    // jeder Druck wartet, bis sie gelandet ist; die Landung meldet sich erst dann, einmal, und der Hüpfer ist weg
     const held = go(w, s, { type: 'move', dir: 'e' }).s;
     expect([held.player.x, held.player.y]).toEqual([...to]);
-    const later = wait(w, s, SPRUNG_TAKTE).s;
+    const almost = wait(w, s, SPRUNG_TAKTE - 1);
+    expect(almost.events.some((e) => e.type === 'innenwesen')).toBe(false);
+    const { s: later, events: landed } = wait(w, s, SPRUNG_TAKTE + 3);
+    expect(landed.filter((e) => e.type === 'innenwesen')).toEqual([{ ...up, who: 'landung-0', fade: undefined }]);
     expect(holding(later)).toBe(false);
+    expect(hopOf(later.packs)).toBeUndefined();
     // zurück: umdrehen (Wendepfeil) und wieder geradeaus
     const back = go(w, later, { type: 'move', dir: l.sides[1].dir }).s;
     expect([back.player.x, back.player.y]).toEqual([...from]);
@@ -246,17 +255,32 @@ describe('Sprung und Pendel-Wölkchen (#255 X5b)', () => {
     expect(w.cell(s.player.x, s.player.y).solid).toBe(false);
   });
 
-  it('die zweite Lücke klingt einen Ton höher', () => {
+  it('die zweite Lücke klingt einen Ton höher; das Abheben ist still, die Landung klingt gleich, wenn sie kommt', () => {
     expect(LANDUNG_HZ[1]).toBeGreaterThan(LANDUNG_HZ[0]);
-    const a = sprungScore({ type: 'innenwesen', x: 0, y: 0, who: 'huepf-0', act: 'antwort' } as never)!;
-    const b = sprungScore({ type: 'innenwesen', x: 0, y: 0, who: 'huepf-1', act: 'antwort' } as never)!;
+    const ev = (who: string) => ({ type: 'innenwesen', x: 0, y: 0, who, act: 'antwort' }) as never;
+    expect(sprungScore(ev('huepf-0'))).toEqual([]);
+    const a = sprungScore(ev('landung-0'))!;
+    const b = sprungScore(ev('landung-1'))!;
     expect(b[1]![0]).toBeGreaterThan(a[1]![0]);
-    // leise, weich, erst bei der Landung
-    for (const t of [...a, ...b]) {
+    // leise, weich, sofort (nichts ist für später eingeplant: wer hinausgeht, hört nichts mehr)
+    for (const t of [...a, ...b, ...sprungScore(ev('pendel'))!, ...sprungScore(ev('pendel-ab'))!]) {
       expect(t[2]).toBe('sine');
       expect(t[3]).toBeLessThanOrEqual(0.03);
-      expect(t[5]).toBeGreaterThanOrEqual(SPRUNG_TAKTE / 10);
+      expect(t[5]).toBeLessThan(0.1);
     }
+  });
+
+  it('Raus mitten im Pendel-Wölkchen: keine Landung klingt mehr, der Hüpfer ist weg', () => {
+    const w = world();
+    const l = lueckenOf(w).find((x) => x.kind === 'pendel')!;
+    const s = go(w, at(w, l.sides[0].cells[0]!), { type: 'move', dir: l.sides[0].dir }).s;
+    const mid = wait(w, s, PENDEL_TAKTE.come + 4).s;
+    const { s: out, events } = go(w, mid, { type: 'raus' });
+    expect(w.realm(out.player.x, out.player.y)).toBe('wolken');
+    expect(hopOf(out.packs)).toBeUndefined();
+    const after = wait(w, out, spanOf('pendel') + 5);
+    const said = [...events, ...after.events].filter((e) => e.type === 'innenwesen');
+    expect(said).toEqual([]);
   });
 
   it('Pendel-Wölkchen: vom Halt geradeaus hinüber, langsam (viel länger als ein Sprung)', () => {
@@ -268,8 +292,17 @@ describe('Sprung und Pendel-Wölkchen (#255 X5b)', () => {
     expect([s.player.x, s.player.y]).toEqual([...to]);
     expect(events.filter((e) => e.type === 'innenwesen').map((e) => (e as { who: string }).who)).toEqual(['pendel']);
     expect(holding(wait(w, s, SPRUNG_TAKTE + 1).s)).toBe(true);
-    expect(holding(wait(w, s, PENDEL_TAKTE.come + PENDEL_TAKTE.ride).s)).toBe(false);
+    const landed = wait(w, s, PENDEL_TAKTE.come + PENDEL_TAKTE.ride);
+    expect(holding(landed.s)).toBe(false);
+    expect(landed.events.filter((e) => e.type === 'innenwesen').map((e) => (e as { who: string }).who)).toEqual([
+      'pendel-ab',
+    ]);
     expect(hopOf(s.packs)).toMatchObject({ kind: 'pendel', from, to });
+    // das Wölkchen schwebt noch zurück (nur Bild), dann ist der Hüpfer weg, ohne zweite Landung
+    expect(hopOf(landed.s.packs)).toMatchObject({ landed: true });
+    const back = wait(w, landed.s, PENDEL_TAKTE.back);
+    expect(hopOf(back.s.packs)).toBeUndefined();
+    expect(back.events.some((e) => e.type === 'innenwesen' && e.who === 'pendel-ab')).toBe(false);
   });
 
   it('ein Hüpfer aus einem früheren Laden (Takt nach dem jetzigen) hält nicht fest', () => {
@@ -278,6 +311,30 @@ describe('Sprung und Pendel-Wölkchen (#255 X5b)', () => {
     const s = go(w, { ...at(w, l.sides[0].cells[0]!), tick: 500 }, { type: 'move', dir: l.sides[0].dir }).s;
     expect(holding({ ...s, tick: 3 })).toBe(false);
   });
+
+  it.each(['sprung', 'pendel'] as const)(
+    'ein %s aus einem früheren Laden: auch wenn der Takt ihn einholt, hält er nicht fest und trägt nicht',
+    (kind) => {
+      const w = world();
+      const l = lueckenOf(w).find((x) => x.kind === kind)!;
+      const saved = go(w, { ...at(w, l.sides[0].cells[0]!), tick: 50 }, { type: 'move', dir: l.sides[0].dir }).s;
+      expect(hopOf(saved.packs)).toMatchObject({ at: 50 });
+      // neu geladen: der Takt beginnt bei 0, der Hüpfer liegt noch im Spielstand
+      let s: State = { ...saved, tick: 0 };
+      const said: GameEvent[] = [];
+      for (let t = 1; t <= 62; t++) {
+        const r = wait(w, s, 1);
+        s = r.s;
+        said.push(...r.events);
+        if (s.tick >= 50) {
+          expect(holding(s), `Takt ${s.tick}`).toBe(false);
+          expect(sprungBodies(s, w, AT).some((b) => b.id === 'innen:sprung')).toBe(false);
+        }
+      }
+      expect(hopOf(s.packs)).toBeUndefined();
+      expect(said.some((e) => e.type === 'innenwesen' && /^(landung|pendel)/.test(e.who))).toBe(false);
+    },
+  );
 });
 
 describe('Sprung im Bild (#255 X5b)', () => {
@@ -287,6 +344,22 @@ describe('Sprung im Bild (#255 X5b)', () => {
     expect(sprungAt([0, 0], [0, -3], 2, 2, 0.5).z).toBeCloseTo(2 + SPRUNG_BOGEN);
   });
 
+  it('die Sprung-Kamera: vom geraden Weg aus, steigt sanft und stetig auf ein Feld hoch und ein Feld zurück', () => {
+    let last = { lift: -1, back: -1 };
+    for (let i = 0; i <= 20; i++) {
+      const c = sprungCam(2, 3, i / 20);
+      expect(c.floor).toBeCloseTo(2 + i / 20); // der gerade Weg, nie der Bogen
+      expect(c.lift).toBeGreaterThanOrEqual(last.lift);
+      expect(c.back).toBeGreaterThanOrEqual(last.back);
+      expect(c.lift - Math.max(0, last.lift)).toBeLessThanOrEqual(0.16); // sanft: kein Satz von Bild zu Bild
+      last = c;
+    }
+    expect(sprungCam(2, 2, 0)).toEqual({ floor: 2, lift: 0, back: 0 });
+    expect(sprungCam(2, 2, 1)).toMatchObject({ lift: SPRUNG_KAMERA.lift, back: SPRUNG_KAMERA.back });
+    expect(SPRUNG_KAMERA.lift).toBeCloseTo(1);
+    expect(SPRUNG_KAMERA.back).toBeCloseTo(1);
+  });
+
   it('während des Bogens trägt ein unsichtbarer Körper die Figur (ohne Fahrt), danach nicht; reduziert: kein Bogen', () => {
     const w = world();
     const l = lueckenOf(w).find((x) => x.kind === 'sprung')!;
@@ -294,6 +367,7 @@ describe('Sprung im Bild (#255 X5b)', () => {
     const mid = sprungBodies({ ...s, tick: s.tick + 3 }, w, { ...AT, frac: 0.5 });
     const seat = seatOf(ownSeat(mid, undefined))!;
     expect(seat).toMatchObject({ id: 'innen:sprung', carry: true, parts: [] });
+    expect(seat.cam).toEqual(sprungCam(w.cell(...l.sides[0].cells[0]!).h, w.cell(s.player.x, s.player.y).h, 3.5 / 7));
     expect(seat.z).toBeGreaterThan(w.cell(s.player.x, s.player.y).h);
     expect(seatOf(sprungBodies({ ...s, tick: s.tick + SPRUNG_TAKTE }, w, AT))).toBeUndefined();
     expect(seatOf(sprungBodies({ ...s, tick: s.tick + 3 }, w, { ...AT, reduced: true }))).toBeUndefined();
@@ -365,6 +439,18 @@ describe('Aussehen der Wolkenwege (#255 X5b)', () => {
     expect(ortOf(13, 14)).toBe('weg');
     expect(ortOf(13, 9)).toBe('dunst');
     expect(ortOf(1, 9)).toBe('fern');
+  });
+
+  it('der Dunst ohne feines Muster (er kostete in 3D die meiste Zeit), die Wege mit', () => {
+    const w = world();
+    const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
+    const parts = floorParts(grid, WOLKENSCHLOSS_LOOK, true, wolkenschlossNotes(w, grid));
+    const at = (p: (typeof parts)[number]) => wolkenschlossOrtAt(w, grid, [p[0], p[1]]);
+    const haze = parts.filter((p) => /dunst|fern/.test(at(p) ?? ''));
+    const ways = parts.filter((p) => /wolke|weg|garten|bruecke/.test(at(p) ?? ''));
+    expect(haze.length).toBeGreaterThan(ways.length);
+    for (const p of haze) expect(p[9]).toBeUndefined();
+    for (const p of ways) expect(p[9]).toMatchObject({ skin: 'schnee' });
   });
 
   it('Gold nur an den Hüpfkanten (Aktion); die Halte der Pendel-Wölkchen ohne Gold', () => {

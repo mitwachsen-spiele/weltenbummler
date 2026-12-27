@@ -5,10 +5,12 @@
 // folgt ihr wie bei jedem Schritt.
 // - Sprung (Hub-Seite: „ein Bogen von etwa 0,7 Sekunden, ‚puff‘, Landung. Die Kamera im Sprung: Sie hebt sich sanft etwa
 //   ein Feld und zieht etwa ein Feld zurück. Sie rollt nicht, dreht sich nicht, der Horizont bleibt gerade. Nach der
-//   Landung gleitet sie in einer halben Sekunde zurück“): ein Bogen geradeaus, `SPRUNG_BOGEN` hoch. Die Kamera hebt sich
-//   mit der Figur (sie steht über ihrem Boden) und bleibt beim Gleiten etwa ein Feld zurück; sie dreht nie, denn die
-//   Figur schaut die ganze Zeit geradeaus. Bei reduzierter Bewegung gibt es keinen Bogen: Die Figur steht gleich drüben,
-//   ein Schnitt wie bei jedem Abblenden mit reduzierter Bewegung (die Spielseite blendet dann nie).
+//   Landung gleitet sie in einer halben Sekunde zurück“): ein Bogen geradeaus, `SPRUNG_BOGEN` hoch. Die Sprung-Kamera
+//   (`sprungCam`, über `RideBody.cam` an die neutrale Kamera drinnen, `glideCam`): Sie rechnet vom geraden Weg aus, nicht
+//   vom Bogen (sie wippt nicht mit), hebt sich bis zur Mitte des Bogens sanft ein Feld und zieht ein Feld zurück, hält das
+//   bis zur Landung und gleitet danach in einer halben Sekunde zurück; sie dreht nie, denn die Figur schaut geradeaus.
+//   Bei reduzierter Bewegung gibt es keinen Bogen und keine gehobene Kamera: Die Figur steht gleich drüben, die
+//   Spielseite blendet kurz ab (`fade` am Ereignis des Abhebens, wie auf einer Treppe).
 // - Pendel-Wölkchen: ein kleines Aufzug-Wölkchen mit Gesicht wartet mitten in seiner Lücke (Augen auf, goldener Rand
 //   obenauf: dort steigt man drauf). Will Jonas hinüber, schwebt es heran, er steigt auf, es trägt ihn langsam hinüber
 //   (es lacht dabei), dann schwebt es zurück in die Mitte. Bei reduzierter Bewegung bleibt es in der Mitte.
@@ -104,8 +106,30 @@ export function pendelAt(
   return { cloud: { x: lerp(c.x, restAt.x, t), y: lerp(c.y, restAt.y, t), z: lerp(c.z, restAt.z, t) } };
 }
 
-/** Der Körper, der die Figur trägt (unsichtbar; nur sein Sitz zählt) */
-const carry = (p: { x: number; y: number; z: number }, dir: Hop['dir']): RideBody => ({
+/**
+ * Die Sprung-Kamera (Hub-Seite: „Sie hebt sich sanft etwa ein Feld und zieht etwa ein Feld zurück. Sie rollt nicht, dreht
+ * sich nicht, der Horizont bleibt gerade. Nach der Landung gleitet sie in einer halben Sekunde zurück“): so weit hebt sie
+ * sich und zieht zurück (Felder), bis zur Mitte des Bogens (`rise`, Anteil) sanft steigend, dann gehalten bis zur Landung
+ */
+export const SPRUNG_KAMERA = { lift: 1, back: 1, rise: 0.5 } as const;
+
+/**
+ * Hinweis an die Kamera drinnen während eines Sprungs (`RideBody.cam`) beim Anteil `t` des Bogens: Sie rechnet vom geraden
+ * Weg von Kante zu Ziel aus (`floor`, nicht vom Bogen: sie wippt nicht mit), hebt sich und zieht zurück, ohne je wieder
+ * zu sinken, bis die Figur gelandet ist (danach gleitet sie zurück, `glideCam`)
+ */
+export function sprungCam(h0: number, h1: number, t: number): { floor: number; lift: number; back: number } {
+  const u = clamp01(t);
+  const k = smooth(clamp01(u / SPRUNG_KAMERA.rise));
+  return { floor: lerp(h0, h1, u), lift: SPRUNG_KAMERA.lift * k, back: SPRUNG_KAMERA.back * k };
+}
+
+/** Der Körper, der die Figur trägt (unsichtbar; nur sein Sitz zählt), beim Sprung mit Hinweis an die Kamera */
+const carry = (
+  p: { x: number; y: number; z: number },
+  dir: Hop['dir'],
+  cam?: { floor: number; lift: number; back: number },
+): RideBody => ({
   id: 'innen:sprung',
   key: 'innen:sprung',
   x: p.x,
@@ -116,6 +140,7 @@ const carry = (p: { x: number; y: number; z: number }, dir: Hop['dir']): RideBod
   seat: true,
   carry: true,
   foot: 0,
+  ...(cam && { cam }),
 });
 
 /** Sprung und Pendel-Wölkchen im Bild, nur wenn die Figur im Wolkenschloss ist */
@@ -127,7 +152,8 @@ export function sprungBodies(state: State, world: World, at: RideAt): RideBody[]
   const out: RideBody[] = [];
   if (hop && u !== undefined && hop.kind === 'sprung' && u < SPRUNG_TAKTE) {
     const [h0, h1] = [groundAt(world, ...hop.from), groundAt(world, ...hop.to)];
-    out.push(carry(sprungAt(hop.from, hop.to, h0, h1, u / SPRUNG_TAKTE), hop.dir));
+    const t = u / SPRUNG_TAKTE;
+    out.push(carry(sprungAt(hop.from, hop.to, h0, h1, t), hop.dir, sprungCam(h0, h1, t)));
   }
   for (const l of lueckenOf(world)) {
     if (l.kind !== 'pendel') continue;
@@ -176,27 +202,20 @@ export const LANDUNG_HZ = [783.99, 880.0, 987.77] as const;
 const PUFF: Scored = [196.0, 0.18, 'sine', 0.03, 1, 0];
 
 /**
- * Die Töne von Sprung und Pendel-Wölkchen (`View2D.score`): nur als Antwort. Ein Sprung klingt bei der Landung (nach dem
- * Bogen): „puff“ und ein heller Harfenton, je Lücke höher. Das Pendel-Wölkchen pustet leise, wenn es kommt, und klingt
- * hell, wenn es absetzt. Ein anderes Ereignis: undefined
+ * Die Töne von Sprung und Pendel-Wölkchen (`View2D.score`): nur als Antwort, jeder gleich, wenn sein Ereignis kommt. Das
+ * Abheben eines Sprungs ist still (`huepf-<n>`), seine Landung (`landung-<n>`, die Regeln melden sie erst, wenn die Figur
+ * landet) klingt: „puff“ und ein heller Harfenton, je Lücke höher. Das Pendel-Wölkchen pustet leise, wenn es kommt
+ * (`pendel`), und klingt hell, wenn es absetzt (`pendel-ab`). Wer mitten im Bogen hinausgeht, hört nichts mehr. Ein
+ * anderes Ereignis: undefined
  */
 export function sprungScore(e: PackEvent): Scored[] | undefined {
   if (e.type !== 'innenwesen') return undefined;
-  const land = SPRUNG_TAKTE / 10;
-  if (e.who.startsWith('huepf-')) {
-    const hz = LANDUNG_HZ[Number(e.who.slice(6))] ?? LANDUNG_HZ[0];
-    return [
-      [PUFF[0], PUFF[1], PUFF[2], PUFF[3], PUFF[4], land],
-      [hz, 0.7, 'sine', 0.022, 1, land + 0.02],
-      [hz * 1.5, 0.5, 'sine', 0.008, 1, land + 0.05],
-    ];
+  if (e.who.startsWith('huepf-')) return [];
+  if (e.who.startsWith('landung-')) {
+    const hz = LANDUNG_HZ[Number(e.who.slice(8))] ?? LANDUNG_HZ[0];
+    return [PUFF, [hz, 0.7, 'sine', 0.022, 1, 0.02], [hz * 1.5, 0.5, 'sine', 0.008, 1, 0.05]];
   }
-  if (e.who === 'pendel') {
-    const off = (PENDEL_TAKTE.come + PENDEL_TAKTE.ride) / 10;
-    return [
-      [PUFF[0] * 1.5, 0.22, 'sine', 0.02, 1, 0],
-      [659.25, 0.7, 'sine', 0.02, 1, off],
-    ];
-  }
+  if (e.who === 'pendel') return [[PUFF[0] * 1.5, 0.22, 'sine', 0.02, 1, 0]];
+  if (e.who === 'pendel-ab') return [[659.25, 0.7, 'sine', 0.02, 1, 0]];
   return undefined;
 }

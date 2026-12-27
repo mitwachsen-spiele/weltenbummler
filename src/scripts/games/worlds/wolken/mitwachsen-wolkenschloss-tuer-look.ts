@@ -12,7 +12,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wolkenschloss: Tür und Zone 1 (#255 X5b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
+import { AUFZUG_COLORS, aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
 import type { Dir } from '../../../../lib/games/front';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -27,8 +27,12 @@ const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 export const AUFZUG_SIZE = 1.3;
 /** So weit hinter der Reihe der Tür liegt die Mitte des Wölkchens (Felder, über den Himmel hinaus) */
 export const AUFZUG_OUT = 0.35;
-/** Wo der Wach-Stern schwebt: so hoch über dem Fuß, ein Stück vor dem Gesicht */
-export const STERN_AT = { out: 0.3, z: 1.6 } as const;
+/**
+ * Wo der Wach-Stern schwebt: so hoch über dem Fuß (gut über den Bauschen, nicht auf dem Weiß der Wolke), ein Stück vor
+ * dem Gesicht zur Kuschelwolke hin. Vor dem weißen Grund der Wolkenwelt mit Umriss (`edge`, das Blau der Augen des
+ * Wölkchens): Weiß auf Weiß sah man sonst nur seinen Schatten (#255 X5b Review)
+ */
+export const STERN_AT = { out: 0.9, z: 2.4, edge: AUFZUG_COLORS.eye } as const;
 
 /**
  * Das Aufzug-Wölkchen einer Welt, wie sie es gemeldet hat: die Tür des Wolkenschlosses (`World.insides`), Blick hinein
@@ -73,7 +77,7 @@ export function aufzugBodies(state: State, world: World, at: RideAt): RideBody[]
     y: mid[1] - iy * STERN_AT.out,
     z: z + STERN_AT.z,
     dir: face,
-    parts: sternParts(step),
+    parts: sternParts(step, 0, STERN_AT.edge),
     foot: 0,
     fixed: true,
     landmark: true,
