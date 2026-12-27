@@ -22,10 +22,18 @@ describe('Guard: das Muschelboot auf dem gemeinsamen Bogen-Modul', () => {
     expect(boot.map((j) => j.id)).toEqual(['muschelboot', 'muschelboot-tor']);
   });
 
-  it.each([...new Set([...SEEDS, 29])])(
-    'Seed %i: das Muschelboot fährt auf dem Bogen und natürlich, Pendel und Öffnung',
-    (seed) => {
-      expect(problemsOf(boot, worldFor(seed), seed)).toEqual([]);
+  // Pendel und Öffnung je Seed in zwei Tests: zusammen brauchte Seed 7 auf dem Runner mit Abdeckung bis 51 s und Seed 11
+  // auf einem langsamen Runner 62 s, über die Frist eines Tests (#300); geprüft wird dasselbe
+  it.each([...new Set([...SEEDS, 29])].flatMap((seed) => boot.map((j) => [seed, j.id] as const)))(
+    'Seed %i: das Muschelboot fährt auf dem Bogen und natürlich (%s)',
+    (seed, id) => {
+      expect(
+        problemsOf(
+          boot.filter((j) => j.id === id),
+          worldFor(seed),
+          seed,
+        ),
+      ).toEqual([]);
     },
   );
 });
