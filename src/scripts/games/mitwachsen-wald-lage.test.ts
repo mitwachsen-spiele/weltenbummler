@@ -58,9 +58,12 @@ function both(seed: number, pack: typeof HOEHLE_PACK) {
     const p = kesselPlace(seed, pack) as { bed: Point; cells: readonly Point[]; side?: number };
     return `${key(p.bed)} ${p.side ?? 0} ${p.cells.length} ${p.cells.map(key).join(';')}`;
   };
-  // ohne die Wüste (seit #217 Aufgabe 14 an): Dieser Test misst, was der Wald verschiebt; die Wüste rückt die Grotte in
-  // 11 eigenen Seeds (mitwachsen-sand-live.test.ts), dort meidet die Grotte dann auch den Wald
-  return withoutLive('sand', () => ({ without: withoutLive('wald', where), within: where() }));
+  // ohne die Wüste (seit #217 Aufgabe 14 an) und ohne die Wasserwelt (seit #235 W12 an): Dieser Test misst, was der Wald
+  // verschiebt; Wüste und Wasserwelt rücken die Grotte in eigenen Seeds (mitwachsen-sand-live.test.ts,
+  // mitwachsen-wasser-live.test.ts), dort meidet die Grotte dann auch den Wald
+  return withoutLive('wasser', () =>
+    withoutLive('sand', () => ({ without: withoutLive('wald', where), within: where() })),
+  );
 }
 
 describe('Der Wald weicht selbst aus (`Region.yields`): frühere Welten bleiben, wo sie ohne ihn liegen', () => {
