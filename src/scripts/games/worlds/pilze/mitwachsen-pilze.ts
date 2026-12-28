@@ -35,6 +35,7 @@ import { pilzwallHeights } from './mitwachsen-pilzwall';
 import { kleinOf, riesenOf, type Klein } from './mitwachsen-pilze-riesen';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+import { spawnsOf } from './mitwachsen-pilze-tiere';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -240,8 +241,8 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
- * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz). Liefert Bett, Felder (`realm`), Wohnplätze
- * und den Platz des Klangsteins des Tors; noch ohne Tiere (PZ6) und ohne Portal
+ * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz). Liefert Bett, Felder (`realm`), Wohnplätze,
+ * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal
  */
 export function buildPilze(
   seed: number,
@@ -287,8 +288,9 @@ export function buildPilze(
     const [x, y] = k.split(',').map(Number) as [number, number];
     return c.region === 'pilze' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
   });
+  const spawns = spawnsOf(seed, at, bed, spots); // die acht Arten (PZ6): Lieblingsorte, die anderen verteilt
   adornPilze(map, at, put);
-  return { bed, realm, spots, spawns: new Map(), stone: at(...PILZE.gateStone) };
+  return { bed, realm, spots, spawns, stone: at(...PILZE.gateStone) };
 }
 
 /**

@@ -8,6 +8,7 @@ import { MOSS_EATERS, SHROOM_EATERS } from '../../data/games/mitwachsen-hoehle';
 import { DATE_EATERS, DRINKERS, FIG_EATERS } from '../../data/games/mitwachsen-sand';
 import type { BasketFruit } from '../../data/games/mitwachsen-strand';
 import { KOKOS_EATERS, SEEGRAS_EATERS } from '../../data/games/mitwachsen-wasser';
+import { ERDBEER_EATERS } from '../../data/games/mitwachsen-pilze';
 
 const SING_MS = 320; // so lange dauert der Hüpfer beim Singen
 const SNAP_MS = 180; // so lange dauert der Schnapp-Hüpfer
@@ -26,13 +27,15 @@ const EATERS: Record<'fish' | 'pilze' | 'water', ReadonlySet<string>> = {
  * Pilzen, Moosfresser der Grotte nach dem Tropfmoos am Trog, wenn Wasser hineinkommt? Beeren: niemand extra. Seit #217
  * Aufgabe 4 die Tiere der Wüste: Mit Datteln im Trog (`fruit`) schnappen die Dattelfresser, mit Kaktusfeigen die
  * Feigenfresser; kommt Wasser ins Becken, trinken Kamel und Sandflughuhn. Seit #235 W5 die Tiere der Wasserwelt: Mit
- * Kokosnüssen im Trog aus Treibholz schnappen die Kokosfresser, mit Seegras die Seegrasfresser
+ * Kokosnüssen im Trog aus Treibholz schnappen die Kokosfresser, mit Seegras die Seegrasfresser. Seit #298 PZ6 die
+ * Tiere des Pilzwalds: Mit Walderdbeeren im Trog aus einem hohlen Pilzhut schnappen die Erdbeerfresser
  */
 const FRUIT_EATERS: Partial<Record<BasketFruit, ReadonlySet<string>>> = {
   datteln: DATE_EATERS,
   feigen: FIG_EATERS,
   kokos: KOKOS_EATERS,
   seegras: SEEGRAS_EATERS,
+  walderdbeeren: ERDBEER_EATERS, // Pilzwald (#298 PZ6)
 };
 export const snaps = (id: string, food: 'berries' | 'fish' | 'pilze' | 'water', fruit?: BasketFruit) => {
   const species = speciesOf(id) ?? '';

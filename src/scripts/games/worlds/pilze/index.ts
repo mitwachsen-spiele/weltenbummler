@@ -8,7 +8,9 @@
 // dem Pilzbett, Tröge aus hohlen Pilzhüten und Erdbeerbüsche (Bau in mitwachsen-pilze.ts, Bild in
 // mitwachsen-pilze-home-look.ts; Pflücken und Füttern im Kern, mitwachsen-chores.ts). PZ4 (Pilze und Füllung): Riesenpilze
 // in drei Farben und kleine Pilze auf dem Moos (mitwachsen-pilze-riesen.ts), die Hüte durchsichtig über der Figur
-// (mitwachsen-pilze-riesen-look.ts). Hinter dem Schalter `PILZ_LIVE`
+// (mitwachsen-pilze-riesen-look.ts). PZ6 (Tiere): die acht Arten, ihre Modelle (fein, die Grundform als Umriss,
+// src/data/games/worlds/pilze/mitwachsen-pilze-models.ts), Lieblingsorte (`spawnsOf` im Bau) und ihre Begegnung
+// (`MEET_SIGHTS`, mitwachsen-pilze-tiere.ts). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`
@@ -25,7 +27,9 @@ import type { Sight } from '../../mitwachsen-sight';
 import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
+import { PILZE_FINE_MODELS, PILZE_MODELS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze-models';
 import { probeOf } from './mitwachsen-pilze-probe';
+import { MEET_SIGHTS } from './mitwachsen-pilze-tiere';
 import { viewWith } from './view-2d';
 import { buildPilze, placePilze } from './mitwachsen-pilze';
 
@@ -34,6 +38,9 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'pilze',
   build: buildPilze,
   place: placePilze,
+  sights: MEET_SIGHTS, // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6)
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
+  models: PILZE_FINE_MODELS, // die acht Arten fein (PZ6)
+  outlines: PILZE_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
 };

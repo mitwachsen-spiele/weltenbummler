@@ -72,9 +72,18 @@ export const SPARKS = {
   wolkenschloss: ['#ffffff', '#cfe6ff', '#f7d3e6'], // … im Wolkenschloss (#255 X5b; kein Tier der Leiste): Wolkenweiß, Himmelblau und Rosa, kein Gold
   biberbau: ['#c9a27a', '#ffffff', '#9cc27a'], // … im Biberbau (#255 X6b; kein Tier der Leiste): Holz, Weiß und Moosgrün, kein Gold
   wasser: ['#a6dcfb', '#ffffff', '#f6c0c8'], // … am Pfahlhaus der Wasserwelt (#235): Glanz, Weiß und Muschelrosa wie das Muscheltor
+  // … am Pilzbett des Pilzwalds (#298 PZ6): helles Moos-Lila, Weiß und Stielcreme, kein Gold. Eigener Schlüssel, weil
+  // `pilze` das Futter der Grotte ist (die Pilzschale); `homeSparks` wählt ihn für die Gegend `pilze`
+  pilzwald: ['#cbbcf2', '#ffffff', '#f3efe6'],
   // Funken der Feuerwesen der Lava-Welt beim ersten Treffen (#137 Aufgabe 5): Gelb, Orange, Rot, sie verglühen
   feuer: ['#ffe46a', '#ff8a2a', '#e2402c', '#fff0b8'],
 } as const;
+
+/**
+ * Funken, wenn ein Tier zu Hause einzieht, in den Farben seiner Gegend (`SPARKS[gegend]`); der Pilzwald hat einen eigenen
+ * Schlüssel (`pilzwald`), weil `pilze` die Funken an der Pilzschale der Grotte sind (#298 PZ6)
+ */
+export const homeSparks = (realm: RegionId): readonly string[] => (realm === 'pilze' ? SPARKS.pilzwald : SPARKS[realm]);
 
 /** Waren es Äpfel von der Krone des Riesenbaums (Ereignis `pick` oder `feed` mit `apple`, #161 Aufgabe B4)? */
 export const isApple = (e: { type: string; apple?: true }): boolean => !!e.apple;

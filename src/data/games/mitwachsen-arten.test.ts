@@ -52,6 +52,25 @@ describe('Keine Art doppelt über alle Gegenden', () => {
     }
   });
 
+  it('der Pilzwald (#298 PZ6): Kröte neben Frosch, Marienkäfer und Hirschkäfer neben dem Sternkäfer, je eine eigene Art; Schnirkel, der Bote, ist keine Art', () => {
+    const pilze = REGIONS.find((r) => r.id === 'pilze')!;
+    const names = pilze.animals.map((a) => SPECIES[a.species].name);
+    expect(names).toEqual([
+      'Kristallschnecke',
+      'Spitzmaus',
+      'Marienkäfer',
+      'Rotkehlchen',
+      'Kröte',
+      'Hirschkäfer',
+      'Hütchen',
+      'Pustling',
+    ]);
+    const all = Object.values(SPECIES).map((s) => s.name);
+    for (const other of ['Frosch', 'Sternkäfer', 'Schildkröte', 'Glühwürmchen']) expect(all).toContain(other);
+    expect(names).not.toContain('Glühwürmchen'); // bleibt Art der Grotte
+    expect(Object.values(SPECIES).some((s) => /schnirkel/i.test(s.name))).toBe(false); // der Bote kommt mit PZ10
+  });
+
   it('die Landschaft hat nur Arten der Lichtung', () => {
     const lichtung = REGIONS.find((r) => r.id === 'lichtung')!;
     for (const id of WILD_SPECIES)
@@ -78,8 +97,16 @@ describe('Keine Art doppelt über alle Gegenden', () => {
 /**
  * Namen, die in einem anderen stecken und bewusst so bleiben: andere Tiere mit einem Wort gemeinsam, als eigene Art im
  * Konzept ihrer Welt entschieden (Eisbär und Polarfuchs der Eis-Welt, Waschbär der Wald-Welt; die Seekuh der Wasserwelt,
- * #235, entschieden am 23.12.2026, ist keine Kuh). Eine neue Zeile hier braucht dieselbe Entscheidung
+ * #235, entschieden am 23.12.2026, ist keine Kuh; die Kröte des Pilzwalds neben der Schildkröte der Lichtung, #298,
+ * entschieden am 27.12.2026 mit der Liste der acht Arten: Eine Schildkröte ist keine Kröte). Eine neue Zeile hier braucht
+ * dieselbe Entscheidung
  */
-const KNOWN_FAMILIES: string[] = ['baer in eisbaer', 'baer in waschbaer', 'fuchs in polarfuchs', 'kuh in seekuh'];
+const KNOWN_FAMILIES: string[] = [
+  'baer in eisbaer',
+  'baer in waschbaer',
+  'fuchs in polarfuchs',
+  'kroete in schildkroete',
+  'kuh in seekuh',
+];
 /** Boten, die wie eine Art ihrer eigenen Welt heißen (gebaut vor #235 W5) */
 const HERALD_FAMILIES: string[] = ['specht = jungspecht (wald)'];

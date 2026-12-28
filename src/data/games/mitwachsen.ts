@@ -15,7 +15,7 @@ import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
 import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
 import { WASSER_BEINGS, WASSER_REGION, type WasserBeingId } from './mitwachsen-wasser';
-import { PILZE_REGION } from './mitwachsen-pilze';
+import { PILZE_REGION, PILZE_SPECIES, type PilzeSpeciesId } from './mitwachsen-pilze';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -68,6 +68,7 @@ export type SpeciesId =
   | WaldBeingId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4), dazu der alte Specht, ihr Bote (Aufgabe 9, `WALD_BEINGS`)
   | SandBeingId // die Tiere der Wüstenwelt in mitwachsen-sand.ts (#217 Aufgabe 4), dazu die Erdmännchen, ihr Bote (Aufgabe 10, `SAND_BEINGS`)
   | WasserBeingId // die Tiere der Wasserwelt in mitwachsen-wasser.ts (#235 W5), dazu die Otter, ihr Bote (W11, `WASSER_BEINGS`)
+  | PilzeSpeciesId // die Tiere des Pilzwalds in mitwachsen-pilze.ts (#298 PZ6)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -805,6 +806,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...WALD_BEINGS,
   ...SAND_BEINGS,
   ...WASSER_BEINGS,
+  ...PILZE_SPECIES,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */
