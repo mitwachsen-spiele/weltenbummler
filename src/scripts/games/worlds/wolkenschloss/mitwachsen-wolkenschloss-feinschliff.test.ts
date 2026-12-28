@@ -3,7 +3,7 @@
 // weg, das Abblenden in Weiß-Rosa (neutral `GEHEIMORT_FADE`, `fadePlan`). Die Bedingung der Tür prüft
 // mitwachsen-stage.test.ts, die Töne mitwachsen-wolkenschloss-toene.test.ts. Nur mit `tryInside('wolkenschloss')`; ohne
 // Schalter prüft mitwachsen-wolkenschloss-live.test.ts den Abdruck.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GEHEIMORT_FADE } from '../../../../data/games/mitwachsen-geheimorte';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
@@ -12,7 +12,7 @@ import { INSIDE_FOG } from '../../mitwachsen-inside-3d';
 import { liftedSky } from '../../mitwachsen-inside-look';
 import { placeMap } from '../../mitwachsen-inside-zonen';
 import type { InsideEvent } from '../../mitwachsen-pack-types';
-import { fadePlan } from '../../mitwachsen-raus-ui';
+import { fadePlan, fadeWarm } from '../../mitwachsen-raus-ui';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { WOLKEN_PACK, WOLKENSCHLOSS_PACK } from '../../test-worlds';
 import { WALK, WOLKENSCHLOSS_PLACE, WOLKENSCHLOSS_PLANS } from './mitwachsen-wolkenschloss';
@@ -130,5 +130,60 @@ describe('Wolkenschloss: Abblenden in Weiß-Rosa (#255 X5e, Hub-Seite „Hinein�
     const [r, , b] = rgb(look.mid);
     expect(r).toBeGreaterThan(b);
     expect(Object.keys(GEHEIMORT_FADE)).toEqual(['wolkenschloss']);
+  });
+});
+
+describe('fadeWarm: das Weiß-Rosa bleibt nicht an der Abblend-Schicht hängen (#255 X5e)', () => {
+  // `fadeWarm` teilen sich alle Orte, auch Jonas' Welt: Nach dem Wolkenschloss muss jedes warme Abblenden wieder ohne
+  // eigene Farbe, ohne 300 % Größe und nur über die Deckkraft laufen. Ein kleines Ersatz-Element statt des Browsers
+  const fake = () => {
+    const running: { cancel: () => void }[] = [];
+    const animate = vi.fn((keys: Keyframe[], opts: KeyframeAnimationOptions) => {
+      const a = { keys, opts, startTime: null as number | null, cancel: vi.fn() };
+      running.push(a);
+      return a;
+    });
+    const el = {
+      style: { background: '', backgroundSize: '' },
+      animate,
+      getAnimations: () => running.splice(0),
+      ownerDocument: { timeline: {} },
+    };
+    return { el: el as unknown as HTMLElement, style: el.style, animate };
+  };
+  const look = fadePlan({ what: 'in', region: 'wolkenschloss', fade: INSIDE_FADE.in }, false);
+
+  it('Weiß-Rosa mit Steigen: eigene Farbe, 300 % hoch, die Farben ziehen von unten nach oben', () => {
+    const { el, style, animate } = fake();
+    const { ms, ...rest } = look;
+    fadeWarm(el, ms, rest);
+    expect(style.background).toBe(look.background);
+    expect(style.backgroundSize).toBe('100% 300%');
+    const keys = animate.mock.calls[0]![0];
+    expect(keys[0]).toMatchObject({ opacity: 1, backgroundPosition: '50% 100%' });
+    expect(keys.at(-1)).toMatchObject({ opacity: 0, backgroundPosition: '50% 0%' });
+  });
+
+  it('ein warmes Abblenden danach: keine eigene Farbe, keine Größe, nur die Deckkraft', () => {
+    const { el, style, animate } = fake();
+    const { ms, ...rest } = look;
+    fadeWarm(el, ms, rest);
+    fadeWarm(el, 500);
+    expect(style.background).toBe('');
+    expect(style.backgroundSize).toBe('');
+    expect(animate).toHaveBeenCalledTimes(2);
+    const [keys, opts] = animate.mock.calls[1]!;
+    expect(opts.duration).toBe(500);
+    for (const k of keys) expect(Object.keys(k).filter((n) => n !== 'opacity' && n !== 'offset')).toEqual([]);
+  });
+
+  it('ms 0 (weniger Bewegung): harter Schnitt ohne Animation, auch die Farbe zurückgesetzt', () => {
+    const { el, style, animate } = fake();
+    const { ms, ...rest } = look;
+    fadeWarm(el, ms, rest);
+    fadeWarm(el, 0);
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(style.background).toBe('');
+    expect(style.backgroundSize).toBe('');
   });
 });
