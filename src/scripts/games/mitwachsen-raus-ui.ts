@@ -6,6 +6,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Regeln drinnen (#234 P5)“)
 
 import type { Dir } from '../../lib/games/front';
+import { GEHEIMORT_FADE, type GeheimortFade } from '../../data/games/mitwachsen-geheimorte';
 import type { InsideEvent, InsideWorld } from './mitwachsen-pack-types';
 
 /**
@@ -65,18 +66,50 @@ export function listenRaus(btn: HTMLButtonElement, signal: AbortSignal, busy: ()
 }
 
 /**
+ * Wie das Bild abblendet (#255 X5e): `ms` lang (0: harter Schnitt), `background` statt des warmen Sands (ohne: warm wie
+ * überall, `.mw-fade`), `drift`: die Farben ziehen am Bild vorbei, `auf` nach unten (Jonas steigt), `ab` nach oben (er sinkt)
+ */
+export type FadePlan = { ms: number; background?: string; drift?: 'auf' | 'ab' };
+
+/**
+ * Das Abblenden zu einem Ereignis drinnen (rein): Blendet der Ort eigen ab (`GEHEIMORT_FADE`, das Wolkenschloss in
+ * Weiß-Rosa), in seinen Farben, hinein und zu Fuß hinaus mit dem Aufzug-Wölkchen länger (`ride`) und mit ziehenden
+ * Farben; sonst warm wie bisher. `reduced` (weniger Bewegung): harter Schnitt wie bisher
+ */
+export function fadePlan(e: Pick<InsideEvent, 'what' | 'region' | 'fade'>, reduced: boolean): FadePlan {
+  const look = (GEHEIMORT_FADE as Readonly<Partial<Record<string, GeheimortFade>>>)[e.region];
+  if (reduced) return { ms: 0 };
+  if (!look) return { ms: e.fade };
+  const background = `linear-gradient(180deg, ${look.edge}, ${look.mid} 50%, ${look.edge})`;
+  if (e.what !== 'in' && e.what !== 'out') return { ms: e.fade, background };
+  return { ms: Math.max(e.fade, look.ride), background, drift: e.what === 'in' ? 'auf' : 'ab' };
+}
+
+/**
  * Warm abblenden: Das Bild ist sofort warmer Sand und hellt in `ms` wieder auf. Die Animation läuft im Browser, nicht
  * in der Bildschleife: Auch bei langsamen Bildern ist sie nach `ms` vorbei. Sie beginnt beim Druck, nicht erst mit dem
  * nächsten Bild: Ohne festen Start wartet eine neue Animation auf das nächste Bild, auf einem langsamen Gerät käme so ein
- * ganzes Bild hinzu. `ms` 0 (reduzierte Bewegung): harter Schnitt
+ * ganzes Bild hinzu. `ms` 0 (reduzierte Bewegung): harter Schnitt. Seit #255 X5e auch in den Farben eines Orts
+ * (`look.background`, das Wolkenschloss), dabei können die Farben ziehen (`look.drift`)
  */
-export function fadeWarm(el: HTMLElement, ms: number) {
+export function fadeWarm(el: HTMLElement, ms: number, look: Omit<FadePlan, 'ms'> = {}) {
   for (const a of el.getAnimations?.() ?? []) a.cancel();
+  el.style.background = look.background ?? '';
+  el.style.backgroundSize = look.drift ? '100% 300%' : '';
   if (!(ms > 0 && el.animate)) return;
-  const a = el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], {
-    duration: ms,
-    easing: 'ease-in',
-  });
+  const [from, to] = look.drift === 'ab' ? ['0%', '100%'] : ['100%', '0%'];
+  const at = (y: string) => (look.drift ? { backgroundPosition: `50% ${y}` } : {});
+  const a = el.animate(
+    [
+      { opacity: 1, ...at(from) },
+      { opacity: 1, offset: 0.3 },
+      { opacity: 0, ...at(to) },
+    ],
+    {
+      duration: ms,
+      easing: 'ease-in',
+    },
+  );
   // die Zeit des Drucks: `timeline.currentTime` steht noch auf dem letzten Bild (bei langsamen Bildern weit zurück)
   if (el.ownerDocument.timeline) a.startTime = performance.now();
 }

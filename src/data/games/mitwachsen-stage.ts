@@ -47,7 +47,9 @@ export type StageReady = { pack: string; key: string; ids: readonly (number | st
  * draußen vorher geschafft sein muss (ohne: nichts); `full`: die Leiste dieser Gegend muss voll sein, von jeder ihrer
  * Arten wohnt ein Tier zu Hause (#255 X1e, der Garten oben: „Ist die Höhlen-Leiste voll und Jonas hat geschlafen“; #255
  * X3e die Eisgrotte: „Bedingung: Eis-Leiste voll, dann schlafen“; #255 X4e die Glutküche: „Ist die Lava-Leiste voll und
- * Jonas hat geschlafen“);
+ * Jonas hat geschlafen“; #255 X5e das Wolkenschloss: „Wolken-Leiste voll“); `seen`: Jonas muss draußen schon einmal dort
+ * gewesen sein, gezählt an einem dieser gefundenen Dinge (gespeicherte Sehenswürdigkeiten `found`; #255 X5e das
+ * Wolkenschloss: „einmal auf der Sternwolke gewesen“, Glitzerbrunnen oder Sternenteich, die nur dort stehen);
  * `name` und `text` für die Liste im Menü, `wakes` der Satz beim Hochstellen, solange die Stufe nur diesen einen Ort öffnet
  */
 export type StagePlace = {
@@ -57,6 +59,7 @@ export type StagePlace = {
   gate: GateId;
   ready?: StageReady;
   full?: RegionId;
+  seen?: readonly string[];
   name: string;
   text: string;
   wakes: string;
@@ -130,9 +133,15 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     minAge: 4,
     world: 'wolken',
     gate: 'wolken',
+    // das Aufzug-Wölkchen wacht erst, wenn die Wolken-Leiste voll ist und Jonas einmal auf der Sternwolke war (#255 X5e,
+    // Hub-Seite „Hinein“: „Bedingung: Wolken-Leiste voll und einmal auf der Sternwolke gewesen“); dort stehen der
+    // Glitzerbrunnen und der Sternenteich, sie zählen, sobald er einen gefunden hat (mitwachsen-spielorte.ts)
+    full: 'wolken',
+    seen: ['wolken:brunnen', 'wolken:teich'],
     name: 'Das Wolkenschloss',
-    text: 'Hoch über den Wolken: springen und Glocken läuten, der hellste Ort im Spiel.',
-    wakes: 'Ab Stufe 4 kann Ihr Kind das Wolkenschloss betreten. Das Wölkchen wacht nach dem nächsten Schlafen auf.',
+    text: 'Hoch über den Wolken: springen und Glocken läuten, der hellste Ort im Spiel. Das Wölkchen wacht, wenn in der Wolkenwelt von jeder Art ein Tier zu Hause wohnt und Ihr Kind einmal auf der Sternwolke war.',
+    wakes:
+      'Ab Stufe 4 kann Ihr Kind das Wolkenschloss betreten. Das Wölkchen wacht nach dem nächsten Schlafen auf, wenn in der Wolkenwelt von jeder Art ein Tier zu Hause wohnt und Ihr Kind einmal auf der Sternwolke war.',
   },
   {
     id: 'biberbau',

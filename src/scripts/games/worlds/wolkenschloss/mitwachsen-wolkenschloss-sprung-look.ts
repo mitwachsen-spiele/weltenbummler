@@ -196,8 +196,11 @@ function pendelBody(
   };
 }
 
-/** Die Harfentöne der Landungen: je Lücke einen Ton höher (G5, A5, …), das Pendel-Wölkchen setzt sanft auf E5 ab */
-export const LANDUNG_HZ = [783.99, 880.0, 987.77] as const;
+/**
+ * Die Harfentöne der Landungen: je Lücke einen Ton höher (G5, A5), das Pendel-Wölkchen setzt sanft auf E5 ab. Genau zwei,
+ * so viele Lücken wie Hüpfkanten (#255 X5e: das dritte H5 lag außerhalb der C-Pentatonik und klang nie)
+ */
+export const LANDUNG_HZ = [783.99, 880.0] as const;
 /** Das weiche „puff“: ein tiefer, kurzer Sinus, sehr leise */
 const PUFF: Scored = [196.0, 0.18, 'sine', 0.03, 1, 0];
 

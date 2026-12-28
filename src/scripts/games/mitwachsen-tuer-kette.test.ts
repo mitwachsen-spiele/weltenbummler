@@ -79,19 +79,25 @@ afterEach(() => {
 });
 
 /**
- * Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e), des Eises (Eisgrotte, #255 X3e) und
- * der Lava-Welt (Glutküche, #255 X4e)
+ * Die Leisten, die hier voll sind: die der Grotte (für den Garten oben, #255 X1e), des Eises (Eisgrotte, #255 X3e), der
+ * Lava-Welt (Glutküche, #255 X4e) und der Wolkenwelt (Wolkenschloss, #255 X5e)
  */
-const FULL: readonly RegionId[] = ['hoehle', 'eis', 'lava'];
+const FULL: readonly RegionId[] = ['hoehle', 'eis', 'lava', 'wolken'];
+/** Gefunden: der Glitzerbrunnen auf der Sternwolke (das Wolkenschloss verlangt, dass Jonas dort war, #255 X5e) */
+const FOUND: readonly string[] = ['wolken:brunnen'];
 
-/** Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist; `full`: Gegenden mit voller Leiste */
+/**
+ * Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist; `full`: Gegenden mit voller Leiste, `found`: die
+ * gefundenen Sehenswürdigkeiten
+ */
 function night(
   packs: Packs,
   age: Age = 4,
   open: readonly GateId[] = ALL,
   full: readonly RegionId[] = FULL,
+  found: readonly string[] = FOUND,
 ): { packs: Packs; woke: InsideId[] } {
-  const after = wakeDoors(packs, age, open, full);
+  const after = wakeDoors(packs, age, open, full, found);
   return { packs: after, woke: awakeDoors(after).filter((id) => !awakeDoors(packs).includes(id)) };
 }
 /** Jonas geht in den Ort `id` hinein (wie `enter` in mitwachsen-inside-rules.ts, ohne gebaute Gegend) */
@@ -214,15 +220,41 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
     try {
       const packs = enter(night(FIRES).packs, 'pyramide');
       expect(STAGE_PLACES.find((p) => p.id === 'glutkueche')!.full).toBe('lava');
-      expect(chainNext(packs, 4, ALL, ['eis'])).toBe('wolkenschloss');
-      const r = night(packs, 4, ALL, ['eis', 'lichtung']); // andere volle Leisten zählen nicht
+      expect(chainNext(packs, 4, ALL, ['eis', 'wolken'], FOUND)).toBe('wolkenschloss');
+      const r = night(packs, 4, ALL, ['eis', 'lichtung', 'wolken']); // andere volle Leisten zählen nicht
       expect(r.woke).toEqual(['wolkenschloss']);
-      expect(night(enter(r.packs, 'wolkenschloss'), 4, ALL, ['eis']).woke).toEqual([]);
+      expect(night(enter(r.packs, 'wolkenschloss'), 4, ALL, ['eis', 'wolken']).woke).toEqual([]);
       // ist die Lava-Leiste später voll, kommt die Glutküche in einer eigenen Nacht dazu
       expect(night(enter(r.packs, 'wolkenschloss')).woke).toEqual(['glutkueche']);
     } finally {
       tryLive('lava', false);
       tryLive('wolken', false);
+    }
+  });
+
+  it('Wolkenschloss (#255 X5e): erst mit voller Wolken-Leiste und nach der Sternwolke; bis dahin übersprungen', () => {
+    on('pyramide', 'wolkenschloss', 'biberbau');
+    tryLive('wolken');
+    tryLive('wald');
+    try {
+      const packs = enter(night(FIRES).packs, 'pyramide');
+      expect(STAGE_PLACES.find((p) => p.id === 'wolkenschloss')!.full).toBe('wolken');
+      // ohne volle Leiste, ohne Sternwolke oder nur mit Dingen anderswo: übersprungen, der Biberbau ist dran
+      expect(chainNext(packs, 4, ALL, ['lichtung'], FOUND)).toBe('biberbau');
+      expect(chainNext(packs, 4, ALL, ['wolken'], [])).toBe('biberbau');
+      expect(chainNext(packs, 4, ALL, ['wolken'], ['wolken:trampolin', 'wolken:pusteblumen'])).toBe('biberbau');
+      const r = night(packs, 4, ALL, ['wolken'], ['wolken:trampolin']);
+      expect(r.woke).toEqual(['biberbau']);
+      expect(night(enter(r.packs, 'biberbau'), 4, ALL, ['wolken'], []).woke).toEqual([]);
+      // war Jonas später auf der Sternwolke (Teich oder Brunnen), kommt das Wolkenschloss in einer eigenen Nacht dazu
+      const later = night(enter(r.packs, 'biberbau'), 4, ALL, ['wolken'], ['wolken:teich']);
+      expect(later.woke).toEqual(['wolkenschloss']);
+      expect(morningDoor(later.packs)).toBe('wolkenschloss');
+      // ein waches Wölkchen schläft nicht wieder ein, auch wenn draußen etwas fehlt
+      expect(wakeDoors(later.packs, 4, ALL, [], [])).toBe(later.packs);
+    } finally {
+      tryLive('wolken', false);
+      tryLive('wald', false);
     }
   });
 
