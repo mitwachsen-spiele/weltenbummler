@@ -83,6 +83,19 @@ describe('Muster drinnen (P7): Band, Platten, Ecken', () => {
     expect(wallParts(ROOM, LOOK, true).every((p) => p[9]?.skin === 'sandstein')).toBe(true);
   });
 
+  it('Wände mit Note je Feld (#255 X5c, `WallAt`): Farbe, Oberseite und Muster dort, sonst das Aussehen', () => {
+    const at = (x: number) => (x === 0 ? { color: '#ffccdd', skin: 'platte3' as const } : undefined);
+    const walls = wallParts(ROOM, LOOK, true, 1, at);
+    expect(walls).toHaveLength(wallParts(ROOM, LOOK, true).length);
+    for (const p of walls) {
+      if (p[0] === 0) expect([p[6], p[7], p[9]?.skin]).toEqual(['#ffccdd', '#ffccdd', 'platte3']);
+      else expect([p[6], p[7], p[9]?.skin]).toEqual([LOOK.colors.wall, LOOK.colors.wallTop, 'sandstein']);
+    }
+    // einfache Wände: die Farbe bleibt, nur das Muster fällt weg
+    const plain = wallParts(ROOM, LOOK, false, 1, at);
+    expect(plain.filter((p) => p[0] === 0).every((p) => p[6] === '#ffccdd' && p[9] === undefined)).toBe(true);
+  });
+
   it('Platten: fein mit Muster `platte` ohne helle Kante, einfach ohne; jede Platte einer der Töne, fest je Feld', () => {
     const fine = floorParts(ROOM, LOOK, true);
     const plain = floorParts(ROOM, LOOK, false);

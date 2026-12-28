@@ -13,9 +13,15 @@
 // `quilt`), das Tor am Ende der Brücke (bis Schritt c zu: zwei Flügel aus Wolkenstein mit einem Rundbogen), dahinter
 // das Schloss mit seinen Türmen, weit hinter dem Tor, in Weiß und Pastell. Die Aufzug-Wölkchen sind Wesen
 // (mitwachsen-wolkenschloss-wesen-look.ts), die Pendel-Wölkchen gehören zum Sprung (-sprung-look.ts).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wolkenschloss: Tür und Zone 1 (#255 X5b)“)
+// Seit Schritt c (#255 X5c) die Zonen 2 und 3, das Schloss: Boden aus Platten von Wolkenstein (Muster `platte3` je Note),
+// Mauern aus Wolkenstein (`walls`: Muster `sandstein`, je Raum getönt: Hof und Torhalle weiß, rosa Turm rosa, lila Turm
+// lila), ohne Decke, mit Zinnen. Eine Note je Raum: der weite Hof mit einem Mosaik in Pastell, die Torhalle, das
+// Gästezimmer rosig, die Kissenkammer, der rosa Turm mit dem Sternenzimmer, der Wandelgang, der lila Turm, die
+// Sternbild-Kammer in Himmelblau. Die Dinge im Schloss liegen in mitwachsen-wolkenschloss-schloss.ts.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Wolkenschloss: Tür und Zone 1 (#255 X5b)“ und „Wolkenschloss:
+// Zonen 2 und 3 (#255 X5c)“)
 
-import type { Fine, Part } from '../../../../lib/games/front';
+import type { Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import {
   STEP,
@@ -25,45 +31,27 @@ import {
   type InsideNote,
   type LookGrid,
   type NoteAt,
+  type WallAt,
+  type WallNote,
 } from '../../mitwachsen-inside-look';
-import { placeCells, placeMap, placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { placeMap, placeRooms, placeUp, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { HIMMEL, KANTE, PENDEL_HALT, WOLKENSCHLOSS_PLACE, WOLKENSCHLOSS_STAIRS } from './mitwachsen-wolkenschloss';
-import { WOLKENSCHLOSS_BUILT } from './mitwachsen-wolkenschloss-bau';
+import { HIMMEL, KANTE, PENDEL_HALT, WOLKENSCHLOSS_PLACE } from './mitwachsen-wolkenschloss';
+import { OFFEN, WOLKENSCHLOSS_BUILT } from './mitwachsen-wolkenschloss-bau';
+import {
+  bett,
+  simse,
+  sternbildKammer,
+  sternMitte,
+  tuermeKulisse,
+  uebergaenge,
+  zinnen,
+} from './mitwachsen-wolkenschloss-schloss';
+import { CLOUD, QUILT, SOFT, WOLKENSCHLOSS_COLORS, cellsOn } from './mitwachsen-wolkenschloss-teile';
 import { WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
 
-/** Farben drinnen: Wolkenweiß, Pastell, Himmelblau, Dunst; Gold nur an den Hüpfkanten (Aktion) */
-export const WOLKENSCHLOSS_COLORS = {
-  wall: '#e9eef9',
-  wallTop: '#fbfcff',
-  floor: '#e6ecf8',
-  floorTop: '#fbfcff',
-  band: '#f7e4ee',
-  bandDot: '#d9cdf3',
-  lamp: '#fff6e0',
-  bracket: '#d9cdf3',
-  stair: '#f1ecfa',
-  dark: '#9fc6ec',
-  sky: '#bfe0fb',
-  haze: '#d6ebfc',
-  hazeSide: '#c4dcf4',
-  stone: '#f4f1fb',
-  stoneShade: '#ddd7ef',
-  gate: '#e8e1f6',
-  gateTop: '#f6f2fd',
-  ring: '#d9cdf3',
-  ringTop: '#e8dff8',
-  pink: '#f7d3e6',
-  lilac: '#dccff5',
-  mint: '#cdeedd',
-  roof: ['#f7c6d9', '#cdbff0', '#bfe0fb'],
-  quilt: ['#f7c6d9', '#cdeedd', '#fff0b8', '#d9cdf3'],
-  rainbow: ['#f9cfd8', '#fde0c2', '#fff2bc', '#d6f1d6', '#cfe4fb', '#e0d4f7'],
-} as const;
+export { WOLKENSCHLOSS_COLORS };
 const C = WOLKENSCHLOSS_COLORS;
-const SOFT: Fine = { noShadow: true };
-const QUILT: Fine = { skin: 'quilt', noShadow: true };
-const CLOUD: Fine = { skin: 'schnee', noShadow: true };
 
 /**
  * Note je Stück der Wolkenwege: die breite Wolke an der Tür weiß, die Wege zwischen den Lücken mit einem Hauch Rosa, der
@@ -77,6 +65,17 @@ const STUECKE = {
   // der Dunst ohne feines Muster (`plain`): weite Fläche, von weitem; das Muster kostete in 3D die meiste Zeit je Bild
   dunst: { floor: [C.haze, '#d0e7fb', '#dbeefd'], side: C.hazeSide, plain: true },
   fern: { floor: ['#e3f1fd', '#e6f2fd'], side: C.hazeSide, plain: true },
+  // seit Schritt c das Schloss: Platten aus Wolkenstein; der Hof mit einem Mosaik in Pastell, die Torhalle hell, das
+  // Gästezimmer rosig, die Kissenkammer gesteppt, der rosa Turm mit dem Sternenzimmer, der Wandelgang, der lila Turm,
+  // die Sternbild-Kammer himmelblau
+  hof: { floor: ['#f6f3fb', '#f2eff9', '#f9f6fc'], side: C.stoneShade, mosaic: '#f3dcea', skin: 'platte3' },
+  torhalle: { floor: ['#f7f5fc', '#f3f1fa'], side: C.stoneShade, skin: 'platte3' },
+  gaeste: { floor: ['#fbe9f1', '#f8e4ee', '#fcedf4'], side: C.stoneShade, skin: 'platte3' },
+  kissenkammer: { floor: ['#fbe3ef', '#f3e9fb'], side: C.stoneShade, skin: 'quilt' },
+  rosa: { floor: ['#f8e3ec', '#f5dee9', '#faeaf1'], side: '#e8cfdc', mosaic: '#f0d4e2', skin: 'platte3' },
+  wandelgang: { floor: ['#f3eefa', '#efe9f8'], side: C.stoneShade, skin: 'platte3' },
+  lila: { floor: ['#ece5f8', '#e8e0f6', '#f0eafa'], side: '#d6cbec', mosaic: '#dcd0f2', skin: 'platte3' },
+  sternkammer: { floor: ['#dfe6fa', '#dae2f8'], side: '#c8d2ee', skin: 'platte3' },
 } as const satisfies Record<string, InsideNote>;
 /** Ein Stück der Wolkenwege: eins der festen oder ein Streifen der Brücke (0 bis 5, von links) */
 export type WolkenschlossOrt = keyof typeof STUECKE | `bruecke-${number}`;
@@ -91,11 +90,34 @@ const WOLKE_AB = 21;
 const BRUECKE = { from: 1, to: 4 } as const;
 
 /**
- * Welches Stück ist ein Feld im Plan der Wolkenwege (Spalte, Zeile wie im Text)? Himmel: der Dunst (nah an den Wegen)
- * oder blasser weiter draußen; die Brücke oben (Zeilen 1 bis 4) in Streifen je Spalte; der Kissengarten rechts (ab
- * Spalte 20 in den Zeilen 11 bis 16); unten die breite Wolke; dazwischen die Wege
+ * Welcher Raum ist ein Feld im Plan des Schlosshofs (#255 X5c)? Unten (ab Zeile 29) links das Gästezimmer (bis Spalte
+ * 18), rechts die Torhalle; ganz links die Kissenkammer (Zeilen 24 und 25, bis Spalte 4); sonst der weite Hof
  */
-export function ortOf(c: number, r: number): WolkenschlossOrt {
+function hofOrt(c: number, r: number): WolkenschlossOrt {
+  if (r >= 29) return c <= 18 ? 'gaeste' : 'torhalle';
+  if (r >= 24 && r <= 25 && c <= 4) return 'kissenkammer';
+  return 'hof';
+}
+
+/**
+ * Welcher Raum ist ein Feld im Plan der Türme (#255 X5c)? Unten die Sternbild-Kammer (ab Zeile 19), links der rosa Turm
+ * (bis Spalte 14), dann der Wandelgang (bis Spalte 20), rechts der lila Turm
+ */
+function turmOrt(c: number, r: number): WolkenschlossOrt {
+  if (r >= 19) return 'sternkammer';
+  if (c <= 14) return 'rosa';
+  return c <= 20 ? 'wandelgang' : 'lila';
+}
+
+/**
+ * Welches Stück ist ein Feld im Plan (Spalte, Zeile wie im Text, Zone)? In den Wolkenwegen: Himmel ist der Dunst (nah an
+ * den Wegen) oder blasser weiter draußen; die Brücke oben (Zeilen 1 bis 4) in Streifen je Spalte; der Kissengarten
+ * rechts (ab Spalte 20 in den Zeilen 11 bis 16); unten die breite Wolke; dazwischen die Wege. Seit Schritt c die Räume
+ * von Schlosshof und Türmen
+ */
+export function ortOf(c: number, r: number, floor: string = OFFEN): WolkenschlossOrt {
+  if (floor === 'schlosshof') return hofOrt(c, r);
+  if (floor === 'tuerme') return turmOrt(c, r);
   const ch = WOLKENWEGE.rows[r]?.[c];
   if (ch === HIMMEL || ch === undefined) return c < 6 || c > 21 || r > 29 ? 'fern' : 'dunst';
   if (r >= BRUECKE.from && r <= BRUECKE.to) return `bruecke-${Math.max(0, Math.min(5, c - 11))}`;
@@ -115,10 +137,6 @@ export function wolkenschlossNotes(world: World, grid: LookGrid): NoteAt {
     return o && WOLKENSCHLOSS_NOTES[o];
   };
 }
-
-/** Felder eines Zeichens in den gebauten Zonen auf der Karte (neutral `placeCells`) */
-const cellsOn = (world: World, ch: string, floor?: string) =>
-  placeCells(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE, WOLKENSCHLOSS_BUILT, ch, floor);
 
 /** Die goldenen Hüpfkanten: eine schmale goldene Platte am Rand zur Lücke hin, dazu ein goldener Saum am Feld */
 function kanten(world: World, grid: LookGrid): Part[] {
@@ -153,10 +171,13 @@ function halte(world: World, grid: LookGrid): Part[] {
   });
 }
 
-/** Die Kissen im Kissengarten: weiche Kissen in Pastell rings um das Feld `G` (Muster `quilt`), eins zum Draufsetzen */
+/**
+ * Die Kissen im Kissengarten und (seit Schritt c) in der Kissenkammer: weiche Kissen in Pastell rings um das Feld `G`
+ * oder `C` (Muster `quilt`), eins zum Draufsetzen
+ */
 function kissen(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
-  for (const [gx, gy] of cellsOn(world, 'G')) {
+  for (const [gx, gy] of [...cellsOn(world, 'G'), ...cellsOn(world, 'C')]) {
     const h = grid.cell(gx, gy).h;
     let i = 0;
     for (let dx = -1; dx <= 1; dx++)
@@ -173,28 +194,6 @@ function kissen(world: World, grid: LookGrid): Part[] {
     // auf dem Feld selbst ein großes, rundes Kissen (zwei Lagen), auf das Jonas sich stellen kann
     out.push([gx + 0.08, gy + 0.08, h, 0.84, 0.84, 0.1, C.pink, C.pink, undefined, QUILT]);
   }
-  return out;
-}
-
-/**
- * Das Tor `U` am Ende der Regenbogenbrücke, bis Schritt c zu: zwei Flügel aus Wolkenstein in einem Rundbogen, in der
- * Mitte ein Spalt mit warmem Licht; fest, man stößt sanft dagegen
- */
-function tor(world: World, grid: LookGrid): Part[] {
-  const out: Part[] = [];
-  const up = placeUp(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE);
-  for (const ch of stairsClosed(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT))
-    for (const [x, y] of cellsOn(world, ch)) {
-      const h = grid.cell(x, y).h;
-      const [bx, by, bw, bd] = faceBox(x, y, up, 0.3);
-      out.push([bx, by, h, bw, bd, 2.0, C.gate, C.gateTop]);
-      const [sx, sy, sw, sd] = faceBox(x, y, up, 0.32, 0.8);
-      out.push([sx, sy, h + 2.0, sw, sd, 0.35, C.stone, C.stone]);
-      // Beschlag quer: blasses Lila
-      const [rx, ry, rw, rd] = faceBox(x, y, up, 0.33);
-      out.push([rx, ry, h + 0.6, rw, rd, 0.08, C.lilac, C.lilac]);
-      out.push([rx, ry, h + 1.4, rw, rd, 0.08, C.lilac, C.lilac]);
-    }
   return out;
 }
 
@@ -257,9 +256,41 @@ export const wolkenschlossThings = (world: World, grid: LookGrid): Part[] => [
   ...kanten(world, grid),
   ...halte(world, grid),
   ...kissen(world, grid),
-  ...tor(world, grid),
+  ...uebergaenge(world, grid),
   ...schloss(world, grid),
+  // seit Schritt c: das Schloss
+  ...zinnen(world, grid),
+  ...bett(world, grid),
+  ...simse(world, grid),
+  ...sternMitte(world, grid),
+  ...sternbildKammer(world, grid),
+  ...tuermeKulisse(world, grid),
 ];
+
+/** Mauern aus Wolkenstein je Raum (seit Schritt c): Hof und Torhalle weiß, rosa Turm rosa, lila Turm lila */
+const MAUERN: Readonly<Record<'hof' | 'rosa' | 'lila', WallNote>> = {
+  hof: { color: C.mauer, top: C.mauerTop, skin: 'sandstein' },
+  rosa: { color: C.rosa, top: C.rosaTop, skin: 'sandstein' },
+  lila: { color: C.lila, top: C.lilaTop, skin: 'sandstein' },
+};
+
+/**
+ * Note je Wand-Feld (`InsideLook3D.walls`): in den Wolkenwegen der weiche Wulst (die Farben des Aussehens), im Schloss
+ * Wolkenstein in der Tönung des Raums daneben (der Turm, an dessen Boden sie steht), sonst weiß
+ */
+export function wolkenschlossWalls(world: World, grid: LookGrid): WallAt {
+  const orte = wolkenschlossOrte(world, grid);
+  return (x, y) => {
+    const zone = zoneOf(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE, [x, y]);
+    if (!zone || zone === OFFEN) return undefined;
+    for (const [dx, dy] of [...Object.values(STEP), [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const o = orte.get(`${x + dx},${y + dy}`);
+      if (o === 'rosa' || o === 'sternkammer') return MAUERN.rosa;
+      if (o === 'lila') return MAUERN.lila;
+    }
+    return MAUERN.hof;
+  };
+}
 
 /** Aussehen des Wolkenschlosses drinnen für die neutrale Szene */
 export const WOLKENSCHLOSS_LOOK: InsideLook3D = {
@@ -278,6 +309,7 @@ export const WOLKENSCHLOSS_LOOK: InsideLook3D = {
   wallReach: 2,
   things: wolkenschlossThings,
   notes: wolkenschlossNotes,
+  walls: wolkenschlossWalls,
   lift: () => 1,
   open: C.sky,
   fog: { from: 12, far: 30 },

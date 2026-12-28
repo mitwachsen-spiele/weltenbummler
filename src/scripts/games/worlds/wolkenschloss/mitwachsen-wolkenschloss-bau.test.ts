@@ -1,8 +1,8 @@
 // Wolkenschloss, Schritt b „Tür und Zone 1“ (#255 X5b, Plan docs/games/wolkenschloss.md): die Wolkenwege gebaut an der
-// Stelle weit weg, Tür hinein und hinaus, Raus- und Mond-Knopf (bis Schritt c ohne Bett drinnen: ins Wolkenbett
-// draußen), der Sprung geradeaus über die zwei Lücken, die Pendel-Wölkchen, das Aufzug-Wölkchen an der Tür und das
-// Aussehen. Nur mit `tryInside('wolkenschloss')`; ohne Schalter prüft mitwachsen-wolkenschloss-live.test.ts den
-// Abdruck, die Tür draußen ebenso.
+// Stelle weit weg, Tür hinein und hinaus, Raus- und Mond-Knopf (seit Schritt c ins Himmelbett im Hof), der Sprung
+// geradeaus über die zwei Lücken, die Pendel-Wölkchen, das Aufzug-Wölkchen an der Tür und das Aussehen. Nur mit
+// `tryInside('wolkenschloss')`; ohne Schalter prüft mitwachsen-wolkenschloss-live.test.ts den Abdruck, die Tür draußen
+// ebenso. Hof und Türme (Schritt c) prüft mitwachsen-wolkenschloss-schloss.test.ts.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../../../data/games/mitwachsen-geheimorte';
@@ -39,7 +39,6 @@ import {
 } from './mitwachsen-wolkenschloss-sprung-look';
 import { WOLKENSCHLOSS_ARTEN, wolkenschlossWesenOf } from './mitwachsen-wolkenschloss-wesen';
 import { lachtNow, wolkenschlossWesenBodies, wolkenschlossWesenScore } from './mitwachsen-wolkenschloss-wesen-look';
-import { WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
 
 beforeEach(() => tryInside('wolkenschloss'));
 afterEach(() => tryInside('wolkenschloss', false));
@@ -81,7 +80,7 @@ const AT = { now: 0, frac: 0, reduced: false, lit: true };
 
 describe('Bau: die Wolkenwege an der Stelle weit weg (#255 X5b)', () => {
   it.each([1, 42, 96, 7])(
-    'Seed %i: nur Felder des Platzes; kein Bett drinnen, das Zuhause ist das Wolkenbett',
+    'Seed %i: nur Felder des Platzes; seit Schritt c das Himmelbett drinnen, darin das Zuhause',
     (seed) => {
       const w = world(seed);
       expect(w.worlds).toContain('wolkenschloss');
@@ -89,26 +88,29 @@ describe('Bau: die Wolkenwege an der Stelle weit weg (#255 X5b)', () => {
       const way = w.insides!.get('wolkenschloss')!;
       const inSlot = ([x, y]: readonly [number, number]) =>
         x >= area.x0 && x <= area.x1 && y >= area.y0 && y <= area.y1;
-      for (const p of [...way.inner, ...way.landing]) {
+      for (const p of [...way.inner, ...way.landing, w.homes.wolkenschloss.bed]) {
         expect(inSlot(p), key(p)).toBe(true);
         expect(w.realm(...p)).toBe('wolkenschloss');
       }
-      expect(w.homes.wolkenschloss.bed).toEqual(w.homes.wolken.bed);
+      expect(w.cell(...w.homes.wolkenschloss.bed)).toMatchObject({ deco: 'bed', solid: true });
+      expect(w.homes.wolkenschloss.bed).not.toEqual(w.homes.wolken.bed);
       expect(way.inward).toBe('n');
-      expect(way.stairs.size).toBe(0);
+      expect(way.stairs.size).toBe(8); // Tor `U` und Wendeltreppe `V`, je zwei Felder auf beiden Seiten
     },
   );
 
-  it('gebaut sind nur die Wolkenwege; das Tor zum Schlosshof ist zu (Schritt c)', () => {
-    expect(WOLKENSCHLOSS_BUILT.map((f) => f.id)).toEqual(['wolkenwege']);
-    expect(stairsBuilt(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT)).toEqual([]);
-    expect([...stairsClosed(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT)]).toContain('U');
+  it('gebaut sind Wolkenwege, Hof und Türme; Tor und Wendeltreppe offen, die Treppe in den Glockensaal zu (Schritt d)', () => {
+    expect(WOLKENSCHLOSS_BUILT.map((f) => f.id)).toEqual(['wolkenwege', 'schlosshof', 'tuerme']);
+    expect(stairsBuilt(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
+    expect([...stairsClosed(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT)]).toEqual(['W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    expect(open).toHaveLength(planArea(WOLKENWEGE, (ch) => WALK.has(ch) && ch !== 'U'));
-    for (const p of wolkenschlossCells(w, 'U'))
+    const walk = (ch: string) => WALK.has(ch) && ch !== 'W' && ch !== 'B';
+    expect(open).toHaveLength(WOLKENSCHLOSS_BUILT.reduce((n, f) => n + planArea(f, walk), 0));
+    for (const p of wolkenschlossCells(w, 'W'))
       expect(w.cell(...p)).toMatchObject({ solid: true, region: 'wolkenschloss' });
+    for (const p of wolkenschlossCells(w, 'U')) expect(w.cell(...p).solid).toBe(false);
   });
 
   it('Felder: Wolke auf ihrer Höhe, der Wulst eine halbe Stufe höher, der Himmel fest und tief unten (der Dunst)', () => {
@@ -180,13 +182,13 @@ describe('Hinein und hinaus (#255 X5b)', () => {
     expect(w.realm(s.player.x, s.player.y)).toBe('wolken');
   });
 
-  it('Mond-Knopf am Abend: ins Wolkenbett draußen (bis Schritt c), nicht tagsüber', () => {
+  it('Mond-Knopf am Abend: seit Schritt c ins Himmelbett im Hof, auch aus den Wolkenwegen; nicht tagsüber', () => {
     const w = world();
     const deep = wolkenschlossCells(w, '3')[0]!;
     expect(go(w, at(w, deep), { type: 'mond' }).s.sleeping).toBe(false);
     const { s } = go(w, at(w, deep, true), { type: 'mond' });
     expect(s.sleeping).toBe(true);
-    expect([s.player.x, s.player.y]).toEqual([...w.homes.wolken.bed]);
+    expect([s.player.x, s.player.y]).toEqual([...w.homes.wolkenschloss.bed]);
     const morning = go(w, { ...s, tick: s.tick + SLEEP_LOCK + 1 }, { type: 'move', dir: 's' }).s;
     expect(morning.sleeping).toBe(false);
   });
@@ -411,11 +413,10 @@ describe('Das Aufzug-Wölkchen an der Tür, das erste Wesen (#255 X5b)', () => {
     const nah = events.filter((e) => e.type === 'innenwesen');
     expect(nah).toHaveLength(1);
     expect(wolkenschlossWesenScore(nah[0] as never)).toEqual([]);
-    const shown = wolkenschlossWesenBodies(s, w, AT);
-    expect(shown).toHaveLength(1);
-    expect(shown[0]!.key).toBe('innen:aufzug:lacht');
+    const tuer = (at: typeof AT) => wolkenschlossWesenBodies(s, w, at).find((x) => x.id === 'innen:aufzug-tuer');
+    expect(tuer(AT)!.key).toBe('innen:aufzug:lacht');
     expect(lachtNow({ near: s.tick }, s.tick + WOLKENSCHLOSS_ARTEN.aufzug.answer)).toBe(false);
-    expect(wolkenschlossWesenBodies(s, w, { ...AT, reduced: true })[0]!.key).toBe('innen:aufzug:wach');
+    expect(tuer({ ...AT, reduced: true })!.key).toBe('innen:aufzug:wach');
   });
 });
 

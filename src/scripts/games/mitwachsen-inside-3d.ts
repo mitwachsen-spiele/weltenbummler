@@ -219,15 +219,16 @@ export class InsideScene {
     const add = <T extends Object3D>(m: T) => (this.scene.add(m), objects.push(m), m);
     // Wände, Band und Boden fein und einfach (Elternschalter „einfache Wände“), beide in der Note ihres Orts
     const note = look.notes?.(world, grid);
+    const wallAt = look.walls?.(world, grid); // #255 X5c: Farbe und Muster je Wand-Feld
     // das Mauerwerk dahinter (steil von oben sieht man seine Oberseite, Review P8: sonst eine große, glatte Fläche):
     // fein mit dem Sandstein wie die Wände am Gang, ohne Ausblenden (weit weg); einfach ohne Muster
     const ring = new Set(wallsNear(grid).map(([x, y]) => `${x},${y}`));
     const behind = (fine: boolean) =>
-      wallParts(grid, look, fine, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
+      wallParts(grid, look, fine, look.wallReach, wallAt).filter((p) => !ring.has(`${p[0]},${p[1]}`));
     const walls = [true, false].map((fine) => [
       add(
         chunkMesh(
-          [...wallParts(grid, look, fine), ...bandParts(grid, look, fine, note)],
+          [...wallParts(grid, look, fine, 1, wallAt), ...bandParts(grid, look, fine, note)],
           fine ? this.fineMat : this.wallMat,
         ),
       ),

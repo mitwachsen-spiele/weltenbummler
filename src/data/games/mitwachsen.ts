@@ -347,8 +347,8 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     // eine Gegend in einer Gegend (`within`) an der Stelle weit weg (`far`, ihr Platz `FAR_SLOTS.wolkenschloss`), ohne
     // Tor, ohne Platz. Die Wolkenwelt meldet ihre Tür (`Kessel.doors`, das Aufzug-Wölkchen am Rand der Kuschelwolke),
     // gebaut wird es nur mit dem Schalter `WOLKENSCHLOSS_LIVE` (aus) und seinem Paket (worlds/wolkenschloss/). Das
-    // Himmelbett im Gästezimmer des Schlosshofs kommt mit Schritt c; bis dahin ist das Wolkenbett draußen das Bett
-    // (`homeIn`). Keine Tiere der Leiste: Seine Wesen bringt das Paket
+    // Himmelbett steht seit Schritt c im Gästezimmer des Schlosshofs (Zuhause drinnen). Keine Tiere der Leiste: Seine
+    // Wesen bringt das Paket
     animals: [],
     herd: 0,
     within: 'wolken',

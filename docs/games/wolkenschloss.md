@@ -2,7 +2,7 @@
 
 Der Geheimort der Wolkenwelt, X5 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Das Wolkenschloss“ (Skizzen 6a und 6b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3) und die Glutküche ([glutkueche.md](glutkueche.md), X4).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Aufzug-Wölkchen am Rand der Kuschelwolke, die Wolkenwege mit Aussehen, Regeln, Sprung, Pendel-Wölkchen und dem Aufzug-Wölkchen an der Tür, erste Messung), alles hinter dem eigenen Schalter `WOLKENSCHLOSS_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wolken&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Aufzug-Wölkchen am Rand der Kuschelwolke, die Wolkenwege mit Aussehen, Regeln, Sprung, Pendel-Wölkchen und dem Aufzug-Wölkchen an der Tür, erste Messung), Schritt c gebaut (Schlosshof mit dem Himmelbett und die zwei Türme, die Pusteln, das kleine Aufzug-Wölkchen, die Windharfe und das Sternbild), alles hinter dem eigenen Schalter `WOLKENSCHLOSS_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wolken&innen=1` (seit Schritt c wacht man im Himmelbett auf). Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -141,3 +141,57 @@ Fein wurde es um 10 bis 25 % schneller (am Weg 7,4 → 9,2, am Kissengarten 5,2 
 - **Der Sprung über das Bild, mit eigener Sprung-Kamera:** Die Regeln setzen Jonas gleich aufs Ziel und halten ihn 0,7 s fest; das Bild führt ihn auf dem Bogen (der Körper `carry`) und sagt der Kamera, wie sie steht (`RideBody.cam`). So bleibt die Kamera neutral und kennt keinen Sprung. Bei reduzierter Bewegung blendet die Spielseite kurz ab (`fade` am Ereignis des Abhebens), wie die Hub-Seite es will; sonst lässt sie Abblenden bei reduzierter Bewegung aus, Abblenden ist aber keine Bewegung.
 - **Erstes Wesen das Aufzug-Wölkchen:** In Zone 1 nennt die Hub-Seite das Wölkchen, das absetzt; Pusteln (Hof) und Federvögelchen (bei den Federn) kommen mit ihren Zonen. Die Pendel-Wölkchen sind dieselbe Art im Kleinen.
 - **Das Schloss als Kulisse:** Hinter dem Tor liegt bis Schritt c nur Himmel; damit Jonas sieht, wohin die Wege führen, steht dort das Schloss als Bild (es ist kein Feld).
+
+## Schritt c: Zonen 2 und 3
+
+Spec: Abschnitt „Wolkenschloss: Zonen 2 und 3 (#255 X5c)“. Alles weiter hinter `WOLKENSCHLOSS_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich (`mitwachsen-wolkenschloss-live.test.ts`).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `WOLKENSCHLOSS_BUILT` sind jetzt Wolkenwege, Schlosshof und Türme. Das Tor `U` und die Wendeltreppe `V` sind offen (je zwei Felder auf beiden Seiten, kurzes Abblenden), die Treppe `W` in den Glockensaal bleibt bis Schritt d zu. Im Schloss ist `#` Mauer aus Wolkenstein, `MAUER_UP` (2) über dem Boden, ohne Decke; in den Wolkenwegen bleibt der weiche Wulst. Neu und neutral: `buildInside` gibt `cellOf` die Kennung der Zone mit | worlds/wolkenschloss/mitwachsen-wolkenschloss-bau.ts, mitwachsen-inside.ts |
+| Himmelbett | im Gästezimmer gleich hinter dem Tor (`bed: 'drinnen'`, sobald der Hof gebaut ist): Mond-Knopf, Schlaf, Aufwachen und Neustart dort, auch aus den Wolkenwegen (so muss Jonas nie über die Hüpfkanten zurück). Bild: weißer Rahmen, himmelblaue Decke, vier lila Pfosten, ringsum ein rosa Himmel, offen nach oben, davor ein runder rosa Teppich | -bau.ts, -schloss.ts (`himmelbettParts`) |
+| Aussehen | Böden aus Platten von Wolkenstein (neutral neu `InsideNote.skin`: Muster je Note, hier `platte3`), eine Note je Raum: der weite Hof mit einem Mosaik in Pastell, die Torhalle, das Gästezimmer rosig, die Kissenkammer gesteppt, der rosa Turm mit Mosaik, der Wandelgang, der lila Turm, die Sternbild-Kammer himmelblau. Mauern aus Wolkenstein (Muster `sandstein`), je Raum getönt: Hof weiß, rosa Turm rosa, lila Turm lila (neutral neu `InsideLook3D.walls`, `WallNote`, `wallParts` mit `wallAt`); auf jeder Mauer neben einem Boden jedes zweite Feld eine Zinne | -look.ts (`wolkenschlossWalls`, `ortOf`), -schloss.ts (`zinnen`) |
+| Dinge | Über den offenen Übergängen ein Rundbogen aus Wolkenstein mit lila und rosa Rand, am Tor der Wolkenwege dazu die zwei Flügel weit offen, an der Wendeltreppe drei Stufen, die in die Wand hinaufdrehen; die Treppe in den Glockensaal mit geschlossenen Flügeln. Helle Simse in der Mauer des Hofs, ein Stern aus Platten in der Mitte des Sternenzimmers (blasses Gelb, kein Gold), in der Sternbild-Kammer ein gemaltes Sternbild an der Wand am Ende, in der Kissenkammer Kissen wie im Kissengarten. Hinter dem Hof ragen der rosa und der lila Turm als Kulisse auf. Kein Gold im Schloss (nichts davon ist eine Aktion) | -schloss.ts (`uebergaenge`, `simse`, `sternMitte`, `sternbildKammer`, `tuermeKulisse`), -look.ts (`kissen`) |
+| Pusteln | fünf kleine Wolken auf den Simsen `p` (zwei in der Westwand, drei über der Torhalle), Augen zu. Bleibt Jonas höchstens 3 Felder vor einer stehen (genau 1 s still, `State.still`, so geschieht es einmal je Stehenbleiben), pustet sich die nächste in eine Form aus kleinen Würfeln, die ihn ansieht: Herz, Stern oder Alpaka (fest aus Pustel und Takt), 2,5 s lang, dann schläft sie wieder. Läuft er in den Sims, antwortet sie ebenso. Still (weniger Bewegung): die Form gleich ganz | -wesen.ts (`pustelTick`, `withPusteln`), -wesen-look.ts (`pustelParts`, `formOf`, `growOf`) |
+| Kleines Aufzug-Wölkchen | im Halt `q` in der Wand der Torhalle (dort kommt mit Schritt d der Geheimweg an), Blick in den Hof, ohne Gold; lächelt still, wenn Jonas auf 3 Schritte nah kommt | -wesen.ts, -wesen-look.ts |
+| Windharfe | ein Rahmen aus lila Holz mit sieben Saiten an der Nordwand des lila Turms (`H`). Kommt Jonas auf 3 Schritte heran, klingt sie einmal je Besuch (`near`), die Saiten leuchten nacheinander auf; läuft er hinein, klingt sie wieder | ebenda (`harfeParts`) |
+| Sternbild | hoch über dem Sternenzimmer, vor seiner Mitte, sieben blasse Sterne. Tritt Jonas auf die Mitte `m` (`steppedOn`), leuchten sie auf, mit feinen Linien dazwischen, 6 s, dann verblassen sie; einmal je Hineintreten | ebenda (`sternbildParts`, `sternGlow`) |
+| Blick hinein | `?entwickler=wolken&innen=1`: Die Figur wacht jetzt im Himmelbett auf (`glimpse` nimmt das Zuhause des Orts) | mitwachsen-dev.ts (unverändert) |
+
+Neu und neutral (aus der Glutküche hierher, ohne Kopie): `BACK`, `floorsBeside` und `across` liegen jetzt in mitwachsen-inside-look.ts; die Glutküche reicht sie nur weiter.
+
+### Alle Töne im Wolkenschloss (seit Schritt c)
+
+Wie in Schritt b, dazu (alle nur als Antwort, Sinus, leise, C-Pentatonik, höher als in den Wolkenwegen: „Töne steigen mit der Höhe“):
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Pustel | wenn sie sich in eine Form pustet (Stehenbleiben oder Hineinlaufen) | ein weiches „puff“ E4 0,2 s (0,018), dann C6 0,7 s (0,016) |
+| Windharfe | einmal je Besuch beim Vorbeigehen, sonst beim Hineinlaufen | C6 D6 E6 G6 A6 nacheinander (je 0,09 s), 0,9 s, 0,013 |
+| Sternbild | beim Hineintreten in die Mitte | G6 A6 C7 nacheinander (je 0,22 s), 1,2 s, 0,01 |
+| Aufzug-Wölkchen (beide) | – | still |
+
+Nichts klingt in regelmäßigen Abständen: Eine Minute vor einer Pustel stehen bringt eine Antwort, zehn Minuten im lila Turm eine Harfe.
+
+### Messung von Schritt c (Container)
+
+Gemessen am 28.12.2026 im Container (Software-WebGL, zwei Kerne mit `taskset -c 0,1`, Seed 1, 1024 × 768), `ORT=wolkenschloss SPOTS=hof,gaeste,turm,lila node scripts/measure-inside.ts`. Wie in Schritt b sagen die Zahlen in 3D wenig über das Tablet; sie vergleichen die Stellen untereinander und mit Schritt b.
+
+| Stelle | 3D fein: Stand / Gehen (Bilder je s, Aufrufe) | 3D einfach: Stand / Gehen | 2D: Stand / Gehen (ms je Bild) |
+| --- | --- | --- | --- |
+| Schlosshof, Blick nach Norden | 7,2 (12) / 4,4 (42, höchstens 67) | 25,2 / 12,9 | 59,1 (1,22) / 59,9 (1,19) |
+| Absatz des Tors, Blick zum Himmelbett | 5,0 (66) / 4,9 (65) | 13,9 / 13,7 | 59,9 (1,03) / 59,5 (1,21) |
+| rosa Turm, Blick zum Sternbild | 6,0 (25) / 6,4 (21) | 19,2 / 23,9 | 60 (1,33) / 59,3 (1,43) |
+| lila Turm, vor der Windharfe | 5,7 (21) / 9,6 (17) | 15,3 / 23,4 | 60 (1,17) / 60 (1,18) |
+
+Zum Vergleich Schritt b (Wolkenwege, gleiche Maschine): 3D fein 6 bis 15, einfach 15 bis 33 Bilder je s, 2D 60. In 2D bleibt alles bei 60 Bildern je s und gut 1 ms je Bild. In 3D liegen Hof und Türme im Bereich der Wolkenwege. Am Tor sind es die meisten Zeichenaufrufe (66, bisher höchstens 37), weil Bogen, Flügel, Himmelbett, Simse, Pusteln und das kleine Aufzug-Wölkchen zugleich im Blick sind. Das ist die erste Stelle für den Feinschliff in Schritt e, mit der Zahl vom Tablet (zum Beispiel die Dinge eines Raums zu einem Stück zusammenfassen).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Gebaut ohne die Zahl vom Tablet:** Nach Schritt b stand hier, die Zonen 2 bis 4 begännen erst mit der Zahl vom Tablet. Das Issue sagt aber „Wir warten nicht auf Jonas' Pyramiden-Test“, und der Schalter bleibt aus; darum ist c gebaut. Im Schloss stehen Mauern, die den weiten Blick begrenzen, und die Böden haben das leichtere Muster `platte3` statt `schnee`; die Frage nach den Wolkenwegen bleibt für den Feinschliff (Schritt e) mit der Zahl vom Tablet offen.
+- **Das Federvögelchen kommt mit der Geschichte (Schritt d):** Die Hub-Seite sagt, es „zeigt, wo die nächste Feder liegt“. Ohne Federn zum Tragen hätte es nichts zu zeigen; die Federn liegen darum in c noch nicht aus. In Hof und Türmen antworten die Pusteln, das kleine Aufzug-Wölkchen, die Windharfe und das Sternbild.
+- **Pusteln nach 1 s Stehen, die nächste:** „Bleibt Jonas stehen“ heißt hier 1 s ohne Schritt höchstens 3 Felder vor einer; es pustet nur die nächste, damit nicht drei Töne zugleich klingen. Die Form wechselt fest (Herz, Stern, Alpaka), nie zufällig.
+- **Die Windharfe mit `near`:** „klingt einmal, wenn er an ihr vorbeigeht“: einmal je Besuch, wenn er auf 3 Schritte herankommt (der Weg durch den lila Turm führt 3 Felder an ihr vorbei); danach nur, wenn er in sie hineinläuft.
+- **Das Sternbild am Himmel über dem Turm:** Der Turm hat keine Decke; die Sterne stehen 2,5 Felder hoch und 3,5 Felder vor der Mitte (nach Norden, `STERNBILD_VOR`). Genau über der Mitte sah man sie im Bild über der Schulter nicht (gemessen am Bild); so stehen sie vor Jonas, wenn er von Süden auf die Mitte tritt, und man sieht sie schon blass vom Eingang des Turms.
+- **Das kleine Aufzug-Wölkchen schon jetzt:** Es wohnt im Hof und ist eins der drei Wesen der Hub-Seite; in Schritt d bringt es Jonas über den Geheimweg hierher.
+- **Mauern 2 hoch, Zinnen obenauf:** wie die Wände der anderen Orte, damit die Kamera über der Schulter gleich arbeitet; die Zinnen machen sie zum Schloss.

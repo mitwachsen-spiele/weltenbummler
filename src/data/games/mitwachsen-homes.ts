@@ -173,8 +173,7 @@ export const HOMES: Record<RegionId, HomePlan> = {
   },
   wolkenschloss: {
     // Das Gästezimmer des Wolkenschlosses mit dem Himmelbett (#255 X5, Plan docs/games/wolkenschloss.md): gleich hinter
-    // dem Tor im Schlosshof, gebaut mit Schritt c. Bis dahin (Schritt b) hat das Schloss kein Bett drinnen: Sein Zuhause ist
-    // das der Wolkenwelt (`homeIn`, mitwachsen-ferne.ts), man schläft und wacht im Wolkenbett nah am Aufzug-Wölkchen.
+    // dem Tor im Schlosshof, gebaut seit Schritt c (in Schritt b war das Wolkenbett draußen das Zuhause, `homeIn`).
     // Keine Tiere wohnen drinnen: nur der Platz ums Bett (wie die Bettkammer der Pyramide)
     wake: WAKE,
     clear: 1,

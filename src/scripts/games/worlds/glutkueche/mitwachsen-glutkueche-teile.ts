@@ -4,8 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zonen 2
 // und 3 (#255 X4c)“)
 
-import type { Dir, Fine } from '../../../../lib/games/front';
-import { STEP, type LookGrid } from '../../mitwachsen-inside-look';
+import type { Fine } from '../../../../lib/games/front';
 import { placeCells } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GLUTKUECHE_PLACE } from './mitwachsen-glutkueche';
@@ -61,28 +60,7 @@ export const METALL: Fine = { skin: 'metall' };
 export const cellsOn = (world: World, ch: string, floor?: string) =>
   placeCells(world, 'glutkueche', GLUTKUECHE_PLACE, GLUTKUECHE_BUILT, ch, floor);
 
-export const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 export const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
 
-/** Die Nachbarn eines Felds, die im Gitter Boden sind, je mit der Richtung von dort zurück zum Feld */
-export function floorsBeside(grid: LookGrid, x: number, y: number): { x: number; y: number; to: Dir }[] {
-  const out: { x: number; y: number; to: Dir }[] = [];
-  for (const d of ['n', 'e', 's', 'w'] as const) {
-    const [nx, ny] = [x + STEP[d][0], y + STEP[d][1]];
-    if (!grid.cell(nx, ny).wall) out.push({ x: nx, y: ny, to: BACK[d] });
-  }
-  return out;
-}
-
-/** Ein Quader quer über die Felder `cells` an ihrer Seite `to` (Richtung von den Feldern in die Wand) */
-export function across(cells: readonly (readonly [number, number])[], to: Dir) {
-  const xs = cells.map(([x]) => x);
-  const ys = cells.map(([, y]) => y);
-  return {
-    x0: Math.min(...xs),
-    x1: Math.max(...xs) + 1,
-    y0: Math.min(...ys),
-    y1: Math.max(...ys) + 1,
-    flat: !STEP[to][0],
-  };
-}
+// `BACK`, `floorsBeside` und `across` sind seit #255 X5c neutral (mitwachsen-inside-look.ts), hier weitergereicht
+export { BACK, across, floorsBeside } from '../../mitwachsen-inside-look';

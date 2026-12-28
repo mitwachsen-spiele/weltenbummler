@@ -571,8 +571,8 @@ describe('Glutküche ansehen (#255 X4b, `?entwickler=lava&innen=1`)', () => {
   });
 });
 
-describe('Wolkenschloss ansehen (#255 X5b, `?entwickler=wolken&innen=1`)', () => {
-  it('holt Wolkenwelt und Wolkenschloss, die Figur wacht im Wolkenbett auf (drinnen gibt es bis Schritt c keins), das Aufzug-Wölkchen ist wach', () => {
+describe('Wolkenschloss ansehen (#255 X5b, X5c, `?entwickler=wolken&innen=1`)', () => {
+  it('holt Wolkenwelt und Wolkenschloss, die Figur wacht im Himmelbett im Hof auf (seit Schritt c), das Aufzug-Wölkchen ist wach', () => {
     expect(insidesIn('?entwickler=wolken&innen=1')).toEqual(['wolkenschloss']);
     expect(awakeIn('?entwickler=wolken&innen=1')).toEqual(['wolkenschloss']);
     expect(glimpse('?entwickler=wolken&innen=1', PACK_IDS)).toMatchObject({

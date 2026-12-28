@@ -137,7 +137,8 @@ export function buildInside(
   map: Map<string, Cell>,
   look: {
     fill: Cell;
-    cellOf: (ch: string, level: number) => Cell;
+    /** `floor`: die Kennung der Zone (#255 X5c: im Wolkenschloss ist eine Wand an den Wegen Wolke, im Schloss Mauer) */
+    cellOf: (ch: string, level: number, floor: string) => Cell;
     walk: (ch: string) => boolean;
     gap: number;
     /** P5: Zeichen der Tür drinnen und die Treppen-Paare; damit liefert `buildInside` den Weg durch die Tür (`way`) */
@@ -163,7 +164,7 @@ export function buildInside(
     for (const { u, v, ch } of floorSpots(f, slot.area)) {
       const p = slot.at(u, v);
       const [c, r] = [u - slot.area.x0 - f.at[0], v - slot.area.y0 - f.at[1]];
-      map.set(key(p), look.cellOf(ch, look.walk(ch) ? levelAt(f, c, r) : wallLevel(f, c, r, look.walk)));
+      map.set(key(p), look.cellOf(ch, look.walk(ch) ? levelAt(f, c, r) : wallLevel(f, c, r, look.walk), f.id));
       if (ch === BED) beds.push(p);
       else if (look.walk(ch)) spots.push(p);
     }
