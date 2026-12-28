@@ -459,8 +459,8 @@ export const RULES: Rule[] = [
     // Seltenes, das der Kern erst bei Bedarf holt: „noch nicht“ an den Toren (Bild, Ton, Live-Region), Inhalt des
     // Menüs, Postkarte der Torfront, Anmeldung des Service Workers
     parts: [{ chunks: /\/(mitwachsen-(hint-look|menu|card)|pwa-register)\.[\w-]+\.js$/ }],
-    // Gemessen 12 671 Bytes (12,4 KB, 24.12.2026, #234 P8: Etikett „Höhle und Pyramide dunkel“): gemessen + 10 %
-    budget: 13.7 * 1024,
+    // Gemessen 14 144 Bytes (13,8 KB, 28.12.2026, #317: Knopf „Nach neuer Fassung suchen“): gemessen + 10 %
+    budget: 15.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
 ];
