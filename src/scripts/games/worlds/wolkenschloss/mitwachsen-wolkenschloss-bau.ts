@@ -1,10 +1,12 @@
-// Das Wolkenschloss von innen – Bau (#255 X5, Schritte b „Tür und Zone 1“ und c „Zonen 2 und 3“; Plan
+// Das Wolkenschloss von innen – Bau (#255 X5, Schritte b „Tür und Zone 1“, c „Zonen 2 und 3“ und d „Zone 4“; Plan
 // docs/games/wolkenschloss.md): die Zonen aus den Text-Plänen (mitwachsen-wolkenschloss.ts) in den Platz des
 // Wolkenschlosses an der Stelle weit weg (`FAR_SLOTS.wolkenschloss`), mit dem neutralen Baukasten (`buildInside` aus
 // mitwachsen-inside.ts) wie die Zonen der Glutküche. Gebaut wird nur, was schon fertig ist (`WOLKENSCHLOSS_BUILT`): seit
-// Schritt b die Wolkenwege, seit Schritt c dazu der Schlosshof und die zwei Türme. Das Tor `U` und die Wendeltreppe `V`
-// sind offen (kurzes Abblenden), die Treppe `W` hinauf in den Glockensaal bleibt zu, bis Schritt d den Saal baut
-// (`stairsClosed`). Seit Schritt c steht das Himmelbett im Gästezimmer des Hofs (`bed: 'drinnen'`): Mond-Knopf, Schlaf
+// Schritt b die Wolkenwege, seit Schritt c dazu der Schlosshof und die zwei Türme, seit Schritt d der Glockensaal. Alle
+// Übergänge sind offen (kurzes Abblenden; eine Treppe zu einer Zone, die noch nicht gebaut ist, bliebe zu,
+// `stairsClosed`). Am Balkon des Glockensaals ist die Mauer nur eine Brüstung (`BRUESTUNG`, Hub-Seite: „Balkon (E): Von
+// dort sieht man tief unten winzig die eigene Kuschelwolke mit Bett“), sonst sähe man über die Mauer nicht hinunter.
+// Seit Schritt c steht das Himmelbett im Gästezimmer des Hofs (`bed: 'drinnen'`): Mond-Knopf, Schlaf
 // und Neustart führen dorthin, gleich hinter dem Tor (Hub-Seite: „So muss er nie über die Hüpfkanten zurück“).
 // Felder: Boden aus Wolke (Gelände `cloud`), Höhen aus dem Plan. In den Wolkenwegen der weiche Wulst am Rand (`#`) eine
 // halbe Stufe über dem Boden neben ihm (Hub-Seite: „Der Wulst am Rand hält ihn“), so sieht man über ihn hinweg in den
@@ -17,16 +19,23 @@
 
 import type { Cell } from '../../mitwachsen-cell';
 import { BED, buildInside, type InsideFloor } from '../../mitwachsen-inside';
-import { stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { planToMap, stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
-import { HIMMEL, WALK, WOLKENSCHLOSS_DOOR, WOLKENSCHLOSS_STAIRS, ZONE_GAP } from './mitwachsen-wolkenschloss';
-import { SCHLOSSHOF, TUERME, WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
+import {
+  HIMMEL,
+  WALK,
+  WOLKENSCHLOSS_DOOR,
+  WOLKENSCHLOSS_PLACE,
+  WOLKENSCHLOSS_STAIRS,
+  ZONE_GAP,
+} from './mitwachsen-wolkenschloss';
+import { GLOCKENSAAL, SCHLOSSHOF, TUERME, WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
 
 /**
  * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b die Wolkenwege, seit Schritt c der
- * Schlosshof und die zwei Türme
+ * Schlosshof und die zwei Türme, seit Schritt d der Glockensaal (alle vier)
  */
-export const WOLKENSCHLOSS_BUILT: readonly InsideFloor[] = [WOLKENWEGE, SCHLOSSHOF, TUERME];
+export const WOLKENSCHLOSS_BUILT: readonly InsideFloor[] = [WOLKENWEGE, SCHLOSSHOF, TUERME, GLOCKENSAAL];
 
 /** Höhe des Bodens auf Höhe 0 des Plans; der Dunst des offenen Himmels liegt so tief (`SKY_H`) */
 export const BASE_H = 2;
@@ -63,6 +72,29 @@ export const MAUER_UP = 2;
 /** Die Zone mit dem weichen Wulst statt Mauern: die Wolkenwege, offen unter dem Himmel */
 export const OFFEN = WOLKENWEGE.id;
 
+/** So hoch steht die Brüstung am Balkon über seinem Boden: man sieht über sie hinweg hinunter */
+export const BRUESTUNG = 0.4;
+/** Der Balkon im Plan des Glockensaals: alles ab dieser Spalte (dort endet der Saal, der Balkon ragt hinaus) */
+export const BALKON_AB = 48;
+
+/**
+ * Die Felder der Brüstung im Plan des Glockensaals: jede Mauer ab `BALKON_AB` in den Reihen des Balkons und je einer
+ * darüber und darunter, bis zum Rand des Plans (Review X5d: Blieb die äußere Reihe Mauer, lag hinter der Brüstung eine
+ * hohe, breite Mauerfläche, und der Blick hinunter zur Kuschelwolke war zu)
+ */
+export function bruestung(floor: InsideFloor = GLOCKENSAAL): [number, number][] {
+  const rows = floor.rows.flatMap((row, r) => ([...row].some((ch, c) => c >= BALKON_AB && WALK.has(ch)) ? [r] : []));
+  if (!rows.length) return [];
+  const [top, bottom] = [Math.min(...rows) - 1, Math.max(...rows) + 1];
+  const out: [number, number][] = [];
+  floor.rows.forEach((row, r) =>
+    [...row].forEach((ch, c) => {
+      if (r >= top && r <= bottom && c >= BALKON_AB && !WALK.has(ch)) out.push([c, r]);
+    }),
+  );
+  return out;
+}
+
 /**
  * Ein Feld des Wolkenschlosses aus seinem Zeichen im Plan, seiner Höhe (`level`, Boden 0) und seiner Zone (`floor`): Der
  * Boden liegt so viel höher; in den Wolkenwegen der Wulst eine halbe Stufe über dem höchsten Boden neben ihm, der Himmel
@@ -92,7 +124,7 @@ export function buildWolkenschloss(
   floors: readonly InsideFloor[] = WOLKENSCHLOSS_BUILT,
 ): InsideBuilt {
   const closed = stairsClosed(WOLKENSCHLOSS_STAIRS, floors);
-  return buildInside(slot, floors, map, {
+  const built = buildInside(slot, floors, map, {
     fill: FUELLE,
     cellOf: (ch, level, floor) => cellOf(ch, level, closed, floor),
     walk: (ch) => WALK.has(ch) && !closed.has(ch),
@@ -101,4 +133,14 @@ export function buildWolkenschloss(
     stairs: stairsBuilt(WOLKENSCHLOSS_STAIRS, floors),
     bed: floors.some((f) => f.rows.some((r) => r.includes(BED))) ? 'drinnen' : 'draussen',
   });
+  // die Brüstung am Balkon: die Mauer dort nur `BRUESTUNG` über dem Boden des Saals (fest, Rand wie jede Mauer)
+  const saal = floors.find((f) => f.id === GLOCKENSAAL.id);
+  const at = saal && built.way ? planToMap(built.way, WOLKENSCHLOSS_PLACE) : null;
+  if (saal && at)
+    for (const [c, r] of bruestung(saal)) {
+      const k = at(saal.id, c, r).join(',');
+      const cell = map.get(k);
+      if (cell) map.set(k, { ...cell, h: BASE_H + 1 + BRUESTUNG });
+    }
+  return built;
 }

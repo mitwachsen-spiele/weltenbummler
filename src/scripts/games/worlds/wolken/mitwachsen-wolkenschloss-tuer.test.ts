@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { AUFZUG_BREATH, aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
+import { WOLKENSCHLOSS_REGENBOGEN } from '../../../../data/games/mitwachsen-geheimorte';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import type { Cell } from '../../mitwachsen-cell';
@@ -12,7 +13,7 @@ import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { WOLKENSCHLOSS_PACK, WOLKEN_PACK } from '../../test-worlds';
 import { aufzugAt, aufzugWach } from './mitwachsen-wolkenschloss-tuer';
-import { aufzugBodies, aufzugOf } from './mitwachsen-wolkenschloss-tuer-look';
+import { ANDENKEN_BOGEN, andenkenParts, aufzugBodies, aufzugOf } from './mitwachsen-wolkenschloss-tuer-look';
 
 afterEach(() => tryInside('wolkenschloss', false));
 
@@ -137,5 +138,52 @@ describe('Bild an der Kuschelwolke (#255 X5b)', () => {
       ),
     );
     expect(keys.size).toBe(1);
+  });
+});
+
+describe('Andenken an der Kuschelwolke (#255 X5d)', () => {
+  it('erst mit dem Wolkenlied: der Regenbogen neben dem Wölkchen, schlafend wie wach; ohne Schalter keiner', () => {
+    const packs = (wach: boolean) => ({
+      ...(wach
+        ? { innen: { wach: ['wolkenschloss'], andenken: ['wolkenschloss'] } }
+        : { innen: { andenken: ['wolkenschloss'] } }),
+    });
+    const w0 = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
+    const plain = initialState(w0, { openGates: ['eis', 'wolken'], packs: packs(true) }, 1, 4);
+    expect(aufzugBodies(plain, w0, AT)).toEqual([]);
+    tryInside('wolkenschloss');
+    const w = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
+    expect(aufzugBodies(state(w, true), w, AT).map((b) => b.id)).not.toContain('wolken:andenken');
+    for (const wach of [false, true]) {
+      const s = initialState(w, { openGates: ['eis', 'wolken'], packs: packs(wach) }, 1, 4);
+      const keep = aufzugBodies(s, w, AT).find((b) => b.id === 'wolken:andenken');
+      expect(keep, String(wach)).toBeDefined();
+    }
+  });
+
+  it('sechs Bänder in Pastell (dieselben wie drinnen), kein Gold, kein Rot; der Fuß auf dem Wulst neben dem Wölkchen, hinaus über den Himmel', () => {
+    tryInside('wolkenschloss');
+    const w = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
+    const way = w.insides!.get('wolkenschloss')!;
+    const s = initialState(
+      w,
+      { openGates: ['eis', 'wolken'], packs: { innen: { andenken: ['wolkenschloss'] } } },
+      1,
+      4,
+    );
+    const keep = aufzugBodies(s, w, AT).find((b) => b.id === 'wolken:andenken')!;
+    const parts = andenkenParts();
+    expect(keep.parts).toEqual(parts);
+    expect(new Set(parts.map((p) => p[6]))).toEqual(new Set(WOLKENSCHLOSS_REGENBOGEN));
+    for (const g of GOLDS) expect(colorsOf(parts).has(g)).toBe(false);
+    // hinaus: vorn ist der Himmel (gegen das Gesicht des Wölkchens), quer daneben
+    expect(keep.dir).toBe(aufzugOf(w)!.inward);
+    const [g0, g1] = way.gate;
+    const mid = [(g0![0] + g1![0]) / 2, (g0![1] + g1![1]) / 2] as const;
+    expect(Math.hypot(keep.x - mid[0], keep.y - mid[1])).toBeGreaterThan(ANDENKEN_BOGEN.side - 0.5);
+    expect(keep.z).toBe(w.cell(...g0!).h);
+    // nur Bild: kein Feld ändert sich
+    expect(Math.min(...parts.map((p) => p[0]))).toBeGreaterThanOrEqual(-0.2);
+    expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeLessThan(3.5);
   });
 });

@@ -319,8 +319,9 @@ export const RULES: Rule[] = [
         after: /\/(three|mitwachsen-3d|welt-wolkenschloss)\.[\w-]+\.js$/,
       },
     ],
-    // Gemessen 82,8 KB (28.12.2026, #255 X5c), Grenze gemessen + 10 %
-    budget: 91.1 * 1024,
+    // Gemessen 100,9 KB (28.12.2026, #255 X5d: dazu der Glockensaal mit der Geschichte, den Federn in der Hand, dem
+    // Federvögelchen und der Kuschelwand), Grenze gemessen + 10 %
+    budget: 111.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

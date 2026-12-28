@@ -59,6 +59,9 @@ export const WOLKENSCHLOSS_COLORS = {
   canopy: '#f7c6d9',
   canopyTop: '#fbe0ea',
   post: '#d9cdf3',
+  // seit Schritt d: die Mauern des Glockensaals himmelblau
+  saal: '#d9e6f8',
+  saalTop: '#eef4fd',
 } as const;
 
 /** Weich, ohne Schatten (Wolke und Pastell werfen hier keine harten Schatten) */

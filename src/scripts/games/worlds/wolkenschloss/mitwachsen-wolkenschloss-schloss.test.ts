@@ -108,7 +108,7 @@ describe('Bau: Schlosshof und Türme (#255 X5c)', () => {
     }
   });
 
-  it('zu Fuß: Brücke → Tor → Hof → Wendeltreppe → Türme; die Treppe in den Glockensaal ist zu', () => {
+  it('zu Fuß: Brücke → Tor → Hof → Wendeltreppe → Türme → (seit Schritt d) Treppe hinauf in den Glockensaal', () => {
     const w = world();
     const way = w.insides!.get('wolkenschloss')!;
     // vom Tor der Wolkenwege in den Hof
@@ -127,10 +127,10 @@ describe('Bau: Schlosshof und Türme (#255 X5c)', () => {
       expect(zone(w, s.to)).not.toBe(zone(w, [x, y]));
       expect(w.cell(...s.to).solid).toBe(false);
     }
-    // die Treppe `W`: fest, man bleibt stehen
-    const wc = wolkenschlossCells(w, 'W')[0]!;
-    const shut = go(w, at(w, [wc[0] - 1, wc[1]], 'e'), { type: 'move', dir: 'e' });
-    expect([shut.s.player.x, shut.s.player.y]).toEqual([wc[0] - 1, wc[1]]);
+    // die Treppe `W` hinauf in den Glockensaal (seit Schritt d offen)
+    const wc = wolkenschlossCells(w, 'W', 'tuerme')[0]!;
+    const saal = go(w, at(w, [wc[0] - 1, wc[1]], 'e'), { type: 'move', dir: 'e' });
+    expect(zone(w, [saal.s.player.x, saal.s.player.y])).toBe('glockensaal');
   });
 
   it('das Himmelbett: im Gästezimmer, höchstens 5 Schritte vom Absatz des Tors; Mond-Knopf aus den Türmen dorthin', () => {
@@ -528,20 +528,20 @@ describe('Aussehen von Hof und Türmen (#255 X5c)', () => {
     expect(bad).toEqual([]);
   });
 
-  it('über den offenen Übergängen ein Bogen; die Treppe in den Glockensaal mit geschlossenen Flügeln', () => {
+  it('über den offenen Übergängen ein Bogen, seit Schritt d auch über der Treppe in den Glockensaal; keine geschlossenen Flügel mehr', () => {
     const w = world();
     const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
     const things = wolkenschlossThings(w, grid);
     const near = (cells: Point[]) => (p: (typeof things)[number]) =>
       cells.some(([x, y]) => p[0] >= x - 0.5 && p[0] <= x + 1.5 && p[1] >= y - 0.5 && p[1] <= y + 1.5);
-    for (const ch of ['U', 'V']) {
+    for (const ch of ['U', 'V', 'W']) {
       const cells = wolkenschlossCells(w, ch);
       expect(things.filter(near(cells)).filter((p) => p[2] + p[5] > w.cell(...cells[0]!).h + 2).length).toBeGreaterThan(
         0,
       );
     }
     const shut = things.filter(near(wolkenschlossCells(w, 'W'))).filter((p) => p[6] === C.gate);
-    expect(shut).toHaveLength(2);
+    expect(shut).toHaveLength(0);
     // in jeder gebauten Zone ein Merkfeld des Plans auf der Karte
     expect(zone(w, on(w, 'tuerme', 8, 12))).toBe('tuerme');
   });

@@ -3875,15 +3875,17 @@ test(
   },
 );
 
-// Wolkenschloss (#255 X5b, X5c, Plan docs/games/wolkenschloss.md), hinter `WOLKENSCHLOSS_LIVE`; der Test geht über den
+// Wolkenschloss (#255 X5b, X5c, X5d, Plan docs/games/wolkenschloss.md), hinter `WOLKENSCHLOSS_LIVE`; der Test geht über den
 // Entwickler-Schalter `?entwickler=wolken&innen=1`: Pakete von Wolkenwelt und Wolkenschloss (`welt-wolkenschloss`) kommen,
 // die Figur wacht seit Schritt c im Himmelbett im Hof auf, das Aufzug-Wölkchen am Rand der Kuschelwolke ist wach. Vom
 // Boden davor hinein: Die Wolkenwege zeichnen in 2D und 3D ohne Fehler, an der ersten goldenen Kante geradeaus über die
 // Lücke (der Bogen hält die Figur fest, danach steht sie drüben), das Pendel-Wölkchen trägt über die zweite Lücke; seit
-// Schritt c über jede offene Treppe (Tor in den Hof, Wendeltreppe in die Türme), und Hof und Türme zeichnen ohne Fehler;
+// Schritt c über jede offene Treppe (Tor in den Hof, Wendeltreppe in die Türme, seit Schritt d die Treppe in den
+// Glockensaal), und Hof und Türme zeichnen ohne Fehler; seit Schritt d die Feder im Hof aufheben und auf das Kissen unter
+// der ersten Glocke tragen (sie hängt dort, die Hand ist leer), der Glockensaal zeichnet ohne Fehler;
 // der goldene Raus-Knopf bringt sie mit einem Tippen vor das Wölkchen; gespeichert wird nichts
 test(
-  'Spiel: Wolkenschloss, hinein, Sprung, Pendel-Wölkchen, Hof und Türme, Raus, ohne Fehler',
+  'Spiel: Wolkenschloss, hinein, Sprung, Pendel-Wölkchen, Hof und Türme, Feder zur Glocke, Raus, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -3979,7 +3981,7 @@ test(
       const way = el.world.insides.get('wolkenschloss')! as unknown as Stairs;
       return [...way.stairs.keys()];
     });
-    expect(stairs).toHaveLength(8);
+    expect(stairs).toHaveLength(12);
     for (const k of stairs) {
       const ok = await game.evaluate((node, k) => {
         const el = node as unknown as Game;
@@ -4000,6 +4002,30 @@ test(
       expect(ok, k).toBe(true);
       await ticks(page, 6);
     }
+    await expect.poll(drawn).toBe(true);
+    // seit Schritt d: die Feder im Hof (Plan des Hofs 6, 20, von der Tür drinnen 24 nach Osten, 14 nach Norden) aufheben,
+    // auf das Kissen unter der ersten Glocke tragen (von der Tür 44 nach Osten, 58 nach Norden); dazwischen nur hinstellen
+    const step = async (dx: number, dy: number) => {
+      await game.evaluate(
+        (node, [ddx, ddy]) => {
+          const el = node as unknown as Game;
+          const [ix, iy] = el.world.insides.get('wolkenschloss')!.inner[0]!;
+          el.state = { ...el.state, player: { x: ix + ddx, y: iy + ddy + 1, dir: 'n' } };
+          el.apply({ type: 'move', dir: 'n' }); // über die Schulter heißt der Pfeil nach oben „vor“
+        },
+        [dx, dy] as const,
+      );
+      await ticks(page, 3); // die Geschichte rechnet im Takt
+      return game.evaluate((node) => {
+        const el = node as unknown as Game & { state: { thing?: string } };
+        const ws = el.state.packs.wolkenschloss as { geschichte?: { glocken?: Record<string, string> } } | undefined;
+        return { thing: el.state.thing ?? null, glocken: ws?.geschichte?.glocken ?? {} };
+      });
+    };
+    expect((await step(24, -14)).thing).toBe('wolkenschloss:feder-hof');
+    await ticks(page, 6);
+    expect(await step(44, -58)).toEqual({ thing: null, glocken: { 'glocke-1': 'hof' } });
+    await ticks(page, 20);
     await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');
     const out = await game.evaluate((node) => {

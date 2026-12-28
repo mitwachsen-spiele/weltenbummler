@@ -1743,6 +1743,25 @@ Plan: docs/games/wolkenschloss.md, Abschnitt „Schritt c“. Weiter hinter `WOL
 | **Browser:** Der Test „Spiel: Wolkenschloss …“ wacht im Himmelbett auf, geht über jede offene Treppe (8 Felder) und zeichnet Hof und Türme ohne Fehler | `e2e/smoke.spec.ts` |
 | **Messung** (kein Gate): Stellen `hof`, `gaeste`, `turm`, `lila` in `scripts/measure-inside.ts`, Zahlen in docs/games/wolkenschloss.md | – |
 
+### Wolkenschloss: Zone 4 und die Geschichte (#255 X5d)
+
+Plan: docs/games/wolkenschloss.md, Abschnitt „Schritt d“. Weiter hinter `WOLKENSCHLOSS_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld (Abdrücke in `mitwachsen-wolkenschloss-live.test.ts`, unverändert). Im Blick hinein: `?entwickler=wolken&innen=1`.
+
+| Regel | Test |
+| --- | --- |
+| **Bau** (`WOLKENSCHLOSS_BUILT`: alle vier Zonen): auch die Treppe `W` in den Glockensaal offen (12 Felder Treppe, keine geschlossenen Flügel mehr); die Kissen `g` und die Felder der Federn `f` begehbar, die Kuschelwand `F` Mauer; am Balkon eine niedrige, feste Brüstung (`BRUESTUNG` 0,4 über dem Boden, ohne Zinnen, bis zum Rand des Plans), sonst Mauer `MAUER_UP` | `worlds/wolkenschloss/mitwachsen-wolkenschloss-geschichte.test.ts` („Bau: der Glockensaal …“), `-bau.test.ts` („gebaut sind alle vier Zonen …“), `-schloss.test.ts` („zu Fuß: … Treppe hinauf in den Glockensaal“, „über den offenen Übergängen ein Bogen …“) |
+| **Aussehen:** Saal und Balkon je eine Note, Mauern des Saals himmelblau; Gold nur am Saum der Kissen unter den Glocken (Aktion) und an den Hüpfkanten; vom Balkon tief unten die eigene Kuschelwolke, winzig, als Kulisse nur aus dem Saal | ebenda („Aussehen: Saal und Balkon …“, „vom Balkon tief unten …“), `-bau.test.ts` („Gold nur an den Hüpfkanten und …“), `-schloss.test.ts` („Kulissen nur in 3D …“) |
+| **Federn** (vier, `FEDER_ARTEN`: Hof, Sternenzimmer, Windharfe, Balkon): auf ihr Feld treten nimmt sie (`State.thing`, `wolkenschloss:feder-<f>`, einmal); eine andere tauscht, die alte liegt wieder; in der linken Hand, 2D und 3D dieselben Teile (`WOLKENSCHLOSS_THINGS`, `WorldPack.things`); Raus nimmt sie weg | ebenda („Federn holen und tragen …“) |
+| **Glocken** (vier Kissen 2 × 2 `g`, `steppedOn`): draufstellen läutet, einmal je Hineintreten, ohne Feder weich und tief; mit einer Feder und freier Glocke fliegt sie hinauf, die Glocke klingt in ihrem Ton, die Hand ist leer; hängt schon eine, läutet sie nur, die Feder bleibt (kein „falsch“) | ebenda („Die Glocken …“) |
+| **Das Wolkenlied:** alle vier, gleich welche Reihenfolge und welche Glocke: Ereignis `lied`, der Regenbogen über dem Saal wächst und bleibt, draußen das Andenken (`markKeepsake`); nach dem Laden (Takt 0) läuft nichts noch einmal ab (`wolkenschlossSettle`); kaputter Spielstand: nichts geschafft, jede Feder höchstens einmal | ebenda („alle vier …“, „nach dem Laden …“, „kaputter Spielstand …“) |
+| **Andenken** (genau eins, kein Tier): neben dem Aufzug-Wölkchen am Rand der Kuschelwolke ein kleiner Regenbogen in sechs Bändern Pastell (`WOLKENSCHLOSS_REGENBOGEN`, dieselben wie drinnen), schlafend wie wach, hinaus über den Himmel; nur Bild; ohne Schalter keiner | `worlds/wolken/mitwachsen-wolkenschloss-tuer.test.ts` („Andenken an der Kuschelwolke …“) |
+| **Federvögelchen** (nur Bild, kein Feld, nicht in den Wolkenwegen): sitzt beim nächsten Ziel (`vogelZiel`: Feder der Zone, mit Feder im Saal das nächste freie Kissen, sonst die Treppe dorthin); auf `VOGEL_NAH` (3) Schritte zu Fuß tschilpt es einmal je Ziel; ändert sich das Ziel, hüpft es hinüber; kein Gold, kein Rot | `-geschichte.test.ts` („Das Federvögelchen …“) |
+| **Geheimweg** (Kuschelwand, neutral `geheimWalls` mit `toFloor`): genau einer; hineinlaufen: die Kissen geben nach, dahinter lacht das kleine Aufzug-Wölkchen; danach hindurch in die Torhalle vor das kleine Aufzug-Wölkchen im Hof; der Wegweiser daneben (`wayBackSign`, hinter `WEGWEISER_LIVE`); kein Gold | ebenda („Geheimweg: die Kuschelwand …“) |
+| **Bild:** Federn leuchtend in ihrer Farbe, Glocken mit Feder in deren Farbe, die Glocke schwingt aus (still nicht), Regenbogen nie unter dem Boden; nur im Saal Glocken, Kuschelwand und Regenbogen, draußen und in den Wolkenwegen nichts davon | ebenda („Bild der Geschichte …“) |
+| **Töne** (`geschichteScore`): nur als Antwort, leise, Sinus aus der C-Pentatonik oder weiches Rauschen, das Lied kurz; zehn Minuten im Saal ohne zu tun: höchstens ein Tschilpen zu Beginn | ebenda („Töne der Geschichte …“) |
+| **Browser:** Der Test „Spiel: Wolkenschloss …“ geht über jede offene Treppe (12 Felder), hebt die Feder im Hof auf und bringt sie an die erste Glocke, alles zeichnet ohne Fehler | `e2e/smoke.spec.ts` |
+| **Messung** (kein Gate): Stelle `saal` in `scripts/measure-inside.ts` (mit `STORY=1` alle Federn, Lied und Regenbogen), Zahlen in docs/games/wolkenschloss.md; Bundle-Zeile „Welt-Paket Wolkenschloss“ nach gemessen + 10 % | `npm run verify` (`scripts/verify-bundles.ts`) |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |

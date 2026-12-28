@@ -2,7 +2,7 @@
 
 Der Geheimort der Wolkenwelt, X5 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Das Wolkenschloss“ (Skizzen 6a und 6b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3) und die Glutküche ([glutkueche.md](glutkueche.md), X4).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Aufzug-Wölkchen am Rand der Kuschelwolke, die Wolkenwege mit Aussehen, Regeln, Sprung, Pendel-Wölkchen und dem Aufzug-Wölkchen an der Tür, erste Messung), Schritt c gebaut (Schlosshof mit dem Himmelbett und die zwei Türme, die Pusteln, das kleine Aufzug-Wölkchen, die Windharfe und das Sternbild), alles hinter dem eigenen Schalter `WOLKENSCHLOSS_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wolken&innen=1` (seit Schritt c wacht man im Himmelbett auf). Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Aufzug-Wölkchen am Rand der Kuschelwolke, die Wolkenwege mit Aussehen, Regeln, Sprung, Pendel-Wölkchen und dem Aufzug-Wölkchen an der Tür, erste Messung), Schritt c gebaut (Schlosshof mit dem Himmelbett und die zwei Türme, die Pusteln, das kleine Aufzug-Wölkchen, die Windharfe und das Sternbild), Schritt d gebaut (der Glockensaal mit Balkon, die vier Federn, die Glocken, das Wolkenlied mit dem Regenbogen, das Federvögelchen, die Kuschelwand als Geheimweg mit Wegweiser und draußen das Andenken), alles hinter dem eigenen Schalter `WOLKENSCHLOSS_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wolken&innen=1` (seit Schritt c wacht man im Himmelbett auf). Es folgen e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -195,3 +195,56 @@ Zum Vergleich Schritt b (Wolkenwege, gleiche Maschine): 3D fein 6 bis 15, einfac
 - **Das Sternbild am Himmel über dem Turm:** Der Turm hat keine Decke; die Sterne stehen 2,5 Felder hoch und 3,5 Felder vor der Mitte (nach Norden, `STERNBILD_VOR`). Genau über der Mitte sah man sie im Bild über der Schulter nicht (gemessen am Bild); so stehen sie vor Jonas, wenn er von Süden auf die Mitte tritt, und man sieht sie schon blass vom Eingang des Turms.
 - **Das kleine Aufzug-Wölkchen schon jetzt:** Es wohnt im Hof und ist eins der drei Wesen der Hub-Seite; in Schritt d bringt es Jonas über den Geheimweg hierher.
 - **Mauern 2 hoch, Zinnen obenauf:** wie die Wände der anderen Orte, damit die Kamera über der Schulter gleich arbeitet; die Zinnen machen sie zum Schloss.
+
+## Schritt d: Zone 4 mit der Geschichte
+
+Spec: Abschnitt „Wolkenschloss: Zone 4 und die Geschichte (#255 X5d)“. Alles weiter hinter `WOLKENSCHLOSS_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich (`mitwachsen-wolkenschloss-live.test.ts`).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | `WOLKENSCHLOSS_BUILT` sind jetzt alle vier Zonen; die Treppe `W` aus den Türmen in den Glockensaal ist offen (12 Felder Treppe). Der Balkon im Osten des Saals bekommt eine niedrige Brüstung (`BRUESTUNG` 0,4 über dem Boden, fest, ohne Zinnen; jede Mauer ab `BALKON_AB` in den Reihen des Balkons und je einer darüber und darunter, bis zum Rand), damit man über sie hinunter zur eigenen Kuschelwolke sieht | worlds/wolkenschloss/mitwachsen-wolkenschloss-bau.ts (`bruestung`), -schloss.ts (`zinnen`) |
+| Glockensaal | ein weiter Saal mit hellem Mosaik, die Mauern himmelblau (`MAUERN.saal`), der Balkon mit eigener Note. Vier Glocken hängen unter kleinen Wolken über je einem Kissen `g` (2 × 2) mit dünnem goldenem Saum (Aktion: hier stellt man sich drauf) | -look.ts (`saalOrt`, `glockenKissen`, `kuschelwolkeTief`), -geschichte-look.ts (`glockeParts`, `glockenBodies`) |
+| Federn | vier kleine leuchtende Federn in den Farben ihrer Töne: rosa im Hof bei den Pusteln, gelb im Sternenzimmer (rosa Turm), lila an der Windharfe (lila Turm), himmelblau auf dem Balkon. Sie schweben leicht und wippen (still: ruhig). Tritt Jonas auf ihr Feld, nimmt er sie (`State.thing`, neutral im Kern wie die Zutaten der Glutküche): Er trägt sie links in der Hand, in 2D und 3D. Er trägt immer eine; eine andere tauscht, die alte liegt wieder an ihrem Platz. Raus, Schlaf oder ein anderer Ort legen sie zurück | -geschichte.ts (`wolkenschlossGeschichteTick`), -hand.ts (`WOLKENSCHLOSS_THINGS`), -geschichte-look.ts (`federBodies`) |
+| Glocken | Draufstellen läutet die Glocke darüber, einmal je Hineintreten, sie schwingt aus und wird ruhig (still: schwingt nicht). Mit einer Feder in der Hand und ohne Feder an der Glocke fliegt die Feder hinauf: Das ist jetzt ihre Glocke, sie leuchtet in deren Farbe und klingt in ihrem Ton. Welche Glocke, ist gleich (kein „falsch“); hängt schon eine, läutet sie nur | -geschichte.ts (`ring`) |
+| Das Wolkenlied | Hängen alle vier Federn, spielt das Schloss das Wolkenlied, über den Glocken wächst ein Regenbogen in Pastell von links nach rechts und bleibt. Danach läuten die Glocken weiter | -geschichte.ts, -geschichte-look.ts (`bogenParts`, `bogenBodies`) |
+| Andenken | genau eins, kein neues Tier: draußen geht neben dem Aufzug-Wölkchen am Rand der Kuschelwolke für immer ein kleiner Regenbogen in denselben Farben hinaus über den Himmel (nur Bild, kein Feld; neutral `markKeepsake`, `keepsakes`) | worlds/wolken/mitwachsen-wolkenschloss-tuer-look.ts (`andenkenParts`, `andenkenBodies`) |
+| Federvögelchen | ein kleiner weißer Vogel mit hellblauem Bauch und lila Flügeln, nur Bild, kein Feld (nie im Weg, kommt nie auf Jonas zu), in Hof, Türmen und Saal. Er sitzt beim nächsten Ziel: bei der nächsten Feder in Jonas' Zone; mit einer Feder in der Hand im Saal beim nächsten freien Kissen, sonst an der Treppe dorthin; liegt in der Zone keine mehr, an der Treppe zur nächsten. Ändert sich das Ziel, hüpft er hinüber. Kommt Jonas auf 3 Schritte zu Fuß heran, tschilpt er einmal je Ziel | -geschichte.ts (`vogelZiel`, `vogelTick`), -geschichte-look.ts (`vogelParts`, `vogelBodies`) |
+| Geheimweg | die Kuschelwand in der Westwand des Saals aus vier gesteppten Kissen (neutral `geheimWalls`): Hineinlaufen, „flupp“, die Kissen geben nach, dahinter lacht das kleine Aufzug-Wölkchen; danach hindurch mit kurzem Abblenden in die Torhalle vor das kleine Aufzug-Wölkchen im Hof, nah an Tor und Himmelbett. Daneben der Wegweiser wie auf der Lichtung (`wayBackSign`, hinter `WEGWEISER_LIVE`) | -geschichte.ts (`KUSCHEL_WALLS`), -geschichte-look.ts (`kuschelParts`, `kuschelBodies`) |
+| Gespeichert | `packs.wolkenschloss.geschichte` (Glocken mit ihren Federn, Klang, fertig, Vögelchen), die Kuschelwand in `packs.wolkenschloss.geheim`, das Andenken in `packs.innen.andenken`; jeder Takt räumt auf (`wolkenschlossSettle`): Nach dem Laden laufen Lied und Regenbogen nicht noch einmal ab | -geschichte.ts |
+
+### Alle Töne im Wolkenschloss (seit Schritt d)
+
+Wie in Schritt c, dazu (alle nur als Antwort, Sinus, leise, C-Pentatonik, im Saal am höchsten):
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Feder | beim Aufheben | ihr Ton (Hof G5, Sternenzimmer A5, Harfe C6, Balkon D6) 0,5 s (0,012), dann eine Quarte darunter (0,008) |
+| Glocke mit Feder | beim Draufstellen | ihr Ton 1,6 s (0,018), leise die Oktave darüber |
+| Glocke ohne Feder | beim Draufstellen | C5 1,6 s (0,012), weich und tief |
+| Wolkenlied | einmal, wenn die vierte Feder hängt | weiches Rauschen, dann sieben Glockentöne nacheinander (G5 A5 C6 D6 C6 A5 G5, je 0,42 s) |
+| Federvögelchen | einmal je Ziel, wenn Jonas auf 3 Schritte herankommt | E6 und G6 ganz kurz (0,008) |
+| Kuschelwand | beim Hineinlaufen | ein weiches „flupp“ (Rauschen und G4, 0,3 s) |
+
+Nichts klingt in regelmäßigen Abständen: Zehn Minuten im Saal ohne etwas zu tun bringen höchstens ein Tschilpen zu Beginn.
+
+### Messung von Schritt d (Container)
+
+Gemessen am 28.12.2026 im Container (Software-WebGL, zwei Kerne mit `taskset -c 0,1`, Seed 1, 1024 × 768), `ORT=wolkenschloss SPOTS=saal node scripts/measure-inside.ts`, mit `STORY=1` hängen alle vier Federn, das Lied ist gesungen und der Regenbogen steht. Wie in den Schritten b und c sagen die Zahlen in 3D wenig über das Tablet; sie vergleichen die Stellen untereinander.
+
+| Stelle | 3D fein: Stand / Gehen (Bilder je s, Aufrufe) | 3D einfach: Stand / Gehen | 2D: Stand / Gehen (ms je Bild) |
+| --- | --- | --- | --- |
+| Glockensaal, Blick über die Kissen nach Norden | 7,2 (23) / 4,3 (46, höchstens 68) | – | – |
+| ebenso, mit Federn an den Glocken und Regenbogen (`STORY=1`) | 7,3 (24) / 4,3 (45, höchstens 66) | 26,1 / 13,4 | 59,7 (1,5) / 60 (1,17) |
+
+Der Saal liegt im Bereich von Hof und Türmen (Schritt c: 3D fein 4,4 bis 9,6, einfach 12,9 bis 25,2, 2D 60). Der Regenbogen kostet kaum etwas (ein Aufruf mehr). Das Gehen ist wie im Hof am teuersten, weil beim Laufen durch den weiten Saal viele Mauerstücke und Zinnen in den Blick kommen; das bleibt mit dem Tor die Stelle für den Feinschliff in Schritt e, mit der Zahl vom Tablet. Das Paket „Welt-Paket Wolkenschloss“ wuchs von 82,8 auf 100,9 KB (Grenze nach gemessen + 10 %: 111 KB).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Welche Glocke:** Die Hub-Seite sagt „Jonas trägt jede Feder zu ihrer Glocke“ und „alle vier in beliebiger Reihenfolge“. Damit nichts „falsch“ ist, wird die Glocke, an die er eine Feder bringt, ihre Glocke; sie klingt von da an in deren Ton. Eine Glocke ohne Feder läutet trotzdem, weich und tief.
+- **Eine Feder in der Hand:** wie die Zutaten der Glutküche: Er trägt immer nur eine, eine andere tauscht. So bleibt es einfach, und keine Feder geht verloren.
+- **Das Federvögelchen nur als Bild:** „bleibt immer ein Stück vor ihm“: Er hat kein Feld und kommt nie auf Jonas zu; er sitzt beim nächsten Ziel und hüpft weiter, wenn es sich ändert. In den Wolkenwegen ist er nicht (dort liegt keine Feder, und die Hüpfkanten sollen allein stehen).
+- **Der Regenbogen drinnen bleibt:** Nach dem Lied steht er für immer über den Glocken; das Lied klingt nur einmal.
+- **Das Andenken draußen:** „ein Regenbogen geht hinunter zur Kuschelwolke, er bleibt als Andenken“: ein kleiner Regenbogen neben dem Aufzug-Wölkchen, der vom Rand der Kuschelwolke über den Himmel geht, in denselben sechs Farben wie drinnen (`WOLKENSCHLOSS_REGENBOGEN`). Nur Bild, kein Feld; er ist auch zu sehen, wenn das Wölkchen schläft.
+- **Die Brüstung am Balkon:** Mit Mauern von 2 Feldern sähe man vom Balkon nicht hinunter. Die Brüstung ist 0,4 hoch und fest und reicht bis zum Rand des Plans; tiefer und weiter draußen (`TIEF` 1,5 unter dem Boden, `TIEF_WEIT` 10 Felder ab `BALKON_AB`) schwebt eine winzige Kuschelwolke mit Bett und einem Regenbogendach, das quer zum Balkon steht, damit der Blick hinunter etwas zeigt. Gemessen im Bild über der Schulter (Review X5d): Mit 0,6, der äußeren Mauerreihe in voller Höhe und der Wolke 9 Felder weiter und 2,6 tiefer verdeckte die Brüstung sie ganz. Sie ist nur Kulisse in 3D aus dem Saal: Von oben (2D) zeichnen Dinge Säulen bis zum Grund, das Wölkchen wurde ein Haufen Klötze, und hinunterschauen kann man von oben nicht.
+- **Gold am Saum der Kissen:** Die Kissen unter den Glocken sind eine Aktion (draufstellen läutet), darum ein dünner goldener Saum; die Glocken selbst, die Federn und der Regenbogen sind ohne Gold.
+

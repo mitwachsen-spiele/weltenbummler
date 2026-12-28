@@ -36,6 +36,7 @@ addModels(hoehle.models, hoehle.roosts, {}, hoehle.outlines); // und der Höhlen
 addModels(bahn.models, {}, bahn.solos); // und Tok, der Gleisbauer (nach Bau 2 ohne den Maulwurf)
 addModels(wolken.models, {}, {}, wolken.outlines); // und der Tiere der Wolkenwelt samt Grundform
 addThings(glutkueche.things); // und die Zutaten der Glutküche in der Hand (#255 X4d)
+addThings(wolkenschloss.things); // und die Federn des Wolkenschlosses (#255 X5d)
 /** Die Pakete mit eigener Welt und die Fahr-Engine (die Bahn nicht, unten): Eis-Welt, Grotte und die Fahr-Engine */
 export const PACKS = [eis, hoehle, fahrt] as const;
 export const EIS_PACK = eis;

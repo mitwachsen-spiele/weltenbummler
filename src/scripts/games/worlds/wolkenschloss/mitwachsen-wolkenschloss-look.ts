@@ -39,8 +39,8 @@ import {
 } from '../../mitwachsen-inside-look';
 import { placeMap, placeRooms, placeUp, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { HIMMEL, KANTE, PENDEL_HALT, WOLKENSCHLOSS_PLACE } from './mitwachsen-wolkenschloss';
-import { OFFEN, WOLKENSCHLOSS_BUILT } from './mitwachsen-wolkenschloss-bau';
+import { HIMMEL, KANTE, KISSEN, PENDEL_HALT, WOLKENSCHLOSS_PLACE } from './mitwachsen-wolkenschloss';
+import { BALKON_AB, OFFEN, WOLKENSCHLOSS_BUILT } from './mitwachsen-wolkenschloss-bau';
 import {
   bett,
   simse,
@@ -51,7 +51,7 @@ import {
   zinnen,
 } from './mitwachsen-wolkenschloss-schloss';
 import { CLOUD, QUILT, SOFT, WOLKENSCHLOSS_COLORS, cellsOn } from './mitwachsen-wolkenschloss-teile';
-import { SCHLOSSHOF, WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
+import { GLOCKENSAAL, SCHLOSSHOF, WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
 
 export { WOLKENSCHLOSS_COLORS };
 const C = WOLKENSCHLOSS_COLORS;
@@ -79,6 +79,9 @@ const STUECKE = {
   wandelgang: { floor: ['#f3eefa', '#efe9f8'], side: C.stoneShade, skin: 'platte3' },
   lila: { floor: ['#ece5f8', '#e8e0f6', '#f0eafa'], side: '#d6cbec', mosaic: '#dcd0f2', skin: 'platte3' },
   sternkammer: { floor: ['#dfe6fa', '#dae2f8'], side: '#c8d2ee', skin: 'platte3' },
+  // seit Schritt d der Glockensaal: himmelblau mit einem Mosaik in Pastell, der Balkon heller
+  saal: { floor: ['#e6f0fc', '#e1ecfb', '#ebf3fd'], side: '#cfdcf0', mosaic: '#efe2f6', skin: 'platte3' },
+  balkon: { floor: ['#f1f7fe', '#edf4fd'], side: '#d6e3f3', skin: 'platte3' },
 } as const satisfies Record<string, InsideNote>;
 /** Ein Stück der Wolkenwege: eins der festen oder ein Streifen der Brücke (0 bis 5, von links) */
 export type WolkenschlossOrt = keyof typeof STUECKE | `bruecke-${number}`;
@@ -112,6 +115,9 @@ function turmOrt(c: number, r: number): WolkenschlossOrt {
   return c <= 20 ? 'wandelgang' : 'lila';
 }
 
+/** Welcher Raum ist ein Feld im Plan des Glockensaals (#255 X5d)? Ab `BALKON_AB` der Balkon, sonst der Saal */
+const saalOrt = (c: number): WolkenschlossOrt => (c >= BALKON_AB ? 'balkon' : 'saal');
+
 /**
  * Welches Stück ist ein Feld im Plan (Spalte, Zeile wie im Text, Zone)? In den Wolkenwegen: Himmel ist der Dunst (nah an
  * den Wegen) oder blasser weiter draußen; die Brücke oben (Zeilen 1 bis 4) in Streifen je Spalte; der Kissengarten
@@ -121,6 +127,7 @@ function turmOrt(c: number, r: number): WolkenschlossOrt {
 export function ortOf(c: number, r: number, floor: string = OFFEN): WolkenschlossOrt {
   if (floor === 'schlosshof') return hofOrt(c, r);
   if (floor === 'tuerme') return turmOrt(c, r);
+  if (floor === GLOCKENSAAL.id) return saalOrt(c);
   const ch = WOLKENWEGE.rows[r]?.[c];
   if (ch === HIMMEL || ch === undefined) return c < 6 || c > 21 || r > 29 ? 'fern' : 'dunst';
   if (r >= BRUECKE.from && r <= BRUECKE.to) return `bruecke-${Math.max(0, Math.min(5, c - 11))}`;
@@ -200,6 +207,30 @@ function kissen(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
+/**
+ * Die Kissen unter den Glocken im Saal (seit Schritt d): je Kissen (2 × 2 Felder `g`) ein dickes rundes Kissen in
+ * Pastell, ringsum ein schmaler goldener Saum (Gold ist Aktion: Draufstellen läutet), flach genug zum Draufstehen
+ */
+function glockenKissen(world: World, grid: LookGrid): Part[] {
+  const cells = cellsOn(world, KISSEN);
+  const seen = new Set<string>();
+  const out: Part[] = [];
+  let i = 0;
+  for (const [x, y] of [...cells].sort((a, b) => a[1] - b[1] || a[0] - b[0])) {
+    if (seen.has(`${x},${y}`)) continue;
+    // das erste Feld (oben links auf der Karte) und die drei daneben und darunter sind ein Kissen
+    const [x0, x1, y0, y1] = [x, x + 2, y, y + 2];
+    for (let gx = x0; gx < x1; gx++) for (let gy = y0; gy < y1; gy++) seen.add(`${gx},${gy}`);
+    const h = grid.cell(x, y).h;
+    const color = C.quilt[i++ % C.quilt.length]!;
+    out.push(
+      [x0 + 0.06, y0 + 0.06, h, x1 - x0 - 0.12, y1 - y0 - 0.12, 0.05, GOLD.side, GOLD.top, undefined, SOFT],
+      [x0 + 0.16, y0 + 0.16, h + 0.05, x1 - x0 - 0.32, y1 - y0 - 0.32, 0.08, color, color, undefined, QUILT],
+    );
+  }
+  return out;
+}
+
 /** Ein Turm aus Quadern: Schaft in Weiß, oben ein Kranz, darauf ein spitzes Dach aus drei Lagen in Pastell */
 function turm(x: number, y: number, z: number, w: number, tall: number, roof: string): Part[] {
   const out: Part[] = [
@@ -266,7 +297,62 @@ export const wolkenschlossThings = (world: World, grid: LookGrid): Part[] => [
   ...simse(world, grid),
   ...sternMitte(world, grid),
   ...sternbildKammer(world, grid),
+  // seit Schritt d: der Glockensaal
+  ...glockenKissen(world, grid),
 ];
+
+/**
+ * Tief unter dem Balkon die eigene Kuschelwolke, winzig (Hub-Seite: „Balkon (E): Von dort sieht man tief unten winzig die
+ * eigene Kuschelwolke mit Bett“): ein rundes Wölkchen mit einem Bettchen und einem Regenbogendach, ein paar Felder vor
+ * dem Balkon und `TIEF` unter seinem Boden, über dem Dunst (kein Feld, nur Bild); eine Kulisse nur in 3D und nur aus dem
+ * Saal (Review X5d, im Bild geprüft: Von oben zeichnet 2D Dinge als Säulen bis zum Grund, das Wölkchen wurde ein Haufen
+ * Klötze, und hinunterschauen kann man von oben nicht)
+ */
+export function kuschelwolkeTief(world: World, grid: LookGrid): Part[] {
+  const at = placeMap(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE);
+  if (!at || !WOLKENSCHLOSS_BUILT.some((f) => f.id === GLOCKENSAAL.id)) return [];
+  const [ex, ey] = at(GLOCKENSAAL.id, BALKON_AB + 3, 27);
+  const [fx, fy] = at(GLOCKENSAAL.id, BALKON_AB + TIEF_WEIT, 27);
+  // vom Balkon zur Wolke (`u`, eine Achse der Karte) und quer dazu (`v`): Das Regenbogendach steht quer, damit man es
+  // vom Balkon von vorn sieht (Review X5d: längs stand es auf der Kante, man sah nur einen Pfosten)
+  const [ux, uy] = [Math.sign(fx - ex), Math.sign(fy - ey)];
+  const along = ux !== 0;
+  const sgn = ux || uy;
+  const [x, y] = [fx + 0.5, fy + 0.5];
+  const z = grid.cell(ex, ey).h - TIEF;
+  const box = (u: number, v: number, du: number, dv: number, z0: number, h: number, side: string, top: string): Part =>
+    along
+      ? [x + u, y + v, z0, du, dv, h, side, top, undefined, SOFT]
+      : [x + v, y + u, z0, dv, du, h, side, top, undefined, SOFT];
+  const out: Part[] = [];
+  for (const [du, dv, s] of [
+    [0, 0, 2.2],
+    [-0.9, 0.5, 1.3],
+    [0.9, -0.4, 1.4],
+    [0.3, 0.9, 1.2],
+  ] as const) {
+    const [cx, cy] = along ? [du, dv] : [dv, du];
+    out.push([x + cx - s / 2, y + cy - s / 2, z, s, s, 0.45, C.wall, C.wallTop, undefined, CLOUD]);
+  }
+  // das Bettchen mit himmelblauer Decke und dahinter (vom Balkon aus) das kleine Regenbogendach
+  out.push(box(-0.3, -0.2, 0.6, 0.4, z + 0.45, 0.12, C.bedFrame, C.blanket));
+  const u0 = sgn * 0.45 - 0.05;
+  C.rainbow.forEach((c, i) => {
+    const r = 0.75 - i * 0.08;
+    const h = 0.06 + r * 0.3;
+    out.push(box(u0, -r, 0.1, 0.08, z + 0.45 + 0.5, h, c, c));
+    out.push(box(u0, r - 0.08, 0.1, 0.08, z + 0.45 + 0.5, h, c, c));
+    out.push(box(u0, -r, 0.1, 2 * r, z + 0.45 + 0.56 + r * 0.3, 0.06, c, c));
+  });
+  return out;
+}
+/** So tief unter dem Balkon liegt die winzige Kuschelwolke */
+export const TIEF = 1.5;
+/**
+ * So viele Felder hinter dem Beginn des Balkons (`BALKON_AB`) liegt sie (Review X5d, gemessen im Bild über der Schulter
+ * am Ende des Balkons: näher verdeckt sie die Brüstung)
+ */
+export const TIEF_WEIT = 10;
 
 /**
  * Die Kulissen (Review X5c), nur in 3D: das Schloss jenseits der Brücke nur von den Wolkenwegen aus (es steht dort, wo
@@ -284,14 +370,20 @@ export function wolkenschlossBackdrop(world: World, grid: LookGrid): Backdrop[] 
         return z === OFFEN || z === SCHLOSSHOF.id;
       },
     },
+    // seit Schritt d: tief unter dem Balkon die eigene Kuschelwolke, nur aus dem Glockensaal
+    { parts: kuschelwolkeTief(world, grid), seen: (x, y) => zone(x, y) === GLOCKENSAAL.id },
   ];
 }
 
-/** Mauern aus Wolkenstein je Raum (seit Schritt c): Hof und Torhalle weiß, rosa Turm rosa, lila Turm lila */
-const MAUERN: Readonly<Record<'hof' | 'rosa' | 'lila', WallNote>> = {
+/**
+ * Mauern aus Wolkenstein je Raum (seit Schritt c): Hof und Torhalle weiß, rosa Turm rosa, lila Turm lila; seit Schritt d
+ * der Glockensaal himmelblau (jede Zone eine eigene Wandfarbe als Merkpunkt)
+ */
+const MAUERN: Readonly<Record<'hof' | 'rosa' | 'lila' | 'saal', WallNote>> = {
   hof: { color: C.mauer, top: C.mauerTop, skin: 'sandstein' },
   rosa: { color: C.rosa, top: C.rosaTop, skin: 'sandstein' },
   lila: { color: C.lila, top: C.lilaTop, skin: 'sandstein' },
+  saal: { color: C.saal, top: C.saalTop, skin: 'sandstein' },
 };
 
 /**
@@ -303,6 +395,7 @@ export function wolkenschlossWalls(world: World, grid: LookGrid): WallAt {
   return (x, y) => {
     const zone = zoneOf(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE, [x, y]);
     if (!zone || zone === OFFEN) return undefined;
+    if (zone === GLOCKENSAAL.id) return MAUERN.saal;
     for (const [dx, dy] of [...Object.values(STEP), [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
       const o = orte.get(`${x + dx},${y + dy}`);
       if (o === 'rosa' || o === 'sternkammer') return MAUERN.rosa;

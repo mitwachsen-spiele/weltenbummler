@@ -44,6 +44,14 @@ export const FAR_CLEAR = 100;
  */
 export const GLUTKUECHE_RING = ['#ffd27a', '#f7a6c8', '#c4b0f4', '#9fd4ff', '#a8ecc8', '#ffc0a0'] as const;
 
+/**
+ * Die Bänder des Regenbogens des Wolkenschlosses (#255 X5d), von außen nach innen: der Regenbogen über dem Glockensaal am
+ * Ende der Geschichte drinnen und das Andenken draußen an der Kuschelwolke sind derselbe (Rosa, Pfirsich, Hellgelb, Mint,
+ * Himmelblau, Lila; Pastell wie die Regenbogenbrücke, kein Rot, kein Gold). Hier, weil beide Pakete (Wolkenschloss und
+ * Wolkenwelt) ihn zeichnen und keins das andere importiert
+ */
+export const WOLKENSCHLOSS_REGENBOGEN = ['#f6b8c8', '#fcd0a8', '#fbe9a0', '#bfe8c4', '#a9d4f6', '#cbbdf2'] as const;
+
 /** Tor der Welt, hinter der ein Geheimort seine Tür hat (eine `GateId`, Test; ohne Import, siehe oben) */
 export type FarHost = 'hoehle' | 'wasser' | 'eis' | 'lava' | 'wolken' | 'wald';
 
