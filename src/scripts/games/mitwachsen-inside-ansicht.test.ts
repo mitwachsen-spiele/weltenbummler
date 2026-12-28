@@ -46,7 +46,7 @@ import {
 import { CLOCK, HALF_MS, MAX_TURN_DEG, QUARTER_MS } from './mitwachsen-inside-turn';
 import { ShownTurn, shownAt, steerInside, turnShow, type TurnShow } from './mitwachsen-inside-steer';
 import { InsideEye } from './mitwachsen-inside-eye';
-import { SIT_DEPTH, restPose, restZ } from './mitwachsen-tired';
+import { SIT_DEPTH, glideZ, restPose, restTarget } from './mitwachsen-tired';
 import type { InsideWay } from './mitwachsen-pack-types';
 import { createWorld, type World } from './mitwachsen-world';
 import { GARTEN_PACK, HOEHLE_PACK, PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
@@ -290,8 +290,9 @@ describe('Ansicht drinnen: die gebaute Pyramide', () => {
   });
 
   it('#275: 95 s still (Bild für Bild, 50 ms): drinnen sitzt die Figur auf dem Boden, die Kamera bleibt; draußen im Gras', () => {
-    // wie die Spielseite (`glide` in larmic-mitwachsen.ts): Ruhehaltung nach der Zeit ohne Eingabe, Höhe aus `restZ`, der
-    // Körper gleitet je Bild ein Stück dorthin; die Kamera drinnen (`InsideEye`) rechnet Bild für Bild von ihm aus
+    // mit denselben Funktionen wie `glide` in larmic-mitwachsen.ts: Ruhehaltung nach der Zeit ohne Eingabe, Zielhöhe aus
+    // `restTarget`, der Körper gleitet je Bild mit `glideZ` dorthin; die Kamera drinnen (`InsideEye`) rechnet Bild für Bild
+    // von ihm aus. Dass `glide` sie ruft, prüft der Browser-Test „drinnen lange still …“
     const still = (at: { x: number; y: number }, dir: Dir) => {
       const ground = world.cell(at.x, at.y).h;
       const eye = new InsideEye();
@@ -299,7 +300,7 @@ describe('Ansicht drinnen: die gebaute Pyramide', () => {
       const frames: { pose: string; z: number; eye: readonly number[] }[] = [];
       for (let t = 0; t <= 95_000; t += 50) {
         const pose = restPose({ sleeping: false }, false, t);
-        body.z += (restZ(world, at, ground, pose !== 'stand') - body.z) * Math.min(1, 0.05 * 14);
+        body.z = glideZ(body.z, restTarget(world, at, ground, pose !== 'stand'), 0.05);
         frames.push({ pose, z: body.z, eye: eye.frame(grid.cell, body, dir, t, false, 'schulter').view.eye });
       }
       return { ground, frames };

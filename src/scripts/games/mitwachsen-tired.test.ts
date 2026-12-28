@@ -16,7 +16,10 @@ import {
   heldTired,
   loadTired,
   restPose,
+  restTarget,
   restZ,
+  glideZ,
+  GLIDE_RATE,
   SIT_DEPTH,
   saveTired,
   type Tired,
@@ -147,6 +150,17 @@ describe('Müde werden', () => {
     }
     // ohne gebaute Innenräume (keine Pakete): überall draußen
     expect(restZ({ realm: () => 'pyramide' }, { x: 0, y: 0 }, 2, true)).toBe(2 - SIT_DEPTH);
+  });
+
+  it('#275: `glide` zielt auf `restTarget` (Haltung des Pakets geht vor) und gleitet mit `glideZ` dorthin', () => {
+    const inside = { insides: new Map([['pyramide', {}]]), realm: () => 'pyramide' };
+    const outside = { realm: () => 'wueste' };
+    expect(restTarget(inside, { x: 0, y: 0 }, 1, true)).toBe(1);
+    expect(restTarget(outside, { x: 0, y: 0 }, 1, true)).toBe(1 - SIT_DEPTH);
+    expect(restTarget(outside, { x: 0, y: 0 }, 1, true, 2.5)).toBe(2.5);
+    expect(glideZ(1, 0, 0.05)).toBeCloseTo(1 - 0.05 * GLIDE_RATE, 9);
+    expect(glideZ(1, 0, 1)).toBe(0); // ein langes Bild: ganz am Ziel, nie darüber hinaus
+    expect(glideZ(1, 1, 0.05)).toBe(1); // am Ziel bleibt sie
   });
 
   it('Gähnen und „ins Bett“ warten im Fahrzeug bis nach dem Aussteigen; „ins Bett“ geht vor', () => {
