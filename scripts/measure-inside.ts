@@ -22,7 +22,8 @@
 // rosa und im lila Turm (`SPOTS=hof,gaeste,turm,lila`); seit X5d im Glockensaal vor den vier Glocken (`SPOTS=saal`,
 // mit `STORY=1` hängen alle Federn, das Lied ist gesungen und der Regenbogen steht).
 // Biberbau (#255 X6b, Zone 1): im Raum am Eingang, im Mund der warmen Nische mit Blick auf Blätterbett und Moospuschel,
-// im Tunnel (2) und im langen Gang am Damm (3).
+// im Tunnel (2) und im langen Gang am Damm (3); seit X6c in der Vorratskammer, in der Werkstatt vor dem großen Biber
+// und im Teichfenster-Gang an den Fenstern (`SPOTS=vorrat,werkstatt,fenster`).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -160,7 +161,10 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   },
   // der Biberbau (#255 X6b), Zone 1: der Raum am Eingang (Plan 12, 25), der Mund der warmen Nische (14, 29, Blick nach
   // Osten auf Blätterbett und Moospuschel), der Tunnel (12, 19) und der lange Gang am Damm (12, 9, Blick zur Rampe); die
-  // Tür drinnen liegt im Plan bei (12, 31), die Zonen liegen in jedem Seed gleich im Platz weit weg
+  // Tür drinnen liegt im Plan bei (12, 31), die Zonen liegen in jedem Seed gleich im Platz weit weg. Seit X6c Zone 2, in
+  // der Vorratskammer (Plan von Vorrat und Werkstatt 16, 21, Blick nach Norden auf Moos, Regal und den Gang hinab) und
+  // in der Werkstatt (15, 10, Blick nach Westen auf den großen Biber an der Nagebank), und Zone 3, im langen Gang mit
+  // den Fenstern (Plan des Teichfenster-Gangs 18, 12, Blick nach Osten die Fenster entlang)
   biberbau: {
     url: '?entwickler=wald&innen=1',
     region: 'biberbau',
@@ -169,6 +173,9 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       nische: { dx: 2, dy: -2, dir: 'e' },
       tunnel: { dx: 0, dy: -12, dir: 'n' },
       damm: { dx: 0, dy: -22, dir: 'n' },
+      vorrat: { dx: 34, dy: -9, dir: 'n' },
+      werkstatt: { dx: 33, dy: -20, dir: 'w' },
+      fenster: { dx: 6, dy: -47, dir: 'e' },
     },
   },
 };

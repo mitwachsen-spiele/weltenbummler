@@ -14,7 +14,7 @@
 // Geheimweg an), und kleine Dinge an den Wänden (Wurzeln, Moosbüschel, Bündel aus Zweigen). Kein Gold.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
 
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
+import type { Part } from '../../../../lib/games/front';
 import {
   BACK,
   STEP,
@@ -30,46 +30,23 @@ import {
   type NoteAt,
   type WallSpot,
 } from '../../mitwachsen-inside-look';
-import { placeCells, placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { BIBERBAU_DOOR, BIBERBAU_PLACE, BIBERBAU_STAIRS, HINTER } from './mitwachsen-biberbau';
+import {
+  BIBERBAU_DOOR,
+  BIBERBAU_PLACE,
+  BIBERBAU_STAIRS,
+  FENSTER,
+  HINTER,
+  LOCH,
+  NAGEBANK,
+  REGAL,
+} from './mitwachsen-biberbau';
 import { BIBERBAU_BUILT } from './mitwachsen-biberbau-bau';
+import { zoneTwoThreeThings } from './mitwachsen-biberbau-dinge';
+import { C, MOOS, RINDE, SHINE, WOOD, cellsOn, wallFace, wallsBeside } from './mitwachsen-biberbau-teile';
 
-/** Farben drinnen: Holzbraun, Erde, Moosgrün, Herbstlaub, Bernstein; kein Gold */
-export const BIBERBAU_COLORS = {
-  wall: '#6a4a30',
-  wallTop: '#86603e',
-  floor: '#6e5238',
-  floorTop: '#8c6a48',
-  band: '#5f8a3e',
-  bandDot: '#88ad58',
-  lamp: '#f2b26a',
-  bracket: '#5e3c22',
-  stair: '#8a6038',
-  dark: '#24180f',
-  shade: '#2e2016',
-  stick: '#7a5030',
-  stickTop: '#9a6a40',
-  stickDark: '#5e3c22',
-  stickLight: '#b0804e',
-  moss: '#5f8a3e',
-  mossTop: '#7aa64e',
-  leaf1: '#c4703a',
-  leaf2: '#a8502e',
-  leaf3: '#b88a44',
-  leafTop: '#d48a4a',
-  root: '#8a6a4a',
-  daylight: '#bfe0a0',
-  daylightCore: '#e8f4cc',
-  bark: '#6e4a2c',
-  barkTop: '#8c6440',
-  drift: '#8c6a48',
-} as const;
-const C = BIBERBAU_COLORS;
-const WOOD: Fine = { skin: 'holz' };
-const RINDE: Fine = { skin: 'rinde' };
-const MOOS: Fine = { skin: 'fell' };
-const SHINE: Fine = { halo: true, noShadow: true };
+export { BIBERBAU_COLORS } from './mitwachsen-biberbau-teile';
 
 /**
  * Das Dunkel von oben (2D): sanft, schwächer als im Garten oben (dämmrig, nicht dunkel), warm getönt; Lichtinseln um
@@ -91,8 +68,11 @@ export const BIBERBAU_TOP: InsideDark = {
 };
 
 /**
- * Note je Raum des Dammtunnels: der Raum am Eingang (1) erdbraun, die warme Nische rötlich warm, der Tunnel (2) dunkler,
- * der lange Gang am Damm (3) kühler und feucht, die Stockkammer heller. Die übrigen Zonen kommen mit ihren Schritten
+ * Note je Raum: im Dammtunnel der Raum am Eingang (1) erdbraun, die warme Nische rötlich warm, der Tunnel (2) dunkler,
+ * der lange Gang am Damm (3) kühler und feucht, die Stockkammer heller. Seit Schritt c (#255 X6c) in Vorrat und Werkstatt
+ * die Vorratskammer (4) moosig grün im Band, der Gang hinab dunkler, die Werkstatt (5) hell von Nagespänen, das
+ * Rindenlager rötlich wie Rinde; im Teichfenster-Gang der Aufgang (6) erdig und dämmrig, der lange Gang (7) kühl,
+ * leicht bläulich vom Licht der Fenster, der Seerosen-Erker am kühlsten, mit grünem Band wie Seerosenstiele
  */
 export const BIBERBAU_NOTES = {
   eingang: { band: '#5f8a3e', floor: ['#8c6a48', '#866444', '#92704c'] },
@@ -100,15 +80,33 @@ export const BIBERBAU_NOTES = {
   tunnel: { band: '#567c38', floor: ['#765a3e', '#70543a', '#7c6042'] },
   damm: { band: '#4f7a44', floor: ['#7a6448', '#745e44', '#80684c'] },
   stockkammer: { band: '#6f9446', floor: ['#9a7a54', '#947450', '#a08058'] },
+  vorrat: { band: '#6a9a40', floor: ['#86684a', '#806246', '#8c6e4e'] },
+  abgang: { band: '#527a36', floor: ['#6e543a', '#685036', '#745a3e'] },
+  werkstatt: { band: '#7a8a46', floor: ['#a08460', '#9a7e5a', '#a68a66'] },
+  rindenlager: { band: '#7a6a3a', floor: ['#8e5e40', '#88583c', '#946444'] },
+  aufgang: { band: '#58804a', floor: ['#76604a', '#705a46', '#7c664e'] },
+  fenstergang: { band: '#4e8a6a', floor: ['#74695a', '#6e6356', '#7a6f60'] },
+  erker: { band: '#4a8a5c', floor: ['#6c6c62', '#66665c', '#727268'] },
 } as const satisfies Record<string, InsideNote>;
 export type BiberbauOrt = keyof typeof BIBERBAU_NOTES;
 
 /**
- * Welcher Raum ist ein Feld im Plan des Dammtunnels (Spalte, Zeile wie im Text)? Unten (ab Zeile 21) der Raum am Eingang,
- * darin rechts die warme Nische (Spalten 15 bis 19 ab Zeile 27); darüber der Tunnel (Zeilen 17 bis 20), links die
- * Stockkammer (Zeilen 12 bis 14, bis Spalte 10), sonst der lange Gang am Damm
+ * Welcher Raum ist ein Feld im Plan der Zone `floor` (Spalte, Zeile wie im Text)? Dammtunnel: unten (ab Zeile 21) der
+ * Raum am Eingang, darin rechts die warme Nische (Spalten 15 bis 19 ab Zeile 27); darüber der Tunnel (Zeilen 17 bis
+ * 20), links die Stockkammer (Zeilen 12 bis 14, bis Spalte 10), sonst der lange Gang am Damm. Vorrat und Werkstatt: ab
+ * Zeile 18 die Vorratskammer, rechts hinten (ab Spalte 37) das Rindenlager; Zeilen 15 bis 17 der Gang hinab, darüber die
+ * Werkstatt. Teichfenster-Gang: bis Spalte 14 der Aufgang (die runde Halle), oben rechts (bis Zeile 8) der
+ * Seerosen-Erker, sonst der lange Gang mit den Fenstern
  */
-export function ortOf(c: number, r: number): BiberbauOrt {
+export function ortOf(c: number, r: number, floor = 'dammtunnel'): BiberbauOrt {
+  if (floor === 'vorrat') {
+    if (r >= 18) return c >= 37 ? 'rindenlager' : 'vorrat';
+    return r >= 15 ? 'abgang' : 'werkstatt';
+  }
+  if (floor === 'teichgang') {
+    if (c <= 14) return 'aufgang';
+    return r <= 8 ? 'erker' : 'fenstergang';
+  }
   if (r >= 27 && c >= 15 && c <= 19) return 'nische';
   if (r >= 21) return 'eingang';
   if (r >= 17) return 'tunnel';
@@ -127,29 +125,6 @@ export function biberbauNotes(world: World, grid: LookGrid): NoteAt {
     const o = orte.get(`${x},${y}`);
     return o && BIBERBAU_NOTES[o];
   };
-}
-
-/** Felder eines Zeichens in den gebauten Zonen auf der Karte (neutral `placeCells`) */
-const cellsOn = (world: World, ch: string, floor?: string) =>
-  placeCells(world, 'biberbau', BIBERBAU_PLACE, BIBERBAU_BUILT, ch, floor);
-
-/** Eine Fläche an der Wand quer über `cells` (Richtung `to` in die Wand), von `lo` bis `hi` entlang, auf Höhe `z` */
-function wallFace(cells: readonly (readonly [number, number])[], to: Dir) {
-  const { x0, x1, y0, y1, flat } = across(cells, to);
-  const [dx, dy] = STEP[to];
-  return (
-    lo: number,
-    hi: number,
-    z: number,
-    dz: number,
-    depth: number,
-    color: string,
-    top: string,
-    fine?: Fine,
-  ): Part =>
-    flat
-      ? [lo, dy > 0 ? y1 - depth : y0, z, hi - lo, depth, dz, color, top, undefined, fine]
-      : [dx > 0 ? x1 - depth : x0, lo, z, depth, hi - lo, dz, color, top, undefined, fine];
 }
 
 /**
@@ -262,11 +237,6 @@ function roehre(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
-/** Richtungen von einem Boden-Feld zu Wänden neben ihm (für Dinge an der Rückwand eines Nebenraums) */
-function wallsBeside(grid: LookGrid, x: number, y: number): Dir[] {
-  return (['w', 'e', 'n', 's'] as const).filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
-}
-
 /**
  * Der Fund am Ende der Stockkammer `S`, bis zur Geschichte nur zum Anschauen: ein Stapel Stöcke an der Rückwand, längs
  * gelegt in vier Lagen, abwechselnd hell und dunkel
@@ -287,10 +257,14 @@ function stockkammer(world: World, grid: LookGrid): Part[] {
 /** Kleine Dinge an den Wänden: Wurzeln, Moosbüschel und Bündel aus Zweigen, fest je Feld */
 export const BIBERBAU_CLUTTER = { share: 0.14, gap: 3 } as const;
 
-/** Felder, an die nichts an die Wand kommt: Tür, Rampen, Fund, Bett, Röhre, Ankunft */
+/**
+ * Felder, an die nichts an die Wand kommt: Tür, Rampen, Funde, Bett, Röhre, Ankunft; seit Schritt c Regale, Moos,
+ * Stöckchen, Nagebank, Fenster und das Loch
+ */
+const KEPT = ['T', 'U', 'V', 'W', 'S', 'C', 'D', 'B', 'm', 's', HINTER.back, REGAL, NAGEBANK, FENSTER, LOCH];
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('biberbau');
-  return [...['T', 'U', 'V', 'W', 'S', 'B', HINTER.back].flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
+  return [...KEPT.flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
 }
 
 /** Wo die kleinen Dinge an den Wänden stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Rampen, Fund */
@@ -337,6 +311,7 @@ export const biberbauThings = (world: World, grid: LookGrid): Part[] => [
   ...bedParts(world, grid),
   ...roehre(world, grid),
   ...stockkammer(world, grid),
+  ...zoneTwoThreeThings(world, grid),
   ...biberbauClutter(world, grid),
 ];
 

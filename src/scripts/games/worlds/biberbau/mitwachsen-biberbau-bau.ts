@@ -3,23 +3,30 @@
 // mit dem neutralen Baukasten (`buildInside` aus mitwachsen-inside.ts) wie die Zonen der Glutküche und des
 // Wolkenschlosses. Das Bett steht drinnen (`bed: 'drinnen'`): das Blätterbett in der warmen Nische gleich rechts hinter
 // dem runden Eingang; Mond-Knopf, Schlaf und Neustart führen dorthin (wie die Bettkammer der Pyramide). Gebaut wird nur,
-// was schon fertig ist (`BIBERBAU_BUILT`): seit Schritt b der Dammtunnel. Die Rampe `U` hinab zu Vorrat und Werkstatt ist
-// zu, bis Schritt c die Zone baut (`stairsClosed`): ein Gitter aus Ästen, gegen das man sanft stößt.
+// was schon fertig ist (`BIBERBAU_BUILT`): seit Schritt b der Dammtunnel, seit Schritt c (#255 X6c) dazu Vorrat und
+// Werkstatt und der Teichfenster-Gang; die Rampen `U` und `V` sind offen. Die Rampe `W` hinauf zum Wohnkessel ist zu,
+// bis Schritt d die Zone baut (`stairsClosed`): ein Gitter aus Ästen, gegen das man sanft stößt (so war es bis Schritt c
+// mit `U`). Die Nagebank `n` der Werkstatt steht fest in der Gegend auf der Höhe des Bodens (wie Tafel und Bänke der
+// Glutküche); die Ansicht zeichnet den Klotz aus Holz darüber.
 // Felder: Boden aus weicher Erde mit Laub (Gelände `moss`; kein Weg, sonst stünde an den Wänden nichts), Höhen aus dem Plan; Wände 2 über dem Boden neben ihnen, aus
 // Holz und Erde. Die Stücke in der Wand (das Ende der Röhre `h`, durch das später der Geheimweg zurückkommt) sind Wand;
 // die Ansicht drinnen malt sie auf die Seite zum Gang. Was man sieht, zeichnet die Ansicht drinnen
 // (mitwachsen-biberbau-look.ts).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zonen 2
+// und 3 (#255 X6c)“)
 
 import type { Cell } from '../../mitwachsen-cell';
 import { BED, buildInside, type InsideFloor } from '../../mitwachsen-inside';
 import { stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
-import { BIBERBAU_DOOR, BIBERBAU_STAIRS, WALK, ZONE_GAP } from './mitwachsen-biberbau';
-import { DAMMTUNNEL } from './mitwachsen-biberbau-zonen';
+import { BIBERBAU_DOOR, BIBERBAU_STAIRS, NAGEBANK, WALK, ZONE_GAP } from './mitwachsen-biberbau';
+import { DAMMTUNNEL, TEICHGANG, VORRAT } from './mitwachsen-biberbau-zonen';
 
-/** Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Dammtunnel */
-export const BIBERBAU_BUILT: readonly InsideFloor[] = [DAMMTUNNEL];
+/**
+ * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Dammtunnel, seit Schritt c Vorrat
+ * und Werkstatt und der Teichfenster-Gang
+ */
+export const BIBERBAU_BUILT: readonly InsideFloor[] = [DAMMTUNNEL, VORRAT, TEICHGANG];
 
 /**
  * Boden der Zonen: weiche Erde mit Laub, begehbar, Gegend `biberbau`. Als Boden `ochre` (warmes Erdbraun auf der Karte; das
@@ -33,12 +40,13 @@ export const ERDE: Cell = { h: 3, ground: 'path', deco: null, region: 'border', 
 /**
  * Ein Feld des Biberbaus aus seinem Zeichen im Plan und seiner Höhe (`level`, Boden 0): Der Boden liegt so viel höher,
  * eine Wand steht 2 über dem höchsten Boden neben ihr. Das Blätterbett `B` ist fest (gezeichnet als Bett der Nische);
- * jede Rampe, die noch zu ist (`closed`), liegt fest in der Gegend auf der Höhe des Bodens
+ * jede Rampe, die noch zu ist (`closed`), und seit Schritt c die Nagebank `n` (der Baukasten gibt ihr die Höhe ihrer
+ * begehbaren Nachbarn) liegen fest in der Gegend auf der Höhe des Bodens
  */
 export function cellOf(ch: string, level = 0, closed: ReadonlySet<string> = new Set()): Cell {
   const h = 1 + level;
   if (ch === BED) return { ...FLOOR, h, deco: 'bed', solid: true };
-  if (closed.has(ch)) return { ...FLOOR, h, solid: true };
+  if (closed.has(ch) || ch === NAGEBANK) return { ...FLOOR, h, solid: true };
   if (WALK.has(ch)) return level ? { ...FLOOR, h } : FLOOR;
   return level ? { ...ERDE, h: 3 + level } : ERDE;
 }

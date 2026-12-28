@@ -1,5 +1,6 @@
 // Biberbau, Schritt b „Tür und Zone 1“ (#255 X6b, Plan docs/games/biberbau.md): der Dammtunnel gebaut an der Stelle weit
-// weg, mit dem Blätterbett drinnen, Tür, Raus- und Mond-Knopf, dem Aussehen und den Moospuscheln in der warmen Nische.
+// weg (seit Schritt c mit Vorrat und Werkstatt und dem Teichfenster-Gang, mitwachsen-biberbau-zonen-c.test.ts), mit
+// dem Blätterbett drinnen, Tür, Raus- und Mond-Knopf, dem Aussehen und den Moospuscheln in der warmen Nische.
 // Nur mit `tryInside('biberbau')`; ohne Schalter prüft mitwachsen-biberbau-live.test.ts den Abdruck, den Eingang draußen
 // ebenso. Die neutralen Bausteine (Rampen in Schritten, Felder und Räume vom Plan, Wesen vom Plan) teilt der Biberbau mit
 // Glutküche und Wolkenschloss (mitwachsen-inside-zonen.ts).
@@ -92,24 +93,25 @@ describe('Bau: der Dammtunnel an der Stelle weit weg (#255 X6b)', () => {
     }
     expect(w.cell(...w.homes.biberbau.bed).deco).toBe('bed');
     expect(w.homes.biberbau.realm).toBe('biberbau');
-    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich), noch
-    // keine Rampe offen
+    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich); seit
+    // Schritt c (#255 X6c) die Rampen U und V offen (je 2 Felder in beiden Zonen), W zu
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(0);
+    expect(way.stairs.size).toBe(8);
   });
 
-  it('gebaut ist nur der Dammtunnel; die Rampe hinab ist zu, bis Vorrat und Werkstatt kommen (Schritt c)', () => {
-    expect(BIBERBAU_BUILT.map((f) => f.id)).toEqual(['dammtunnel']);
-    expect(stairsBuilt(BIBERBAU_STAIRS, BIBERBAU_BUILT)).toEqual([]);
-    expect([...stairsClosed(BIBERBAU_STAIRS, BIBERBAU_BUILT)]).toEqual(['U', 'V', 'W']);
+  it('gebaut sind seit Schritt c drei Zonen; die Rampe hinauf zum Wohnkessel ist zu, bis er kommt (Schritt d)', () => {
+    expect(BIBERBAU_BUILT.map((f) => f.id)).toEqual(['dammtunnel', 'vorrat', 'teichgang']);
+    expect(stairsBuilt(BIBERBAU_STAIRS, BIBERBAU_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
+    expect([...stairsClosed(BIBERBAU_STAIRS, BIBERBAU_BUILT)]).toEqual(['W']);
     expect(stairsBuilt(BIBERBAU_STAIRS, BIBERBAU_PLANS).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('biberbau')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
     // begehbar wie im Plan, ohne das Bett und ohne die zwei Felder der Rampe, die zu ist
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'U';
-    expect(open).toHaveLength(planArea(DAMMTUNNEL, walk));
-    for (const p of biberbauCells(w, 'U')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'biberbau' });
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
+    expect(open).toHaveLength(BIBERBAU_BUILT.reduce((n, f) => n + planArea(f, walk), 0));
+    expect(planArea(DAMMTUNNEL, walk)).toBeGreaterThan(0);
+    for (const p of biberbauCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'biberbau' });
   });
 
   it('gebaut mit allen vier Zonen ginge es auch (für Schritt c bis e): ein Bett, alle Rampen offen', () => {
@@ -205,8 +207,10 @@ describe('Regeln: Tür, Raus, Mond-Knopf (#255 X6b, alles neutral)', () => {
 describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
   it('drei Moospuschel in der Nische, auf Boden, nicht im Ring ums Bett, ohne Bahn; der Weg ins Bett bleibt frei', () => {
     const w = world();
-    const all = biberbauWesenOf(w);
-    expect(all.map((b) => b.id)).toEqual(BIBERBAU_WESEN_PLAN.map((p) => p.id));
+    expect(biberbauWesenOf(w).map((b) => b.id)).toEqual(BIBERBAU_WESEN_PLAN.map((p) => p.id));
+    const inZone1 = new Set(BIBERBAU_WESEN_PLAN.filter((p) => p.floor === 'dammtunnel').map((p) => p.id));
+    expect(inZone1.size).toBe(3);
+    const all = biberbauWesenOf(w).filter((b) => inZone1.has(b.id));
     const way = w.insides!.get('biberbau')!;
     const grid = insideGrid(w, way);
     const home = w.homes.biberbau;
@@ -225,11 +229,16 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
         );
       }
     }
-    // vom Eingang kommt man auch mit den Moospuscheln an ihrem Platz zu Fuß überall hin (Felder ohne Wesen)
-    const held = new Set(all.flatMap((b) => b.cells.map(key)));
+    // vom Eingang kommt man auch mit allen Wesen an ihrem Platz zu Fuß überall hin (Felder ohne Wesen; über die
+    // Teichfische geht man hinweg, seit Schritt c)
+    const held = new Set(
+      biberbauWesenOf(w)
+        .filter((b) => !BIBERBAU_ARTEN[b.kind as keyof typeof BIBERBAU_ARTEN].steppedOn)
+        .flatMap((b) => b.cells.map(key)),
+    );
     const open = new Set(grid.floors.filter(([x, y]) => !w.cell(x, y).solid && !held.has(key([x, y]))).map(key));
     const seen = new Set([key(way.landing[0]!)]);
-    const todo = [way.landing[0]!];
+    const todo: (readonly [number, number])[] = [way.landing[0]!];
     while (todo.length) {
       const [x, y] = todo.pop()!;
       for (const [dx, dy] of [
@@ -242,6 +251,12 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
         if (open.has(k) && !seen.has(k)) {
           seen.add(k);
           todo.push([x + dx, y + dy]);
+        }
+        // seit Schritt c über die Rampen in die anderen Zonen
+        const st = way.stairs.get(k);
+        if (st && !seen.has(key(st.to))) {
+          seen.add(key(st.to));
+          todo.push(st.to);
         }
       }
     }
@@ -322,7 +337,7 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
     const home = w.homes.biberbau;
     const s = at(w, [home.bed[0], home.bed[1] + 1]);
     const bodies = biberbauWesenBodies(s, w, AT);
-    expect(bodies).toHaveLength(3);
+    expect(bodies).toHaveLength(BIBERBAU_WESEN_PLAN.length); // seit Schritt c auch die Wesen der Zonen 2 und 3
     expect(bodies.every((b) => b.landmark)).toBe(true);
     const plan = biberbauWesenOf(w).find((b) => b.id === 'moospuschel-1')!;
     const st = (tick: number, near: number): State => ({
