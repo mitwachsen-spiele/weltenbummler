@@ -94,27 +94,28 @@ describe('Bau: der Dammtunnel an der Stelle weit weg (#255 X6b)', () => {
     expect(w.cell(...w.homes.biberbau.bed).deco).toBe('bed');
     expect(w.homes.biberbau.realm).toBe('biberbau');
     // der Weg durch die Tür: hinein nach Norden (im Plan nach oben, an der Stelle weit weg in jedem Seed gleich); seit
-    // Schritt c (#255 X6c) die Rampen U und V offen (je 2 Felder in beiden Zonen), W zu
+    // Schritt d (#255 X6d) alle Rampen U, V und W offen (je 2 Felder in beiden Zonen)
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(8);
+    expect(way.stairs.size).toBe(12);
   });
 
-  it('gebaut sind seit Schritt c drei Zonen; die Rampe hinauf zum Wohnkessel ist zu, bis er kommt (Schritt d)', () => {
-    expect(BIBERBAU_BUILT.map((f) => f.id)).toEqual(['dammtunnel', 'vorrat', 'teichgang']);
-    expect(stairsBuilt(BIBERBAU_STAIRS, BIBERBAU_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
-    expect([...stairsClosed(BIBERBAU_STAIRS, BIBERBAU_BUILT)]).toEqual(['W']);
-    expect(stairsBuilt(BIBERBAU_STAIRS, BIBERBAU_PLANS).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
+  it('gebaut sind seit Schritt d alle vier Zonen; keine Rampe ist mehr zu (#255 X6d)', () => {
+    expect(BIBERBAU_BUILT.map((f) => f.id)).toEqual(['dammtunnel', 'vorrat', 'teichgang', 'wohnkessel']);
+    expect(stairsBuilt(BIBERBAU_STAIRS, BIBERBAU_BUILT).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
+    expect([...stairsClosed(BIBERBAU_STAIRS, BIBERBAU_BUILT)]).toEqual([]);
+    // mit drei Zonen (wie bis Schritt c) wäre W zu
+    expect([...stairsClosed(BIBERBAU_STAIRS, BIBERBAU_BUILT.slice(0, 3))]).toEqual(['W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('biberbau')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    // begehbar wie im Plan, ohne das Bett und ohne die zwei Felder der Rampe, die zu ist
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
+    // begehbar wie im Plan, ohne das Bett
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED;
     expect(open).toHaveLength(BIBERBAU_BUILT.reduce((n, f) => n + planArea(f, walk), 0));
     expect(planArea(DAMMTUNNEL, walk)).toBeGreaterThan(0);
-    for (const p of biberbauCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'biberbau' });
+    for (const p of biberbauCells(w, 'W')) expect(w.cell(...p)).toMatchObject({ solid: false, region: 'biberbau' });
   });
 
-  it('gebaut mit allen vier Zonen ginge es auch (für Schritt c bis e): ein Bett, alle Rampen offen', () => {
+  it('gebaut mit allen vier Zonen (seit Schritt d): ein Bett, alle Rampen offen', () => {
     const map = new Map<string, Cell>();
     const slot = {
       at: (u: number, v: number): [number, number] => [u, -v],

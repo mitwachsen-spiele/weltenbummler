@@ -25,7 +25,7 @@ import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { REGAL_BRETT } from './mitwachsen-biberbau-dinge';
-import { biber, teichfisch } from './mitwachsen-biberbau-tiere-look';
+import { biber, biberkind, teichfisch } from './mitwachsen-biberbau-tiere-look';
 import { BIBERBAU_ARTEN, BIBERBAU_WESEN, onShelf, puschelSize, type BiberbauArt } from './mitwachsen-biberbau-wesen';
 
 /** Farben der Moospuschel: zwei Moosgrün, ein helles Grün obenauf, dunkle Augen mit einem hellen Glanz; kein Gold */
@@ -148,7 +148,9 @@ export function biberbauWesenBodies(state: State, world: World, at: RideAt): Rid
       ? biber(b, world, state, at)
       : b.plan.kind === 'teichfisch'
         ? teichfisch(b, world, state, at)
-        : puschel(b, world, state, at),
+        : b.plan.kind === 'biberkind'
+          ? biberkind(b, world, state, at)
+          : puschel(b, world, state, at),
   );
 }
 
@@ -156,7 +158,8 @@ export function biberbauWesenBodies(state: State, world: World, at: RideAt): Rid
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne im Biberbau“ in docs/games/biberbau.md): nur als Antwort. Das
  * Moospuschel macht ein leises, weiches „mpf“: ein kurzer, tiefer Sinus D4, gleich darauf ein leiserer A3, zusammen
  * unter 0,3 s. Der große Biber kichert im Schlaf „hihi“: E5, dann nach ungleicher Pause ein leiseres G5, sehr leise. Ein
- * Teichfisch „blubb“: A4 kurz aufwärts gleitend, dann ein leises D5. Alles aus der C-Pentatonik wie in der Eisgrotte.
+ * Teichfisch „blubb“: A4 kurz aufwärts gleitend, dann ein leises D5. Ein Biberkind kichert höher und noch leiser „hihi“:
+ * G5, dann A5 (seit Schritt d). Alles aus der C-Pentatonik wie in der Eisgrotte.
  * Das Umdrehen beim Vorbeigehen ist stumm. Ein anderes Ereignis: undefined
  */
 export const BIBERBAU_WESEN_TOENE: Readonly<Record<BiberbauArt, readonly Scored[]>> = {
@@ -171,6 +174,10 @@ export const BIBERBAU_WESEN_TOENE: Readonly<Record<BiberbauArt, readonly Scored[
   teichfisch: [
     [440, 0.08, 'sine', 0.016, 1.335, 0],
     [587.33, 0.06, 'sine', 0.009, 1, 0.12],
+  ],
+  biberkind: [
+    [783.99, 0.06, 'sine', 0.009, 1, 0],
+    [880.0, 0.05, 'sine', 0.006, 1, 0.11],
   ],
 };
 

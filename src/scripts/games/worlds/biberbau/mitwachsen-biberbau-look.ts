@@ -12,7 +12,10 @@
 // aus Ästen davor), das Blätterbett (ein Nest aus Zweigen voller Herbstlaub, ein Kissen aus Moos), in der Stockkammer
 // ein Stapel Stöcke, das Ende der Röhre in der Wand neben dem Eingang (ein runder Deckel aus Rinde, dort kommt später der
 // Geheimweg an), und kleine Dinge an den Wänden (Wurzeln, Moosbüschel, Bündel aus Zweigen). Kein Gold.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+// Seit Schritt d (#255 X6d) der Wohnkessel: der Gang (8) im Block dunkel und erdig, der runde Kessel warm wie ein
+// Zuhause, die Spielecke heller; Nest, Tannenzapfen und die Lichterkette in mitwachsen-biberbau-wohnkessel.ts.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“, „Biberbau: Zonen 2 und 3
+// (#255 X6c)“ und „Biberbau: Zone 4 und die Geschichte (#255 X6d)“)
 
 import type { Part } from '../../../../lib/games/front';
 import {
@@ -40,10 +43,12 @@ import {
   HINTER,
   LOCH,
   NAGEBANK,
+  NEST,
   REGAL,
 } from './mitwachsen-biberbau';
 import { BIBERBAU_BUILT } from './mitwachsen-biberbau-bau';
 import { zoneTwoThreeThings } from './mitwachsen-biberbau-dinge';
+import { zoneFourThings } from './mitwachsen-biberbau-wohnkessel';
 import { C, MOOS, RINDE, SHINE, WOOD, cellsOn, wallFace, wallsBeside } from './mitwachsen-biberbau-teile';
 
 export { BIBERBAU_COLORS } from './mitwachsen-biberbau-teile';
@@ -72,7 +77,9 @@ export const BIBERBAU_TOP: InsideDark = {
  * der lange Gang am Damm (3) kühler und feucht, die Stockkammer heller. Seit Schritt c (#255 X6c) in Vorrat und Werkstatt
  * die Vorratskammer (4) moosig grün im Band, der Gang hinab dunkler, die Werkstatt (5) hell von Nagespänen, das
  * Rindenlager rötlich wie Rinde; im Teichfenster-Gang der Aufgang (6) erdig und dämmrig, der lange Gang (7) kühl,
- * leicht bläulich vom Licht der Fenster, der Seerosen-Erker am kühlsten, mit grünem Band wie Seerosenstiele
+ * leicht bläulich vom Licht der Fenster, der Seerosen-Erker am kühlsten, mit grünem Band wie Seerosenstiele. Seit
+ * Schritt d (#255 X6d) im Wohnkessel der Gang (8) im Block dunkel und erdig, der runde Kessel warm und rötlich wie die
+ * Nische am Blätterbett (ein Zuhause), die Spielecke hell wie Tannenholz
  */
 export const BIBERBAU_NOTES = {
   eingang: { band: '#5f8a3e', floor: ['#8c6a48', '#866444', '#92704c'] },
@@ -87,6 +94,9 @@ export const BIBERBAU_NOTES = {
   aufgang: { band: '#58804a', floor: ['#76604a', '#705a46', '#7c664e'] },
   fenstergang: { band: '#4e8a6a', floor: ['#74695a', '#6e6356', '#7a6f60'] },
   erker: { band: '#4a8a5c', floor: ['#6c6c62', '#66665c', '#727268'] },
+  gang: { band: '#567c38', floor: ['#725840', '#6c523c', '#785e44'] },
+  kessel: { band: '#6f9446', floor: ['#96684a', '#906246', '#9c6e4e'] },
+  spielecke: { band: '#7a9a4a', floor: ['#a07c56', '#9a7652', '#a6825a'] },
 } as const satisfies Record<string, InsideNote>;
 export type BiberbauOrt = keyof typeof BIBERBAU_NOTES;
 
@@ -96,9 +106,11 @@ export type BiberbauOrt = keyof typeof BIBERBAU_NOTES;
  * 20), links die Stockkammer (Zeilen 12 bis 14, bis Spalte 10), sonst der lange Gang am Damm. Vorrat und Werkstatt: ab
  * Zeile 18 die Vorratskammer, rechts hinten (ab Spalte 37) das Rindenlager; Zeilen 15 bis 17 der Gang hinab, darüber die
  * Werkstatt. Teichfenster-Gang: bis Spalte 14 der Aufgang (die runde Halle), oben rechts (bis Zeile 8) der
- * Seerosen-Erker, sonst der lange Gang mit den Fenstern
+ * Seerosen-Erker, sonst der lange Gang mit den Fenstern. Wohnkessel (seit Schritt d): im Block die Spalten 19 und 20 in den
+ * Zeilen 21 bis 27 der Gang (8), rechts ab Spalte 37 in den Zeilen 17 bis 21 die Spielecke, sonst der Kessel
  */
 export function ortOf(c: number, r: number, floor = 'dammtunnel'): BiberbauOrt {
+  if (floor === 'wohnkessel') return kesselOrt(c, r);
   if (floor === 'vorrat') {
     if (r >= 18) return c >= 37 ? 'rindenlager' : 'vorrat';
     return r >= 15 ? 'abgang' : 'werkstatt';
@@ -112,6 +124,12 @@ export function ortOf(c: number, r: number, floor = 'dammtunnel'): BiberbauOrt {
   if (r >= 17) return 'tunnel';
   if (r >= 12 && r <= 14 && c <= 10) return 'stockkammer';
   return 'damm';
+}
+
+/** Der Raum im Wohnkessel (Zone 4, seit Schritt d): der Gang im Block, die Spielecke rechts, sonst der Kessel */
+function kesselOrt(c: number, r: number): BiberbauOrt {
+  if (r >= 21 && r <= 27 && c >= 19 && c <= 20) return 'gang';
+  return c >= 37 && r >= 17 && r <= 21 ? 'spielecke' : 'kessel';
 }
 
 /** Raum je Boden-Feld der Karte (neutral `placeRooms`), je Welt einmal */
@@ -259,9 +277,28 @@ export const BIBERBAU_CLUTTER = { share: 0.14, gap: 3 } as const;
 
 /**
  * Felder, an die nichts an die Wand kommt: Tür, Rampen, Funde, Bett, Röhre, Ankunft; seit Schritt c Regale, Moos,
- * Stöckchen, Nagebank, Fenster und das Loch
+ * Stöckchen, Nagebank, Fenster und das Loch; seit Schritt d die Spielecke, das Nest und die Hintertür
  */
-const KEPT = ['T', 'U', 'V', 'W', 'S', 'C', 'D', 'B', 'm', 's', HINTER.back, REGAL, NAGEBANK, FENSTER, LOCH];
+const KEPT = [
+  'T',
+  'U',
+  'V',
+  'W',
+  'S',
+  'C',
+  'D',
+  'E',
+  'B',
+  'm',
+  's',
+  HINTER.back,
+  HINTER.wall,
+  REGAL,
+  NAGEBANK,
+  FENSTER,
+  LOCH,
+  NEST,
+];
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('biberbau');
   return [...KEPT.flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
@@ -312,6 +349,7 @@ export const biberbauThings = (world: World, grid: LookGrid): Part[] => [
   ...roehre(world, grid),
   ...stockkammer(world, grid),
   ...zoneTwoThreeThings(world, grid),
+  ...zoneFourThings(world),
   ...biberbauClutter(world, grid),
 ];
 

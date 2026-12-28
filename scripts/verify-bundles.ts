@@ -337,10 +337,11 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-biberbau-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-biberbau)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 78,0 KB (28.12.2026, #255 X6c: dazu Vorrat und Werkstatt und der Teichfenster-Gang mit Regalen, Nagebank,
-    // Fenstern, dem großen Biber und den Teichfischen), über der Grenze von 74,3 KB (X6b: 67,5 KB): Grenze nach der Regel
-    // gemessen + 10 % (Hub-Seite: der ganze Biberbau 50 bis 80 KB)
-    budget: 85.8 * 1024,
+    // Gemessen 95,0 KB (28.12.2026, #255 X6d: dazu der Wohnkessel mit Nest, Spielecke und Lichterkette, die Geschichte
+    // mit Moos und Stöckchen in der Hand und den drei Löchern, die Biberkinder und die Hintertür), über der Grenze von
+    // 85,8 KB (X6c: 78,0 KB): Grenze nach der Regel gemessen + 10 % (Hub-Seite: der ganze Biberbau 50 bis 80 KB, wie die
+    // Glutküche und das Wolkenschloss mit ihrer Geschichte darüber)
+    budget: 104.5 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

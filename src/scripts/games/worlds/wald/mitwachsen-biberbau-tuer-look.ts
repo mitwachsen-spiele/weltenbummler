@@ -7,18 +7,25 @@
 //   Stern“): Das Gitter ist fort, im runden Eingang glimmt warmes Bernsteinlicht (nie Gold), davor auf den zwei Feldern
 //   vor dem Eingang ein flacher goldener Trittstein (Gold ist Aktion: Hier geht es hinein), darüber der weiße Wach-Stern
 //   wie an jeder wachen Tür (mitwachsen-inside-stern.ts).
+// - Das Andenken (#255 X6d; Entscheidung vom 24.12.2026: „je Geheimort genau ein kleines bleibendes Zeichen in der Welt,
+//   aber kein neues Tier“): Ist die Geschichte drinnen erzählt (`keepsakes`), hängt über dem runden Eingang für immer
+//   eine kleine Lichterkette im Bogen, sieben warme Lichter in den Farben der Lichterkette im Wohnkessel
+//   (`BIBERBAU_LICHTER`), schlafend wie wach; nur Bild.
 // Nur mit dem Schalter `BIBERBAU_LIVE` (sonst gibt es keine Tür, `eingangOn`). Wo er sitzt, sagt die Tür, die die Welt
 // gemeldet hat (`World.insides`, `eingangOf`), nicht ein zweites Rechnen. Stumm: Den Ton der wachen Tür spielt der Kern
 // als Antwort, wenn Jonas hineingeht.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zone 4 und
+// die Geschichte (#255 X6d)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
+import { BIBERBAU_LICHTER } from '../../../../data/games/mitwachsen-geheimorte';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import type { Fine, Part } from '../../../../lib/games/front';
 import { BACK, STEP } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { keepsakes } from '../../mitwachsen-stage-door';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { eingangOn, eingangWach, type Eingang } from './mitwachsen-biberbau-tuer';
@@ -122,6 +129,41 @@ export function lochParts(wach: boolean): Part[] {
   return out;
 }
 
+/** Die Lichterkette des Andenkens: so viele Lichter im Bogen über dem Eingang, so weit von seiner Mitte, so groß */
+export const ANDENKEN_KETTE = { n: 7, r: 0.66, bulb: 0.1 } as const;
+
+/** Wo die Vorderseite der Kuppel in der Höhe `z` liegt (vorn heißt hinaus zum Ufer; oben schmaler, wie `kuppelParts`) */
+function frontAt(z: number): number {
+  const { deep, high, back } = KUPPEL;
+  const i = Math.max(0, Math.min(4, Math.floor(z / (high / 5))));
+  return -back + (deep * (1 - (i / 5) ** 1.6)) / 2;
+}
+
+/**
+ * Das Andenken: eine kleine Lichterkette im Bogen über dem runden Eingang, die Lichter in den Farben der Lichterkette
+ * drinnen (`BIBERBAU_LICHTER`, der Reihe nach), jedes mit hellem Kern, dazwischen die dunkle Schnur; dicht vor der Kuppel
+ */
+export function andenkenParts(): Part[] {
+  const { n, r: R, bulb } = ANDENKEN_KETTE;
+  const out: Part[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * (0.05 + (0.9 * i) / (n - 1)); // von rechts unten über oben nach links unten
+    const r = R * Math.cos(a);
+    const z = LOCH.z + R * Math.sin(a);
+    const f = frontAt(z) + 0.05;
+    const color = BIBERBAU_LICHTER[i % BIBERBAU_LICHTER.length]!;
+    out.push(bx(f, r, z - bulb / 2, bulb, bulb, bulb, color, color, GLOW));
+    out.push(bx(f + 0.04, r, z - bulb * 0.15, 0.02, bulb * 0.4, bulb * 0.4, '#fffaf0', '#fffaf0', GLOW));
+    if (i < n - 1) {
+      // die Schnur zum nächsten Licht: ein kurzes Stück dazwischen, ein wenig tiefer
+      const a2 = Math.PI * (0.05 + (0.9 * (i + 0.5)) / (n - 1));
+      const [r2, z2] = [R * Math.cos(a2), LOCH.z + R * Math.sin(a2)];
+      out.push(bx(frontAt(z2) + 0.02, r2, z2 - 0.03, 0.03, 0.18, 0.03, EINGANG_COLORS.stickDark));
+    }
+  }
+  return out;
+}
+
 /** Der goldene Trittstein vor dem wachen Eingang: flach auf den zwei Feldern davor (Gold ist Aktion: hier hinein) */
 export function trittsteinParts(): Part[] {
   const T = TRITTSTEIN;
@@ -140,18 +182,19 @@ export function eingangBodies(state: State, world: World, at: RideAt): RideBody[
   const e = eingangOf(world);
   if (!e) return [];
   const wach = eingangWach(state.packs, state.age);
+  const keep = keepsakes(state.packs).includes('biberbau');
   const face = BACK[e.inward]; // der Eingang schaut hinaus zum Ufer
   const [g0, g1] = e.gate as [Point, Point];
   const mid: [number, number] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];
   const z = world.cell(...g0).h;
   const kuppel: RideBody = {
     id: 'wald:biberbau',
-    key: `wald:biberbau:${wach}`,
+    key: `wald:biberbau:${wach}:${keep}`,
     x: mid[0],
     y: mid[1],
     z,
     dir: face,
-    parts: [...kuppelParts(), ...lochParts(wach)],
+    parts: [...kuppelParts(), ...lochParts(wach), ...(keep ? andenkenParts() : [])],
     foot: 0,
     fixed: true,
     landmark: true,

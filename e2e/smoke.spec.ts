@@ -4051,8 +4051,9 @@ test(
 // in der warmen Nische auf (das Bett steht drinnen), der runde Eingang am Ufer vor der Biberburg ist wach. Drinnen
 // zeichnet der Dammtunnel in 2D und 3D ohne Fehler; ein Moospuschel antwortet, wenn Jonas hineinläuft; seit Schritt c
 // (#255 X6c) über jede Rampe (`U`, `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Vorrat und Werkstatt und der
-// Teichfenster-Gang zeichnen ohne Fehler; der goldene Raus-Knopf bringt die Figur mit einem Tippen ans Ufer vor den
-// Eingang in der Wald-Welt, und von dort geht es wieder hinein; gespeichert wird nichts
+// Teichfenster-Gang zeichnen ohne Fehler; seit Schritt d (#255 X6d) auch über `W` in den Wohnkessel, dort durch die
+// Hintertür (sie schwingt auf, dann hindurch) zurück in den Raum am Eingang; der goldene Raus-Knopf bringt die Figur mit
+// einem Tippen ans Ufer vor den Eingang in der Wald-Welt, und von dort geht es wieder hinein; gespeichert wird nichts
 test(
   'Spiel: Biberbau, im Blätterbett aufwachen, Moospuschel, Rampen, Raus und durch den runden Eingang wieder hinein, ohne Fehler',
   { tag: '@3d' },
@@ -4089,14 +4090,14 @@ test(
         worlds: el.world.worlds.includes('biberbau'),
         realm: el.world.realm(x, y),
         bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
-        stairs: way.stairs.size, // U und V offen (je 2 Felder in beiden Zonen), W zu bis Schritt d
+        stairs: way.stairs.size, // U, V und W offen (je 2 Felder in beiden Zonen)
         shore: way.porch.every(([px, py]) => {
           const c = el.world.cell(px, py);
           return !c.solid && el.world.realm(px, py) === 'wald';
         }),
       };
     });
-    expect(where).toEqual({ worlds: true, realm: 'biberbau', bed: true, stairs: 8, shore: true });
+    expect(where).toEqual({ worlds: true, realm: 'biberbau', bed: true, stairs: 12, shore: true });
     const raus = page.getByRole('button', { name: 'Raus' });
     await expect(raus).toBeHidden(); // die Figur schläft im Blätterbett
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
@@ -4148,9 +4149,40 @@ test(
       }
       return out;
     });
-    expect(stairs).toHaveLength(8);
+    expect(stairs).toHaveLength(12);
     expect(stairs.every((r) => r.realm === 'biberbau' && r.there)).toBe(true);
-    // in Vorrat und Werkstatt oder im Teichfenster-Gang (die letzte Ankunft): zeichnet ohne Fehler
+    // in einer der Zonen (die letzte Ankunft): zeichnet ohne Fehler
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
+    // im Wohnkessel vor die Hintertür (Plan des Wohnkessels 4, 17, die Tür in der Westwand), hinein: sie schwingt auf;
+    // nach dem Aufschwingen hindurch in den Raum am Eingang (Schritt d). Der Wohnkessel liegt in jedem Seed gleich im
+    // Platz weit weg: von der Tür drinnen (Plan des Dammtunnels 12, 31) aus 26 Felder nach Osten und 53 nach Norden
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('biberbau')!.inner[0]!;
+      el.state = { ...el.state, player: { x: ix + 26, y: iy - 53, dir: 'w' } };
+      el.apply({ type: 'move', dir: el.r3d ? 'n' : 'w' });
+    });
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
+    await ticks(page, 10);
+    const back = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('biberbau')!.inner[0]!;
+      const open = Object.keys(
+        (el.state.packs.biberbau as { geheim?: Record<string, number> } | undefined)?.geheim ?? {},
+      );
+      el.state = { ...el.state, player: { x: ix + 26, y: iy - 53, dir: 'w' } };
+      el.apply({ type: 'move', dir: el.r3d ? 'n' : 'w' });
+      return {
+        open,
+        dx: el.state.player.x - ix,
+        dy: el.state.player.y - iy,
+        realm: el.world.realm(el.state.player.x, el.state.player.y),
+      };
+    });
+    // drüben vor dem Ende der Röhre (Plan des Dammtunnels 6, 30): 6 Felder westlich der Tür drinnen, eins nördlich
+    expect(back).toEqual({ open: ['hintertuer'], dx: -6, dy: -1, realm: 'biberbau' });
     await ticks(page, 10);
     await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');

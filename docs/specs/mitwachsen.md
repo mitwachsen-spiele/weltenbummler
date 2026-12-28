@@ -1829,6 +1829,26 @@ Plan: docs/games/biberbau.md, Abschnitt „Schritt c“. Hinter `BIBERBAU_LIVE` 
 | **Messung** (kein Gate): `ORT=biberbau SPOTS=vorrat,werkstatt,fenster node scripts/measure-inside.ts`, Zahlen in docs/games/biberbau.md | – |
 | **Browser:** über jede gebaute Rampe in die andere Zone, dort zeichnet es ohne Fehler | Browser-Test „Spiel: Biberbau …“ |
 
+### Biberbau: Zone 4 und die Geschichte (#255 X6d)
+
+Plan: docs/games/biberbau.md, Abschnitt „Schritt d“. Hinter `BIBERBAU_LIVE` (aus): Die Welt des Kindes bleibt gleich (Abdrücke in `mitwachsen-biberbau-live.test.ts`). Im Blick hinein: `?entwickler=wald&innen=1`. Tests: `worlds/biberbau/mitwachsen-biberbau-geschichte.test.ts`.
+
+| Regel | Test |
+| --- | --- |
+| **Bau** (`BIBERBAU_BUILT`): alle vier Zonen, die Rampen `U`, `V` und `W` offen (12 Felder); das Blätternest `N` liegt fest auf der Höhe des Kessels, Löcher `L` und Hintertür `H` sind Wand, die Spielecke `E` ist Boden | „das Nest fest …“; `mitwachsen-biberbau-bau.test.ts` („gebaut sind seit Schritt d alle vier Zonen …“), `mitwachsen-biberbau-zonen-c.test.ts` („über die Rampen …“) |
+| **Aussehen**: Räume Gang (8), Kessel (9) und Spielecke mit eigenem Ton; das Blätternest flach (höchstens Rand 0,42 über dem Boden), Tannenzapfen in der Spielecke, die Lichterkette an der Außenwand des Kessels (15 bis 40 Lämpchen, nicht vor Loch oder Hintertür), dunkel bis zum Ende. Kein Gold | „Räume: …“, „Dinge: …“ |
+| **Holen und tragen**: auf das Moos `m` treten nimmt Moos, auf die Stöckchen `s` Stöckchen, mit dem anderen in der Hand wird es beides (`biberbau:beides`), einmal je Betreten ('nehmen'); es bleibt drinnen (raus oder über Nacht weg); in der linken Hand neben der Figur, 2D und 3D dieselben Teile, kein Gold | „auf das Moos treten …“, „erst Stöckchen …“, „es bleibt drinnen …“, „in der linken Hand …“ |
+| **Stopfen**: drei Löcher (`loch-1` im Fenstergang, `loch-2` und `loch-3` im Wohnkessel). In ein Loch laufen mit etwas in der Hand: hinein kommt, was fehlt; beides: 'zu', eins allein: 'stopfen' (halb); was das Loch schon hat, bleibt in der Hand; Jonas bleibt davor stehen. Leere Hände, das Falsche oder ein Loch, das zu ist: sanft anstoßen. Keine Reihenfolge | „mit beidem …“, „mit Moos allein …“, „was das Loch schon hat …“, „mit leeren Händen …“ |
+| **Ende**: das dritte Loch zu: 'lichter', beide Biberkinder antworten einmal, `fertig` gesetzt, das Andenken `biberbau` vermerkt; danach nichts mehr zu stopfen. Nach dem Laden läuft nichts noch einmal (`biberbauSettle`); kaputter Spielstand: nichts geschafft | „das dritte Loch zu …“, „nach dem Laden …“, „kaputter Spielstand …“ |
+| **Biberkinder** (Art `biberkind`): zwei, je auf der Hälfte des Nests (acht Felder), Blick zur 9, ohne Bahn. Hineinlaufen: das Kind dieser Hälfte kichert (einmal je Annäherung). Mit jedem Loch die Decke höher (`DECKE_HOCH`), am Ende Augen zu, tiefer im Nest, einander zugewandt | „zwei im Nest …“, „läuft Jonas ins Nest …“, „wach, solange es zieht …“, „im Bild: …“ |
+| **Geheimweg** Hintertür (neutrale Geheimwand über zwei Zonen): genau eine; hineinlaufen: 'hintertuer', die runde Tür aus Rinde schwingt auf; nach `SLIDE` hindurch in den Raum am Eingang (Plan des Dammtunnels `HINTERTUER.to`), höchstens 15 Felder vom Bett. Offen die Röhre mit Tageslicht; daneben der Wegweiser (mit `WEGWEISER_LIVE`) auf freiem Boden im Kessel | „genau einer; …“, „Bild: die runde Tür …“ |
+| **Bild der Geschichte**: aus offenen Löchern wehen Blätter herein (drei, halb gestopft eins, weiter als zwei Felder, damit man es in 2D unter der Südwand findet; still ein festes Bild); gestopft Moos als Pfropfen und Stöckchen davor; die Lichterkette erst am Ende Licht für Licht (`LICHTER` Takte), in `BIBERBAU_LICHTER`; nur in der Zone der Figur, draußen nichts | „ein offenes Loch …“, „gestopft: …“, „die Lichterkette …“, „nur in der Zone …“ |
+| **Andenken** (genau eins, kein Tier): draußen über dem runden Eingang eine kleine Lichterkette aus sieben warmen Lämpchen in `BIBERBAU_LICHTER`, kein eigener Körper, kein Gold | „genau eins, kein Tier …“ |
+| **Töne**: nur als Antwort, höchstens 0,02 laut, unter 1,6 s, Sinus und Dreieck aus der C-Pentatonik, keiner über C6; zehn Minuten im Kessel still | „nur als Antwort …“, „zehn Minuten …“ |
+| **Bundle-Gate:** „Welt-Paket Biberbau“: gemessen 95,0 KB, über der Grenze von 85,8 KB, darum nach der Regel gemessen + 10 % (104,5 KB); Welt-Paket Wald 157,9 von 166,5 KB (das Andenken am Eingang); Vorab-Speicher ohne Three.js 1921,9 von 2057,9 KiB, genug Luft (über 3 %), unverändert | `npm run verify:bundles`, `npm run verify:pwa` |
+| **Messung** (kein Gate): `ORT=biberbau SPOTS=kessel STORY=1 node scripts/measure-inside.ts`, Zahlen in docs/games/biberbau.md | – |
+| **Browser:** über jedes der 12 Rampenfelder in die andere Zone, im Wohnkessel durch die Hintertür zurück in den Raum am Eingang, überall zeichnet es ohne Fehler | Browser-Test „Spiel: Biberbau …“ |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |

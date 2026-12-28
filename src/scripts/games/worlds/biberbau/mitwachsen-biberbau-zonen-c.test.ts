@@ -1,6 +1,6 @@
 // Biberbau, Schritt c „Zonen 2 und 3“ (#255 X6c, Plan docs/games/biberbau.md): Vorrat und Werkstatt und der
-// Teichfenster-Gang gebaut, über die Rampen `U` und `V` zu Fuß erreichbar (`W` hinauf zum Wohnkessel bleibt bis Schritt d
-// zu), das Aussehen je Raum, die Dinge (offene Rampen, Moosregale, Moos, Stöckchen, Nagebank, Rindenlager, Fenster in
+// Teichfenster-Gang gebaut, über die Rampen `U` und `V` zu Fuß erreichbar (seit Schritt d auch `W` hinauf zum
+// Wohnkessel, mitwachsen-biberbau-geschichte.test.ts), das Aussehen je Raum, die Dinge (offene Rampen, Moosregale, Moos, Stöckchen, Nagebank, Rindenlager, Fenster in
 // den Teich, das Loch) und die Wesen mit ihren Antworten: Moospuschel auf den Regalen, der große Biber an der Nagebank,
 // die Teichfische hinter den Fenstern. Nur mit `tryInside('biberbau')`; ohne Schalter prüft
 // mitwachsen-biberbau-live.test.ts den Abdruck.
@@ -78,11 +78,11 @@ const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: true };
 const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 
 describe('Bau: Vorrat und Werkstatt, Teichfenster-Gang (#255 X6c)', () => {
-  it('über die Rampen zu Fuß hinab und wieder hinauf, mit kurzem Abblenden; drei Zonen erreichbar', () => {
+  it('über die Rampen zu Fuß hinab und wieder hinauf, mit kurzem Abblenden; seit Schritt d alle vier Zonen erreichbar', () => {
     const w = world();
     const way = w.insides!.get('biberbau')!;
     const zones = new Set<string>();
-    expect(way.stairs.size).toBe(8);
+    expect(way.stairs.size).toBe(12);
     for (const [cell, arrival] of way.stairs) {
       const [sx, sy] = cell.split(',').map(Number) as [number, number];
       const front = [...way.stairs.values()].find((v) => Math.abs(v.to[0] - sx) + Math.abs(v.to[1] - sy) === 1);
@@ -97,14 +97,10 @@ describe('Bau: Vorrat und Werkstatt, Teichfenster-Gang (#255 X6c)', () => {
       expect(zone(w, arrival.to)).not.toBe(zone(w, front!.to));
       zones.add(zone(w, arrival.to)!);
     }
-    expect([...zones].sort()).toEqual(['dammtunnel', 'teichgang', 'vorrat']);
-    // W hinauf zum Wohnkessel: zu, fest, keine Treppe; man stößt sanft dagegen
-    const ws = biberbauCells(w, 'W');
-    expect(ws).toHaveLength(2);
-    for (const p of ws) expect(way.stairs.has(key(p))).toBe(false);
-    const bump = go(w, at(w, on(w, 'teichgang', 28, 12), 'e'), { type: 'move', dir: 'e' });
-    expect(bump.events.some((e) => e.type === 'bump')).toBe(true);
-    expect(zone(w, [bump.s.player.x, bump.s.player.y])).toBe('teichgang');
+    expect([...zones].sort()).toEqual(['dammtunnel', 'teichgang', 'vorrat', 'wohnkessel']);
+    // W hinauf zum Wohnkessel: seit Schritt d offen, in beiden Zonen je 2 Felder
+    expect(biberbauCells(w, 'W')).toHaveLength(4);
+    for (const p of biberbauCells(w, 'W')) expect(way.stairs.has(key(p))).toBe(true);
   });
 
   it('die Nagebank fest auf der Höhe der Werkstatt; Moos und Stöckchen begehbar; Regale, Fenster und Loch in der Wand', () => {
@@ -123,7 +119,7 @@ describe('Bau: Vorrat und Werkstatt, Teichfenster-Gang (#255 X6c)', () => {
         expect(w.cell(...p), `${ch} ${key(p)}`).toMatchObject({ solid: true, region: 'border' });
     expect(biberbauCells(w, REGAL)).toHaveLength(3);
     expect(biberbauCells(w, FENSTER)).toHaveLength(10);
-    expect(biberbauCells(w, LOCH)).toHaveLength(1); // die zwei im Wohnkessel kommen mit Schritt d
+    expect(biberbauCells(w, LOCH)).toHaveLength(3); // seit Schritt d auch die zwei im Wohnkessel
   });
 
   it('Raus aus Werkstatt und Fenstergang: sofort vor den Eingang; Mond-Knopf am Abend ins Blätterbett, dort aufwachen', () => {
