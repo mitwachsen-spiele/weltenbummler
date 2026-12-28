@@ -29,7 +29,7 @@ describe('Pilz-Probe des Pilzwalds', () => {
     // im Test (ohne Adresse) ohne Probe: Das Paket zeichnet keine Körper
     expect(pack.view).not.toHaveProperty('bodies');
     expect(pack).toMatchObject({ id: 'pilze', gate: 'pilze' });
-    expect(pack).not.toHaveProperty('place'); // noch keine eigene Welt (Grundriss mit PZ1)
+    expect(pack).toHaveProperty('place'); // seit PZ1 mit eigener Welt (Grundriss, mitwachsen-pilze.test.ts)
     expect(initialState(w, {}).player).toBeDefined();
   });
 

@@ -1,7 +1,8 @@
 // Der Pilzwald (#298, `PILZ_LIVE` aus) im Abstands-Test der Welt des Kindes (Regel „Neue Welten“ in
 // docs/games/geheimorte.md): mit seinem Schalter nur im Test an, kommt weder sein ganzer Raum samt Weg vom Gang noch die
-// Grotte, die er rücken kann, der Stelle weit weg (`FERNE`) näher als `FAR_CLEAR`, über die Seeds 1–900. Bis PZ1 hat sein
-// Paket keine Welt, darum zählt der ganze Raum; die früheren Welten rücken seinetwegen nicht (`Region.yields`, gemessen
+// Grotte, die er rücken kann, der Stelle weit weg (`FERNE`) näher als `FAR_CLEAR`, über die Seeds 1–900. Es zählt der ganze
+// Raum (seit PZ1 liegt der Grundriss darin, mit dem Pilzwall am Rand; so bleibt der Test von den späteren Lieferungen
+// unabhängig); die früheren Welten rücken seinetwegen nicht (`Region.yields`, gemessen
 // in PZ0), sie prüft mitwachsen-abstand-ferne.test.ts. Eigene Datei seit PZ0: beide Durchgänge am Stück brauchten im
 // tiefen Lauf auf dem Runner 462 s und rissen die 8 min des Teils; der Schnitt vor `mitwachsen-abstand-ferne.test` in
 // `DEEP_CUTS` (vitest.config.ts) legt diese Datei ans Ende von Teil 1, die andere an den Anfang von Teil 2.

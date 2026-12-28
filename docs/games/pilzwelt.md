@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 gebaut (Platz und Schalter).** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter) und PZ1 (Grundriss) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -31,7 +31,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | Nr. | Lieferung | Inhalt | nach |
 | --- | --- | --- | --- |
 | PZ0 | Platz und Schalter (**gebaut**, unten) | Gegend, `PILZ_LIVE` aus, Abdruck-Test, Messung der gerückten Welten über Seeds 1–900, Abstands-Tests der Geheimorte, Pilz-Probe für die Bildrate | #235 W0 |
-| PZ1 | Grundriss `pilzPlan` | Vorplatz, Ringweg, Mitte, Zonen, Teich; alles zu Fuß, höchstens 80 Schritte; dazu die offenen Punkte aus PZ0 | PZ0 |
+| PZ1 | Grundriss `pilzPlan` (**gebaut**, unten) | Vorplatz, Ringweg, Mitte, Zonen, Teich; alles zu Fuß, höchstens 80 Schritte; dazu die offenen Punkte aus PZ0 | PZ0 |
 | PZ2 | Rand Pilzwall | mit Moosbank, 2D, 3D und Kontrast | PZ1 |
 | PZ3 | Zuhause | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
 | PZ4 | Pilze und Füllung | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
@@ -133,3 +133,75 @@ Bilder der Probe (2D und 3D, je ohne, pilze, dicht und zelt) liegen außerhalb d
 
 - Der Testname „Mo“ in `mitwachsen-save.test.ts` heißt jetzt „Fluppo“ (erfundenes Wort; Regel: keine Namen, die wie echte Vornamen klingen).
 - Hinweis für Eltern (`MitwachsenParentInfo.astro`): „in der Datenschutzerklärung“ hatte im Bild kein Leerzeichen („in derDatenschutzerklärung“, der Zeilenumbruch vor dem Link fiel beim Bauen weg); jetzt steht es ausdrücklich da (`{' '}`), geprüft in `e2e/site.spec.ts`.
+
+## PZ1: Grundriss (#298, 28.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe, auch mit dem Paket des Pilzwalds (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze`: Die Figur wacht im Pilzbett am Vorplatz auf, der Pilzwald ist in 2D und 3D lila Moos mit Wegen aus hellem Erdpfad, dem Tauteich und Platzhaltern (Pilzwall als dunkle Moosbank mit hellem Stiel und blauem Hut, der Stiel des Weltenpilzes als heller, hoher Block; nichts Rotes, nichts Goldenes). Das Aussehen kommt mit den späteren Lieferungen (Pilzwall PZ2, Zuhause PZ3, Riesenpilze PZ4, Weltenpilz PZ5). Muster war W1 der Wasserwelt (#235): Grundriss unabhängig vom Seed, gebaut in die Lage, die der Kern ihm gibt, mit den gemeinsamen Bausteinen für den Weg vom Gang (`arrivalOf`) und das Erreichbare (`reachOf`); Tests des Grundrisses, der gebauten Welt und des Wegs vom Gang.
+
+### Grundriss (`pilzPlan`, unabhängig vom Seed)
+
+Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`PILZE` in `src/data/games/worlds/pilze/mitwachsen-pilze.ts`), das Tor im Süden, die Mitte der Fläche bei (0, −1). Der Bau steht in `src/scripts/games/worlds/pilze/mitwachsen-pilze.ts`, angelehnt an Skizze 5 des Plans („Plan von oben“).
+
+- **Fläche:** Ellipse 32 × 37 (aus PZ0), die hinteren Ecken abgeschnitten wie in Wüste und Wasserwelt, um die Lage des Betts: |quer + 5| + (Norden − Mitte) ≤ 46 (`PILZE.corner`). Weiter lägen Felder über 80 Schritte vom Bett. Was abgeschnitten ist, wird Pilzwall; ringsum der **Pilzwall** (`pilzwall`, fest, Gegend `border`), bis PZ2 ein Platzhalter.
+- **Vorplatz** zwischen Mündung und Ringweg: links des Hauptwegs das **Pilzbett** bei (−5, −32) (bis PZ3 Bett, Moos und zwei Tröge, `HOMES.pilze`), rechts **Schnirkels Halt** (Platz `halt` um (6, −31), PZ10), am Hauptweg gleich hinter der Mündung der Platz des **Klangsteins** des Pilztors (4, −35; PZ11). Unten links und rechts die zwei Plätze der **Walderdbeeren** (PZ3).
+- **Hauptweg** aus Erdpfad (`path`), zwei Felder breit (quer 0 und 1), von der Mündung über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes (Reihe −7); dort der Platz der **Hutklappe** (X7).
+- **Ringweg** aus Erdpfad um die Mitte: zwischen den Ellipsen 18 × 20 und 20 × 22 um (0, 2), zwei Felder breit, ein geschlossener Ring (252 Felder). Wer von der Mitte zum Pilzwall läuft, kreuzt ihn (Test).
+- **Mitte:** der **Stiel des Weltenpilzes** (Kreis mit Halbmesser 2,5 um (0, 2), 21 Felder, fest; bis PZ5 ein heller Block), ringsum Moos im Platz `mitte` (Halbmesser 7) für die Rampe.
+- **Zonen** (`PlanCell.zone`): Vorplatz, Hauptweg, Ringweg, Mitte, innen (zwischen Mitte und Ringweg), außen (zwischen Ringweg und Pilzwall). Die **Plätze** der späteren Lieferungen (`PILZE.places`, Kreise) liegen wie in der Skizze: Hüpfhutwiese links innen am Ring (PZ7), Moospolster rechts unten innen am Ring als Ende der Hutrutsche (PZ8), Pustepilzhain oben links außen (PZ7), Tanzkreis mit dem Pilzkarussell oben außen (PZ7, PZ9), dazu Mitte, Hutklappe, Halt und Walderdbeeren. Der Grundriss hält sie frei: Moos und Weg bleiben, kein Wasser und kein Pilzwall (Test).
+- **Tauteich:** Ellipse 5 × 8 um (25, 1), rechts gleich außen am Ringweg (der Ring führt an seinem Westufer entlang), eine Stufe tiefer, nie begehbar, 119 Felder. Ringsum Ufer aus Moos, auch zwischen Teich und Pilzwall: Man kommt um ihn herum.
+- **Eben:** Moos und Erdpfad auf einer Höhe, der Teich eine Stufe tiefer; keine Stufe höher als eins. Schmale Spitzen (Felder mit weniger als zwei begehbaren Nachbarn) werden Pilzwall: keine Sackgasse.
+
+### Gemessen (Grundriss)
+
+| Prüfung (Konzept) | gemessen |
+| --- | --- |
+| begehbar „etwa so viel wie die Wüste (3 000 bis 3 500)“ | 3 432 Felder (Moos und Erdpfad) |
+| längster Weg zu Fuß „etwa 80 Schritte“ | 78 von der ungünstigsten Seite des Betts (Ostufer des Tauteichs); zwei Schritte Luft für die Stiele der Riesenpilze (PZ4). In der gebauten Welt in den Seeds 1–20, 309 und 729 höchstens 80 |
+| Bett „8 bis 12 Schritte gerade hinter dem Gang, höchstens 20“ | von der Mündung 9 Schritte bis neben das Bett; vom Ende des Gangs 17 bis 20, wo der Pilzwald gleich hinter dem Gang beginnt (unten) |
+| alles erreichbar, keine Sackgasse | ja: jedes begehbare Feld hat mindestens zwei begehbare Nachbarn |
+| Tauteich | 119 Felder Wasser an einem Stück, ringsum Ufer |
+
+### Weg vom Gang zum Bett (Seeds 1–900)
+
+Gezählt zu Fuß vom Ende des Gangs bis ins Bett, im Pilzwald samt Erdpfad (`kesselBuild`, im Test geprüft: derselbe Weg wie in der ganzen Welt). Gemessen am 28.12.2026, alle 900 Seeds in knapp 2 Minuten.
+
+| Lage | Seeds | Schritte vom Ende des Gangs ins Bett |
+| --- | --- | --- |
+| gerade hinter dem Gang, Platz gleich dort | 57 | 17 bis 20 (44-mal 17; Grenze 20 gehalten; das Ziel 8 bis 12 geht nicht: Der Boden beginnt 5 Reihen hinter dem Rand des Raums, `aside` 5, gerade dahinter sind es 6 bis 9 Reihen Erdpfad) |
+| gerade hinter dem Gang, weiter draußen (daneben kein Platz) | 20 | 21 bis 153: 9: 21, 11: 146, 19: 63, 29: 62, 60: 65, 77: 72, 114: 31, 133: 59, 230: 140, 336: 63, 354: 153, 375: 63, 407: 63, 432: 78, 572: 72, 692: 76, 795: 65, 805: 59, 812: 68, 839: 66. In 11 davon (9, 11, 29, 114, 133, 230, 336, 354, 407, 795, 805) liegt er, wo ohne ihn die Grotte läge, und die Grotte rückt (Messung in PZ0). Seed 9 liegt einen Schritt über der Grenze (10 Reihen Erdpfad). Im Test als gemessene Liste (`LONG_STRAIGHT`), wie bei Wüste und Wasserwelt |
+| gerade hinter dem Gang, Fall ohne Platz (unten) | 4 | 592: 181, 672: 164, 700: 165, 706: 183 (`NO_ROOM`) |
+| neben dem Gang | 819 | der Erdpfad bis zur Mündung plus 1 bis 11 (der erste Schritt auf den Erdpfad und von der Mündung 10 ins Bett) |
+
+Von der Mündung ins Bett sind es in allen 900 Seeds 10 Schritte.
+
+### Die Fälle ohne Platz aus PZ0 (592, 672, 700, 706): weiter offen
+
+PZ0 ließ sie für PZ1 offen („PZ1 sucht dort eine Lage, wie W1 der Wasserwelt es für 209, 745 und 851 tat“). Nachgemessen in PZ1 (Seed 672 Feld für Feld, die anderen über die Suche): Der Gang des Pilzwalds endet in einer schmalen Lücke zwischen der Eis-Welt und der Hülle der Wasserwelt (ihr Raum samt Abstand, auch wo sie noch frei ist). Diese Lücke ist in 672 sechs Felder breit, in 700 an der engsten Stelle eins; ein Weg samt Rand braucht sieben. Die Rettung (`Region.rescues`, `rescueOf`) findet keine Lage: über 57 000 Lagen bis 400 Felder Weg und 80 quer, und auch mit der Reichweite verdoppelt (quer bis 200, Weg bis 700, im Test nicht gebaut) keine einzige, weil schon der Weg mit einer Ecke (`turnOf`) nirgends aus der Lücke kommt. Mehr Suche hilft also nicht; es braucht eine Entscheidung. **Darum bleiben sie `it.fails`** (`mitwachsen-pilz-live.test.ts`) und im Weg-Test als gemessene Liste (`NO_ROOM`). Möglich sind (für den Vater, vor PZ15):
+
+1. **Pilztor in diesen vier Welten zu lassen:** Hinter dem Pilztor stünde dort die Klippe wie ohne Paket, der Pilzwald fehlte in diesen Welten (für Jonas nur, wenn seine Welt dazugehört). Klein im Bau.
+2. **Der Weg darf durch den Abstand der Hüllen** (nicht durch Felder anderer Welten): Das hilft in 672 (sechs Felder Lücke), nicht in 700 (eines).
+3. **Ein Weg mit zwei Ecken** oder ein schmaler Weg ohne Rand durch die Lücke: neue Regeln im Kern, die alle späteren Welten mittragen.
+4. **So lassen** wie gebaut: Das Land des Pilzwalds läge dort in der Eis-Welt (672, 700, 706; in 592 berührt nur sein Abstand eine frühere Welt). Das änderte eine Welt, die das Kind kennt.
+
+Empfehlung: 1, weil es nichts an den früheren Welten ändert und nur 4 von 900 Welten trifft; vorher Jonas' Welt-Code prüfen (offen aus PZ0).
+
+### Selbst entschieden (nächst am Konzept)
+
+- **Tauteich kleiner als in PZ0 gerechnet:** PZ0 rechnete grob mit 11 × 8 Halbachsen (knapp 280 Felder). So groß passt er zwischen Ringweg und Pilzwall nicht, ohne den Ring zu schneiden oder das Ufer zum Pilzwall zu verlieren; die Skizze zeigt ihn ohnehin klein (etwa 10 × 13 Felder). Gebaut: 5 × 8, 119 Felder. Der Test des Raums prüft darum nicht mehr „Fläche ohne Teich höchstens 3 500“, sondern der Grundriss zählt das Begehbare (3 432).
+- **Hauptweg zwei Felder breit, rechts der Mitte** (quer 0 und 1): So stehen die Tröge am Bett in jeder Lage des Gangs auf dem Moos und das Bett liegt nah an der Mündung (9 Schritte). Breiter oder mittig rückte das Bett eine Spalte weiter weg, und gerade hinter dem Gang wären es bis 21 Schritte statt höchstens 20.
+- **Stiel des Weltenpilzes schon in PZ1:** Er steht im Grundriss (fest), damit die Tests von Anfang an mit ihm rechnen; Rampe und Hut kommen mit PZ5 (wie der Sockel des Leuchtturms in W1).
+- **Zonen als Feld-Merkmal** (`zone`) statt eigener Flächen: Vorplatz, Hauptweg, Ringweg, Mitte, innen und außen ergeben sich aus Ringweg und Mitte; die späteren Lieferungen legen ihre Dinge in die Plätze (`place`).
+
+### Paketzeile
+
+- **Welt-Paket Pilze** (`welt-pilze` samt `welt-pilze-3d`): gemessen 7,9 KB (8 047 Bytes; PZ0: 2,0 KB), über der Grenze 2,3 KB, darum nach der Regel gemessen + 10 % = 8,7 KB (`scripts/verify-bundles.ts`).
+- **Vorab gespeichert** ohne Three.js 1 932,0 KiB von 2 057,9 KiB (6,1 % Luft): nicht angehoben.
+- **Kern:** nicht angehoben (Grundriss und Bau liegen im Paket; im Kern nur zwei neue Namen für `Deco` und die Farben der Karte).
+
+### Tests
+
+- `worlds/pilze/mitwachsen-pilze-plan.test.ts` (Grundriss einmal, schnell: Platz, Größe, alles erreichbar ohne Sackgasse, höchstens 78 Schritte von jeder Seite des Betts, Bett nah an der Mündung, eben, Hauptweg bis zur Hutklappe, Ringweg geschlossen um die Mitte, Vorplatz mit Bett, Halt und Klangstein, Stiel des Weltenpilzes, Tauteich an einem Stück mit Ufer, Zuhause in jeder Lage des Gangs samt Platz für den Schirmpilz, Plätze und Zonen).
+- `worlds/pilze/mitwachsen-pilze.test.ts` (gebaute Welt, Seeds 1–20 im tiefen Lauf und 309, 729: Grundriss steht so, Moos und Erdpfad, Tauteich und Weltenpilz nie begehbar, alles erreichbar, höchstens 80 Schritte, Zuhause, Erdpfad vom Gang mit Pilzwall, Wohnplätze; Paket, Entwickler-Schalter, Platzhalter in 2D und 3D gleich, kein Rot, kein Gold, Farben der Karte).
+- `worlds/pilze/mitwachsen-pilze-weg.test.ts` (Weg vom Gang zum Bett samt den 20 gemessenen Ausnahmen und den 4 Fällen ohne Platz; tief über alle Seeds 1–900).
+- `mitwachsen-pilz-live.test.ts` (Abdrücke auch mit dem Paket des Pilzwalds; mit Schalter samt Paket: frühere Welten wie ohne ihn, Grotte zu Fuß erreichbar; die Fälle ohne Platz weiter `it.fails`).
+- `mitwachsen-dev.test.ts` (`?entwickler=pilze` weckt im Pilzbett), Browser-Test „Spiel: Welt pilze wird gezeichnet, ohne Fehler“ (2D und 3D: Bett, Tröge, Pilzwall, Weltenpilz, Moos, Erdpfad, Tauteich; gegen Tauteich, Weltenpilz und Pilzwall bleibt die Figur stehen; gespeichert wird nichts).

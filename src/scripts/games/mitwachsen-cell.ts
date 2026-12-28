@@ -217,6 +217,9 @@ export type Deco =
   | 'planschbecken' // Planschbecken am Fuß der Muschelrutsche: flaches Wasser, begehbar (`bath`), füllt den Eimer nie (#235 W7)
   | 'flachwasser' // Gezeitenbecken und Lagune im Schilf der Wasserwelt: flaches Wasser, begehbar (`bath`, `note` 0 Becken, 1 Lagune), füllt den Eimer nie (#235 W6)
   | 'moewenfels' // Möwenfelsen im See östlich der Insel, um ihn fährt das Glasbodenboot (fest, im Wasser; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W8)
+  // Pilzwald (#298; zeichnet nur sein Welt-Paket, seit PZ1 Platzhalter, worlds/pilze/mitwachsen-pilze-look.ts)
+  | 'pilzwall' // Pilzwall mit Moosbank am Rand des Pilzwalds (fest; hier endet die Welt; Platzhalter bis PZ2, dort Riesenpilze, Moosbank und Kontrast)
+  | 'weltenpilz' // Stiel des Weltenpilzes in der Mitte des Pilzwalds (fest; Platzhalter bis PZ5, dort Rampe und begehbarer Hut)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

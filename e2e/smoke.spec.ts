@@ -3177,6 +3177,114 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(errors).toEqual([]);
 });
 
+// Der Pilzwald (#298 PZ1, Plan docs/games/pilzwelt.md), hinter `PILZ_LIVE`; der Test geht über den Entwickler-Schalter
+// `?entwickler=pilze`: Die Figur wacht im Pilzbett am Vorplatz auf, auf dem Moos; Hauptweg und Ringweg aus Erdpfad, der
+// Tauteich, der Stiel des Weltenpilzes und der Pilzwall (Platzhalter) werden in 2D und 3D ohne Fehler gezeichnet; gegen
+// Tauteich, Weltenpilz und Pilzwall bleibt sie stehen; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
+test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
+  type Game = {
+    world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'pilze' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await render(page, 10);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    const decos = new Set<string>();
+    const grounds = new Set<string>();
+    for (let dy = -90; dy <= 90; dy++)
+      for (let dx = -90; dx <= 90; dx++) {
+        if (el.world.realm(x + dx, y + dy) !== 'pilze') continue;
+        const c = el.world.cell(x + dx, y + dy);
+        if (c.deco) decos.add(c.deco);
+        grounds.add(c.ground);
+      }
+    return {
+      realm: el.world.realm(x, y),
+      ground: el.world.cell(x, y).ground,
+      worlds: el.world.worlds.includes('pilze'),
+      has: ['pilzwall', 'weltenpilz', 'bed', 'trough', 'watertrough'].filter((d) => decos.has(d)),
+      grounds: ['moss', 'path', 'water'].filter((g) => grounds.has(g)),
+    };
+  });
+  expect(where).toEqual({
+    realm: 'pilze',
+    ground: 'moss',
+    worlds: true,
+    has: ['pilzwall', 'weltenpilz', 'bed', 'trough', 'watertrough'],
+    grounds: ['moss', 'path', 'water'],
+  });
+  const drawn = () =>
+    expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.pilzwall && !!el.gl3d.views.decos.decos.weltenpilz; // 3D-Teil da
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
+  await drawn();
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // vor den Tauteich, vor den Stiel des Weltenpilzes und vor den Pilzwall gestellt: dagegen laufen, die Figur bleibt stehen
+  for (const wall of ['water', 'weltenpilz', 'pilzwall'] as const) {
+    const spot = await game.evaluate((node, w) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const sides = [
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ] as const;
+      const hit = (c: Cell) => (w === 'water' ? c.ground === 'water' : c.deco === w);
+      for (let y = py - 90; y <= py + 90; y++)
+        for (let x = px - 90; x <= px + 90; x++) {
+          const c = el.world.cell(x, y);
+          if (c.solid || c.deco || c.ground === 'water' || el.world.realm(x, y) !== 'pilze') continue;
+          const side = sides.find(([dx, dy]) => hit(el.world.cell(x + dx, y + dy)));
+          if (side) {
+            el.state = { ...el.state, player: { x, y, dir: 's' } };
+            el.lift();
+            return { x, y, side };
+          }
+        }
+      return null;
+    }, wall);
+    expect(spot, wall).not.toBeNull();
+    await ticks(page, 5);
+    await drawn();
+    const dir = { '0,1': 's', '1,0': 'e', '-1,0': 'w', '0,-1': 'n' }[spot!.side.join(',')]!;
+    for (let i = 0; i < 3; i++) {
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+      await ticks(page, 4);
+    }
+    const at = await game.evaluate((node) => {
+      const { x, y } = (node as unknown as Game).state.player;
+      return [x, y];
+    });
+    expect(at, wall).toEqual([spot!.x, spot!.y]);
+  }
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Die acht Tierarten der Wasserwelt (#235 W5: Reiher, Pelikan, Krabbe, Seestern, Zwergflusspferd, Möwe an Land, Seekuh
 // und Delfin im See) über den Entwickler-Schalter (`?entwickler=wasser`): je vier der sechs Arten an Land wohnen dort,
 // mit Modell aus dem Paket, keins im Wasser; die Schwimmer zeichnet das Paket an ihren festen Stellen (je vier). Auf die

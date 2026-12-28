@@ -17,6 +17,7 @@ import { pack as lava } from './worlds/lava';
 import { pack as wald } from './worlds/wald';
 import { pack as sand } from './worlds/sand';
 import { pack as wasser } from './worlds/wasser';
+import { pack as pilze } from './worlds/pilze';
 import { pack as pyramide } from './worlds/pyramide';
 import { pack as garten } from './worlds/garten';
 import { pack as eisgrotte } from './worlds/eisgrotte';
@@ -87,6 +88,11 @@ export const SAND_PACK = sand;
  * (`worldOf(seed, [WASSER_PACK])`), zum Vergleich ohne die Wasserwelt `withoutLive('wasser', …)`
  */
 export const WASSER_PACK = wasser;
+/**
+ * Das Paket des Pilzwalds (#298, hinter `PILZ_LIVE`, aus bis PZ15): nicht in `PACKS`; ohne Schalter baut es nichts.
+ * Tests des Pilzwalds schalten ihn an (`tryLive('pilze')`) und reichen es herein (`worldOf(seed, [PILZE_PACK])`)
+ */
+export const PILZE_PACK = pilze;
 /**
  * Das Paket der Pyramide von innen (#234 P3b, eine Gegend in der Wüste): baut nur mit `tryLive('sand')`,
  * `tryInside('pyramide')` und dem Paket der Wüste (`worldOf(seed, [SAND_PACK, PYRAMIDE_PACK])`). Achtung: `worldOf` merkt

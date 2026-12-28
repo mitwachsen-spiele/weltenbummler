@@ -27,6 +27,7 @@ import {
   BUILT,
   LAVA_PACK,
   PACKS,
+  PILZE_PACK,
   SAND_PACK,
   WALD_PACK,
   WASSER_PACK,
@@ -46,6 +47,8 @@ const ALL_MET = REGIONS.flatMap((r) => r.animals.map(({ species }) => animalId(r
 const OPEN: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'];
 /** Die ganze Welt des Kindes: alle Pakete mit eigener Welt samt Wald, Wüste und Wasserwelt, die Bahn mit ganz gebautem Gleis */
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK] as const;
+/** Dazu das Paket des Pilzwalds (seit PZ1 mit Grundriss): ohne Schalter baut es nichts */
+const WITH_PILZE = [...CHILD, PILZE_PACK] as const;
 /** Die Welten vor dem Pilzwald (und die Lichtung): Sie liegen mit dem Schalter, wo sie ohne ihn liegen */
 const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'wasser'] as const;
 /**
@@ -136,6 +139,14 @@ describe('ohne PILZ_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
     expect(printOf(createWorld(seed, CHILD, BUILT))).toBe(print);
   });
 
+  // seit PZ1 baut das Paket des Pilzwalds einen Grundriss: ohne Schalter nichts davon (wie die Wasserwelt in W1)
+  it.each(CHILD_PRINTS.filter(([seed]) => [1, 2, 309].includes(seed)))(
+    'Seed %i auch mit dem Paket des Pilzwalds (Grundriss seit PZ1)',
+    (seed, print) => {
+      expect(printOf(createWorld(seed, WITH_PILZE, BUILT))).toBe(print);
+    },
+  );
+
   it('der Blick hinein ändert die früheren Welten nicht, nur hinter dem Pilztor liegt sein Platz', () => {
     const bare = createWorld(1, CHILD, BUILT);
     tryLive('pilze');
@@ -156,9 +167,9 @@ describe('mit dem Blick hinein: Platz des Pilzwalds', () => {
   it.each(MOVED_SEEDS)(
     'Seed %i: frühere Welten liegen wie ohne den Pilzwald, nichts anderes liegt in seinem Platz',
     (seed) => {
-      const off = createWorld(seed, CHILD, BUILT);
+      const off = createWorld(seed, WITH_PILZE, BUILT);
       tryLive('pilze');
-      const on = createWorld(seed, CHILD, BUILT);
+      const on = createWorld(seed, WITH_PILZE, BUILT);
       for (const r of EARLIER) expect(on.homes[r].bed, `${seed} ${r}`).toEqual(off.homes[r].bed);
       expect(clashes(on)).toEqual([]);
     },
@@ -166,7 +177,7 @@ describe('mit dem Blick hinein: Platz des Pilzwalds', () => {
 
   it.each(MOVED_SEEDS)('Seed %i: vom Ende des Höhlengangs führt ein Weg zu Fuß zum Höhlenbett', (seed) => {
     tryLive('pilze');
-    const on = createWorld(seed, CHILD, BUILT);
+    const on = createWorld(seed, WITH_PILZE, BUILT);
     const g = on.gates.get('hoehle')!;
     const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
     // derselbe Weg zu Fuß wie in den anderen Tests (`stepsNear` in test-worlds.ts): bis gleich neben das Bett
@@ -186,10 +197,13 @@ describe('mit dem Blick hinein: Platz des Pilzwalds', () => {
  * in 592, 672, 700 und 706 weder gerade hinter noch neben seinem Gang eine Lage fern der früheren Welten, auch nicht mit
  * der Rettung (`Region.rescues`); er liegt gerade hinter dem Gang weit draußen, und sein Land führt durch die Eis-Welt
  * (672, 700, 706; in 592 berührt nur sein Abstand eine frühere Welt). Eingeschaltet änderte das eine Welt, die das Kind
- * kennt. Darum `it.fails`: PZ1 (Grundriss) sucht dort eine Lage, wie W1 der Wasserwelt es für 209, 745 und 851 tat, und
- * macht daraus ein gewöhnliches `it`. Vor dem Freischalten (PZ15) muss es grün sein
+ * kennt. PZ1 hat dort eine Lage gesucht, wie W1 der Wasserwelt es für 209, 745 und 851 tat, und keine gefunden: Der
+ * Gang des Pilzwalds endet in einer schmalen Lücke zwischen der Eis-Welt und der Hülle der Wasserwelt (in 700 ein Feld
+ * breit, in 672 sechs), durch die kein Weg samt Rand passt; auch mit doppelter Reichweite der Rettung (quer bis 200,
+ * Weg bis 700 Felder) passt keine Lage mit einer Ecke (docs/games/pilzwelt.md, PZ1). Darum bleibt es `it.fails`, als
+ * Frage an den Vater; vor dem Freischalten (PZ15) muss es grün sein
  */
-describe('mit dem Blick hinein: Fälle ohne Platz (offen für PZ1)', () => {
+describe('mit dem Blick hinein: Fälle ohne Platz (offen, Frage an den Vater seit PZ1)', () => {
   it.fails.each([672, 700, 706])('Seed %i: kein Feld einer früheren Welt liegt im Land des Pilzwalds', (seed) => {
     tryLive('pilze');
     expect(clashes(createWorld(seed, CHILD, BUILT))).toEqual([]);

@@ -1,0 +1,282 @@
+// Pilzwald hinter dem Pilztor (Gegend 'pilze') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt.
+// Grundriss (PZ1 des Plans docs/games/pilzwelt.md, #298): Vom Ende des Gangs führt ein heller Erdpfad zwischen den
+// Stielen des Pilzwalls auf den Vorplatz. Links des Hauptwegs das Pilzbett (bis PZ3 Bett, Moos und zwei Tröge), rechts
+// Schnirkels Halt (PZ10). Der Hauptweg führt über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes in der
+// Mitte (bis PZ5 ein heller Stiel als Platzhalter); der Ringweg aus hellem Erdpfad führt rund um die Mitte. Rechts gleich
+// außen am Ringweg der Tauteich, eine Stufe tiefer und nie begehbar. Alles andere ist lila Moos, mit den Plätzen der
+// späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster, Walderdbeeren). Ringsum der Pilzwall
+// (`pilzwall`, fest; bis PZ2 ein Platzhalter), auch in den hinteren Ecken, die abgeschnitten sind, damit kein Feld
+// weiter als 80 Schritte vom Bett liegt. Lage wie Wüste und Wasserwelt: gerade hinter dem Gang oder daneben
+// (`Gang.aside`). Der Grundriss hängt nicht vom Seed ab (`pilzPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte
+// des Raums (`PILZE_ROOM`), wie in src/data/games/worlds/pilze/mitwachsen-pilze.ts.
+// Muster: der Grundriss der Wasserwelt (worlds/wasser/mitwachsen-wasser.ts, #235 W1), mit den gemeinsamen Bausteinen
+// für den Weg vom Gang (`arrivalOf`) und das Erreichbare (`reachOf`). Teil des Welt-Pakets (index.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
+
+import { REGIONS, roomOf, type Point } from '../../../../data/games/mitwachsen';
+import {
+  PILZE,
+  PILZE_ROOM,
+  inPilzwald,
+  type PilzPlace,
+  type Round,
+  type Spot,
+} from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
+import type { Cell, Ground } from '../../mitwachsen-cell';
+import { placeHome, type Homestead } from '../../mitwachsen-home';
+import { straightCentre } from '../../mitwachsen-behind';
+import { arrivalOf } from '../../mitwachsen-arrival';
+import { reachOf, standable } from '../../mitwachsen-reach';
+import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+
+const [CX, CY] = PILZE.centre;
+const { rx, ry } = PILZE.shape;
+const NEIGHBOURS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const key = (x: number, y: number) => `${x},${y}`;
+
+/**
+ * Art eines Felds im Grundriss: Moos (`floor`), Erdpfad (`path`: Hauptweg und Ringweg), Wasser (der Tauteich), der
+ * Stiel des Weltenpilzes (`stem`, fest) oder Pilzwall am Rand (`rim`, fest)
+ */
+export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'rim';
+/**
+ * Zone eines Felds: der Vorplatz zwischen Mündung und Ringweg, der Ringweg, der Hauptweg, die Mitte um den Weltenpilz,
+ * innen zwischen Mitte und Ringweg, außen zwischen Ringweg und Pilzwall
+ */
+export type Zone = 'vorplatz' | 'ring' | 'weg' | 'mitte' | 'innen' | 'aussen';
+/**
+ * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe, Zone; `place` der Platz einer späteren Lieferung, in dem es
+ * liegt; `keep`: bleibt frei (Zuhause, Klangstein)
+ */
+export type PlanCell = {
+  u: number;
+  v: number;
+  kind: PlanKind;
+  h: number;
+  zone?: Zone;
+  place?: PilzPlace;
+  keep?: true;
+};
+
+const inOval = (at: Spot, a: number, b: number, u: number, v: number) =>
+  ((u - at[0]) / a) ** 2 + ((v - at[1]) / b) ** 2 < 1;
+const inRound = ({ at, r }: Round, u: number, v: number) => Math.hypot(u - at[0], v - at[1]) < r;
+
+/**
+ * Liegt [quer, nach Norden] in der Fläche des Pilzwalds (ohne Pilzwall)? Ellipse, hinten die Ecken abgeschnitten
+ * (`PILZE.corner`)
+ */
+export const inShape = (u: number, v: number) =>
+  inOval([CX, CY], rx, ry, u, v) && Math.abs(u - PILZE.corner.at) + v - CY <= PILZE.corner.k;
+
+/** Ist [quer, nach Norden] Wasser des Tauteichs? */
+export const pondAt = (u: number, v: number) => inOval(PILZE.pond.at, PILZE.pond.rx, PILZE.pond.ry, u, v);
+
+/** Liegt [quer, nach Norden] innerhalb des Ringwegs (Ellipse um seine Mitte, ohne den Weg selbst)? */
+export const insideRing = (u: number, v: number) => inOval(PILZE.ring.at, PILZE.ring.rx - 1, PILZE.ring.ry - 1, u, v);
+
+/** Liegt [quer, nach Norden] auf dem Ringweg (zwei Felder breit zwischen den Ellipsen `rx ± 1`, `ry ± 1`)? */
+export const ringAt = (u: number, v: number) =>
+  inOval(PILZE.ring.at, PILZE.ring.rx + 1, PILZE.ring.ry + 1, u, v) && !insideRing(u, v);
+
+/** Liegt [quer, nach Norden] auf dem Hauptweg von der Mündung bis an den Fuß des Weltenpilzes? */
+export const wayAt = (u: number, v: number) => u >= PILZE.way.x0 && u <= PILZE.way.x1 && v <= PILZE.way.y1;
+
+/** Platz an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
+export function placeAt(u: number, v: number): PilzPlace | undefined {
+  return (Object.entries(PILZE.places) as [PilzPlace, Round][]).find(([, p]) => inRound(p, u, v))?.[0];
+}
+
+/** Zone an [quer, nach Norden] (ohne Wege: die setzt `baseCell`) */
+function zoneAt(u: number, v: number): Zone {
+  if (inRound(PILZE.places.mitte, u, v)) return 'mitte';
+  if (insideRing(u, v)) return 'innen';
+  return v < PILZE.ring.at[1] - PILZE.ring.ry ? 'vorplatz' : 'aussen';
+}
+
+/** Feld des Grundrisses: Pilzwall, Wasser, Stiel, Weg oder Moos, mit Zone und Platz */
+function baseCell(u: number, v: number): PlanCell {
+  const { floor } = PILZE;
+  if (!inShape(u, v)) return { u, v, kind: 'rim', h: floor };
+  const place = placeAt(u, v);
+  const at = { u, v, ...(place && { place }) };
+  if (pondAt(u, v)) return { ...at, kind: 'water', h: 0, zone: 'aussen' };
+  if (inRound(PILZE.stem, u, v)) return { ...at, kind: 'stem', h: floor, zone: 'mitte' };
+  if (ringAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'ring' };
+  if (wayAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'weg' };
+  return { ...at, kind: 'floor', h: floor, zone: zoneAt(u, v) };
+}
+
+const WALK = new Set<PlanKind>(['floor', 'path']);
+/** Ist ein Feld des Grundrisses begehbar (Moos und Erdpfad)? */
+export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
+
+let plan: Map<string, PlanCell> | undefined;
+/**
+ * Der Grundriss des Pilzwalds [quer, nach Norden] als "u,v" (einmal gerechnet, hängt nicht vom Seed ab): Moos mit
+ * Vorplatz und Zonen, Hauptweg und Ringweg aus Erdpfad, der Tauteich, der Stiel des Weltenpilzes, Pilzwall ringsum. Das
+ * Zuhause und der Weg vom Gang kommen erst beim Bau dazu (ihr Platz bleibt hier frei: `keep`)
+ */
+export function pilzPlan(): ReadonlyMap<string, PlanCell> {
+  if (plan) return plan;
+  const out = new Map<string, PlanCell>();
+  const { rim, centre, shape } = PILZE;
+  const [u0, u1] = [centre[0] - shape.rx - rim.side, centre[0] + shape.rx + rim.side];
+  const [v0, v1] = [centre[1] - shape.ry - rim.south, centre[1] + shape.ry + rim.north];
+  for (let v = v0; v <= v1; v++)
+    for (let u = u0; u <= u1; u++) if (inPilzwald(u, v)) out.set(key(u, v), baseCell(u, v));
+  const keep = (p: Spot) => {
+    const c = out.get(key(...p));
+    if (walkable(c)) c.keep = true;
+  };
+  for (const c of out.values()) if (Math.hypot(c.u - PILZE.bed[0], c.v - PILZE.bed[1]) <= PILZE.home) keep([c.u, c.v]);
+  keep(PILZE.gateStone);
+  // schmale Spitzen zwischen Teich und Pilzwall werden Pilzwall: keine Sackgasse, in der man umkehren muss
+  for (let more = true; more;) {
+    more = false;
+    for (const c of out.values())
+      if (
+        walkable(c) &&
+        !c.keep &&
+        NEIGHBOURS.filter(([du, dv]) => walkable(out.get(key(c.u + du, c.v + dv)))).length < 2
+      ) {
+        Object.assign(c, { kind: 'rim' });
+        delete c.zone;
+        more = true;
+      }
+  }
+  plan = out;
+  return out;
+}
+
+/**
+ * Lage des Pilzwalds: Mitte des Raums (t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke seines
+ * Wegs vom Gang (`turn`) und die Abbildung [quer, nach Norden] → Feld
+ */
+type Place = KesselPlace & {
+  centre: number;
+  side: number;
+  turn: number;
+  at: (across: number, out: number) => Point;
+};
+
+/**
+ * Wo der Pilzwald liegt: Bett und alle Felder samt Pilzwall (ohne sie zu bauen); hängt nicht vom Seed ab. Gerade hinter
+ * dem Gang oder, wenn der Kern ihn gerückt hat (`Gang.aside`, wie Wüste und Wasserwelt), neben ihm
+ */
+export function placePilze(_seed: number, gang: Gang, beyond: Beyond): Place {
+  const room = roomOf(REGIONS.find((r) => r.id === 'pilze')) ?? PILZE_ROOM;
+  const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, room), side: 0, turn: 0 };
+  const at = (u: number, v: number) => gang.at(side + u, centre + v);
+  const cells = [...pilzPlan().values()].map((c) => at(c.u, c.v));
+  return { bed: at(...PILZE.bed), cells, centre, side, turn, at };
+}
+
+const base = (h: number, ground: Ground = 'moss'): Cell => ({
+  h,
+  ground,
+  deco: null,
+  region: 'pilze',
+  solid: false,
+  biome: 'pilze',
+});
+/** Ein Feld des Pilzwalls am Rand: fest, hier endet die Welt (bis PZ2 ein Platzhalter) */
+export const PILZWALL: Cell = { ...base(PILZE.floor), deco: 'pilzwall', solid: true, region: 'border' };
+
+/** Ein Feld des Pilzwalds aus dem Grundriss */
+export function cellOf(c: PlanCell): Cell {
+  switch (c.kind) {
+    case 'rim':
+      return PILZWALL;
+    case 'water':
+      return { ...base(0), ground: 'water' };
+    case 'stem': // Stiel des Weltenpilzes: nie begehbar; Rampe und Hut kommen mit PZ5
+      return { ...base(c.h), deco: 'weltenpilz', solid: true };
+    case 'path':
+      return base(c.h, 'path');
+    default:
+      return base(c.h);
+  }
+}
+
+/**
+ * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
+ * den Vorplatz, Zuhause am Pilzbett (bis PZ3 nur Bett, Moos und zwei Tröge). Liefert Bett, Felder (`realm`), Wohnplätze
+ * und den Platz des Klangsteins des Tors; noch ohne Tiere (PZ6) und ohne Portal
+ */
+export function buildPilze(
+  seed: number,
+  gang: Gang,
+  beyond: Beyond,
+  passage: (x: number, y: number) => Cell,
+  map: Map<string, Cell>,
+): Kessel {
+  const place = placePilze(seed, gang, beyond);
+  const { at, bed } = place;
+  const realm = new Set<string>();
+  const put = (p: Point, c: Cell) => {
+    map.set(key(...p), c);
+    realm.add(key(...p));
+  };
+  for (const c of pilzPlan().values()) put(at(c.u, c.v), cellOf(c));
+  // Erdpfad vom Ende des Gangs auf den Vorplatz, daneben Pilzwall (`arrivalOf`, wie Wald, Wüste und Wasserwelt)
+  const mouth = place.centre + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
+  const onWay = arrivalOf(gang, place, mouth, passage, map, put, {
+    region: 'pilze',
+    way: { ground: 'path' },
+    wall: PILZWALL,
+  });
+  // Gang ab seiner Mitte gehört zum Pilzwald (dort wechselt die Tieranzeige), wie bei Wald, Wüste und Wasserwelt
+  for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
+    for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
+  const home = placeHome('pilze', bed);
+  homeGround(home, map, onWay, put);
+  const reach = reachOf(home.wake, map);
+  // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
+  for (const k of realm) {
+    const c = map.get(k)!;
+    if (c.region === 'pilze' && standable(c) && !reach.has(k)) map.set(k, PILZWALL);
+  }
+  const spots = [...reach].flatMap((k) => {
+    const c = map.get(k)!; // nur Felder der Karte sind erreichbar
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    return c.region === 'pilze' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
+  });
+  return { bed, realm, spots, spawns: new Map(), stone: at(...PILZE.gateStone) };
+}
+
+/**
+ * Zuhause am Pilzbett, Platzhalter bis PZ3 (Schirmpilz, Tröge aus Pilzhüten und Walderdbeeren kommen dann): Moos um das
+ * Bett, Futtertrog und Wassertrog wie auf der Lichtung. Das Moos liegt nur auf dem Moos des Grundrisses: Pilzwall,
+ * Erdpfad und der Weg vom Gang bleiben, wie sie sind
+ */
+function homeGround(
+  h: Homestead,
+  map: ReadonlyMap<string, Cell>,
+  way: ReadonlySet<string>,
+  put: (p: Point, c: Cell) => void,
+) {
+  const [bx, by] = h.bed;
+  const meadow = (): Cell => ({ ...base(PILZE.floor), garden: true });
+  for (let dy = -h.meadow; dy <= h.meadow; dy++)
+    for (let dx = -h.meadow; dx <= h.meadow; dx++) {
+      const k = key(bx + dx, by + dy);
+      const c = map.get(k);
+      if (
+        Math.hypot(dx, dy) <= h.meadow + 0.5 &&
+        c?.region === 'pilze' &&
+        c.deco === null &&
+        c.ground === 'moss' &&
+        !way.has(k)
+      )
+        put([bx + dx, by + dy], meadow());
+    }
+  put(h.bed, { ...base(PILZE.floor), deco: 'bed', solid: true });
+  put(h.food, { ...meadow(), deco: 'trough', solid: true });
+  put(h.water, { ...meadow(), deco: 'watertrough', solid: true });
+}
