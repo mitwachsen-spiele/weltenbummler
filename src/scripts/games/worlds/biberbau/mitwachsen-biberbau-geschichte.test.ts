@@ -478,22 +478,27 @@ describe('Bild der Geschichte (#255 X6d)', () => {
     const w = world();
     const p = on(w, 'wohnkessel', 19, 15);
     const lit = (st: State, a: RideAt = AT) => geschichteBodies(st, w, a).filter((b) => b.id.startsWith('innen:licht'));
+    /** Die leuchtenden Lämpchen (je eins ein Teil mit Schein in einer Farbe der Kette) */
+    const bulbs = (bs: readonly { parts: readonly (readonly unknown[])[] }[]) =>
+      bs.flatMap((b) =>
+        b.parts.filter((x) => (x[9] as { halo?: boolean })?.halo && BIBERBAU_LICHTER.includes(x[6] as never)),
+      );
     expect(lit(at(w, p))).toEqual([]);
     const start = at(w, p, 'n', { biberbau: { geschichte: { loecher: {}, fertig: 0 } } });
     const n = kettenPlaetze(w).lights.length;
-    const half = lit({ ...start, tick: LICHTER / 2 }).length;
+    const half = bulbs(lit({ ...start, tick: LICHTER / 2 })).length;
     expect(half).toBeGreaterThan(0);
     expect(half).toBeLessThan(n);
+    // über der Schulter (3D) seit #255 X6e alle Lämpchen ein Körper (ein Zeichenaufruf, `joinBodies`)
     const all = lit({ ...start, tick: LICHTER + 1 });
-    expect(all).toHaveLength(n);
-    expect(lit(start, STILL)).toHaveLength(n);
-    for (const b of all) {
-      expect(b.shine).toBe(true);
-      const bulb = b.parts.find((x) => x[9]?.halo)!;
-      expect(BIBERBAU_LICHTER).toContain(bulb[6]);
+    expect(all.map((b) => b.id)).toEqual(['innen:lichter']);
+    expect(bulbs(all)).toHaveLength(n);
+    expect(bulbs(lit(start, STILL))).toHaveLength(n);
+    expect(all[0]!.shine).toBe(true);
+    expect(noGold(all[0]!.parts)).toBe(true);
+    for (const bulb of bulbs(all)) {
       expect(bulb[2]).toBeGreaterThan(1);
       expect(bulb[2]).toBeLessThan(KETTE.z + 0.1);
-      expect(noGold(b.parts)).toBe(true);
     }
     expect(BIBERBAU_LICHTER.some((c) => GOLDS.includes(c))).toBe(false);
     // von oben in 2D sitzt jedes Licht oben auf der Kante der Wand (sonst deckte die Wand es zu)

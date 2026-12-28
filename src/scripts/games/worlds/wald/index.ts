@@ -36,6 +36,10 @@
 // ersten Fahrt. #168 Aufgabe C4: die Baumrutsche (`rules.more`, mitwachsen-rutsche.ts; Bild und Ton in
 // mitwachsen-rutsche-look.ts), der zweite Weg von der Krone hinunter, vom ersten Besuch an da; sie steht vor dem Seilzug,
 // damit oben ein Schritt auf ihr Startbrett ihr gehört.
+// #255 X6e: die Damm-Aufgabe am Biberteich, die Bedingung für den Eingang zum Biberbau (mitwachsen-damm.ts; Bild und
+// Ton in mitwachsen-damm-look.ts): Stöcke vom Haufen am Ufer in die vier Lücken des Damms, nur mit `BIBERBAU_LIVE`.
+// Ihre Regeln brauchen den ganzen Zustand (das Bündel in der Hand, `State.thing`): Sie hängen am Haken
+// `rules.inside` (nur der Takt), das Bündel kommt mit `things`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -65,6 +69,7 @@ import { notDuringTor, torSight } from './mitwachsen-traktor-tor';
 import { SPECHT_RULES } from './mitwachsen-specht';
 import { RITUAL } from './mitwachsen-ritual';
 import { dawnWald } from '../../mitwachsen-specht-save';
+import { DAMM_RULES, DAMM_SIGHT, DAMM_THINGS } from './mitwachsen-damm';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wald',
@@ -88,7 +93,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     // die Eichelgondel (Aufgabe 6), die Baumrutsche von der Krone (#168 Aufgabe C4; vor dem Seilzug: Oben gehört ihr ein
     // Schritt auf ihr Startbrett, jeder andere dem Seilzug) und der Seilzug auf die Krone (#161 Aufgabe B3)
     more: [krone, baumrutsche, seilzug],
+    // die Damm-Aufgabe am Biberteich (#255 X6e): je Takt Stöcke nehmen und Lücken schließen, nur mit `BIBERBAU_LIVE`
+    inside: DAMM_RULES,
   },
+  // das Bündel Stöcke in der Hand (#255 X6e, `State.thing`); der Kern trägt es beim Ankommen ein
+  things: DAMM_THINGS,
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu jedem Ort (Aufgabe 5), zur
   // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6), zum Traktor bis zur ersten Fahrt
   // (Aufgabe 7)
@@ -102,6 +111,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     haltSight(seilzug), // der Korb des Seilzugs bis zur ersten Fahrt (#161 Aufgabe B3)
     haltSight(baumrutsche), // die Matte auf dem Startbrett der Baumrutsche bis zur ersten Fahrt, nur oben (#168 Aufgabe C4)
     notDuringTor(haltSight(traktor)),
+    DAMM_SIGHT, // zum Stöckehaufen und zu den offenen Lücken des Damms (#255 X6e), nur mit `BIBERBAU_LIVE`
   ],
   dawn: dawnWald, // am nächsten echten Spieltag wacht der alte Specht auf, wenn er zur Bettzeit schlafend kam
   view,

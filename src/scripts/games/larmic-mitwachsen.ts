@@ -163,6 +163,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   waldzahl: true,
   waldbeeren: true,
   waldteich: true,
+  waldamm: true,
   gondelzahl: true,
   sandort: true,
   wasserort: true,
@@ -201,6 +202,7 @@ const PACK_ONLY_TYPES = [
   'waldzahl',
   'waldbeeren', // nur für das Hinführen; den Handgriff zeigt und spielt der Kern
   'waldteich',
+  'waldamm', // Damm-Aufgabe am Biberteich (#255 X6e): Bild und Ton aus dem Paket der Wald-Welt
   'gondelzahl', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
   'sandort', // Orte der Wüstenwelt (#217 Aufgabe 5): Bild und Ton aus ihrem Paket
   'wasserort', // Orte der Wasserwelt (#235 W6): Bild und Ton aus ihrem Paket, nur der Trick der Tiere hier (`greets`)

@@ -122,6 +122,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldbeeren: 'wald:beeren', // Beeren an einer Hecke der Wald-Welt gepflückt (nicht auf der Lichtung)
   waldteich: 'wald:biberteich', // am Biberteich geschöpft
   gondelzahl: 'wald:gondelzahlen', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
+  waldamm: null, // Damm-Aufgabe am Biberteich (#255 X6e): gefunden, wenn der Damm zu ist (`done`, Spielstand)
   sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
   wasserort: null, // Orte der Wasserwelt (#235 W6): ein Ereignis für alle, gefunden je Ort (`WASSERORT_SIGHT`)
   innenwesen: null, // Wesen drinnen (#234 P9, P10): je Art gefunden, wenn eins antwortet (`innen:<art>`, `sightOf`)

@@ -40,6 +40,7 @@ addModels(wolken.models, {}, {}, wolken.outlines); // und der Tiere der Wolkenwe
 addThings(glutkueche.things); // und die Zutaten der Glutküche in der Hand (#255 X4d)
 addThings(wolkenschloss.things); // und die Federn des Wolkenschlosses (#255 X5d)
 addThings(biberbau.things); // und Moos und Stöckchen des Biberbaus (#255 X6d)
+addThings(wald.things); // und das Bündel Stöcke der Damm-Aufgabe am Biberteich (#255 X6e)
 /** Die Pakete mit eigener Welt und die Fahr-Engine (die Bahn nicht, unten): Eis-Welt, Grotte und die Fahr-Engine */
 export const PACKS = [eis, hoehle, fahrt] as const;
 export const EIS_PACK = eis;

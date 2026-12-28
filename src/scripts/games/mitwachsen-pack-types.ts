@@ -250,6 +250,9 @@ export type PackEvent =
   // nur für das Hinführen (gefunden), Bild und Ton macht der Handgriff des Kerns
   | { type: 'waldbeeren'; x: number; y: number }
   | { type: 'waldteich'; x: number; y: number }
+  // Die Damm-Aufgabe am Biberteich (#255 X6e, worlds/wald/mitwachsen-damm.ts): ein Bündel Stöcke vom Haufen genommen
+  // (`nehmen`), eine Lücke im Damm geschlossen („tock“, `n` die wievielte), die letzte (`zu`); Bild und Ton im Paket
+  | { type: 'waldamm'; x: number; y: number; was: 'nehmen' | 'tock' | 'zu'; n?: number }
   // Baumscheibe vor der Station der Eichelgondel betreten (#147 Aufgabe 6): so viele Runden (`n` 1 … 3)
   | { type: 'gondelzahl'; x: number; y: number; n: number }
   // Ein Ort der Wüstenwelt antwortet (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts; Bild und Ton aus ihrem

@@ -41,6 +41,7 @@ import {
 } from './mitwachsen-biberbau-geschichte';
 import { C } from './mitwachsen-biberbau-teile';
 import { KETTE, kettenPlaetze } from './mitwachsen-biberbau-wohnkessel';
+import { joinBodies } from '../../mitwachsen-body-join';
 
 /** Farben der Geschichte, die das Aussehen nicht schon hat: die Röhre hinter der Hintertür (außen dunkler, zum Ende heller), Rinde der Tür */
 export const GESCHICHTE_COLORS = {
@@ -192,7 +193,7 @@ function lichterBodies(world: World, state: State, at: RideAt): RideBody[] {
   const p = still(at) ? 1 : progressOf(st.fertig, state.tick + at.frac, LICHTER);
   const on = Math.ceil(p * lights.length);
   const b = KETTE.bulb;
-  return lights.slice(0, on).map((s, i) => {
+  const each = lights.slice(0, on).map((s, i) => {
     const color = BIBERBAU_LICHTER[i % BIBERBAU_LICHTER.length]!;
     const h = world.cell(s.x, s.y).h;
     const top = world.cell(s.x + STEP[s.to][0], s.y + STEP[s.to][1]).h - h;
@@ -211,6 +212,11 @@ function lichterBodies(world: World, state: State, at: RideAt): RideBody[] {
       shine: true as const,
     };
   });
+  // #255 X6e: über der Schulter alle Lichter ein Körper (ein Zeichenaufruf statt 44, `joinBodies`); von oben in 2D je
+  // Licht einer, dort zählt die Reihe jedes Lichts
+  if (at.plan) return each;
+  const one = joinBodies(each, 'innen:lichter', `innen:lichter:${on}`);
+  return one ? [one] : [];
 }
 
 /**
