@@ -139,13 +139,11 @@ describe('ohne PILZ_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
     expect(printOf(createWorld(seed, CHILD, BUILT))).toBe(print);
   });
 
-  // seit PZ1 baut das Paket des Pilzwalds einen Grundriss: ohne Schalter nichts davon (wie die Wasserwelt in W1)
-  it.each(CHILD_PRINTS.filter(([seed]) => [1, 2, 309].includes(seed)))(
-    'Seed %i auch mit dem Paket des Pilzwalds (Grundriss seit PZ1)',
-    (seed, print) => {
-      expect(printOf(createWorld(seed, WITH_PILZE, BUILT))).toBe(print);
-    },
-  );
+  // seit PZ1 baut das Paket des Pilzwalds einen Grundriss: ohne Schalter nichts davon, in jedem Seed der Abdrücke (je
+  // ein Bau der Welt, wie die Wasserwelt mit ihrem Paket)
+  it.each(CHILD_PRINTS)('Seed %i auch mit dem Paket des Pilzwalds (Grundriss seit PZ1)', (seed, print) => {
+    expect(printOf(createWorld(seed, WITH_PILZE, BUILT))).toBe(print);
+  });
 
   it('der Blick hinein ändert die früheren Welten nicht, nur hinter dem Pilztor liegt sein Platz', () => {
     const bare = createWorld(1, CHILD, BUILT);
@@ -157,11 +155,18 @@ describe('ohne PILZ_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
   });
 });
 
-/** Felder anderer Welten im Land des Pilzwalds (`roomFields`, jedes zweite, im ganzen Raum samt Weg), als Meldung */
-const clashes = (w: World) =>
-  roomFields(w, 'pilze', PILZE_ROOM)
-    .filter(([x, y]) => w.realm(x, y) !== 'lichtung' && w.realm(x, y) !== 'pilze')
-    .map(([x, y]) => `${w.seed}: ${x},${y} ${w.realm(x, y)}`);
+/** Die früheren Welten ohne die Lichtung: Keine davon darf im Land des Pilzwalds liegen */
+const BEFORE = new Set<string>(EARLIER.filter((r) => r !== 'lichtung'));
+/**
+ * Felder anderer Welten im Land des Pilzwalds (`roomFields` in der Welt mit Schalter `on`, jedes zweite, im ganzen Raum
+ * samt Weg), als Meldung. Seit PZ1 schreibt das Paket seinen Grundriss in die Karte und überdeckt dabei, was dort lag:
+ * Darum zählt auch die Welt ohne Schalter `off` (dieselben Pakete). Dort darf keine frühere Welt liegen; die Grotte
+ * darf es, sie rückt mit dem Schalter (Messung in PZ0)
+ */
+const clashes = (on: World, off: World) =>
+  roomFields(on, 'pilze', PILZE_ROOM)
+    .filter(([x, y]) => !['lichtung', 'pilze'].includes(on.realm(x, y)) || BEFORE.has(off.realm(x, y)))
+    .map(([x, y]) => `${on.seed}: ${x},${y} ${off.realm(x, y)} → ${on.realm(x, y)}`);
 
 describe('mit dem Blick hinein: Platz des Pilzwalds', () => {
   it.each(MOVED_SEEDS)(
@@ -171,7 +176,7 @@ describe('mit dem Blick hinein: Platz des Pilzwalds', () => {
       tryLive('pilze');
       const on = createWorld(seed, WITH_PILZE, BUILT);
       for (const r of EARLIER) expect(on.homes[r].bed, `${seed} ${r}`).toEqual(off.homes[r].bed);
-      expect(clashes(on)).toEqual([]);
+      expect(clashes(on, off)).toEqual([]);
     },
   );
 
@@ -204,9 +209,11 @@ describe('mit dem Blick hinein: Platz des Pilzwalds', () => {
  * Frage an den Vater; vor dem Freischalten (PZ15) muss es grün sein
  */
 describe('mit dem Blick hinein: Fälle ohne Platz (offen, Frage an den Vater seit PZ1)', () => {
+  // mit dem Paket, also mit dem Grundriss, den PZ1 baut, gegen dieselbe Welt ohne Schalter
   it.fails.each([672, 700, 706])('Seed %i: kein Feld einer früheren Welt liegt im Land des Pilzwalds', (seed) => {
+    const off = createWorld(seed, WITH_PILZE, BUILT);
     tryLive('pilze');
-    expect(clashes(createWorld(seed, CHILD, BUILT))).toEqual([]);
+    expect(clashes(createWorld(seed, WITH_PILZE, BUILT), off)).toEqual([]);
   });
 
   it.each([592, 672, 700, 706])(

@@ -108,6 +108,9 @@ describe('Pilzwald, Grundriss: Vorplatz, Wege, Mitte und Tauteich', () => {
     expect(zone('ring').every((c) => onPath.has(key(c.u, c.v)))).toBe(true);
     expect(at(0, PILZE.way.y1 + 1)?.place).toBe('hutklappe');
     expect(at(0, PILZE.way.y1 + 1)?.kind).toBe('floor');
+    // die Hutklappe (Tür zum Lichternetz, X7) liegt am Fuß des Weltenpilzes in der Mitte, das Bett an der Mündung: zu
+    // Fuß von neben dem Bett 30 Schritte, nicht etwa 15 wie in der Skizze (docs/games/pilzwelt.md, „Selbst entschieden“)
+    expect(steps(BED).get(key(...PILZE.places.hutklappe.at))).toBe(30); // gemessen (PZ1)
   });
 
   it('der Ringweg ist ein geschlossener Ring aus Erdpfad um die Mitte: Wer von der Mitte zum Pilzwall läuft, kreuzt ihn', () => {
@@ -212,7 +215,9 @@ describe('Pilzwald, Grundriss: Zuhause und Plätze der späteren Lieferungen', (
         p,
       ).toBe(true);
     }
-    // die Zonen der Skizze: Hüpfhutwiese und Moospolster innen am Ring, Pustepilzhain, Tanzkreis und Walderdbeeren außen
+    // die Zonen: Hüpfhutwiese und Moospolster innen am Ring, Pustepilzhain und Tanzkreis außen; die Walderdbeeren auf dem
+    // Vorplatz, nah am Bett (Skizze: „Tröge, Erdbeerbüsche“ am Pilzbett). Vorplatz ist alles Moos südlich des Ringwegs,
+    // auch quer weit außen, nicht nur das Stück zwischen Mündung und Ring am Hauptweg
     const zoneOf = (p: PilzPlace) => at(...PILZE.places[p].at)?.zone;
     expect(['huepfhuete', 'moospolster'].map((p) => zoneOf(p as PilzPlace))).toEqual(['innen', 'innen']);
     expect(['pustepilze', 'tanzkreis', 'beerenwest', 'beerenost'].map((p) => zoneOf(p as PilzPlace))).toEqual([
