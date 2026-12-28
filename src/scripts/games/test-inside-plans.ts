@@ -5,12 +5,16 @@
 // rundherum (`leansOnWall`), Spitzkehren (`turnsBack`), der Geheimweg über Zonen in Zahlen (`secretWay`) und die
 // Abzweigungen je Raum (`branchesPerRoom`, Hub-Seite: „höchstens eine Abzweigung je Raum“). Seit #255 X5a wahlweise
 // Sprünge (`links`, die Hüpfkanten des Wolkenschlosses): Ein Sprung über eine Lücke zählt wie ein Schritt, mit ihm
-// rechnen Rückweg (`stepsBack`) und Hauptweg (`shortestWay`); ohne `links` bleibt alles wie vorher.
+// rechnen Rückweg (`stepsBack`) und Hauptweg (`shortestWay`); ohne `links` bleibt alles wie vorher. Seit #255 X6a
+// (Biberbau) die Prüfungen, die jeder Ort bisher selbst schrieb, als neutrale Helfer: der geschlossene Rand
+// (`rimProblems`), die Ziffer unter jedem begehbaren Feld und dem Bett (`missingLevels`), die Stufen auf einem Weg
+// (`levelMoves`) und die acht Nachbarn eines Felds (`ringOf`, etwa der Boden rings ums Bett).
 
 import type { GeheimPlan, PlanCell } from './mitwachsen-inside-geheim';
 import {
   BED,
   floorSize,
+  levelAt,
   planAt,
   stairLanding,
   stepsFrom,
@@ -155,6 +159,7 @@ function baseTools({ plans, stairs, door, walk, links }: PlanSetup) {
   const frontOf = (f: InsideFloor, [c, r]: FloorCell) =>
     NEAR.map(([dc, dr]) => [c + dc, r + dr] as FloorCell).filter(([nc, nr]) => walk(planAt(f, nc, nr)));
   return {
+    ...checkTools(walk),
     stepsVia,
     cellsWhere,
     cellsOf,
@@ -168,6 +173,39 @@ function baseTools({ plans, stairs, door, walk, links }: PlanSetup) {
     frontOf,
     groups,
   };
+}
+
+/** Prüfungen, die jeder Ort braucht: Rand, Höhen, Stufen, Nachbarn (seit #255 X6a) */
+function checkTools(walk: PlanSetup['walk']) {
+  /** Was am Rand einer Zone steht und nicht `closed` ist, als "Zeichen c,r" (leer: ringsum geschlossen) */
+  const rimProblems = (f: InsideFloor, closed: (ch: string) => boolean): string[] => {
+    const { w, h } = floorSize(f);
+    const out: string[] = [];
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++)
+        if ((r === 0 || c === 0 || r === h - 1 || c === w - 1) && !closed(planAt(f, c, r)))
+          out.push(`${planAt(f, c, r)} ${c},${r}`);
+    return out;
+  };
+  /** Begehbare Felder und das Bett ohne Ziffer in `levels`, als "Zeichen c,r" (leer: jedes hat seine Höhe) */
+  const missingLevels = (f: InsideFloor): string[] => {
+    const { w, h } = floorSize(f);
+    const out: string[] = [];
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++) {
+        const ch = planAt(f, c, r);
+        const d = f.levels?.[h - 1 - r]?.[c] ?? '';
+        if ((walk(ch) || ch === BED) && !/[0-9]/.test(d)) out.push(`${ch} ${c},${r}`);
+      }
+    return out;
+  };
+  /** Die Stufen auf einem Weg: je Schritt der Unterschied der Höhe (hinauf positiv) */
+  const levelMoves = (f: InsideFloor, way: readonly FloorCell[]): number[] =>
+    way.slice(1).map(([c, r], i) => levelAt(f, c, r) - levelAt(f, ...way[i]!)); // i < Länge − 1
+  /** Die Zeichen der acht Nachbarn eines Felds */
+  const ringOf = (f: InsideFloor, [c, r]: FloorCell): string[] =>
+    [-1, 0, 1].flatMap((dc) => [-1, 0, 1].filter((dr) => dc || dr).map((dr) => planAt(f, c + dc, r + dr)));
+  return { rimProblems, missingLevels, levelMoves, ringOf };
 }
 
 /** Helfer für Stücke in der Wand, feste Stücke im Raum und Wege (seit #255 X4a) */
