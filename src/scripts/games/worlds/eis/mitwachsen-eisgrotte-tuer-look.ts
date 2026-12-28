@@ -22,6 +22,8 @@ import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
+import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import { spaltOn, spaltWach, type Spalt } from './mitwachsen-eisgrotte-tuer';
@@ -178,18 +180,12 @@ export function andenkenParts(): Part[] {
 /** Wo der Wach-Stern schwebt: über dem Spalt, ein Stück davor (Felder) und so hoch über dem Boden */
 export const STERN_AT = { out: 0.5, z: 2.9 } as const;
 
-const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
-
 /**
  * Der Spalt einer Welt, wie sie ihn gelegt hat: die Tür der Eisgrotte (`World.insides`, gemeldet von `spaltDoors` beim Bau
  * des Tals), Blick hinein gegen `outward` (wie die Regeln drinnen); ohne Tür (Schalter aus, Paket noch nicht da) undefined.
  * Eine Quelle für Bau, Regeln und Bild, kein zweites Suchen auf der Karte
  */
-export function spaltOf(world: Pick<World, 'insides'>): Spalt | undefined {
-  const way = world.insides?.get('eisgrotte');
-  return way && { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
-}
+export const spaltOf = (world: Pick<World, 'insides'>): Spalt | undefined => doorOf(world, 'eisgrotte');
 
 const body = (
   id: string,

@@ -40,6 +40,8 @@ import type { Cell } from '../../mitwachsen-cell';
 import { dirTo } from '../../mitwachsen-free';
 import { trailOf } from '../../mitwachsen-ground-2d';
 import type { Box } from '../../mitwachsen-view';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
+import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import { BERG_AT } from './mitwachsen-lava-berg-look';
@@ -218,18 +220,12 @@ export const PUNKT_KLAPPE_PARTS: readonly Part[] = [...KEEPER_PARTS, ...LOEFFEL_
 /** Wo der Wach-Stern schwebt: über der Klappe, ein Stück davor (Felder) und so hoch über dem Fuß */
 export const STERN_AT = { out: 0.5, z: 2.4 } as const;
 
-const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
-
 /**
  * Die Ofenklappe einer Welt, wie sie sie gelegt hat: die Tür der Glutküche (`World.insides`, gemeldet von
  * `ofenklappeDoors` beim Bau der Lava-Welt), Blick hinein gegen `outward`; ohne Tür (Schalter aus, Paket noch nicht da)
  * undefined. Eine Quelle für Bau, Regeln und Bild
  */
-export function ofenklappeOf(world: Pick<World, 'insides'>): Ofenklappe | undefined {
-  const way = world.insides?.get('glutkueche');
-  return way && { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
-}
+export const ofenklappeOf = (world: Pick<World, 'insides'>): Ofenklappe | undefined => doorOf(world, 'glutkueche');
 
 const body = (
   id: string,

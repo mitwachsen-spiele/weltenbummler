@@ -19,16 +19,15 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { AUFZUG_COLORS, aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
 import { WOLKENSCHLOSS_REGENBOGEN } from '../../../../data/games/mitwachsen-geheimorte';
-import { RIGHT, type Dir, type Part } from '../../../../lib/games/front';
+import { RIGHT, type Part } from '../../../../lib/games/front';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
+import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { aufzugOn, aufzugWach, type Aufzug } from './mitwachsen-wolkenschloss-tuer';
-
-const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 
 /** Das Aufzug-Wölkchen draußen ist dick: etwas größer als das Modell (so sieht man es von weitem am Rand) */
 export const AUFZUG_SIZE = 1.3;
@@ -45,10 +44,7 @@ export const STERN_AT = { out: 0.9, z: 2.4, edge: AUFZUG_COLORS.eye } as const;
  * Das Aufzug-Wölkchen einer Welt, wie sie es gemeldet hat: die Tür des Wolkenschlosses (`World.insides`), Blick hinein
  * gegen `outward`; ohne Tür (Schalter aus, Paket noch nicht da) undefined. Eine Quelle für Bau, Regeln und Bild
  */
-export function aufzugOf(world: Pick<World, 'insides'>): Aufzug | undefined {
-  const way = world.insides?.get('wolkenschloss');
-  return way && { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
-}
+export const aufzugOf = (world: Pick<World, 'insides'>): Aufzug | undefined => doorOf(world, 'wolkenschloss');
 
 /**
  * Der Regenbogen des Andenkens: Fuß so weit quer neben der Mitte des Wölkchens (rechts, vom Boden aus gesehen), Bogen

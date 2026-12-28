@@ -2,7 +2,7 @@
 
 Der Geheimort der Wald-Welt, X6 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“, der letzte der Kette. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Biberbau“ (Skizzen 9a und 9b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3), die Glutküche ([glutkueche.md](glutkueche.md), X4) und das Wolkenschloss ([wolkenschloss.md](wolkenschloss.md), X5).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), nur Daten, hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Es folgen b (Tür und Zone 1 mit erster Messung), c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -88,3 +88,51 @@ Die älteren Plan-Tests rechnen unverändert und bleiben grün; sie können die 
 - **Moos unter dem Regal in der Nordwand:** So liegt es in der Vorratskammer auf dem Weg zur Werkstatt, nicht am fernen Westende; die zwei anderen Regale in der Westwand sind die Schlafplätze der Moospuschel.
 - **Fenster nach Norden:** Skizze 9a: „links Fenster in den Teich, rechts zieht es durch ein Loch“. Der lange Gang führt nach Osten, also liegen die Fenster in der Nordwand und das Loch in der Südwand; der Seerosen-Erker geht nach Norden ab, tiefer in den Teich.
 - **Drei Wesen:** die Biberfamilie und die zwei Wesen, die es nur hier gibt (Moospuschel, Teichfische); das Issue erlaubt 2 bis 4.
+
+## Schritt b: Tür und Zone 1 mit erster Messung
+
+Spec: Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“. Alles hinter `BIBERBAU_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich, auch mit dem Paket des Biberbaus in der Liste (`mitwachsen-biberbau-live.test.ts`).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Gegend | `biberbau` in `REGIONS` (nach dem Wolkenschloss, vor Wasserwelt und Grotte): in der Wald-Welt (`within`), an der Stelle weit weg (`far`), ohne Tor, Platz und Tiere; das Bett steht drinnen (das Blätterbett in der warmen Nische, eigener Eintrag in `HOMES`) | src/data/games/mitwachsen.ts, mitwachsen-homes.ts |
+| Tür an der Burg | der runde Eingang auf zwei Feldern Wiese östlich vor der Biberburg am Teich (`EINGANG`, im Grundriss [29, −14] und [30, −14], in jedem Seed gleich), Blick hinaus nach Süden, davor zwei Felder Wiese (`porch`). Gelegt ganz zuletzt im Bau der Wald-Welt (`eingangDoors` in `buildWald`), gemeldet als `Kessel.doors.biberbau`; dann ändern sich draußen genau diese zwei Felder, und auf Tür und Feldern davor liegt kein kleines Ding (Test je Seed). Wach nach der Tür-Kette (Stufe 4, über Schlaf) | worlds/wald/mitwachsen-biberbau-tuer.ts |
+| Bild der Tür | eine flache Kuppel aus Stöcken, an die Burg gelehnt: fünf Lagen, nach oben schmaler, abwechselnd quer und längs, obenauf ein Büschel Moos; vorn das runde Loch. Schlafend dunkel, davor ein Gitter aus Zweigen. Wach: warmes Bernsteinlicht im Loch (kein Gold), davor auf dem Boden der goldene Trittstein (dort geht es hinein), darüber der weiße Wach-Stern wie an jeder wachen Tür. 2D und 3D dieselben Körper; der Trittstein ist ein eigener Körper auf der Reihe davor, sonst malte 2D den Boden davor über ihn | worlds/wald/mitwachsen-biberbau-tuer-look.ts |
+| Zone 1 | der Dammtunnel aus dem Plan in seinem Platz weit weg (`buildBiberbau`, nur die fertigen Zonen `BIBERBAU_BUILT`), mit dem Blätterbett (`bed: 'drinnen'`); die Rampe `U` hinab zu Vorrat und Werkstatt ist bis Schritt c zu (fest, in der Gegend). Felder: Boden aus Erde (Gelände `ochre`: auf der Karte erdbraun), Wände aus Holz und Erde 2 darüber; das Ende der Röhre `h` ist Wand | worlds/biberbau/mitwachsen-biberbau-bau.ts |
+| Aussehen | Wände aus Holz (Muster `holz`) mit einem Band aus Moos am Fuß, Boden aus Erde mit Laub (Muster `blatt`) mit Tönen je Feld; ein sanftes Dunkel von oben (halb so dicht wie in einer dunklen Höhle), Bernsteinlicht der Laternen alle 6 Felder. Note je Raum (`BIBERBAU_NOTES`, `ortOf`): Raum am Eingang Erdbraun, Nische wärmer und rötlich, Tunnel dunkler, Gang am Damm kühler, Stockkammer heller. Dinge: der Eingang von innen (ein Ring aus Stöcken, dahinter grünes Tageslicht), die Rampe hinab zu (ein Gitter aus Ästen, gegen das man sanft stößt), das Blätterbett (ein flaches Nest aus Laub in drei Tönen, am Kopfende Moos), der Rindendeckel am Ende der Röhre (dort kommt in Schritt d der Geheimweg an), der Stockhaufen in der Stockkammer, an den Wänden Wurzeln, Moospolster und Zweigbündel. Kein Gold | worlds/biberbau/mitwachsen-biberbau-look.ts |
+| Erstes Wesen | die Moospuschel: drei kleine Moosbällchen mit Augen schlafen in der warmen Nische an den Wänden (Plan 15/27, 19/27, 19/28; nicht in den zwei Reihen vor der Südwand, die 2D zudeckt), nicht alle gleich groß, sie atmen sacht (nur im Bild, still bei reduzierter Bewegung). Kommt Jonas auf 3 Schritte nah, dreht sich jedes einmal je Besuch zu ihm um und schaut kurz (4 s, stumm), danach liegt es wieder wie vorher. Läuft Jonas in eins, öffnet es die Augen, blinzelt und plustert sich kurz auf (breiter und flacher), dazu ein leises „mpf“. Sie bleiben an ihrem Platz (keine Bahn), der Ring ums Bett und der Weg zu jedem Feld bleiben frei; gesammelt wird nie | worlds/biberbau/mitwachsen-biberbau-wesen.ts, -wesen-look.ts |
+| Raus, Mond-Knopf | neutral wie in der Glutküche: Raus aus jedem Feld vor den Eingang am Ufer; der Mond-Knopf bringt Jonas am Abend ins Blätterbett, dort schläft und wacht er | mitwachsen-inside-rules.ts |
+| Blick hinein | `?entwickler=wald&innen=1`: Wald-Welt und Biberbau kommen, Jonas wacht im Blätterbett auf, der Eingang ist wach (Stufe 4 nur im Arbeitsspeicher), gespeichert wird nichts. Mit `&messen=1` die Leiste zum Messen auf dem Tablet | mitwachsen-dev.ts (unverändert, gilt für jeden Ort) |
+
+Nichts Neues im Neutralen drinnen: Rampen als Treppen in Schritten, Felder und Räume vom Plan, Wesen vom Plan mit `near` kamen mit den Orten davor und reichen.
+
+### Alle Töne im Biberbau (Schritt b)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Moospuschel „mpf“ | nur als Antwort, wenn Jonas in ein Moospuschel läuft, einmal je Annäherung | D4, dann A3, Sinus, sehr leise (0,016 und 0,010), zusammen unter 0,25 s |
+
+Das Umdrehen beim Vorbeigehen ist still. Der Eingang hat in Schritt b keinen eigenen Ton: Wach geht es beim Hineinlaufen gleich hinein (das Abblenden mit dem Ton der Tür, neutral), schlafend stößt Jonas sanft an.
+
+### Erste Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, gemessen auf dem Stand dieses Schritts (28.12.2026), `taskset -c 0,1`, `ORT=biberbau node scripts/measure-inside.ts` (die allgemeine Messung der Orte, neu die Stellen des Biberbaus). Die echten Zahlen kommen vom Tablet. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Raum am Eingang Stand / Gehen | Mund der Nische Stand / Gehen | Tunnel (2) Stand / Gehen | Gang am Damm Stand / Gehen |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 3D über der Schulter | fein | 9,4 / 9,7 | 7,4 / 9,0 | 12,4 / 9,8 | 12,1 / 12,5 |
+| 3D über der Schulter | einfach | 34,6 / 22,5 | 19,6 / 25,3 | 20,1 / 27,1 | 31,0 / 27,9 |
+| 2D von oben | fein | 60,1 / 60,2 (1,6 ms je Bild) | 60,0 / 59,9 (1,6 ms) | 60,0 / 60,2 (1,8 ms) | 59,9 / 59,9 (1,5 ms) |
+
+Zeichenaufrufe in 3D: im Mittel 18 bis 48 je Bild, höchstens 79 (im Gehen, wenn die Wände neu geschnitten werden). Zum Vergleich die Glutküche in Schritt b im selben Aufbau: fein 15,5 / 13,5 am Eingang, 9,3 / 10,8 im schmalen Gang. Der Dammtunnel liegt im Gang am Damm und im Tunnel gleichauf, am Eingang und vor der Nische etwas darunter: Dort fallen der breite Raum, die drei Wände der Nische und das sanfte Dunkel von oben mit seinen Lichtinseln zusammen ins Bild (46 Zeichenaufrufe im Stand). In 2D bleibt jede Stelle bei vollen 60 Bildern. Die feinen Wände kosten in 3D im Container wie überall gut die Hälfte bis zwei Drittel der Bildrate; „Feine Wände drinnen: aus“ ist der Rückfall. Auf dem Tablet misst der Vater mit `?entwickler=wald&innen=1&messen=1` (Anleitung wie [glutkueche-messen.md](glutkueche-messen.md), die Stellen: Raum am Eingang, Mund der Nische, Tunnel (2), Gang am Damm).
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Der Eingang an der Burg, nicht unter 15 Schritte vom Waldbett:** Die Hub-Seite will den runden Eingang „an Land, unter 15 Schritte vom Waldbett“. Die Biberburg steht im Teich, und der Teich liegt in jedem Seed gut 30 Schritte vom Bett im hohlen Baumfuß; beides zugleich geht nicht. Nächstliegend am Bild der Hub-Seite (die Burg bekommt den Eingang): Der Eingang liegt an der Burg, auf der Wiese gleich östlich davor. Den Weg nimmt Jonas wie bei jeder Tür nicht allein: Am Morgen nach dem Aufwachen bringt ihn der Morgen-Ruf mit Glitzi (#255 K2) nah an den wachen Eingang.
+- **Ein Feld neben dem Biber:** Der Biber der Leiste wohnt in jedem Seed auf dem Feld gleich vor der Burg. Der Eingang liegt darum ein Feld weiter östlich; so ändert sich an Tieren und kleinen Dingen der Wald-Welt nichts (Test: gleiche Plätze der Tiere mit und ohne Tür).
+- **Eingang und Trittstein stehen, sobald der Schalter an ist; der Eingang schläft dann:** wie Ofenklappe und Aufzug-Wölkchen; die Felder einer Welt hängen nicht am Spielstand. Die Bedingung „Damm zu“ kommt mit der Damm-Aufgabe draußen (spätestens Schritt e); bis dahin wacht der Eingang nach der Tür-Kette (K2).
+- **Das erste Wesen sind die Moospuschel in der Nische:** Die Hub-Seite setzt im Dammtunnel kein Wesen; die Moospuschel schlafen in der Vorratskammer, die Biberfamilie wohnt in Werkstatt und Wohnkessel. Am nächsten liegen die Moospuschel an Jonas’ Blätterbett (wie die Fünkchen an Oma Glimms Ofenbett in der Glutküche); auf ihre Regale in der Vorratskammer kommen weitere mit Zone 2.
+- **Umdrehen und Antworten:** „Sie drehen sich um, wenn Jonas vorbeigeht“ (Hub-Seite) ist das stumme Umdrehen auf 3 Schritte, einmal je Besuch, damit es beim Hin- und Hergehen nicht im Takt wiederkommt; das leise „mpf“ kommt nur, wenn Jonas in eins hineinläuft, wie bei den Wesen der anderen Orte.
+- **Boden `ochre` statt `moss`:** `moss` ist auf der Karte das Lila des Leuchtmooses der Höhle, `path` hielte die kleinen Dinge von den Wänden fern; `ochre` ist auf der Karte ein warmes Erdbraun, das Bild drinnen malt das Paket.
+- **Die Rampe hinab ist bis Schritt c zu:** ein Gitter aus Ästen, gegen das man sanft stößt, statt ins Leere zu führen.
+- **Holen nur im Blick hinein:** Wie die Pakete der anderen Orte holt das Spiel das Paket des Biberbaus nie von selbst; das Holen bei wachem Eingang kommt mit dem Freischalten.

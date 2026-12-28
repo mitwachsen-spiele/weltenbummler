@@ -150,7 +150,8 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     gate: 'wald',
     name: 'Der Biberbau',
     text: 'Das Zuhause der Biberfamilie im Wald, warm und dämmrig: tragen und stopfen.',
-    wakes: 'Ab Stufe 4 kann Ihr Kind den Biberbau betreten. Die Wurzeltreppe wacht nach dem nächsten Schlafen auf.',
+    wakes:
+      'Ab Stufe 4 kann Ihr Kind den Biberbau betreten. Der Eingang an der Biberburg wacht nach dem nächsten Schlafen auf.',
   },
 ];
 

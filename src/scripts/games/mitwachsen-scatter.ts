@@ -42,6 +42,7 @@ export const SCATTER: Record<RegionId, { bed: number; apart: number; haunt?: num
   eisgrotte: { bed: 8, apart: 5 }, // Eisgrotte (#255 X3b): keine Tiere der Leiste, ihre Wesen bringt ihr Paket
   glutkueche: { bed: 8, apart: 5 }, // Glutküche (#255 X4b): keine Tiere der Leiste, ihre Wesen bringt ihr Paket
   wolkenschloss: { bed: 8, apart: 5 }, // Wolkenschloss (#255 X5b): keine Tiere der Leiste, seine Wesen bringt sein Paket
+  biberbau: { bed: 8, apart: 5 }, // Biberbau (#255 X6b): keine Tiere der Leiste, seine Wesen bringt sein Paket
   wasser: { bed: 8, apart: 5, haunt: 4 }, // Wasserwelt: jedes erste Tier nah an seinem Lieblingsort (W5, #235)
   hoehle: { bed: 8, apart: 5, haunt: 4 }, // Grotte: jedes erste Tier nah an seinem Fundort
 };

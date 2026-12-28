@@ -22,6 +22,7 @@ import { pack as garten } from './worlds/garten';
 import { pack as eisgrotte } from './worlds/eisgrotte';
 import { pack as glutkueche } from './worlds/glutkueche';
 import { pack as wolkenschloss } from './worlds/wolkenschloss';
+import { pack as biberbau } from './worlds/biberbau';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -115,6 +116,12 @@ export const GLUTKUECHE_PACK = glutkueche;
  * ohne den Schalter ändert es nichts
  */
 export const WOLKENSCHLOSS_PACK = wolkenschloss;
+/**
+ * Das Paket des Biberbaus (#255 X6b, der Geheimort der Wald-Welt an der Stelle weit weg): baut nur mit
+ * `tryInside('biberbau')` und dem Paket der Wald-Welt (`createWorld(seed, [WALD_PACK, BIBERBAU_PACK])`); ohne den
+ * Schalter ändert es nichts
+ */
+export const BIBERBAU_PACK = biberbau;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

@@ -1,0 +1,67 @@
+// Der Biberbau von innen – die Wesen (#255 X6; Hub-Seite „Der Biberbau“, Wesen: „Hier wohnt die Biberfamilie: zwei
+// Biberkinder im Nest, ein großer Biber in der Werkstatt. Sie dösen, kichern im Schlaf, bleiben an ihrem Platz … Dazu
+// zwei Wesen, die es nur hier gibt: die Moospuschel, kleine Moosbällchen mit Augen, die in der Vorratskammer schlafen
+// und sich umdrehen, wenn Jonas vorbeigeht, und die Teichfische hinter den Fenstern, nur zum Schauen“). Wo sie liegen und
+// was sie tun; die Regeln dafür sind neutral (mitwachsen-inside-wesen.ts, wie die Wesen der Glutküche und des
+// Wolkenschlosses), Bild und Ton liegen in mitwachsen-biberbau-wesen-look.ts.
+// Schritt b bringt das erste Wesen: die Moospuschel. Im Dammtunnel hat die Hub-Seite kein Wesen; am nächsten liegen sie
+// in der warmen Nische beim Blätterbett (wie die Fünkchen der Glutküche in der Gästestube beim Ofenbett): drei schlafen
+// dort in den Ecken, fern vom Ring ums Bett, von Futter, Wasser und dem Mund der Nische. Geht Jonas vorbei (höchstens
+// `MOOSPUSCHEL_NAH` Schritte zu Fuß), dreht sich jedes einmal je Besuch zu ihm um und schaut (`near`, stumm); läuft er
+// in eins hinein, blinzelt es, plustert sich und macht ein leises „mpf“. Sie bleiben an ihrem Platz (keine Bahn; die
+// Hub-Seite lässt alle Wesen des Biberbaus liegen, darum gibt es hier kein Folgen, docs/games/biberbau.md), gesammelt
+// werden sie nie. Die Regale der Vorratskammer, auf denen sie in Zone 2 schlafen, kommen mit Schritt c.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+
+import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
+import { beingsOnPlan, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
+import type { World } from '../../mitwachsen-world';
+import { BIBERBAU_PLACE } from './mitwachsen-biberbau';
+import { BIBERBAU_BUILT } from './mitwachsen-biberbau-bau';
+
+/** Die Arten der Wesen im Biberbau (seit Schritt b die Moospuschel) */
+export type BiberbauArt = 'moospuschel';
+
+/** So nah (Schritte zu Fuß) muss Jonas kommen, damit sich ein Moospuschel zu ihm umdreht */
+export const MOOSPUSCHEL_NAH = 3;
+
+/**
+ * Was jede Art tut (Takte zu 100 ms): Ein Moospuschel antwortet 2 s lang (es blinzelt und plustert sich, dann schläft es
+ * weiter) und dreht sich einmal je Besuch zu Jonas um, wenn er vorbeigeht; es rollt nicht (keine Bahn)
+ */
+export const BIBERBAU_ARTEN: Readonly<Record<BiberbauArt, BeingKind>> = {
+  moospuschel: { answer: 20, near: MOOSPUSCHEL_NAH },
+};
+
+/** Ein Wesen des Biberbaus im Plan (neutral `BeingOnPlan`) */
+export type BiberbauWesenPlan = BeingOnPlan & { readonly kind: BiberbauArt };
+
+/**
+ * Die Moospuschel in der warmen Nische des Dammtunnels (Plan: innen Spalten 15 bis 19, Zeilen 27 bis 31; das Blätterbett
+ * `B` in der Mitte bei Spalte 17, Zeile 29, der Mund im Westen in den Zeilen 29 und 30): zwei hinten in den Ecken am
+ * Kopfende, eins rechts gleich davor an der Ostwand, alle mit dem Blick zum Bett, weit vom Mund. Ring ums Bett, Futter und
+ * Wasser (Spalten 15 und 19 in Zeile 30) und der Mund bleiben frei, und keins sitzt in den zwei Reihen vor der Südwand
+ * (Zeilen 30 und 31): Die deckt 2D zu, dort schwebte ein Wesen auf der Wand (#255 X6b Review)
+ */
+export const BIBERBAU_WESEN_PLAN: readonly BiberbauWesenPlan[] = [
+  { id: 'moospuschel-1', kind: 'moospuschel', floor: 'dammtunnel', at: [15, 27], look: [1, 0] },
+  { id: 'moospuschel-2', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 27], look: [-1, 0] },
+  { id: 'moospuschel-3', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 28], look: [-1, 0] },
+];
+
+/** Größe eines Moospuschels nach seiner Kennung (Anteil der vollen Größe): nicht alle gleich groß */
+export function puschelSize(id: string): number {
+  return id.endsWith('-2') ? 0.85 : id.endsWith('-3') ? 0.92 : 1;
+}
+
+/** Die Wesen des gebauten Biberbaus auf der Karte (ohne Innenraum keine; nur in gebauten Zonen; je Welt einmal) */
+export const biberbauWesenOf = (world: World): readonly BeingPlan[] =>
+  beingsOnPlan(world, 'biberbau', BIBERBAU_PLACE, BIBERBAU_BUILT, BIBERBAU_WESEN_PLAN);
+
+/** Die Wesen des Biberbaus für die neutralen Regeln (`withBeings`) und das Bild */
+export const BIBERBAU_WESEN: Beings = {
+  pack: 'biberbau',
+  realm: 'biberbau',
+  kinds: BIBERBAU_ARTEN,
+  of: biberbauWesenOf,
+};

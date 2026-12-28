@@ -17,6 +17,7 @@ describe('Gegenden und Tore', () => {
       'eisgrotte',
       'glutkueche',
       'wolkenschloss',
+      'biberbau',
       'wasser',
       'hoehle',
     ]);
@@ -37,6 +38,7 @@ describe('Gegenden und Tore', () => {
       ['eisgrotte', 'eis', undefined], // die Eisgrotte (#255 X3b): an der Stelle weit weg, hinter dem Eistor
       ['glutkueche', 'lava', undefined], // die Glutküche (#255 X4b): an der Stelle weit weg, hinter dem Lavator
       ['wolkenschloss', 'wolken', undefined], // das Wolkenschloss (#255 X5b): an der Stelle weit weg, hinter dem Wolkentor
+      ['biberbau', 'wald', undefined], // der Biberbau (#255 X6b): an der Stelle weit weg, hinter dem Waldtor
     ]);
     // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)
     expect(regionBehind('pilze')).toBeUndefined();

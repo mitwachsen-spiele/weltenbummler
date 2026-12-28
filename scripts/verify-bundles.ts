@@ -325,6 +325,24 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Biberbau',
+    pages: /^index\.html$/,
+    // Der Biberbau (#255 X6, der Geheimort der Wald-Welt an der Stelle weit weg): seit Schritt b der Dammtunnel mit
+    // Aussehen, Regeln drinnen und den Moospuscheln (das Neutrale aus mitwachsen-inside*.ts teilt er mit Pyramide, Garten,
+    // Eisgrotte, Glutküche und Wolkenschloss), nur mit `BIBERBAU_LIVE` oder `?entwickler=wald&innen=1`; kein Bedarf holt
+    // ihn. Der runde Eingang draußen liegt im Paket der Wald-Welt
+    parts: [
+      { chunks: /\/welt-biberbau\.[\w-]+\.js$/ },
+      // 3D-Teil: die eigene Ansicht drinnen über der Schulter und von oben (neutral aus mitwachsen-inside-3d.ts); kommt
+      // erst nach der 3D-Ansicht und dem Paket
+      { chunks: /\/welt-biberbau-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-biberbau)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 67,5 KB (28.12.2026, #255 X6b: Dammtunnel, Regeln, Moospuschel, samt dem Neutralen drinnen), neue Zeile:
+    // Grenze nach gemessen + 10 % (Hub-Seite: der ganze Biberbau 50 bis 80 KB)
+    budget: 74.3 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Wasser',
     pages: /^index\.html$/,
     parts: [

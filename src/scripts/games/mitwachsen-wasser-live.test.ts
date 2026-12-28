@@ -143,6 +143,7 @@ describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
       'eisgrotte',
       'glutkueche',
       'wolkenschloss',
+      'biberbau',
       'wasser',
       'hoehle',
     ]);
