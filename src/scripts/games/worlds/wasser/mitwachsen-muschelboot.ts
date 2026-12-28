@@ -52,6 +52,13 @@ export const HALT_RING = { from: 8.5, to: 11.5 } as const;
 export const MOUTH: readonly [number, number] = [0, -70];
 export const WAY_GAP = 3;
 /**
+ * Der Strand gleich hinter der Mündung, links vom Weg zum Bett (bis W11 der frei gehaltene Platz des Klangsteins des
+ * Muscheltors): Auch von hier bleibt sein Halt `WAY_GAP` weg. Ein Halt dort führte die Strecke gleich am Strand in enge
+ * Bögen, das Boot kroch dann gut die halbe Fahrt (Seed 1: Reisetempo 5,9 statt 6,7 Felder je s, W11); so hält es, wo es
+ * seit W10b hielt
+ */
+export const LANDING: readonly [number, number] = [-5, -66];
+/**
  * Neben dem Pfahlhaus (Konzept: „Sein Halt liegt am Strand neben dem Pfahlhaus“): Das Haus reicht vom Bett so viele
  * Reihen nach Norden (bis zur Rückwand, `shelterStem` in `HOMES.wasser`), der Halt liegt höchstens `HOUSE_GAP` Reihen
  * davor oder dahinter, also seitlich neben ihm (nicht vorn am Riff bei der Mündung)
@@ -81,8 +88,8 @@ const busy = (c: Cell) =>
 
 /**
  * Ist [u, v] (Grundriss) ein Platz für seinen Halt am Strand, ohne die Felder der Karte: im Kreis `HALT_RING` ums Bett,
- * seitlich neben dem Pfahlhaus (`HOUSE_ROWS`, `HOUSE_GAP`), fern vom Weg von der Mündung zum Bett und vom Platz des
- * Klangsteins
+ * seitlich neben dem Pfahlhaus (`HOUSE_ROWS`, `HOUSE_GAP`), fern vom Weg von der Mündung zum Bett, vom Platz des
+ * Klangsteins und vom Strand gleich hinter der Mündung (`LANDING`)
  */
 export const strandOk = (u: number, v: number): boolean => {
   const d = Math.hypot(u - WASSER.bed[0], v - WASSER.bed[1]);
@@ -92,7 +99,8 @@ export const strandOk = (u: number, v: number): boolean => {
     v >= WASSER.bed[1] - HOUSE_GAP &&
     v <= WASSER.bed[1] + HOUSE_ROWS + HOUSE_GAP &&
     nearLine([u, v], MOUTH, WASSER.bed) > WAY_GAP &&
-    cheb([u, v], WASSER.gateStone) > WAY_GAP
+    cheb([u, v], WASSER.gateStone) > WAY_GAP &&
+    cheb([u, v], LANDING) > WAY_GAP
   );
 };
 

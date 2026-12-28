@@ -59,6 +59,7 @@ import {
 import {
   EASE,
   HALT_RING,
+  LANDING,
   MOUTH,
   MUSCHELBOOT,
   MUSCHELBOOT_SPEC,
@@ -249,6 +250,7 @@ describe('Muschelboot: Halte und Strecke', () => {
     expect(strandOk(...WASSER.bed)).toBe(false); // nicht am Bett
     expect(strandOk(...WASSER.gateStone)).toBe(false);
     expect(strandOk(...MOUTH)).toBe(false);
+    expect(strandOk(...LANDING)).toBe(false); // nicht gleich hinter der Mündung (enge Bögen am Strand, W11)
     expect(strandOk(WASSER.bed[0] + 10, WASSER.bed[1])).toBe(true); // am Strand rechts des Pfahlhauses
     expect(WAY_GAP).toBeGreaterThanOrEqual(2);
   });
