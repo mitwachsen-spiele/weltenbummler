@@ -99,6 +99,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
   // `?entwickler=wolken&innen=1`
   wolkenschloss: () => import('./worlds/wolkenschloss').then((m) => m.pack),
+  // der Biberbau (#255 X6b), der Geheimort der Wald-Welt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
+  // `?entwickler=wald&innen=1`
+  biberbau: () => import('./worlds/biberbau').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // `WASSER_LIVE` (#235, seit W12 an); schon vor dem Tor, wenn die Otter kommen können (`wasserWanted`, W11)
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */

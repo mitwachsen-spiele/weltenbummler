@@ -184,6 +184,20 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // der Himmel des Himmelbetts über dem Kopfende
     shelterStem: [0, -2],
   },
+  biberbau: {
+    // Das Blätterbett des Biberbaus (#255 X6b): in der warmen Nische gleich rechts hinter dem runden Eingang aus Stöcken.
+    // Keine Tiere der Leiste wohnen drinnen (die Biberfamilie ist ein Wesen des Pakets): Wiese, Trog und Unterstand sind
+    // nur die Nische selbst, das Paket (worlds/biberbau/) legt dort weder Futter noch Wasser (wie die Bettkammer der
+    // Pyramide)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0, // kein Portal drinnen: Hinein und hinaus geht es durch den runden Eingang
+    meadow: 2, // der Boden der Nische ums Bett
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // das Blätterdach der Nische über dem Kopfende
+    shelterStem: [0, -2],
+  },
   // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
   // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
   // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)

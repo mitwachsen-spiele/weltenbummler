@@ -346,6 +346,7 @@ describe('Entwickler-Schalter', () => {
       'eisgrotte',
       'glutkueche',
       'wolkenschloss',
+      'biberbau',
       'wasser',
     ]); // seit #235 W0 die Wasserwelt
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
@@ -619,6 +620,23 @@ describe('Wolkenschloss ansehen (#255 X5b, X5c, `?entwickler=wolken&innen=1`)', 
   });
 });
 
+describe('Biberbau ansehen (#255 X6b, `?entwickler=wald&innen=1`)', () => {
+  it('holt Wald-Welt und Biberbau, die Figur wacht im Blätterbett hinter dem Eingang auf, der Eingang ist wach', () => {
+    expect(insidesIn('?entwickler=wald&innen=1')).toEqual(['biberbau']);
+    expect(awakeIn('?entwickler=wald&innen=1')).toEqual(['biberbau']);
+    expect(glimpse('?entwickler=wald&innen=1', PACK_IDS)).toMatchObject({
+      packs: ['wald', 'biberbau'],
+      home: 'biberbau',
+    });
+  });
+
+  it('ohne `&innen=1` nichts davon', () => {
+    expect(insidesIn('?entwickler=wald')).toEqual([]);
+    expect(awakeIn('?entwickler=wald')).toEqual([]);
+    expect(glimpse('?entwickler=wald', PACK_IDS)).toMatchObject({ packs: ['wald'], home: 'wald' });
+  });
+});
+
 describe('Innenraum ansehen (#234 P3b, `&innen=1`)', () => {
   it('`?entwickler=sand&innen=1` holt Wüste und Pyramide, die Figur wacht in der Bettkammer auf', () => {
     expect(insidesIn('?entwickler=sand&innen=1')).toEqual(['pyramide']);
@@ -628,7 +646,7 @@ describe('Innenraum ansehen (#234 P3b, `&innen=1`)', () => {
 
   it('ohne `&innen=1`, ohne die Wüste oder ohne Schalter nichts davon; `?entwickler=pyramide` bleibt der Test-Gang', () => {
     expect(insidesIn('?entwickler=sand')).toEqual([]);
-    expect(insidesIn('?entwickler=wald&innen=1')).toEqual([]);
+    expect(insidesIn('?entwickler=wasser&innen=1')).toEqual([]); // das Riff kommt erst (X2), seit X6b hat der Wald den Biberbau
     expect(insidesIn('?innen=1')).toEqual([]);
     expect(insidesIn('?entwickler=pyramide&innen=1')).toEqual([]);
     expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });

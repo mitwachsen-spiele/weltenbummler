@@ -4046,6 +4046,127 @@ test(
   },
 );
 
+// Biberbau (#255 X6b, Plan docs/games/biberbau.md), hinter `BIBERBAU_LIVE`; der Test geht über den Entwickler-Schalter
+// `?entwickler=wald&innen=1`: Pakete von Wald-Welt und Biberbau (`welt-biberbau`) kommen, die Figur wacht im Blätterbett
+// in der warmen Nische auf (das Bett steht drinnen), der runde Eingang am Ufer vor der Biberburg ist wach. Drinnen
+// zeichnet der Dammtunnel in 2D und 3D ohne Fehler; ein Moospuschel antwortet, wenn Jonas hineinläuft; die Rampe hinab
+// ist bis Schritt c zu; der goldene Raus-Knopf bringt die Figur mit einem Tippen ans Ufer vor den Eingang in der
+// Wald-Welt, und von dort geht es wieder hinein; gespeichert wird nichts
+test(
+  'Spiel: Biberbau, im Blätterbett aufwachen, Moospuschel, Raus und durch den runden Eingang wieder hinein, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Way = {
+      porch: [number, number][];
+      inner: [number, number][];
+      landing: [number, number][];
+      outward: string;
+      stairs: Map<string, { to: [number, number] }>;
+    };
+    type Game = {
+      world: {
+        worlds: string[];
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): { solid: boolean; ground: string; h: number };
+        homes: Record<string, { bed: [number, number] }>;
+        insides: Map<string, Way>;
+      };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown> };
+      apply(cmd: { type: string; dir?: string }): void;
+      r3d: unknown;
+      gl3d: { within: unknown } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald&innen=1' });
+    const webgl = await expectView(page);
+    const where = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const [bx, by] = el.world.homes.biberbau!.bed;
+      const way = el.world.insides.get('biberbau')!;
+      return {
+        worlds: el.world.worlds.includes('biberbau'),
+        realm: el.world.realm(x, y),
+        bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
+        stairs: way.stairs.size, // die Rampe hinab ist zu, bis Vorrat und Werkstatt kommen
+        shore: way.porch.every(([px, py]) => {
+          const c = el.world.cell(px, py);
+          return !c.solid && el.world.realm(px, py) === 'wald';
+        }),
+      };
+    });
+    expect(where).toEqual({ worlds: true, realm: 'biberbau', bed: true, stairs: 0, shore: true });
+    const raus = page.getByRole('button', { name: 'Raus' });
+    await expect(raus).toBeHidden(); // die Figur schläft im Blätterbett
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await expect(raus).toBeVisible();
+    await ticks(page, 10);
+    const drawn = async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    };
+    await expect.poll(drawn).toBe(true);
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // in das erste Moospuschel der Nische laufen (Plan 15, 27; die Tür drinnen liegt im Plan bei 12, 31): es antwortet
+    const said = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('biberbau')!.inner[0]!;
+      const [x, y] = [ix + 15 - 12, iy + 28 - 31];
+      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' });
+      const own = el.state.packs.biberbau as { wesen?: { said?: Record<string, number> } } | undefined;
+      return { stay: el.state.player.y === y, said: Object.keys(own?.wesen?.said ?? {}) };
+    });
+    expect(said).toEqual({ stay: true, said: ['moospuschel-1'] });
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
+    await raus.dispatchEvent('pointerdown');
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('biberbau')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(out).toEqual({ realm: 'wald', porch: true });
+    // vom Ufer vor dem Eingang wieder hinein (er ist wach): erst ist das Abblenden vorbei (die Test-Uhr geht 1 s vor); in
+    // 3D blinzelt die Ansicht draußen zurück zur Front (der Schritt kommt dann nach 300 ms), darum wird gewartet
+    await ticks(page, 10);
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('biberbau')!;
+      const [px, py] = way.porch[0]!;
+      const into = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward as 'n' | 's' | 'e' | 'w'];
+      el.state = { ...el.state, player: { x: px, y: py, dir: into } };
+      el.apply({ type: 'move', dir: into }); // draußen gelten die Himmelsrichtungen, auch in 3D
+    });
+    await expect
+      .poll(() =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const { x, y } = el.state.player;
+          const way = el.world.insides.get('biberbau')!;
+          return { realm: el.world.realm(x, y), landing: way.landing.some(([a, b]) => a === x && b === y) };
+        }),
+      )
+      .toEqual({ realm: 'biberbau', landing: true });
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach

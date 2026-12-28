@@ -24,7 +24,8 @@ import { WASSER_BEINGS, WASSER_REGION, type WasserBeingId } from './mitwachsen-w
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
  * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`),
  * die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt dort, die Glutküche (#255 X4b), der Geheimort der Lava-Welt
- * dort, und das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
+ * dort, das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort, und der Biberbau (#255 X6b), der Geheimort der
+ * Wald-Welt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
  * Grotte: zwischen Wüste und Höhle, wie das Konzept es
  * will, und Pyramide und Garten bleiben ohne eigenen Platz davor.
  */
@@ -40,6 +41,7 @@ export const REGION_IDS = [
   'eisgrotte',
   'glutkueche',
   'wolkenschloss',
+  'biberbau',
   'wasser',
   'hoehle',
 ] as const;
@@ -354,6 +356,21 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     within: 'wolken',
     inside: 'wolkenschloss',
     far: 'wolkenschloss',
+  },
+  {
+    id: 'biberbau',
+    name: 'Biberbau',
+    // Der Biberbau (#255 X6, Plan docs/games/biberbau.md): der Geheimort der Wald-Welt unter Damm und Burg am Biberteich,
+    // eine Gegend in einer Gegend (`within`) an der Stelle weit weg (`far`, sein Platz `FAR_SLOTS.biberbau`), ohne Tor,
+    // ohne Platz; sein Bett steht drinnen (das Blätterbett in der warmen Nische gleich hinter dem Eingang). Die Wald-Welt
+    // meldet seine Tür (`Kessel.doors`, der runde Eingang aus Stöcken am Ufer vor der Biberburg), gebaut wird er nur mit
+    // dem Schalter `BIBERBAU_LIVE` (aus) und seinem Paket (worlds/biberbau/). Keine Tiere der Leiste: Seine Wesen (die
+    // Moospuschel, später die Biberfamilie und die Teichfische) bringt das Paket
+    animals: [],
+    herd: 0,
+    within: 'wald',
+    inside: 'biberbau',
+    far: 'biberbau',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), `WASSER_LIVE` seit W12 an
   {

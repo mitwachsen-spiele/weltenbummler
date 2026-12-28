@@ -14,10 +14,11 @@
 // Eingang liegt ein Blätterbett (A) in einer warmen Nische. Der Mond-Knopf bringt Jonas dorthin“). Der Geheimweg ist die
 // Hintertür im Wohnkessel; durch eine kurze Röhre kommt Jonas gleich neben dem Eingang wieder heraus (`toFloor`, neutral
 // in mitwachsen-inside-geheim.ts, wie die Durchreiche der Glutküche).
-// Schritt a sind nur Daten: noch keine Gegend, kein Eingang an der Biberburg, kein Paket in der Welt, nichts zu sehen.
-// Gegend, Tür, Paket und Zone 1 kommen mit Schritt b, hinter dem Schalter `BIBERBAU_LIVE` (aus). Die Damm-Aufgabe
-// draußen (Stufe 3, Wald-Paket) kommt spätestens mit Schritt e.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Pläne (#255 X6a)“)
+// Schritt a sind die Daten hier; seit Schritt b (#255 X6b) Gegend, Eingang an der Biberburg (worlds/wald/
+// mitwachsen-biberbau-tuer.ts), Paket und Zone 1 (mitwachsen-biberbau-bau.ts, -look.ts, -wesen.ts), alles hinter dem
+// Schalter `BIBERBAU_LIVE` (aus). Die Damm-Aufgabe draußen (Stufe 3, Wald-Paket) kommt spätestens mit Schritt e.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Pläne (#255 X6a)“ und „Biberbau: Tür und Zone 1
+// (#255 X6b)“)
 
 import type { InsideFloor, InsideStair } from '../../mitwachsen-inside';
 import type { GeheimPlan } from '../../mitwachsen-inside-geheim';

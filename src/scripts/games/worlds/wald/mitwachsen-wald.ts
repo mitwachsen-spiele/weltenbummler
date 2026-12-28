@@ -30,6 +30,7 @@ import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-ty
 import { placeHoles, spawnsOf } from './mitwachsen-wald-tiere';
 import { placeGondel } from './mitwachsen-gondel-place';
 import { placeRutsche } from './mitwachsen-rutsche-place';
+import { eingangDoors } from './mitwachsen-biberbau-tuer';
 
 const { rx, ry } = WALD.shape;
 const OUTER = { rx: rx + WALD.margin, ry: ry + WALD.margin };
@@ -460,7 +461,10 @@ export function buildWald(
   });
   placeHoles(map, realm); // Sitzplätze der jungen Spechte vor ihren Löchern im Riesenbaum (Aufgabe 4)
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
-  return { bed, realm, spots, spawns, stone: at(...WALD.gateStone) };
+  // der runde Eingang zum Biberbau am Ufer vor der Biberburg (#255 X6b), nur mit `BIBERBAU_LIVE`; ganz zuletzt, so ändert
+  // sich sonst kein Feld und nichts, was gewürfelt ist; nur Eingang und die Felder davor sind dann keine Wohnplätze
+  const door = eingangDoors(at, map, spots);
+  return { bed, realm, spawns, stone: at(...WALD.gateStone), ...door };
 }
 
 /**

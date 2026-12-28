@@ -28,7 +28,8 @@
 // Krone (`bodies`, gleich in 2D und 3D, mitwachsen-wald-aepfel-look.ts), voll oder gesammelt. #168 Aufgabe C2: die Masten
 // (`decos`) und das durchgehende Seil der Gondel in Stücken je Reihe (`wide`, mitwachsen-gondel-seil-look.ts). Aufgabe
 // C4: die Baumrutsche, je Feld ihr Stück (`decos`), die Matte mit Kind und Glitzi (`bodies`, gleich in 2D und 3D) und ihr
-// einziger Ton (`rideFx`, mitwachsen-rutsche-look.ts).
+// einziger Ton (`rideFx`, mitwachsen-rutsche-look.ts). #255 X6b: der runde Eingang zum Biberbau am Ufer vor der
+// Biberburg (`bodies`, gleich in 2D und 3D, mitwachsen-biberbau-tuer-look.ts), nur mit `BIBERBAU_LIVE`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -49,6 +50,7 @@ import { duckedAt } from './mitwachsen-wald-wetter';
 import type { World } from '../../mitwachsen-world';
 import { lacks, spechtBodies, spechtFx } from './mitwachsen-specht-look';
 import { waldAjar } from './mitwachsen-ritual';
+import { eingangBodies } from './mitwachsen-biberbau-tuer-look';
 
 /** Die Welt, die das Bild zuletzt zeichnete: `away` fragt nur nach dem Feld (die Spechte ducken sich am Abend) */
 let shown: World | undefined;
@@ -105,6 +107,7 @@ export const view: View2D = {
       ...seilzugBodies(state, world, at), // der Korb des Seilzugs (#161 Aufgabe B3)
       ...rutscheBodies(state, world, at), // die Matte der Baumrutsche (#168 Aufgabe C4)
       ...appleBodies(state, world), // die Apfelnester auf der Krone (#161 Aufgabe B4)
+      ...eingangBodies(state, world, at), // der runde Eingang zum Biberbau (#255 X6b), nur mit `BIBERBAU_LIVE`
     ];
   },
   ambient: (world, state) => kroneSound.ambient(world, state), // die Höhepunkte der Gondel unterwegs
