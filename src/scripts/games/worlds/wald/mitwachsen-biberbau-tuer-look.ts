@@ -15,7 +15,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import type { Fine, Part } from '../../../../lib/games/front';
-import { BACK, STEP } from '../../mitwachsen-inside-look';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';

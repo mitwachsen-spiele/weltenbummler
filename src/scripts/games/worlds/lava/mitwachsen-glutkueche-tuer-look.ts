@@ -40,7 +40,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import { dirTo } from '../../mitwachsen-free';
 import { trailOf } from '../../mitwachsen-ground-2d';
 import type { Box } from '../../mitwachsen-view';
-import { BACK, STEP } from '../../mitwachsen-inside-look';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';

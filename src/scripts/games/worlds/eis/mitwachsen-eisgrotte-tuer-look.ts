@@ -22,7 +22,7 @@ import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import { BACK, STEP } from '../../mitwachsen-inside-look';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';

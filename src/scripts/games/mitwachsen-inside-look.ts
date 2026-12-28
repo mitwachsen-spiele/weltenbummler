@@ -15,12 +15,13 @@
 import type { Dir, Fine, Part } from '../../lib/games/front';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
 import type { Skin } from '../../lib/games/skins';
-import { CLOCK } from './mitwachsen-inside-turn';
+import { BACK, CLOCK, STEP } from './mitwachsen-inside-turn';
+
+// STEP und BACK wohnen im kleinen mitwachsen-inside-turn.ts, damit Türbilder draußen nicht dieses ganze Modul in ihr
+// Welt-Paket ziehen; hier weitergereicht für die Nutzer von früher.
+export { BACK, STEP };
 import type { InsideWay } from './mitwachsen-pack-types';
 import type { World } from './mitwachsen-world';
-
-/** Schritt je Richtung (x, y) */
-export const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 
 /** Richtung auf der Karte von `a` nach `b` (Nachbarn; nur das Vorzeichen zählt), für jeden Ort gleich */
 export const dirOf = (a: Point, b: Point): Dir | undefined =>
@@ -342,9 +343,6 @@ export function wallParts(grid: LookGrid, look: InsideLook, fine: boolean, reach
     return [x, y, look.bottom, 1, 1, h - look.bottom, n?.color ?? wall, n?.top ?? n?.color ?? wallTop, undefined, f];
   });
 }
-
-/** Die Gegenrichtung je Richtung */
-export const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 
 /**
  * Die Nachbarn eines Felds, die im Gitter Boden sind, je mit der Richtung von dort zurück zum Feld (#255 X5c aus der

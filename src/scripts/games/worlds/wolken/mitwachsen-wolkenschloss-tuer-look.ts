@@ -20,7 +20,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { AUFZUG_COLORS, aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
 import { WOLKENSCHLOSS_REGENBOGEN } from '../../../../data/games/mitwachsen-geheimorte';
 import { RIGHT, type Part } from '../../../../lib/games/front';
-import { BACK, STEP } from '../../mitwachsen-inside-look';
+import { BACK, STEP } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';

@@ -15,6 +15,13 @@ import type { MoveCmd } from './mitwachsen-rider';
 export type InsideKey = 'vor' | 'links' | 'rechts' | 'um';
 /** Die vier Richtungen im Uhrzeigersinn ab Norden (eine Vierteldrehung nach rechts ist ein Platz weiter) */
 export const CLOCK: readonly Dir[] = ['n', 'e', 's', 'w'];
+
+/** Schritt je Richtung (x, y) */
+export const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+
+/** Die Gegenrichtung je Richtung */
+export const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
+
 /** Dauer einer Vierteldrehung und einer halben Drehung im Bild (ms) */
 export const QUARTER_MS = 550;
 export const HALF_MS = 1050;

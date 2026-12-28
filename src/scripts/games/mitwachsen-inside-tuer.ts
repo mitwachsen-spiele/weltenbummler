@@ -5,7 +5,7 @@
 
 import type { Point, RegionId } from '../../data/games/mitwachsen';
 import type { Dir } from '../../lib/games/front';
-import { BACK } from './mitwachsen-inside-look';
+import { BACK } from './mitwachsen-inside-turn';
 import type { InsideWorld } from './mitwachsen-pack-types';
 
 /** Eine Tür auf der Karte: Felder (`gate`, quer von links nach rechts, von davor aus gesehen), davor (`porch`), Blick hinein */
