@@ -2,7 +2,7 @@
 
 Der Geheimort der Wald-Welt, X6 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“, der letzte der Kette. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Biberbau“ (Skizzen 9a und 9b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3), die Glutküche ([glutkueche.md](glutkueche.md), X4) und das Wolkenschloss ([wolkenschloss.md](wolkenschloss.md), X5).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), Schritt c gebaut (Vorrat und Werkstatt, Teichfenster-Gang, mit Moospuscheln auf den Regalen, dem großen Biber an der Nagebank und den Teichfischen hinter den Fenstern), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -136,3 +136,50 @@ Zeichenaufrufe in 3D: im Mittel 18 bis 48 je Bild, höchstens 79 (im Gehen, wenn
 - **Boden `ochre` statt `moss`:** `moss` ist auf der Karte das Lila des Leuchtmooses der Höhle, `path` hielte die kleinen Dinge von den Wänden fern; `ochre` ist auf der Karte ein warmes Erdbraun, das Bild drinnen malt das Paket.
 - **Die Rampe hinab ist bis Schritt c zu:** ein Gitter aus Ästen, gegen das man sanft stößt, statt ins Leere zu führen.
 - **Holen nur im Blick hinein:** Wie die Pakete der anderen Orte holt das Spiel das Paket des Biberbaus nie von selbst; das Holen bei wachem Eingang kommt mit dem Freischalten.
+
+## Schritt c: Zonen 2 und 3
+
+Spec: Abschnitt „Biberbau: Zonen 2 und 3 (#255 X6c)“. Alles hinter `BIBERBAU_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | Vorrat und Werkstatt und der Teichfenster-Gang kommen dazu (`BIBERBAU_BUILT`), die Rampen `U` hinab zu Vorrat und Werkstatt und `V` noch tiefer zum Teichfenster-Gang sind offen (je 2 Felder in beiden Zonen, kurzes Abblenden). Die Rampe `W` hinauf zum Wohnkessel ist zu, bis Schritt d ihn baut (das Gitter aus Ästen wie bisher an `U`). Die Nagebank liegt fest auf der Höhe der Werkstatt, Moos und Stöckchen sind Boden | worlds/biberbau/mitwachsen-biberbau-bau.ts |
+| Räume | eine Note je Raum: die Vorratskammer (4) moosig, der Gang hinab dunkler, die Werkstatt (5) hell von Nagespänen, das Rindenlager rötlich wie Rinde; der Aufgang (6) erdig und dämmrig, der lange Gang (7) kühl, leicht bläulich vom Licht der Fenster, der Seerosen-Erker am kühlsten | worlds/biberbau/mitwachsen-biberbau-look.ts (`BIBERBAU_NOTES`, `ortOf`) |
+| Dinge | offene Rampen mit zwei Ästen quer und Pfosten aus Stöcken mit Moos; drei Moosregale (ein Brett mit Moospolster, zwei Stützen, ein Büschel hängt herab); das Moos zum Mitnehmen als flache, weiche Hügel; die Stöckchen kreuz und quer, hell an den genagten Enden; die Nagebank als breiter Klotz aus Holz, obenauf ein halb genagter Stock und Späne, Späne auch daneben auf dem Boden; im Rindenlager Rinde an der Rückwand und ein Stapel davor; die Fenster in den Teich mit Rahmen aus Stöcken, kühlem Blau (unten tiefer, oben heller), Seerosenstielen von oben, Seerosenblättern von unten und im größten Fenster, dem des Seerosen-Erkers, dem Rindenschiffchen von unten; das Loch rund und dunkel in der Südwand, ein Kranz aus Erde und Wurzeln, davor hereingewehte Blätter. Moos, Stöckchen und Loch sind bis zur Geschichte (Schritt d) nur zum Anschauen, nichts davon ist golden | worlds/biberbau/mitwachsen-biberbau-dinge.ts, Farben und Helfer in -teile.ts |
+| Moospuschel auf den Regalen | drei weitere, je eins auf einem Moosregal (oben auf dem Polster, dicht an der Wand); ihr Feld ist der Boden davor, dort läuft Jonas hinein. Sie antworten und drehen sich um wie die in der Nische | worlds/biberbau/mitwachsen-biberbau-wesen.ts, -wesen-look.ts |
+| Der große Biber | sitzt aufrecht neben seiner Nagebank, der flache Schwanz hinter ihm, die Augen zu; er döst und atmet langsam. Läuft Jonas hinein, kichert er im Schlaf: Die Schultern hüpfen dreimal ungleich hoch, er lächelt, die Augen bleiben zu, dazu ein leises „hihi“. Dann döst er weiter, an seinem Platz | worlds/biberbau/mitwachsen-biberbau-tiere-look.ts |
+| Teichfische | je Fenster einer, dicht hinter dem Glas; er zieht langsam hin und her, so weit sein Fenster reicht, jeder mit eigener Zeit. Tritt Jonas vor das Fenster (die Felder davor, über die er geht, `steppedOn`), kommt der Fisch zu ihm ans Glas, schlägt mit der Schwanzflosse, öffnet das Maul, eine Blase steigt auf, dazu ein leises „blubb“, einmal, bis Jonas wieder vom Fenster weg war. Hinter dem großen Fenster im Seerosen-Erker schwimmt ein größerer, rötlicher | ebenda |
+
+### Messung (Container)
+
+Wie in Schritt b: Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=biberbau SPOTS=vorrat,werkstatt,fenster node scripts/measure-inside.ts` (28.12.2026). Die Stellen: in der Vorratskammer (Blick nach Norden auf Moos, Regal und den Gang hinab), in der Werkstatt (Blick nach Westen auf den großen Biber an der Nagebank) und im langen Gang (Blick nach Osten die Fenster entlang). Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Vorratskammer Stand / Gehen | Werkstatt Stand / Gehen | Fenstergang Stand / Gehen |
+| --- | --- | ---: | ---: | ---: |
+| 3D über der Schulter | fein | 12,5 / 9,9 | 8,9 / 8,6 | 9,4 / 10,3 |
+| 3D über der Schulter | einfach | 38,0 / 22,7 | 24,3 / 21,5 | 26,4 / 27,3 |
+| 2D von oben | fein | 59,9 / 60,0 (1,2 ms je Bild) | 59,9 / 59,8 (1,4 ms) | 59,8 / 59,9 (1,3 ms) |
+
+Zeichenaufrufe in 3D: in der Vorratskammer 32 im Stand, im Fenstergang 52, in der Werkstatt 115 (die sechs Felder der Nagebank, Späne, Stöckchen, Wesen und Dinge an den Wänden zugleich im Bild), höchstens 116 im Gehen. Damit liegen Vorrat und Fenstergang wie der Dammtunnel in Schritt b (fein 9,4 bis 12,5); die Werkstatt liegt fein mit 8,6 bis 8,9 knapp darunter, wie der Speisesaal der Glutküche in ihrem Schritt c (9,0 / 9,8). In 2D bleibt jede Stelle bei vollen 60 Bildern. „Feine Wände drinnen: aus“ bleibt der Rückfall (gut doppelt so schnell). Auf dem Tablet misst der Vater mit `?entwickler=wald&innen=1&messen=1`; der Feinschliff (Schritt e) schaut, ob die Werkstatt weniger Teile braucht.
+
+### Alle Töne im Biberbau (seit Schritt c)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Moospuschel „mpf“ | nur als Antwort, wenn Jonas in ein Moospuschel läuft, einmal je Annäherung | D4, dann A3, Sinus, sehr leise (0,016 und 0,010), zusammen unter 0,25 s |
+| Großer Biber „hihi“ | nur als Antwort, wenn Jonas in den Biber läuft, einmal je Annäherung | E5, nach 0,13 s G5, Sinus, sehr leise (0,012 und 0,008) |
+| Teichfisch „blubb“ | nur als Antwort, wenn Jonas vor ein Fenster tritt, einmal, bis er wieder weg war | A4 gleitet hinauf zur D5, nach 0,12 s D5, Sinus, leise (0,016 und 0,009) |
+
+Alle aus der C-Pentatonik, auch das Ende jedes Gleitens (Test). Das Umdrehen der Moospuschel und das Schwimmen der Fische sind stumm.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Das dritte Moosregal eine Reihe höher:** Im Plan aus Schritt a lag es in der Westwand bei Spalte 1, Zeile 25. Ein Moospuschel davor säße in den zwei Reihen vor der Südwand der Vorratskammer, und die deckt 2D zu (wie in der Nische, #255 X6b Review). Das Regal liegt jetzt gleich unter dem zweiten (Zeile 23); die Plan-Tests aus Schritt a bleiben grün. Weiter nach Norden geht es nicht, dort ist vor der Westwand kein Boden.
+- **Die Moospuschel sitzen oben auf den Regalen, ihr Feld ist der Boden davor:** Die Regale stecken in der Wand; wie der Silberfisch der Eisgrotte steht ein Wesen, das in der Wand wohnt, im Bild dort und in den Regeln auf dem Feld davor (dort läuft Jonas hinein).
+- **Der Biber sitzt neben der Bank, nicht davor:** Vor der Bank liegen die Stöckchen, die Jonas in Schritt d holt; der Biber sitzt darum auf dem freien Feld gleich nördlich daneben, den Blick in die Werkstatt.
+- **Teichfische antworten, wenn Jonas vor ihr Fenster tritt:** „nur zum Schauen“ (Hub-Seite) heißt: Jonas stößt nicht gegen sie, der Gang vor den Fenstern bleibt frei. Wie die Fische unter dem Eis der Eisgrotte halten sie kein Feld (`steppedOn`); vor das Fenster treten ist das Anschauen, darauf kommt der Fisch ans Glas.
+- **Der große Fisch im Erker rötlich:** Das größte Fenster bekommt den größten Fisch, damit der Fund D etwas zu sehen hat; rötlich-braun wie ein Rotfeder, nicht golden (Gold nur für Aktionen).
+- **Folgen gibt es weiterhin nicht:** wie in Schritt a entschieden; die Hub-Seite lässt Biber, Moospuschel und Fische an ihrem Platz.
+- **Das Loch in 2D:** Es liegt nach dem Plan in der Südwand des langen Gangs (rechts, wenn Jonas nach Osten geht, Skizze 9a). In 3D über der Schulter sieht man es; von oben deckt die Südwand die Wand und die zwei Reihen davor zu, also auch die hereingewehten Blätter. Bis zur Geschichte ist es nur zum Anschauen; wie es Jonas in 2D findet, wenn er es stopfen soll, kommt mit Schritt d.
+- **Die Fische vor dem Glas:** Wie der Silberfisch der Eisgrotte schwimmt ein Fisch dicht vor dem gemalten Wasser, der Rahmen aus Stöcken liegt näher am Gang als er; so wirkt er wie dahinter, in 2D und 3D gleich.
+

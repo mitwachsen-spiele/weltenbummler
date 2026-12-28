@@ -337,9 +337,10 @@ export const RULES: Rule[] = [
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-biberbau-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-biberbau)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 67,5 KB (28.12.2026, #255 X6b: Dammtunnel, Regeln, Moospuschel, samt dem Neutralen drinnen), neue Zeile:
-    // Grenze nach gemessen + 10 % (Hub-Seite: der ganze Biberbau 50 bis 80 KB)
-    budget: 74.3 * 1024,
+    // Gemessen 78,0 KB (28.12.2026, #255 X6c: dazu Vorrat und Werkstatt und der Teichfenster-Gang mit Regalen, Nagebank,
+    // Fenstern, dem großen Biber und den Teichfischen), über der Grenze von 74,3 KB (X6b: 67,5 KB): Grenze nach der Regel
+    // gemessen + 10 % (Hub-Seite: der ganze Biberbau 50 bis 80 KB)
+    budget: 85.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

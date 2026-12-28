@@ -7,11 +7,15 @@
 //   Es atmet sacht (zwei Stufen, je Puschel versetzt, langsam; nur Bild). Geht Jonas vorbei, dreht es sich einmal zu ihm
 //   um, öffnet die Augen und schaut ihm eine Weile nach (`PUSCHEL_SCHAU`), dann schläft es in seiner alten Lage weiter.
 //   Läuft Jonas hinein: Es blinzelt, plustert sich ein wenig auf (breiter, niedriger) und macht ein leises „mpf“.
+//   Seit Schritt c (#255 X6c) schlafen drei weitere auf den Moosregalen der Vorratskammer: oben auf dem Moospolster
+//   des Bretts, dicht an der Wand (ihr Feld ist der Boden davor).
+// - Der große Biber und die Teichfische (seit Schritt c): Bild in mitwachsen-biberbau-tiere-look.ts, Töne hier.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand), der Ton
 // bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne im Biberbau“ in docs/games/biberbau.md).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zonen 2
+// und 3 (#255 X6c)“)
 
-import type { Fine, Part } from '../../../../lib/games/front';
+import { DIRS, type Fine, type Part } from '../../../../lib/games/front';
 import { dirTo } from '../../mitwachsen-free';
 import { beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
 import { answerEyes, answerProgress, answerPulse } from '../../mitwachsen-inside-wesen-look';
@@ -20,7 +24,9 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { BIBERBAU_ARTEN, BIBERBAU_WESEN, puschelSize, type BiberbauArt } from './mitwachsen-biberbau-wesen';
+import { REGAL_BRETT } from './mitwachsen-biberbau-dinge';
+import { biber, teichfisch } from './mitwachsen-biberbau-tiere-look';
+import { BIBERBAU_ARTEN, BIBERBAU_WESEN, onShelf, puschelSize, type BiberbauArt } from './mitwachsen-biberbau-wesen';
 
 /** Farben der Moospuschel: zwei Moosgrün, ein helles Grün obenauf, dunkle Augen mit einem hellen Glanz; kein Gold */
 export const WESEN_COLORS = {
@@ -96,8 +102,18 @@ export function puschelEyes(p: number | undefined, schaut: boolean, quiet: boole
 }
 
 /**
+ * Wo ein Moospuschel auf seinem Regal sitzt (seit Schritt c): so weit von der Mitte seines Felds zur Wand hin (mitten
+ * auf dem Brett) und so hoch über dem Boden (auf dem Moospolster)
+ */
+export const AUF_DEM_REGAL = {
+  back: 0.5 - REGAL_BRETT.tief / 2,
+  z: REGAL_BRETT.z + REGAL_BRETT.dick + REGAL_BRETT.moos,
+} as const;
+
+/**
  * Ein Moospuschel im Bild: schläft und atmet, dreht sich nach dem Vorbeigehen zu Jonas um und schaut ihm eine Weile
- * nach, antwortet beim Hineinlaufen mit Blinzeln und Aufplustern; es bleibt an seinem Platz
+ * nach, antwortet beim Hineinlaufen mit Blinzeln und Aufplustern; es bleibt an seinem Platz (seit Schritt c auch oben auf
+ * einem Moosregal, die Wand im Rücken seines Plans)
  */
 function puschel(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
   const quiet = still(at);
@@ -108,12 +124,15 @@ function puschel(b: BeingShown, world: World, state: State, at: RideAt): RideBod
   const puff = answerPulse(p, quiet); // aufplustern: sanft hinauf und wieder hinab
   const breath = quiet || p !== undefined || schaut ? 0 : Math.sin(at.now / 2300 + b.x * 1.3 + b.y) > 0.3 ? 1 : 0;
   const size = puschelSize(b.plan.id);
+  const shelf = onShelf(b.plan.id);
+  const [bx0, by0] = DIRS[b.plan.dir];
+  const back = shelf ? AUF_DEM_REGAL.back : 0;
   return {
     id: `innen:${b.plan.id}`,
     key: `innen:moospuschel:${size}:${eyes}:${puff}:${breath}`,
-    x: b.x,
-    y: b.y,
-    z: world.cell(b.x, b.y).h,
+    x: b.x - bx0 * back,
+    y: b.y - by0 * back,
+    z: world.cell(b.x, b.y).h + (shelf ? AUF_DEM_REGAL.z : 0),
     dir,
     parts: puschelParts(size, eyes, puff, breath),
     landmark: true, // drinnen gibt es keinen Nebel: Wesen sind immer zu sehen
@@ -124,18 +143,34 @@ function puschel(b: BeingShown, world: World, state: State, at: RideAt): RideBod
 /** Alle Wesen des Biberbaus im Bild, nur wenn die Figur im Biberbau ist */
 export function biberbauWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('biberbau') || world.realm(state.player.x, state.player.y) !== 'biberbau') return [];
-  return beingsShown(BIBERBAU_WESEN, world, state.packs, state.tick).map((b) => puschel(b, world, state, at));
+  return beingsShown(BIBERBAU_WESEN, world, state.packs, state.tick).map((b) =>
+    b.plan.kind === 'biber'
+      ? biber(b, world, state, at)
+      : b.plan.kind === 'teichfisch'
+        ? teichfisch(b, world, state, at)
+        : puschel(b, world, state, at),
+  );
 }
 
 /**
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne im Biberbau“ in docs/games/biberbau.md): nur als Antwort. Das
  * Moospuschel macht ein leises, weiches „mpf“: ein kurzer, tiefer Sinus D4, gleich darauf ein leiserer A3, zusammen
- * unter 0,3 s. Das Umdrehen beim Vorbeigehen ist stumm. Ein anderes Ereignis: undefined
+ * unter 0,3 s. Der große Biber kichert im Schlaf „hihi“: E5, dann nach ungleicher Pause ein leiseres G5, sehr leise. Ein
+ * Teichfisch „blubb“: A4 kurz aufwärts gleitend, dann ein leises D5. Alles aus der C-Pentatonik wie in der Eisgrotte.
+ * Das Umdrehen beim Vorbeigehen ist stumm. Ein anderes Ereignis: undefined
  */
 export const BIBERBAU_WESEN_TOENE: Readonly<Record<BiberbauArt, readonly Scored[]>> = {
   moospuschel: [
     [293.66, 0.1, 'sine', 0.016, 0.9, 0],
     [220.0, 0.14, 'sine', 0.01, 1, 0.08],
+  ],
+  biber: [
+    [659.25, 0.07, 'sine', 0.012, 1, 0],
+    [783.99, 0.06, 'sine', 0.008, 1, 0.13],
+  ],
+  teichfisch: [
+    [440, 0.08, 'sine', 0.016, 1.335, 0],
+    [587.33, 0.06, 'sine', 0.009, 1, 0.12],
   ],
 };
 

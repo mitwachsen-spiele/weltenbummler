@@ -10,8 +10,19 @@
 // `MOOSPUSCHEL_NAH` Schritte zu Fuß), dreht sich jedes einmal je Besuch zu ihm um und schaut (`near`, stumm); läuft er
 // in eins hinein, blinzelt es, plustert sich und macht ein leises „mpf“. Sie bleiben an ihrem Platz (keine Bahn; die
 // Hub-Seite lässt alle Wesen des Biberbaus liegen, darum gibt es hier kein Folgen, docs/games/biberbau.md), gesammelt
-// werden sie nie. Die Regale der Vorratskammer, auf denen sie in Zone 2 schlafen, kommen mit Schritt c.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+// werden sie nie.
+// Seit Schritt c (#255 X6c) die Wesen von Vorrat und Werkstatt und vom Teichfenster-Gang:
+// - Drei weitere Moospuschel schlafen auf den Moosregalen der Vorratskammer (je eins auf einem Regal, `regal`): Ihr Feld
+//   ist der Boden vor dem Regal (dort läuft Jonas hinein), gezeichnet sitzen sie oben auf dem Moospolster des Bretts.
+// - Der große Biber der Biberfamilie döst an seiner Nagebank in der Werkstatt, auf dem Feld gleich neben der Bank (nicht
+//   vor den Stöckchen). Läuft Jonas in ihn hinein, kichert er im Schlaf (die Schultern hüpfen, er lächelt, die Augen
+//   bleiben zu) und döst weiter; er bleibt an seinem Platz.
+// - Die Teichfische schwimmen hinter den Fenstern, nur zum Schauen: je Fenster einer, sein Feld ist der Boden vor dem
+//   Fenster (`steppedOn`: Jonas geht darüber, statt anzustoßen). Tritt Jonas davor, kommt der Fisch ans Glas, schaut ihn
+//   an und lässt eine Blase aufsteigen, einmal je Annäherung. Sonst zieht er langsam hinter dem Glas hin und her (nur
+//   Bild). Hinter dem größten Fenster im Seerosen-Erker schwimmt der größte.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zonen 2 und
+// 3 (#255 X6c)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
@@ -19,22 +30,63 @@ import type { World } from '../../mitwachsen-world';
 import { BIBERBAU_PLACE } from './mitwachsen-biberbau';
 import { BIBERBAU_BUILT } from './mitwachsen-biberbau-bau';
 
-/** Die Arten der Wesen im Biberbau (seit Schritt b die Moospuschel) */
-export type BiberbauArt = 'moospuschel';
+/**
+ * Die Arten der Wesen im Biberbau (seit Schritt b die Moospuschel, seit Schritt c der große Biber der Biberfamilie und
+ * die Teichfische)
+ */
+export type BiberbauArt = 'moospuschel' | 'biber' | 'teichfisch';
 
 /** So nah (Schritte zu Fuß) muss Jonas kommen, damit sich ein Moospuschel zu ihm umdreht */
 export const MOOSPUSCHEL_NAH = 3;
 
 /**
  * Was jede Art tut (Takte zu 100 ms): Ein Moospuschel antwortet 2 s lang (es blinzelt und plustert sich, dann schläft es
- * weiter) und dreht sich einmal je Besuch zu Jonas um, wenn er vorbeigeht; es rollt nicht (keine Bahn)
+ * weiter) und dreht sich einmal je Besuch zu Jonas um, wenn er vorbeigeht; es rollt nicht (keine Bahn). Der große Biber
+ * kichert 3 s lang im Schlaf. Ein Teichfisch antwortet 3 s lang, wenn Jonas vor sein Fenster tritt (`steppedOn`); er
+ * hält kein Feld, der Gang vor den Fenstern bleibt frei
  */
 export const BIBERBAU_ARTEN: Readonly<Record<BiberbauArt, BeingKind>> = {
   moospuschel: { answer: 20, near: MOOSPUSCHEL_NAH },
+  biber: { answer: 30 },
+  teichfisch: { answer: 30, steppedOn: true },
 };
 
-/** Ein Wesen des Biberbaus im Plan (neutral `BeingOnPlan`) */
-export type BiberbauWesenPlan = BeingOnPlan & { readonly kind: BiberbauArt };
+/**
+ * Ein Wesen des Biberbaus im Plan (neutral `BeingOnPlan`); `regal`: Es sitzt oben auf dem Moosregal in der Wand, auf die
+ * es schaut, sein Feld ist der Boden davor
+ */
+export type BiberbauWesenPlan = BeingOnPlan & { readonly kind: BiberbauArt; readonly regal?: true };
+
+/**
+ * Seit Schritt c: die Wesen von Vorrat und Werkstatt und vom Teichfenster-Gang (Plan der Zone, Spalte, Zeile wie im
+ * Text). Moospuschel auf den drei Moosregalen (das Feld davor, Blick in den Raum, weg vom Regal): Nordwand (11, 17) mit
+ * dem Feld (11, 18) gleich neben dem Moos, Westwand (1, 22) und (1, 23) mit (2, 22) und (2, 23); keins in den zwei Reihen
+ * vor einer Südwand, die 2D zudeckt. Der große Biber neben der Nagebank auf (11, 7), der Blick nach Süden in die
+ * Werkstatt; die Stöckchen davor bleiben frei. Die Teichfische auf den Feldern vor ihren Fenstern (Blick ins Fenster,
+ * nach Norden): drei im langen Gang (je 2 Felder), der größte vor dem Fenster des Seerosen-Erkers (4 Felder, darunter
+ * der Fund `D`)
+ */
+const ZONE_ZWEI_DREI: readonly BiberbauWesenPlan[] = [
+  { id: 'moospuschel-4', kind: 'moospuschel', floor: 'vorrat', at: [11, 18], look: [0, 1], regal: true },
+  { id: 'moospuschel-5', kind: 'moospuschel', floor: 'vorrat', at: [2, 22], look: [1, 0], regal: true },
+  { id: 'moospuschel-6', kind: 'moospuschel', floor: 'vorrat', at: [2, 23], look: [1, 0], regal: true },
+  { id: 'biber', kind: 'biber', floor: 'vorrat', at: [11, 7], look: [0, 1] },
+  { id: 'teichfisch-1', kind: 'teichfisch', floor: 'teichgang', at: [20, 10], look: [0, -1], more: [[21, 10]] },
+  { id: 'teichfisch-2', kind: 'teichfisch', floor: 'teichgang', at: [23, 10], look: [0, -1], more: [[24, 10]] },
+  { id: 'teichfisch-3', kind: 'teichfisch', floor: 'teichgang', at: [26, 10], look: [0, -1], more: [[27, 10]] },
+  {
+    id: 'teichfisch-erker',
+    kind: 'teichfisch',
+    floor: 'teichgang',
+    at: [16, 5],
+    look: [0, -1],
+    more: [
+      [17, 5],
+      [18, 5],
+      [19, 5],
+    ],
+  },
+];
 
 /**
  * Die Moospuschel in der warmen Nische des Dammtunnels (Plan: innen Spalten 15 bis 19, Zeilen 27 bis 31; das Blätterbett
@@ -47,12 +99,16 @@ export const BIBERBAU_WESEN_PLAN: readonly BiberbauWesenPlan[] = [
   { id: 'moospuschel-1', kind: 'moospuschel', floor: 'dammtunnel', at: [15, 27], look: [1, 0] },
   { id: 'moospuschel-2', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 27], look: [-1, 0] },
   { id: 'moospuschel-3', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 28], look: [-1, 0] },
+  ...ZONE_ZWEI_DREI,
 ];
 
 /** Größe eines Moospuschels nach seiner Kennung (Anteil der vollen Größe): nicht alle gleich groß */
 export function puschelSize(id: string): number {
-  return id.endsWith('-2') ? 0.85 : id.endsWith('-3') ? 0.92 : 1;
+  return id.endsWith('-2') || id.endsWith('-5') ? 0.85 : id.endsWith('-3') || id.endsWith('-6') ? 0.92 : 1;
 }
+
+/** Sitzt das Wesen oben auf einem Moosregal (`regal` im Plan)? */
+export const onShelf = (id: string): boolean => BIBERBAU_WESEN_PLAN.some((p) => p.id === id && p.regal);
 
 /** Die Wesen des gebauten Biberbaus auf der Karte (ohne Innenraum keine; nur in gebauten Zonen; je Welt einmal) */
 export const biberbauWesenOf = (world: World): readonly BeingPlan[] =>
