@@ -73,23 +73,23 @@ export const MAUER_UP = 2;
 export const OFFEN = WOLKENWEGE.id;
 
 /** So hoch steht die Brüstung am Balkon über seinem Boden: man sieht über sie hinweg hinunter */
-export const BRUESTUNG = 0.6;
+export const BRUESTUNG = 0.4;
 /** Der Balkon im Plan des Glockensaals: alles ab dieser Spalte (dort endet der Saal, der Balkon ragt hinaus) */
 export const BALKON_AB = 48;
 
 /**
- * Die Felder der Brüstung im Plan des Glockensaals: jede Mauer ab `BALKON_AB`, die (auch schräg) an einen Boden des
- * Balkons grenzt
+ * Die Felder der Brüstung im Plan des Glockensaals: jede Mauer ab `BALKON_AB` in den Reihen des Balkons und je einer
+ * darüber und darunter, bis zum Rand des Plans (Review X5d: Blieb die äußere Reihe Mauer, lag hinter der Brüstung eine
+ * hohe, breite Mauerfläche, und der Blick hinunter zur Kuschelwolke war zu)
  */
 export function bruestung(floor: InsideFloor = GLOCKENSAAL): [number, number][] {
-  const walk = (c: number, r: number) => c >= BALKON_AB && WALK.has(floor.rows[r]?.[c] ?? '#');
+  const rows = floor.rows.flatMap((row, r) => ([...row].some((ch, c) => c >= BALKON_AB && WALK.has(ch)) ? [r] : []));
+  if (!rows.length) return [];
+  const [top, bottom] = [Math.min(...rows) - 1, Math.max(...rows) + 1];
   const out: [number, number][] = [];
   floor.rows.forEach((row, r) =>
     [...row].forEach((ch, c) => {
-      if (c < BALKON_AB || WALK.has(ch)) return;
-      let near = false;
-      for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) near ||= walk(c + dc, r + dr);
-      if (near) out.push([c, r]);
+      if (r >= top && r <= bottom && c >= BALKON_AB && !WALK.has(ch)) out.push([c, r]);
     }),
   );
   return out;

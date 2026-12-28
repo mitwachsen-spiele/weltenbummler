@@ -199,6 +199,11 @@ export type WolkenschlossStory = {
 };
 
 export const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
+/** Die Mitte einer Liste von Feldern (nicht leer) */
+const mitteOf = (cells: readonly (readonly [number, number])[]): [number, number] => [
+  cells.reduce((a, p) => a + p[0], 0) / cells.length,
+  cells.reduce((a, p) => a + p[1], 0) / cells.length,
+];
 const MEMO = new WeakMap<World, WolkenschlossStory>();
 const NONE: WolkenschlossStory = { federn: new Map(), federAt: {}, kissen: new Map(), glocken: [] };
 
@@ -248,11 +253,7 @@ export function wolkenschlossStory(world: World): WolkenschlossStory {
     const id = `glocke-${i + 1}`;
     const cells = group.map(([c, r]) => map('glockensaal', c, r));
     for (const p of cells) kissen.set(key(p), id);
-    const mitte: [number, number] = [
-      cells.reduce((a, p) => a + p[0], 0) / cells.length,
-      cells.reduce((a, p) => a + p[1], 0) / cells.length,
-    ];
-    return { id, mitte, cells };
+    return { id, mitte: mitteOf(cells), cells };
   });
   const out: WolkenschlossStory = { federn, federAt, kissen, glocken };
   MEMO.set(world, out);
@@ -286,6 +287,12 @@ function stairTo(world: World, zone: string, to: string): Point[] {
   return planCells(WOLKENSCHLOSS_PLACE, zone, stair.ch).map(([c, r]) => map(zone, c, r));
 }
 
+/** Die Mitte einer Treppe von `zone` nach `to` auf der Karte (ohne Treppe undefined): ein Ziel des Federvögelchens */
+function stairMitte(world: World, zone: string, to: string): [number, number] | undefined {
+  const cells = stairTo(world, zone, to);
+  return cells.length ? mitteOf(cells) : undefined;
+}
+
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const nearest = <T extends { at: readonly [number, number] }>(me: Point, xs: readonly T[]): T | undefined =>
   [...xs].sort((a, b) => dist(me, a.at) - dist(me, b.at))[0];
@@ -308,13 +315,8 @@ export function vogelZiel(s: Pick<State, 'player' | 'packs' | 'thing'>, world: W
   if (!story.glocken.length) return undefined;
   const st = geschichteOf(s.packs);
   const stairZiel = (to: string): VogelZiel | undefined => {
-    const cells = stairTo(world, zone, to);
-    if (!cells.length) return undefined;
-    const at: [number, number] = [
-      cells.reduce((a, p) => a + p[0], 0) / cells.length,
-      cells.reduce((a, p) => a + p[1], 0) / cells.length,
-    ];
-    return { id: `treppe:${zone}:${to}`, at };
+    const at = stairMitte(world, zone, to);
+    return at && { id: `treppe:${zone}:${to}`, at };
   };
   const i = ZONEN.indexOf(zone);
   const toward = (target: string): VogelZiel | undefined => {
@@ -359,13 +361,8 @@ export function zielAt(world: World, id: string): { at: readonly [number, number
     return g && { at: g.mitte, zone: 'glockensaal' };
   }
   if (kind === 'treppe' && a && b) {
-    const cells = stairTo(world, a, b);
-    if (!cells.length) return undefined;
-    const at: [number, number] = [
-      cells.reduce((n, p) => n + p[0], 0) / cells.length,
-      cells.reduce((n, p) => n + p[1], 0) / cells.length,
-    ];
-    return { at, zone: a };
+    const at = stairMitte(world, a, b);
+    return at && { at, zone: a };
   }
   return undefined;
 }

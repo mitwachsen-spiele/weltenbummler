@@ -19,7 +19,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { AUFZUG_COLORS, aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
 import { WOLKENSCHLOSS_REGENBOGEN } from '../../../../data/games/mitwachsen-geheimorte';
-import type { Dir, Part } from '../../../../lib/games/front';
+import { RIGHT, type Dir, type Part } from '../../../../lib/games/front';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -29,8 +29,6 @@ import { aufzugOn, aufzugWach, type Aufzug } from './mitwachsen-wolkenschloss-tu
 
 const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
-/** Rechts, vom Boden zur Tür geschaut */
-const RIGHT_OF: Readonly<Record<Dir, Dir>> = { n: 'e', e: 's', s: 'w', w: 'n' };
 
 /** Das Aufzug-Wölkchen draußen ist dick: etwas größer als das Modell (so sieht man es von weitem am Rand) */
 export const AUFZUG_SIZE = 1.3;
@@ -94,7 +92,7 @@ export function andenkenBodies(state: State, world: World, a: Aufzug): RideBody[
   if (!keepsakes(state.packs).includes('wolkenschloss')) return [];
   const [g0, g1] = a.gate as [Point, Point];
   const out = a.inward; // hinaus über den Himmel (`inward` zeigt vom Boden in die Tür)
-  const [rx, ry] = STEP[RIGHT_OF[a.inward]];
+  const [rx, ry] = RIGHT[a.inward]; // rechts, vom Boden zur Tür geschaut
   const [ox, oy] = STEP[out];
   const mid: [number, number] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];
   const x = mid[0] + rx * ANDENKEN_BOGEN.side + ox * 0.2;

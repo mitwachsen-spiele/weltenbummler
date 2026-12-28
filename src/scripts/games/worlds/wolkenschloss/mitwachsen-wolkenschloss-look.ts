@@ -304,35 +304,55 @@ export const wolkenschlossThings = (world: World, grid: LookGrid): Part[] => [
 /**
  * Tief unter dem Balkon die eigene Kuschelwolke, winzig (Hub-Seite: „Balkon (E): Von dort sieht man tief unten winzig die
  * eigene Kuschelwolke mit Bett“): ein rundes Wölkchen mit einem Bettchen und einem Regenbogendach, ein paar Felder vor
- * dem Balkon und zwei Stufen tiefer, über dem Dunst (kein Feld, nur Bild)
+ * dem Balkon und `TIEF` unter seinem Boden, über dem Dunst (kein Feld, nur Bild); eine Kulisse nur in 3D und nur aus dem
+ * Saal (Review X5d, im Bild geprüft: Von oben zeichnet 2D Dinge als Säulen bis zum Grund, das Wölkchen wurde ein Haufen
+ * Klötze, und hinunterschauen kann man von oben nicht)
  */
 export function kuschelwolkeTief(world: World, grid: LookGrid): Part[] {
   const at = placeMap(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE);
   if (!at || !WOLKENSCHLOSS_BUILT.some((f) => f.id === GLOCKENSAAL.id)) return [];
   const [ex, ey] = at(GLOCKENSAAL.id, BALKON_AB + 3, 27);
-  const [fx, fy] = at(GLOCKENSAAL.id, BALKON_AB + 9, 27);
-  const [x, y] = [fx + 0.5, fy + 0.5 + 0.5 * Math.sign(fy - ey)];
+  const [fx, fy] = at(GLOCKENSAAL.id, BALKON_AB + TIEF_WEIT, 27);
+  // vom Balkon zur Wolke (`u`, eine Achse der Karte) und quer dazu (`v`): Das Regenbogendach steht quer, damit man es
+  // vom Balkon von vorn sieht (Review X5d: längs stand es auf der Kante, man sah nur einen Pfosten)
+  const [ux, uy] = [Math.sign(fx - ex), Math.sign(fy - ey)];
+  const along = ux !== 0;
+  const sgn = ux || uy;
+  const [x, y] = [fx + 0.5, fy + 0.5];
   const z = grid.cell(ex, ey).h - TIEF;
+  const box = (u: number, v: number, du: number, dv: number, z0: number, h: number, side: string, top: string): Part =>
+    along
+      ? [x + u, y + v, z0, du, dv, h, side, top, undefined, SOFT]
+      : [x + v, y + u, z0, dv, du, h, side, top, undefined, SOFT];
   const out: Part[] = [];
-  for (const [dx, dy, s] of [
+  for (const [du, dv, s] of [
     [0, 0, 2.2],
     [-0.9, 0.5, 1.3],
     [0.9, -0.4, 1.4],
     [0.3, 0.9, 1.2],
-  ] as const)
-    out.push([x + dx - s / 2, y + dy - s / 2, z, s, s, 0.45, C.wall, C.wallTop, undefined, CLOUD]);
-  // das Bettchen mit himmelblauer Decke und das kleine Regenbogendach darüber
-  out.push([x - 0.2, y - 0.3, z + 0.45, 0.4, 0.6, 0.12, C.bedFrame, C.blanket, undefined, SOFT]);
+  ] as const) {
+    const [cx, cy] = along ? [du, dv] : [dv, du];
+    out.push([x + cx - s / 2, y + cy - s / 2, z, s, s, 0.45, C.wall, C.wallTop, undefined, CLOUD]);
+  }
+  // das Bettchen mit himmelblauer Decke und dahinter (vom Balkon aus) das kleine Regenbogendach
+  out.push(box(-0.3, -0.2, 0.6, 0.4, z + 0.45, 0.12, C.bedFrame, C.blanket));
+  const u0 = sgn * 0.45 - 0.05;
   C.rainbow.forEach((c, i) => {
     const r = 0.75 - i * 0.08;
-    out.push([x - r, y - 0.55, z + 0.45 + 0.5, 0.08, 0.1, 0.06 + r * 0.3, c, c, undefined, SOFT]);
-    out.push([x + r - 0.08, y - 0.55, z + 0.45 + 0.5, 0.08, 0.1, 0.06 + r * 0.3, c, c, undefined, SOFT]);
-    out.push([x - r, y - 0.55, z + 0.45 + 0.56 + r * 0.3, 2 * r, 0.1, 0.06, c, c, undefined, SOFT]);
+    const h = 0.06 + r * 0.3;
+    out.push(box(u0, -r, 0.1, 0.08, z + 0.45 + 0.5, h, c, c));
+    out.push(box(u0, r - 0.08, 0.1, 0.08, z + 0.45 + 0.5, h, c, c));
+    out.push(box(u0, -r, 0.1, 2 * r, z + 0.45 + 0.56 + r * 0.3, 0.06, c, c));
   });
   return out;
 }
 /** So tief unter dem Balkon liegt die winzige Kuschelwolke */
-export const TIEF = 2.6;
+export const TIEF = 1.5;
+/**
+ * So viele Felder hinter dem Beginn des Balkons (`BALKON_AB`) liegt sie (Review X5d, gemessen im Bild über der Schulter
+ * am Ende des Balkons: näher verdeckt sie die Brüstung)
+ */
+export const TIEF_WEIT = 10;
 
 /**
  * Die Kulissen (Review X5c), nur in 3D: das Schloss jenseits der Brücke nur von den Wolkenwegen aus (es steht dort, wo

@@ -162,6 +162,8 @@ describe('Bau: der Glockensaal (#255 X5d)', () => {
     const w = world();
     const cells = bruestung();
     expect(cells.length).toBeGreaterThan(8);
+    // bis zum Rand des Plans (Review X5d: sonst lag hinter der Brüstung eine hohe Mauerfläche vor dem Blick hinunter)
+    for (const r of [26, 27, 28, 29]) expect(cells).toContainEqual([53, r]);
     for (const [c, r] of cells) {
       const p = on(w, 'glockensaal', c, r);
       expect(w.cell(...p)).toMatchObject({ solid: true, h: BASE_H + 1 + BRUESTUNG });
