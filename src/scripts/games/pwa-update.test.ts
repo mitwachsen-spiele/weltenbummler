@@ -3,14 +3,18 @@ import {
   APPLY_GAP,
   ARM_MS,
   LONG_PAUSE,
+  LOOK_SAY,
   RITUAL_MS,
   longPause,
+  lookStep,
+  manualMoment,
   registrationOptions,
   reloaded,
   safeMoment,
   shouldApply,
   shouldReload,
   type Chance,
+  type Look,
   type Takeover,
   type Moment,
 } from './pwa-update';
@@ -94,6 +98,71 @@ describe('App-Update: übernehmen', () => {
     expect(shouldApply({ ...chance, lastApplied: now - 5000 })).toBe(false);
     expect(shouldApply({ ...chance, lastApplied: now - APPLY_GAP })).toBe(true);
     expect(shouldApply({ ...chance, lastApplied: now + 5000 })).toBe(true); // Uhr zurückgestellt
+  });
+});
+
+describe('App-Update von Hand: Knopf „Nach neuer Fassung suchen“ (#317)', () => {
+  const now = 2_000_000_000;
+  const tapped: Chance = { waiting: true, armedAt: now - 1000, lastApplied: 0, now, safe: true, manual: true };
+  const look: Look = {
+    supported: true,
+    controlled: true,
+    reached: true,
+    found: 'none',
+    stale: false,
+    persistent: true,
+  };
+
+  it('Eltern dürfen mitten im Spiel, im Hinweis und im Vollbild neu laden lassen – nur nicht ohne Speicher oder verborgen', () => {
+    const playing: Moment = { ...asleep, sleeping: false, sleepingFor: 0, infoOpen: true, fullscreen: true };
+    expect(safeMoment(playing)).toBe(false);
+    expect(manualMoment(playing)).toBe(true);
+    expect(manualMoment({ ...playing, persistent: false })).toBe(false);
+    expect(manualMoment({ ...playing, visible: false })).toBe(false);
+  });
+
+  it('nichts Neues: die neueste Fassung; ohne Netz oder ohne Service Worker ein ruhiger Satz', () => {
+    expect(lookStep(look)).toBe('newest');
+    expect(lookStep({ ...look, reached: false })).toBe('offline');
+    expect(lookStep({ ...look, supported: false })).toBe('no-app');
+    expect(lookStep({ ...look, controlled: false })).toBe('newest'); // Seite kam aus dem Netz
+    expect(lookStep({ ...look, controlled: false, reached: false })).toBe('offline');
+  });
+
+  it('eine neue Fassung wartet: übernehmen, auch ohne Netz (sie ist schon geladen)', () => {
+    expect(lookStep({ ...look, found: 'waiting' })).toBe('apply');
+    expect(lookStep({ ...look, found: 'waiting', reached: false })).toBe('apply');
+  });
+
+  it('eine neue Fassung lädt noch: warten; ging sie beim Laden verloren: ein ruhiger Satz', () => {
+    expect(lookStep({ ...look, found: 'installing' })).toBe('loading');
+    expect(lookStep({ ...look, found: 'failed' })).toBe('failed');
+  });
+
+  it('steuert schon eine neuere Fassung die Seite, wird nur neu geladen', () => {
+    expect(lookStep({ ...look, stale: true })).toBe('reload');
+    expect(lookStep({ ...look, stale: true, found: 'waiting' })).toBe('reload');
+  });
+
+  it('ohne dauerhaften Speicher nie neu laden (der Spielstand ginge verloren): sie kommt beim nächsten Start', () => {
+    expect(lookStep({ ...look, found: 'waiting', persistent: false })).toBe('keep');
+    expect(lookStep({ ...look, stale: true, persistent: false })).toBe('keep');
+  });
+
+  it('jedes Tippen zählt, auch kurz nach einer Übernahme; es kommt nie von selbst wieder', () => {
+    expect(shouldApply({ ...tapped, lastApplied: now - 5000 })).toBe(true);
+    expect(shouldApply({ ...tapped, lastApplied: now - 5000, manual: false })).toBe(false);
+    expect(shouldApply({ ...tapped, safe: false })).toBe(false);
+    expect(shouldApply({ ...tapped, waiting: false })).toBe(false);
+    expect(shouldApply({ ...tapped, armedAt: now - ARM_MS - 1 })).toBe(false);
+  });
+
+  it('sagt jeden Schritt in einem kurzen Satz, „Neue Fassung wird geladen …“ beim Warten und Übernehmen', () => {
+    expect(LOOK_SAY.newest).toBe('Du hast die neueste Fassung.');
+    expect(LOOK_SAY.loading).toBe('Neue Fassung wird geladen …');
+    expect(LOOK_SAY.apply).toBe(LOOK_SAY.loading);
+    expect(LOOK_SAY.reload).toBe(LOOK_SAY.loading);
+    for (const text of Object.values(LOOK_SAY)) expect(text.length).toBeLessThanOrEqual(60);
   });
 });
 
