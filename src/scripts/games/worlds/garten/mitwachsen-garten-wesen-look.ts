@@ -26,6 +26,7 @@
 
 import type { Dir, Part } from '../../../../lib/games/front';
 import { ROLL_SLIDE, beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
+import { answerProgress } from '../../mitwachsen-inside-wesen-look';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
@@ -94,11 +95,8 @@ const still = (at: RideAt) => at.reduced || !!at.calm;
 const clamp01 = (p: number) => Math.max(0, Math.min(1, p));
 
 /** Wie weit die Antwort ist (0 … 1), sonst undefined */
-const answerOf = (b: BeingShown, kind: GartenArt, state: State, at: RideAt) => {
-  if (b.said === undefined) return undefined;
-  const p = (state.tick - b.said + at.frac) / GARTEN_ARTEN[kind].answer;
-  return p >= 0 && p < 1 ? p : undefined;
-};
+const answerOf = (b: BeingShown, kind: GartenArt, state: State, at: RideAt) =>
+  answerProgress(b, GARTEN_ARTEN[kind].answer, state, at);
 
 /**
  * Der Sprung der Antwort (`p` 0 … 1): erst kurz ducken (bis 0,15), dann hoch und wieder herab (bis 0,75), landen und

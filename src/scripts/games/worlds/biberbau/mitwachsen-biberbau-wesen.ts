@@ -39,13 +39,14 @@ export type BiberbauWesenPlan = BeingOnPlan & { readonly kind: BiberbauArt };
 /**
  * Die Moospuschel in der warmen Nische des Dammtunnels (Plan: innen Spalten 15 bis 19, Zeilen 27 bis 31; das Blätterbett
  * `B` in der Mitte bei Spalte 17, Zeile 29, der Mund im Westen in den Zeilen 29 und 30): zwei hinten in den Ecken am
- * Kopfende, eins vorn rechts in der Ecke, alle mit dem Blick zum Bett. Ring ums Bett, Futter und Wasser (Spalten 15 und
- * 19 in Zeile 30) und der Mund bleiben frei
+ * Kopfende, eins rechts gleich davor an der Ostwand, alle mit dem Blick zum Bett, weit vom Mund. Ring ums Bett, Futter und
+ * Wasser (Spalten 15 und 19 in Zeile 30) und der Mund bleiben frei, und keins sitzt in den zwei Reihen vor der Südwand
+ * (Zeilen 30 und 31): Die deckt 2D zu, dort schwebte ein Wesen auf der Wand (#255 X6b Review)
  */
 export const BIBERBAU_WESEN_PLAN: readonly BiberbauWesenPlan[] = [
   { id: 'moospuschel-1', kind: 'moospuschel', floor: 'dammtunnel', at: [15, 27], look: [1, 0] },
   { id: 'moospuschel-2', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 27], look: [-1, 0] },
-  { id: 'moospuschel-3', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 31], look: [0, -1] },
+  { id: 'moospuschel-3', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 28], look: [-1, 0] },
 ];
 
 /** Größe eines Moospuschels nach seiner Kennung (Anteil der vollen Größe): nicht alle gleich groß */

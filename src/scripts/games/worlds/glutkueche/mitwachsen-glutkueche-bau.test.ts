@@ -43,14 +43,13 @@ import {
   TOPF_FORM,
   TOPF_SWING,
   WESEN_COLORS,
-  eyesOf,
   fuenkchenParts,
-  glowOf,
   glutkuecheWesenBodies,
   glutkuecheWesenScore,
   swingOf,
   topfParts,
 } from './mitwachsen-glutkueche-wesen-look';
+import { answerEyes, answerPulse } from '../../mitwachsen-inside-wesen-look';
 
 beforeEach(() => tryInside('glutkueche'));
 afterEach(() => tryInside('glutkueche', false));
@@ -339,17 +338,20 @@ describe('Wesen: die Fünkchen in der Gästestube und die Töpfe der Topf-Orgel 
     // bei der Antwort ist die Flamme heller (auch in 3D zu sehen, wo der Kern in ihr steckt): kein dunkles Orange mehr
     expect(fuenkchenParts(1, 'auf', 1).some((p) => p[6] === WESEN_COLORS.flame)).toBe(false);
     expect(fuenkchenParts(1, 'auf', 0.25).some((p) => p[6] === WESEN_COLORS.flame)).toBe(true);
-    expect([glowOf(undefined, false), glowOf(0.5, false), glowOf(0.2, true), glowOf(0.99, false)]).toEqual([
-      0, 1, 1, 0,
-    ]);
     expect([
-      eyesOf(undefined, false),
-      eyesOf(0.2, false),
-      eyesOf(0.4, false),
-      eyesOf(0.6, false),
-      eyesOf(0.95, false),
+      answerPulse(undefined, false),
+      answerPulse(0.5, false),
+      answerPulse(0.2, true),
+      answerPulse(0.99, false),
+    ]).toEqual([0, 1, 1, 0]);
+    expect([
+      answerEyes(undefined, false),
+      answerEyes(0.2, false),
+      answerEyes(0.4, false),
+      answerEyes(0.6, false),
+      answerEyes(0.95, false),
     ]).toEqual(['zu', 'auf', 'zu', 'auf', 'zu']);
-    expect(eyesOf(0.4, true)).toBe('auf');
+    expect(answerEyes(0.4, true)).toBe('auf');
   });
 
   it('Bild: ein Kupfertopf am Haken unter der Stange; die Antwort schwingt sacht aus, bei stillem Bild in der Mitte', () => {

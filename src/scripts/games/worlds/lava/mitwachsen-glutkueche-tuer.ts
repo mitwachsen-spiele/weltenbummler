@@ -17,9 +17,10 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { insideOn } from '../../../../data/games/mitwachsen-live';
 import type { Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { DIRS, RIGHT, type Dir } from '../../../../lib/games/front';
+import { DIRS, RIGHT } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, InsideWay, Kessel } from '../../mitwachsen-pack-types';
+import { doorPairAt, type DoorPair } from '../../mitwachsen-inside-tuer';
 import { doorAwake, enteredPlaces } from '../../mitwachsen-stage-door';
 
 /**
@@ -63,24 +64,14 @@ export const PLATTE_CELL: Cell = {
 export const KLAPPE_CELL: Cell = { h: 1, ground: 'basalt', deco: null, region: 'lava', solid: true, biome: 'lava' };
 
 /** Die Ofenklappe auf der Karte: Felder (`gate`, quer von links nach rechts, von den Platten aus gesehen), davor, Blick hinein */
-export type Ofenklappe = { readonly gate: readonly Point[]; readonly porch: readonly Point[]; readonly inward: Dir };
-
-/** Richtung eines Schritts auf der Karte (nur Achsen) */
-const dirOf = (dx: number, dy: number): Dir => (dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n');
+export type Ofenklappe = DoorPair;
 
 /**
  * Wo die Ofenklappe auf der Karte liegt, mit der Abbildung des Grundrisses `at` (wie `placeLava` sie liefert): Felder der
  * Klappe von den Platten aus gesehen von links nach rechts, davor je die letzte Platte, Blick hinein zum Berg
  */
 export function ofenklappeAt(at: (u: number, o: number) => Point): Ofenklappe {
-  const [ou, oo] = OFENKLAPPE.out;
-  const pairs = OFENKLAPPE.gate.map(([u, o]) => ({ gate: at(u, o), porch: at(u + ou, o + oo) }));
-  const [g, p] = [pairs[0]!.gate, pairs[0]!.porch];
-  const inward = dirOf(g[0] - p[0], g[1] - p[1]);
-  const [fx, fy] = [Math.sign(g[0] - p[0]), Math.sign(g[1] - p[1])];
-  const right = ([x, y]: Point) => -fy * x + fx * y; // rechts vom Blick hinein (Norden: Osten)
-  pairs.sort((a, b) => right(a.gate) - right(b.gate));
-  return { gate: pairs.map((q) => q.gate), porch: pairs.map((q) => q.porch), inward };
+  return doorPairAt(OFENKLAPPE.gate, OFENKLAPPE.out, at);
 }
 
 /** Ist die Glutküche in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es Klappe und Platten */

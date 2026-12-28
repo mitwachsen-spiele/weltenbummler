@@ -23,6 +23,7 @@
 
 import type { Fine, Part } from '../../../../lib/games/front';
 import { beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
+import { answerEyes, answerProgress, answerPulse } from '../../mitwachsen-inside-wesen-look';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
@@ -157,39 +158,15 @@ export function topfParts(size: number): Part[] {
 const still = (at: RideAt) => at.reduced || !!at.calm;
 
 /** Wie weit die Antwort ist (0 … 1), sonst undefined */
-const answerOf = (b: BeingShown, kind: GlutkuecheArt, state: State, at: RideAt) => {
-  if (b.said === undefined) return undefined;
-  const p = (state.tick - b.said + at.frac) / GLUTKUECHE_ARTEN[kind].answer;
-  return p >= 0 && p < 1 ? p : undefined;
-};
-
-/**
- * Wie hell ein Fünkchen bei der Antwort leuchtet (`p` 0 … 1): sanft hinauf bis zur Mitte, dann wieder hinab; still: hell
- * (ein festes Bild der Antwort); ohne Antwort 0
- */
-export function glowOf(p: number | undefined, quiet: boolean): number {
-  if (p === undefined) return 0;
-  if (quiet) return 1;
-  const u = p < 0.5 ? p / 0.5 : (1 - p) / 0.5;
-  return Math.round(u * u * (3 - 2 * u) * 4) / 4; // in Vierteln, so bleiben die Körper wenige
-}
-
-/**
- * Augen eines Fünkchens bei der Antwort: auf, einmal kurz zu (das Blinzeln, zwischen 0,35 und 0,45), wieder auf, am Ende
- * zu (es döst weiter); still: auf
- */
-export function eyesOf(p: number | undefined, quiet: boolean): 'zu' | 'auf' {
-  if (p === undefined) return 'zu';
-  if (quiet) return 'auf';
-  return (p >= 0.35 && p < 0.45) || p >= 0.92 ? 'zu' : 'auf';
-}
+const answerOf = (b: BeingShown, kind: GlutkuecheArt, state: State, at: RideAt) =>
+  answerProgress(b, GLUTKUECHE_ARTEN[kind].answer, state, at);
 
 /** Ein Fünkchen im Bild: döst und glimmt, antwortet mit Blinzeln und hellem Leuchten; es bleibt an seinem Platz */
 function fuenkchen(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
   const quiet = still(at);
   const p = answerOf(b, 'fuenkchen', state, at);
-  const glow = glowOf(p, quiet);
-  const eyes = eyesOf(p, quiet);
+  const glow = answerPulse(p, quiet); // hell leuchten: sanft hinauf und wieder hinab
+  const eyes = answerEyes(p, quiet);
   const flicker = quiet || p !== undefined ? 0 : Math.sin(at.now / 1900 + b.x * 1.7 + b.y) > 0.4 ? 1 : 0;
   const size = fuenkchenSize(b.plan.id);
   return {

@@ -26,6 +26,7 @@
 
 import { DIRS, type Dir, type Fine, type Part } from '../../../../lib/games/front';
 import { ROLL_SLIDE, beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
+import { answerProgress } from '../../mitwachsen-inside-wesen-look';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
@@ -110,11 +111,8 @@ const clamp01 = (p: number) => Math.max(0, Math.min(1, p));
 const CLOCKWISE: readonly Dir[] = ['n', 'e', 's', 'w'];
 
 /** Wie weit die Antwort ist (0 … 1), sonst undefined */
-const answerOf = (b: BeingShown, kind: EisgrotteArt, state: State, at: RideAt) => {
-  if (b.said === undefined) return undefined;
-  const p = (state.tick - b.said + at.frac) / EISGROTTE_ARTEN[kind].answer;
-  return p >= 0 && p < 1 ? p : undefined;
-};
+const answerOf = (b: BeingShown, kind: EisgrotteArt, state: State, at: RideAt) =>
+  answerProgress(b, EISGROTTE_ARTEN[kind].answer, state, at);
 
 /**
  * Der Kreis der Antwort (`p` 0 … 1): erst Augen auf (bis 0,1), dann einmal im Kreis herum (bis 0,85, mit sanftem

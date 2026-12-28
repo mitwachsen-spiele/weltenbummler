@@ -37,11 +37,11 @@ import {
   WESEN_COLORS,
   biberbauWesenBodies,
   biberbauWesenScore,
-  dirTo,
-  puffOf,
   puschelEyes,
   puschelParts,
 } from './mitwachsen-biberbau-wesen-look';
+import { dirTo } from '../../mitwachsen-free';
+import { answerPulse } from '../../mitwachsen-inside-wesen-look';
 
 beforeEach(() => tryInside('biberbau'));
 afterEach(() => tryInside('biberbau', false));
@@ -219,6 +219,10 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
         expect(biberbauOrtAt(w, grid, p), `${b.id} ${key(p)}`).toBe('nische');
         expect(Math.max(Math.abs(p[0] - bx), Math.abs(p[1] - by)), `${b.id} am Bett`).toBeGreaterThan(1);
         expect(kept.has(key(p)), `${b.id} auf Futter, Wasser oder Aufwachen`).toBe(false);
+        // in 2D deckt die Vorderwand die zwei Reihen davor zu (#255 X6b Review): kein Wesen schwebt auf ihr
+        expect(grid.cell(p[0], p[1] + 1).wall || grid.cell(p[0], p[1] + 2).wall, `${b.id} hinter der Vorderwand`).toBe(
+          false,
+        );
       }
     }
     // vom Eingang kommt man auch mit den Moospuscheln an ihrem Platz zu Fuß überall hin (Felder ohne Wesen)
@@ -294,9 +298,12 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
     const high = (ps: readonly (readonly number[])[]) => Math.max(...ps.map((p) => p[2]! + p[5]!));
     expect(wide(puschelParts(1, 'auf', 1) as never)).toBeGreaterThan(wide(puschelParts(1, 'auf', 0) as never));
     expect(high(puschelParts(1, 'auf', 1) as never)).toBeLessThan(high(puschelParts(1, 'auf', 0) as never));
-    expect([puffOf(undefined, false), puffOf(0.5, false), puffOf(0.2, true), puffOf(0.99, false)]).toEqual([
-      0, 1, 1, 0,
-    ]);
+    expect([
+      answerPulse(undefined, false),
+      answerPulse(0.5, false),
+      answerPulse(0.2, true),
+      answerPulse(0.99, false),
+    ]).toEqual([0, 1, 1, 0]);
     expect([
       puschelEyes(undefined, false, false),
       puschelEyes(undefined, true, false),
@@ -305,12 +312,7 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
       puschelEyes(0.95, false, false),
     ]).toEqual(['zu', 'auf', 'auf', 'zu', 'zu']);
     expect(puschelEyes(0.4, false, true)).toBe('auf');
-    expect([dirTo([0, 0], [3, 1]), dirTo([0, 0], [-3, 1]), dirTo([0, 0], [1, 3]), dirTo([0, 0], [1, -3])]).toEqual([
-      'e',
-      'w',
-      's',
-      'n',
-    ]);
+    expect([dirTo(3, 1), dirTo(-3, 1), dirTo(1, 3), dirTo(1, -3)]).toEqual(['e', 'w', 's', 'n']);
   });
 
   it('im Bild nur im Biberbau; nach dem Vorbeigehen schaut es zu Jonas, danach schläft es in seiner Lage weiter', () => {
@@ -329,7 +331,7 @@ describe('Wesen: die Moospuschel in der warmen Nische (#255 X6b)', () => {
       packs: { ...s.packs, biberbau: { wesen: { roll: {}, said: {}, quiet: [], near: { 'moospuschel-1': near } } } },
     });
     const one = (state: State) => biberbauWesenBodies(state, w, AT).find((b) => b.id === 'innen:moospuschel-1')!;
-    expect(one(st(5, 2)).dir).toBe(dirTo(plan.cells[0]!, [s.player.x, s.player.y])); // zu Jonas gedreht
+    expect(one(st(5, 2)).dir).toBe(dirTo(s.player.x - plan.cells[0]![0], s.player.y - plan.cells[0]![1])); // zu Jonas gedreht
     expect(one(st(5, 2)).key).toContain(':auf:');
     expect(one(st(2 + PUSCHEL_SCHAU + 1, 2)).dir).toBe(plan.dir); // wieder in seiner Lage
     expect(one(st(2 + PUSCHEL_SCHAU + 1, 2)).key).toContain(':zu:');

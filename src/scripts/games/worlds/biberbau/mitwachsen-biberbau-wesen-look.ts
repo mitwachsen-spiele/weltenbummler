@@ -11,8 +11,10 @@
 // bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne im Biberbau“ in docs/games/biberbau.md).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
 
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
+import type { Fine, Part } from '../../../../lib/games/front';
+import { dirTo } from '../../mitwachsen-free';
 import { beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
+import { answerEyes, answerProgress, answerPulse } from '../../mitwachsen-inside-wesen-look';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
@@ -84,35 +86,13 @@ export function puschelParts(size: number, eyes: 'zu' | 'auf', puff = 0, breath 
 /** Steht das Bild still (reduzierte Bewegung, „Kamera bewegen: aus“)? */
 const still = (at: RideAt) => at.reduced || !!at.calm;
 
-/** Wie weit die Antwort ist (0 … 1), sonst undefined */
-const answerOf = (b: BeingShown, kind: BiberbauArt, state: State, at: RideAt) => {
-  if (b.said === undefined) return undefined;
-  const p = (state.tick - b.said + at.frac) / BIBERBAU_ARTEN[kind].answer;
-  return p >= 0 && p < 1 ? p : undefined;
-};
-
-/** Wie sehr ein Moospuschel sich bei der Antwort aufplustert (`p` 0 … 1): sanft hinauf und wieder hinab, in Vierteln */
-export function puffOf(p: number | undefined, quiet: boolean): number {
-  if (p === undefined) return 0;
-  if (quiet) return 1;
-  const u = p < 0.5 ? p / 0.5 : (1 - p) / 0.5;
-  return Math.round(u * u * (3 - 2 * u) * 4) / 4;
-}
-
 /**
- * Augen eines Moospuschels: bei der Antwort auf, einmal kurz zu (das Blinzeln, zwischen 0,35 und 0,45), am Ende zu;
- * während es Jonas nachschaut auf; sonst zu (es schläft). Still: auf, sobald es antwortet oder schaut
+ * Augen eines Moospuschels: bei der Antwort wie jedes Wesen drinnen (`answerEyes`: auf, einmal blinzeln, am Ende zu);
+ * während es Jonas nachschaut auf; sonst zu (es schläft)
  */
 export function puschelEyes(p: number | undefined, schaut: boolean, quiet: boolean): 'zu' | 'auf' {
-  if (p !== undefined) return quiet ? 'auf' : (p >= 0.35 && p < 0.45) || p >= 0.92 ? 'zu' : 'auf';
+  if (p !== undefined) return answerEyes(p, quiet);
   return schaut ? 'auf' : 'zu';
-}
-
-/** Richtung von einem Feld zum anderen (die größere Achse; gleich weit: quer zuerst) */
-export function dirTo(from: readonly [number, number], to: readonly [number, number]): Dir {
-  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'e' : 'w';
-  return dy >= 0 ? 's' : 'n';
 }
 
 /**
@@ -121,11 +101,11 @@ export function dirTo(from: readonly [number, number], to: readonly [number, num
  */
 function puschel(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
   const quiet = still(at);
-  const p = answerOf(b, 'moospuschel', state, at);
+  const p = answerProgress(b, BIBERBAU_ARTEN.moospuschel.answer, state, at);
   const schaut = b.near !== undefined && state.tick - b.near < PUSCHEL_SCHAU;
-  const dir = schaut || p !== undefined ? dirTo([b.x, b.y], [state.player.x, state.player.y]) : b.plan.dir;
+  const dir = schaut || p !== undefined ? dirTo(state.player.x - b.x, state.player.y - b.y) : b.plan.dir;
   const eyes = puschelEyes(p, schaut, quiet);
-  const puff = puffOf(p, quiet);
+  const puff = answerPulse(p, quiet); // aufplustern: sanft hinauf und wieder hinab
   const breath = quiet || p !== undefined || schaut ? 0 : Math.sin(at.now / 2300 + b.x * 1.3 + b.y) > 0.3 ? 1 : 0;
   const size = puschelSize(b.plan.id);
   return {

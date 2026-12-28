@@ -21,9 +21,9 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { insideOn } from '../../../../data/games/mitwachsen-live';
 import { WALD, type Spot } from '../../../../data/games/worlds/wald/mitwachsen-wald';
-import type { Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
+import { doorPairAt, type DoorPair } from '../../mitwachsen-inside-tuer';
 import { doorAwake } from '../../mitwachsen-stage-door';
 
 /**
@@ -51,24 +51,14 @@ export const EINGANG_CELL: Cell = {
 };
 
 /** Der Eingang auf der Karte: Felder (`gate`, quer von links nach rechts, von davor aus gesehen), davor, Blick hinein */
-export type Eingang = { readonly gate: readonly Point[]; readonly porch: readonly Point[]; readonly inward: Dir };
-
-/** Richtung eines Schritts auf der Karte (nur Achsen) */
-const dirOf = (dx: number, dy: number): Dir => (dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n');
+export type Eingang = DoorPair;
 
 /**
  * Wo der Eingang auf der Karte liegt, mit der Abbildung des Grundrisses `at` (wie `placeWald` sie liefert): Felder des
  * Eingangs von davor aus gesehen von links nach rechts, davor je ein Feld Waldboden, Blick hinein zum Teich
  */
 export function eingangAt(at: (u: number, v: number) => Point): Eingang {
-  const [ou, ov] = EINGANG.out;
-  const pairs = EINGANG.gate.map(([u, v]) => ({ gate: at(u, v), porch: at(u + ou, v + ov) }));
-  const [g, p] = [pairs[0]!.gate, pairs[0]!.porch];
-  const inward = dirOf(g[0] - p[0], g[1] - p[1]);
-  const [fx, fy] = [Math.sign(g[0] - p[0]), Math.sign(g[1] - p[1])];
-  const right = ([x, y]: Point) => -fy * x + fx * y; // rechts vom Blick hinein (Norden: Osten)
-  pairs.sort((a, b) => right(a.gate) - right(b.gate));
-  return { gate: pairs.map((q) => q.gate), porch: pairs.map((q) => q.porch), inward };
+  return doorPairAt(EINGANG.gate, EINGANG.out, at);
 }
 
 /** Ist der Biberbau in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es den Eingang */

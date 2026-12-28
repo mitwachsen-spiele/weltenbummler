@@ -14,15 +14,14 @@
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
+import type { Fine, Part } from '../../../../lib/games/front';
+import { BACK, STEP } from '../../mitwachsen-inside-look';
+import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { eingangOn, eingangWach, type Eingang } from './mitwachsen-biberbau-tuer';
-
-const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 
 /** Farben des Eingangs: Stöcke in drei Brauntönen, Moos, das Dunkel dahinter, Bernsteinlicht (kein Gold) */
 export const EINGANG_COLORS = {
@@ -51,7 +50,7 @@ export const LOCH = { r: 0.42, z: 0.48 } as const;
  */
 export const TRITTSTEIN = { out: 1.0, wide: 1.3, deep: 0.7, high: 0.07 } as const;
 /** Wo der Wach-Stern schwebt: so hoch über dem Boden, ein Stück vor der Kuppel (über dem Eingang) */
-export const STERN_AT = { out: 0.4, z: 2.0 } as const;
+export const STERN_AT = { out: 0.5, z: 3.0 } as const;
 
 /** Ein Quader um die Mitte (vorn `f`, rechts `r`), unten `z`, Länge `lf` (vorn–hinten), Breite `wr`, Höhe `h` */
 const bx = (
@@ -133,10 +132,7 @@ export function trittsteinParts(): Part[] {
  * Der Eingang einer Welt, wie sie ihn gemeldet hat: die Tür des Biberbaus (`World.insides`), Blick hinein gegen
  * `outward`; ohne Tür (Schalter aus, Paket noch nicht da) undefined. Eine Quelle für Bau, Regeln und Bild
  */
-export function eingangOf(world: Pick<World, 'insides'>): Eingang | undefined {
-  const way = world.insides?.get('biberbau');
-  return way && { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
-}
+export const eingangOf = (world: Pick<World, 'insides'>): Eingang | undefined => doorOf(world, 'biberbau');
 
 /** Der Eingang je Bild: schlafend oder wach, wach dazu Trittstein und Wach-Stern (alles nur mit `BIBERBAU_LIVE`) */
 export function eingangBodies(state: State, world: World, at: RideAt): RideBody[] {
