@@ -27,7 +27,7 @@ import { GROUND_TOPS, drawnGround, drawnSide, drawnTop, least, rgbOf } from '../
 import { PILZE_PACK, worldOf } from '../../test-worlds';
 import { PILZWALL, placePilze } from './mitwachsen-pilze';
 import { crestAt, frontOf, hutAt, hutOf, needAt, standsIn, wallHeight } from './mitwachsen-pilzwall';
-import { PILZ_MASS, openSides, pilzwallDeco, wallBoxes } from './mitwachsen-pilzwall-look';
+import { PILZ_MASS, REACH, openSides, pilzwallDeco, wallBoxes } from './mitwachsen-pilzwall-look';
 import { pack } from '.';
 
 beforeAll(() => tryLive('pilze'));
@@ -275,6 +275,21 @@ describe('Pilzwall: Bild', () => {
   });
 });
 
+/**
+ * Stiele und Hüte, die im Bild über dem Streifen [lo, hi] der Moosbank des Riesenpilzes bei (x, y) liegen: seine eigenen
+ * und die der Riesenpilze bis `REACH` Reihen südlich in derselben Spalte (ohne Lücke; die Kamera schaut aus Süden)
+ */
+function overBank(w: World, x: number, y: number, [lo, hi]: readonly [number, number]): string[] {
+  const bad: string[] = [];
+  for (let k = 0; k <= REACH; k++) {
+    if (k && (w.cell(x, y + k).deco !== 'pilzwall' || w.realm(x, y + k) !== 'pilze')) break;
+    for (const b of boxesAt(w, x, y + k))
+      if (!isBank(b) && b[0] < hi - 1e-9 && b[0] + b[3] > lo + 1e-9)
+        bad.push(`${x},${y}: ${x},${y + k} ${b[6]} über der Moosbank`);
+  }
+  return bad;
+}
+
 describe('Pilzwall: Kontrast 3 : 1', () => {
   it('die Moosbank hat 3 : 1 gegen das Moos und jeden Ton des Erdpfads, so wie 2D zeichnet; die bunten Hüte und hellen Stiele allein hätten es nicht', () => {
     const grounds = { moss: MOSS_2D, path: drawnGround(GROUND_TOPS.path) };
@@ -316,6 +331,27 @@ describe('Pilzwall: Kontrast 3 : 1', () => {
       for (const [x, y] of wallsOf(w, seed))
         for (const [dx, dy] of SIDES) if (standsIn(w, x + dx, y + dy)) grounds.add(w.cell(x + dx, y + dy).ground);
       expect([...grounds].sort()).toEqual(['moss', 'path']);
+    },
+  );
+
+  it.each(SEEDS)(
+    'Seed %i: die Moosbank an einer Seite nach Osten oder Westen bleibt im Bild zu sehen: kein Stiel und kein Hut dieses Pilzes oder der Pilze südlich davor in derselben Spalte liegt über ihrem Streifen',
+    (seed) => {
+      const w = pilzWorld(seed);
+      const { bankDepth } = PILZE.wall;
+      expect(REACH).toBeGreaterThanOrEqual(3); // der höchste Hut reicht im Bild so viele Reihen nach Norden
+      const bad: string[] = [];
+      let sides = 0;
+      for (const [x, y] of wallsOf(w, seed)) {
+        const open = openSides(w, x, y);
+        for (const i of [1, 3] as const) {
+          if (!open[i]) continue;
+          sides++;
+          bad.push(...overBank(w, x, y, i === 1 ? [x + 1 - bankDepth, x + 1] : [x, x + bankDepth]));
+        }
+      }
+      expect(bad).toEqual([]);
+      expect(sides).toBeGreaterThan(60);
     },
   );
 
