@@ -3,6 +3,7 @@
 // und ohne JavaScript im Text der Seite. Quellen sind normale Links, geladen wird erst beim Klick.
 // Stand der Quellen: November 2026. Konzept: docs/games/mitwachsen.md
 import { HOME_URL } from '../data/site';
+import { BUILD_STAMP } from '../data/build';
 
 interface Props {
   headingId: string;
@@ -70,6 +71,8 @@ const { headingId } = Astro.props;
     </a>
   </li>
 </ul>
+<!-- Welche Fassung läuft auf diesem Gerät (#309): Zeit des Builds und kurzer Commit, beim Build eingesetzt -->
+<p class="mw-version">{BUILD_STAMP}</p>
 
 <style>
   h2 {
@@ -103,6 +106,12 @@ const { headingId } = Astro.props;
   }
   .mw-store {
     font-size: 0.9rem;
+  }
+  .mw-version {
+    margin: 12px 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
   .mw-sources a,
   .mw-store a {
