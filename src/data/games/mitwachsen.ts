@@ -23,8 +23,8 @@ import { WASSER_REGION, WASSER_SPECIES, type WasserSpeciesId } from './mitwachse
  * Verteilen). Die Pyramide von innen (#234 P3) ist eine Gegend in einer Gegend (`Region.within`): ohne Tor und ohne
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
  * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`),
- * die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt dort, und die Glutküche (#255 X4b), der Geheimort der Lava-Welt
- * dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
+ * die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt dort, die Glutküche (#255 X4b), der Geheimort der Lava-Welt
+ * dort, und das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
  * Grotte: zwischen Wüste und Höhle, wie das Konzept es
  * will, und Pyramide und Garten bleiben ohne eigenen Platz davor.
  */
@@ -39,6 +39,7 @@ export const REGION_IDS = [
   'garten',
   'eisgrotte',
   'glutkueche',
+  'wolkenschloss',
   'wasser',
   'hoehle',
 ] as const;
@@ -338,6 +339,21 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     within: 'lava',
     inside: 'glutkueche',
     far: 'glutkueche',
+  },
+  {
+    id: 'wolkenschloss',
+    name: 'Wolkenschloss',
+    // Das Wolkenschloss (#255 X5, Plan docs/games/wolkenschloss.md): der Geheimort der Wolkenwelt hoch über den Wolken,
+    // eine Gegend in einer Gegend (`within`) an der Stelle weit weg (`far`, ihr Platz `FAR_SLOTS.wolkenschloss`), ohne
+    // Tor, ohne Platz. Die Wolkenwelt meldet ihre Tür (`Kessel.doors`, das Aufzug-Wölkchen am Rand der Kuschelwolke),
+    // gebaut wird es nur mit dem Schalter `WOLKENSCHLOSS_LIVE` (aus) und seinem Paket (worlds/wolkenschloss/). Das
+    // Himmelbett im Gästezimmer des Schlosshofs kommt mit Schritt c; bis dahin ist das Wolkenbett draußen das Bett
+    // (`homeIn`). Keine Tiere der Leiste: Seine Wesen bringt das Paket
+    animals: [],
+    herd: 0,
+    within: 'wolken',
+    inside: 'wolkenschloss',
+    far: 'wolkenschloss',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), hinter `WASSER_LIVE` (aus bis W12)
   {

@@ -345,6 +345,7 @@ describe('Entwickler-Schalter', () => {
       'garten',
       'eisgrotte',
       'glutkueche',
+      'wolkenschloss',
       'wasser',
     ]); // seit #235 W0 die Wasserwelt
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
@@ -567,6 +568,23 @@ describe('Glutküche ansehen (#255 X4b, `?entwickler=lava&innen=1`)', () => {
     expect(insidesIn('?entwickler=lava')).toEqual([]);
     expect(awakeIn('?entwickler=lava')).toEqual([]);
     expect(glimpse('?entwickler=lava', PACK_IDS)).toMatchObject({ packs: ['lava'], home: 'lava' });
+  });
+});
+
+describe('Wolkenschloss ansehen (#255 X5b, `?entwickler=wolken&innen=1`)', () => {
+  it('holt Wolkenwelt und Wolkenschloss, die Figur wacht im Wolkenbett auf (drinnen gibt es bis Schritt c keins), das Aufzug-Wölkchen ist wach', () => {
+    expect(insidesIn('?entwickler=wolken&innen=1')).toEqual(['wolkenschloss']);
+    expect(awakeIn('?entwickler=wolken&innen=1')).toEqual(['wolkenschloss']);
+    expect(glimpse('?entwickler=wolken&innen=1', PACK_IDS)).toMatchObject({
+      packs: ['wolken', 'wolkenschloss'],
+      home: 'wolkenschloss',
+    });
+  });
+
+  it('ohne `&innen=1` nichts davon', () => {
+    expect(insidesIn('?entwickler=wolken')).toEqual([]);
+    expect(awakeIn('?entwickler=wolken')).toEqual([]);
+    expect(glimpse('?entwickler=wolken', PACK_IDS)).toMatchObject({ packs: ['wolken'], home: 'wolken' });
   });
 });
 

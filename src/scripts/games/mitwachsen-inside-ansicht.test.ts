@@ -467,6 +467,20 @@ describe('Stücke für die Ansicht: dasselbe Bild (#255 X1e, `chunkMesh`)', () =
     }
   });
 
+  it('#255 X5b: ohne Teile eine leere Gruppe, ohne Warnung in der Konsole', () => {
+    const warn = console.warn;
+    const error = console.error;
+    const said: unknown[] = [];
+    console.warn = console.error = (...a: unknown[]) => said.push(a);
+    try {
+      expect(chunkMesh([], new MeshBasicMaterial()).children).toEqual([]);
+    } finally {
+      console.warn = warn;
+      console.error = error;
+    }
+    expect(said).toEqual([]);
+  });
+
   it('feine oder einfache Wände und Ausblenden: `visible` an der Gruppe gilt für jedes Mesh darin', () => {
     const parts: Part[] = Array.from({ length: 120 }, (_, i): Part => [
       (i * 5) % 70,

@@ -65,6 +65,11 @@ export type InsideLook = {
   readonly bottom: number;
   /** Töne der Bodenplatten (Oberseite), je Feld fest gewählt (P7: nicht alle Platten gleich); ohne nur `floorTop` */
   readonly floorTones?: readonly string[];
+  /**
+   * #255 X5b: kein Band an den Wänden (das Wolkenschloss: Sein Wulst am Rand ist niedriger als das Band, es schwebte
+   * sonst über ihm); ohne gibt es das Band wie bisher
+   */
+  readonly noBand?: true;
 };
 
 /**
@@ -108,6 +113,7 @@ export type InsideLook3D = InsideLook & {
      */
     readonly nearColor?: string;
   };
+  /** Abstand der Laternen (Felder); 0: keine (#255 X5b, das Wolkenschloss: hier gibt es nichts zu erhellen) */
   readonly lanternGap: number;
   /** so viele Felder Mauerwerk neben den Gängen werden gezeichnet (steil von oben kein Blick ins Leere) */
   readonly wallReach: number;
@@ -302,6 +308,7 @@ export function faceBox(x: number, y: number, d: Dir, depth: number, width = 1):
  */
 export function bandParts(grid: LookGrid, look: InsideLook, fine = false, note?: NoteAt): Part[] {
   const out: Part[] = [];
+  if (look.noBand) return out;
   const frieze = fine && look.skins.band ? ({ skin: look.skins.band, plain: true } as const) : null;
   for (const [x, y] of grid.floors) {
     const h = grid.cell(x, y).h;
@@ -412,6 +419,7 @@ export function lanternSpots(
   first: readonly (readonly [number, number])[] = [],
 ): Lantern[] {
   const out: Lantern[] = [];
+  if (gap <= 0) return out; // #255 X5b: keine Laternen
   const free = (x: number, y: number) => out.every((l) => Math.max(Math.abs(l.x - x), Math.abs(l.y - y)) >= gap);
   const wallOf = (x: number, y: number) => CLOCK.find((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
   for (const [x, y] of [...first, ...grid.floors]) {

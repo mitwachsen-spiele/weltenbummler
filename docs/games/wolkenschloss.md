@@ -2,7 +2,7 @@
 
 Der Geheimort der Wolkenwelt, X5 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Das Wolkenschloss“ (Skizzen 6a und 6b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3) und die Glutküche ([glutkueche.md](glutkueche.md), X4).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), nur Daten, hinter dem eigenen Schalter `WOLKENSCHLOSS_LIVE` (aus): Für Jonas ändert sich nichts. Es folgen b (Tür und Zone 1 mit erster Messung), c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, Aufzug-Wölkchen am Rand der Kuschelwolke, die Wolkenwege mit Aussehen, Regeln, Sprung, Pendel-Wölkchen und dem Aufzug-Wölkchen an der Tür, erste Messung), alles hinter dem eigenen Schalter `WOLKENSCHLOSS_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wolken&innen=1`. Es folgen c (Zonen 2 und 3), d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -77,3 +77,55 @@ Der Sprung ist neu. Statt eigener Wegsuche für die Wolkenwege rechnet das neutr
 - **Türme ungleich:** Rosa Turm, Wandelgang und lila Turm liegen in einer Reihe, damit man von der Wendeltreppe geradeaus zur Treppe in den Saal sieht. Mit einem echten Wandelgang (6 lang, 2 breit, wie Skizze 6b) bleibt für zwei Türme in 30 Schritten wenig Platz: Der rosa Turm liegt nah an der Wendeltreppe und darf darum hoch und groß sein (13 × 18), der lila Turm am fernen Ende ist kleiner (9 × 8). So bleibt die Zone über 250 Felder.
 - **Kuschelwand im Westen, Balkon im Osten:** Skizze 6b zeichnet beide an derselben Seite; der Balkon gehört an die Seite, wo der Saal breit genug ist, damit er höchstens 30 Schritte von der Treppe liegt.
 - **Drei Wesen:** Die Hub-Seite nennt drei (Pusteln, Aufzug-Wölkchen, Federvögelchen); das Issue erlaubt 2 bis 4.
+
+## Schritt b: Tür und Zone 1 mit erster Messung
+
+Spec: Abschnitt „Wolkenschloss: Tür und Zone 1 (#255 X5b)“. Alles hinter `WOLKENSCHLOSS_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich, auch mit dem Paket des Wolkenschlosses in der Liste (`mitwachsen-wolkenschloss-live.test.ts`).
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Gegend | `wolkenschloss` in `REGIONS` (nach der Glutküche, vor Wasserwelt und Grotte): in der Wolkenwelt (`within`), an der Stelle weit weg (`far`), ohne Tor, Platz und Tiere; eigener Eintrag in `HOMES`. Bis Schritt c ohne Bett drinnen (`bed: 'draussen'`): Zuhause, Mond-Knopf und Neustart im Wolkenbett draußen (`homeIn`) | src/data/games/mitwachsen.ts, mitwachsen-homes.ts |
+| Tür an der Kuschelwolke | das Aufzug-Wölkchen sitzt auf zwei Feldern des Wulsts am Rand der Kuschelwolke, 8 Felder vom Wolkenbett, dahinter Himmel, davor freier Wolkenboden (nicht auf Aufwachen, Trog und Schale). Die Kuschelwolke liegt je Seed gedreht, das Zuhause nicht; darum sucht `aufzugAt` in fester Reihe (Osten, Westen, Süden; quer 0, −1, 1, −2, 2) die erste passende Stelle, in jedem geprüften Seed gibt es eine. Kein Feld ändert sich: Die Welt meldet nur die Tür (`Kessel.doors`) | worlds/wolken/mitwachsen-wolkenschloss-tuer.ts |
+| Bild der Tür | ein dickes Wölkchen mit Gesicht (`aufzugParts`, ein Modell für beide Pakete), Blick zur Wolke. Schlafend: Augen zu, der Bauch hebt sich langsam (alle 4,2 s, nur Bild, kein Ton; still bei reduzierter Bewegung), kein Gold. Wach: Augen auf, ein Lächeln, rosa Bäckchen, obenauf vorn ein schmaler goldener Rand (dort steigt man auf), darüber der weiße Wach-Stern | worlds/wolken/mitwachsen-wolkenschloss-tuer-look.ts, src/data/games/mitwachsen-aufzug-model.ts |
+| Zone 1 | die Wolkenwege aus dem Plan in ihrem Platz weit weg (`buildWolkenschloss`, nur `WOLKENSCHLOSS_BUILT`); das Tor `U` ist bis Schritt c zu (fest, in der Gegend). Felder: Wolke (Gelände `cloud`) auf der Höhe des Plans, der weiche Wulst eine halbe Stufe darüber (man sieht über ihn hinweg), der offene Himmel `~` fest und zwei Stufen tiefer: der Dunst. Er gehört zur Gegend, so sieht ihn die Ansicht drinnen als Boden, die Kamera schaut über ihn hinweg | worlds/wolkenschloss/mitwachsen-wolkenschloss-bau.ts |
+| Aussehen | Wolke weiß (Muster `schnee`), kein Dunkel, keine Laternen, kein Band, überall ganz hell, darüber der offene Himmel; Note je Stück: die breite Wolke an der Tür weiß, die Wege mit einem Hauch Rosa, der Kissengarten rosig, die Regenbogenbrücke in sechs Streifen Pastell, der Dunst hellblau. Dinge: die goldenen Hüpfkanten (eine Platte, an der Lücke eine Kante: das einzige Gold, es ist Aktion), die Halte der Pendel-Wölkchen (ein blasser lila Ring), Kissen im Kissengarten (Muster `quilt`), das Tor zu (zwei Flügel aus Wolkenstein) und dahinter das Schloss als Kulisse: Mauer mit Zinnen, vier Türme mit Dächern in Rosa, Lila und Blau | worlds/wolkenschloss/mitwachsen-wolkenschloss-look.ts |
+| Sprung | Auf einem Feld der goldenen Kante einmal geradeaus über die Lücke drücken: Jonas steht im Feld gegenüber in derselben Reihe (die Kante zurück). Ein Bogen von 0,7 s, 0,9 Felder hoch; das Bild trägt die Figur auf ihm (`RideBody.carry`), die Kamera über der Schulter folgt ihr, hebt sich also mit und bleibt hinten, dreht nie. Während des Bogens wartet jeder Druck; Raus geht immer. In eine andere Richtung ist es ein Schritt wie überall, gegen den Himmel passiert nichts. Zurück: umdrehen (Wendepfeil) und wieder geradeaus. Mit reduzierter Bewegung kein Bogen: Jonas steht gleich drüben | worlds/wolkenschloss/mitwachsen-wolkenschloss-sprung.ts, -sprung-look.ts |
+| Pendel-Wölkchen | je eins wartet mitten in seiner Lücke neben der Hüpfkante, klein, mit Gesicht und goldenem Rand obenauf. Vom Halt geradeaus: Es schwebt heran (0,6 s), trägt Jonas langsam hinüber (2,4 s, es lacht dabei) und schwebt zurück in die Mitte | ebenda |
+| Erstes Wesen | das große Aufzug-Wölkchen an der Tür, im Wulst gleich hinter `T`, mit dem Gesicht zu den Wegen. Kommt Jonas auf 3 Schritte nah, lächelt es breit (einmal je Besuch, still); wer auf `T` tritt, fährt mit ihm hinab | worlds/wolkenschloss/mitwachsen-wolkenschloss-wesen.ts, -wesen-look.ts |
+| Raus, Mond-Knopf | neutral: Raus aus jedem Feld, auch mitten im Sprung, vor das Aufzug-Wölkchen draußen; der Mond-Knopf bringt Jonas am Abend ins Wolkenbett | mitwachsen-inside-rules.ts |
+| Blick hinein | `?entwickler=wolken&innen=1`: Wolkenwelt und Wolkenschloss kommen, Jonas wacht im Wolkenbett auf, das Aufzug-Wölkchen ist wach, gespeichert wird nichts | mitwachsen-dev.ts (unverändert) |
+
+Neu und neutral: `RideBody.carry` (ein Körper trägt die Figur ohne Fahrt, `ownSeat` lässt ihn nur ohne Fahrt), `InsideLook.noBand` (kein Band an den Wänden), `lanternGap` 0 (keine Laternen) und `chunkMesh` ohne Teile (leere Gruppe, keine Warnung in der Konsole).
+
+### Alle Töne im Wolkenschloss (Schritt b)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Landung nach einem Sprung | nur als Antwort, bei der Landung (0,7 s nach dem Druck) | ein weiches „puff“ (G3, Sinus 0,18 s, 0,03), dazu ein Harfenton: an der ersten Lücke G5, an der zweiten A5 (jede Landung einen Ton höher), Sinus 0,7 s (0,022) mit leiser Quinte (0,008) |
+| Pendel-Wölkchen | nur als Antwort: ein leises Pusten, wenn es kommt, ein Harfenton, wenn es absetzt | D4 0,22 s (0,02), E5 0,7 s (0,02) |
+
+Das Aufzug-Wölkchen ist still: Es schnarcht nur im Bild (nichts klingt in regelmäßigen Abständen), wach geht es beim Hineinlaufen gleich hinein (das Abblenden mit dem Ton der Tür, neutral).
+
+### Erste Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, gemessen auf dem Stand dieses Schritts (auf feat/255-wolkenschloss-a vom 27.12.2026), `taskset -c 0,1`, `ORT=wolkenschloss node scripts/measure-inside.ts` (die allgemeine Messung der Orte). Die echten Zahlen kommen vom Tablet. Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Breite Wolke an der Tür Stand / Gehen | Weg zwischen den Lücken Stand / Gehen | Kissengarten Stand / Gehen | Regenbogenbrücke Stand / Gehen |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 3D über der Schulter | fein | 8,5 / 19,2 | 7,4 / 7,3 | 5,2 / 5,6 | 14,5 / 10,8 |
+| 3D über der Schulter | einfach | 27,3 / 20,3 | 22,5 / 26,2 | 15,6 / 20,9 | 30,9 / 26,1 |
+| 2D von oben | fein | 60,3 / 59,9 (0,9 ms je Bild) | 58,8 / 59,9 (1,3 ms) | 59,9 / 59,9 (1,2 ms) | 59,9 / 60,0 (1,2 ms) |
+
+Zeichenaufrufe in 3D: im Mittel 13 bis 32 je Bild, höchstens 88 (im Gehen auf der breiten Wolke, wenn die Figur über die Kante springt). Zum Vergleich die Glutküche in Schritt b im selben Container: fein 9,3 bis 15,5 im Stand. Die Wolkenwege sind fein langsamer, am langsamsten am Kissengarten, vermutlich weil man über der Schulter hier über den niedrigen Wulst weit über den Dunst sieht und die ganze Fläche mit dem feinen Muster `schnee` im Bild liegt (in den anderen Orten verdecken Wände den Blick). Mit einfachen Wänden liegt es bei 15 bis 31. Für den Feinschliff (Schritt e) notiert: den Dunst ohne feines Muster zeichnen (eine Fläche statt vieler Felder) und die Kulisse des Schlosses zusammenfassen; die Zahl vom Tablet entscheidet.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Bis Schritt c kein Bett drinnen:** Das Himmelbett steht im Gästezimmer des Schlosshofs (Zone 2, Schritt c). Bis dahin ist das Wolkenbett draußen das Bett (`bed: 'draussen'` wie im Garten oben), wenige Schritte vom Aufzug-Wölkchen.
+- **Das Aufzug-Wölkchen im Wulst, 8 Felder vom Bett:** „Am Rand der Kuschelwolke, wenige Schritte vom Wolkenbett“. Der Rand liegt 8 Felder vom Bett; Osten zuerst, weil dort in den geprüften Seeds der Rand frei ist. Es ändert kein Feld: Der Wulst bleibt Wulst, mit dem Schalter ändert sich draußen nichts.
+- **Schnarchen nur im Bild, Abblenden neutral:** Ein leises Schnarchen wäre ein Ton im Takt; nach der Regel „Spiel ruhig halten“ atmet es nur sichtbar. Das Abblenden in Weiß-Rosa und das sanfte Steigen kommen mit dem Feinschliff (Schritt e), bis dahin das neutrale Abblenden der Tür.
+- **Die Bedingung zum Aufwachen kommt mit Schritt e:** Bis dahin wacht das Wölkchen wie jede Tür der Kette nach dem Schlafen (K2); „Wolken-Leiste voll und einmal auf der Sternwolke gewesen“ kommt mit dem Feinschliff, wie die Bedingung der Glutküche in X4e.
+- **Der Himmel ist Dunst unten, nicht Abgrund:** Er ist fest und liegt zwei Stufen tiefer, gehört aber zur Gegend, damit die Kamera ihn wie Boden behandelt und über ihn hinwegsieht. So kann Jonas nie fallen, und die Lücken sehen aus wie Lücken.
+- **Der Wulst eine halbe Stufe hoch:** Eine ganze Stufe stand über der Schulter wie eine Mauer vor dem Himmel; halb so hoch ist er ein weicher Rand, über den man in die Weite sieht.
+- **Der Sprung über das Bild, nicht über eine eigene Kamera:** Die Regeln setzen Jonas gleich aufs Ziel und halten ihn 0,7 s fest; das Bild führt ihn auf dem Bogen (der Körper `carry`). Die Kamera über der Schulter folgt der Figur wie bei jedem Schritt: Sie hebt sich mit dem Bogen und bleibt hinter ihr, sie rollt und dreht nicht. Bei reduzierter Bewegung steht er gleich drüben, ein Schnitt statt eines eigenen Abblendens (so wie die Spielseite mit reduzierter Bewegung jedes Abblenden auslässt).
+- **Erstes Wesen das Aufzug-Wölkchen:** In Zone 1 nennt die Hub-Seite das Wölkchen, das absetzt; Pusteln (Hof) und Federvögelchen (bei den Federn) kommen mit ihren Zonen. Die Pendel-Wölkchen sind dieselbe Art im Kleinen.
+- **Das Schloss als Kulisse:** Hinter dem Tor liegt bis Schritt c nur Himmel; damit Jonas sieht, wohin die Wege führen, steht dort das Schloss als Bild (es ist kein Feld).

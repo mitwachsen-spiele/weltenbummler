@@ -41,6 +41,7 @@ import { noteOf } from './mitwachsen-wolken-save';
 import { adornWolken, placeKite, placeLanterns, placeTowers, waysOf, type Heads } from './mitwachsen-wolken-fill';
 import { spawnsOf } from './mitwachsen-wolken-haunts';
 import { key } from '../../mitwachsen-ride-kit';
+import { aufzugDoors } from './mitwachsen-wolkenschloss-tuer';
 
 export { lanePath };
 
@@ -303,7 +304,12 @@ export function buildWolken(
   const rain = rainAt(at, bed);
   const spawns = spawnsOf(seed, at, bed, map, new Set(spots.map((p) => key(...p))), ways);
   adornWolken(seed, at, heads, bed, rain, map, towers + kite); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
+  // das Aufzug-Wölkchen zum Wolkenschloss am Rand der Kuschelwolke (#255 X5b), nur mit `WOLKENSCHLOSS_LIVE`: ganz zuletzt
+  // gesucht, kein Feld ändert sich (es wohnt im Wulst), frei von Aufwachen, Trog und Schale
+  const keep = new Set([...home.wake, home.food, home.water].map((p) => key(...p)));
+  const doors = aufzugDoors(map, bed, WOLKEN.isles.kuschel.h, keep);
   return {
+    ...doors,
     bed,
     realm,
     spots,

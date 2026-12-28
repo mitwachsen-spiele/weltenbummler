@@ -21,6 +21,7 @@ import { pack as pyramide } from './worlds/pyramide';
 import { pack as garten } from './worlds/garten';
 import { pack as eisgrotte } from './worlds/eisgrotte';
 import { pack as glutkueche } from './worlds/glutkueche';
+import { pack as wolkenschloss } from './worlds/wolkenschloss';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -107,6 +108,12 @@ export const EISGROTTE_PACK = eisgrotte;
  * Schalter ändert es nichts
  */
 export const GLUTKUECHE_PACK = glutkueche;
+/**
+ * Das Paket des Wolkenschlosses (#255 X5b, der Geheimort der Wolkenwelt an der Stelle weit weg): baut nur mit
+ * `tryInside('wolkenschloss')` und dem Paket der Wolkenwelt (`createWorld(seed, [WOLKEN_PACK, WOLKENSCHLOSS_PACK])`);
+ * ohne den Schalter ändert es nichts
+ */
+export const WOLKENSCHLOSS_PACK = wolkenschloss;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

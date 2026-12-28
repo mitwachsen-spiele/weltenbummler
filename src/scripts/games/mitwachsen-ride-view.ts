@@ -53,6 +53,12 @@ export type RideBody = {
    * sie lässt diesen Körper weg. 2D und draußen zeichnen ihn wie bisher
    */
   pal?: true;
+  /**
+   * #255 X5b: mit `seat` trägt dieser Körper die Figur ohne Fahrt (`State.ride` fehlt): der Sprung über eine Lücke und
+   * das Pendel-Wölkchen im Wolkenschloss. Die Regeln halten die Figur so lange fest, das Bild führt sie auf dem Bogen;
+   * so ein Sitz bleibt nur ohne Fahrt (`ownSeat`), nie neben einer
+   */
+  carry?: true;
 };
 
 /**
@@ -151,11 +157,11 @@ export const rideOfBody = (id: string): RideId | undefined =>
 
 /**
  * Nur das Fahrzeug, in dem die Figur sitzt (`ride`, die Kennung von `State.ride`), trägt ihren Sitz: Meldet ein anderes
- * (ein Paket, das jede Fahrt für seine hielte) einen Sitz, fällt er weg; ohne Fahrt sitzt sie nirgends. Ohne solchen
- * Körper dieselbe Liste
+ * (ein Paket, das jede Fahrt für seine hielte) einen Sitz, fällt er weg; ohne Fahrt sitzt sie nirgends, außer auf einem
+ * Körper, der sie ohne Fahrt trägt (`carry`, #255 X5b: der Sprung im Wolkenschloss). Ohne solchen Körper dieselbe Liste
  */
 export function ownSeat(rides: readonly RideBody[], ride: RideId | undefined): readonly RideBody[] {
-  const stray = (r: RideBody) => !!r.seat && (!ride || rideOfBody(r.id) !== ride);
+  const stray = (r: RideBody) => !!r.seat && (ride ? rideOfBody(r.id) !== ride : !r.carry);
   if (!rides.some(stray)) return rides;
   return rides.map((r) =>
     stray(r) ? { id: r.id, key: r.key, x: r.x, y: r.y, z: r.z, dir: r.dir, parts: r.parts } : r,

@@ -48,8 +48,8 @@ export default defineConfig(
   // fällt, verliert seine Zeile.
   {
     files: ['src/data/games/mitwachsen.ts'],
-    // gemessen 704 (#235 W0 nach #255 X1b: Gegenden `garten` und `wasser`; über 3 % Luft, darum nicht angehoben)
-    rules: { 'max-lines': ['error', { max: 736, skipBlankLines: true, skipComments: true }] },
+    // gemessen 737 (#255 X5b: Gegend `wolkenschloss`, über der Grenze von 736), darum auf gemessen + 5 % angehoben
+    rules: { 'max-lines': ['error', { max: 774, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/scripts/games/larmic-mitwachsen.ts'],
