@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause) und PZ4 (Pilze und Füllung) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung) und PZ6 (Tiere) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -388,3 +388,67 @@ Welt-Paket Pilze 20,7 KB (21 171 Bytes; PZ3: 16,1 KB), über der Grenze 17,8 KB,
 ### Tests
 
 `worlds/pilze/mitwachsen-pilze-riesen.test.ts` (Grundriss: Dichte wie die Probe, ringsum freies Moos, keiner ums Pilzbett, Abstand, drei Größen und Hutfarben nach Gegend, Farben je Zone: rot an der Hüpfhutwiese, blau am Tauteich, orange am Tanzkreis; kleine Pilze sparsam, nie auf dem Vorplatz, am Fuß dichter und in der Farbe des Riesenpilzes, nie neben einem Busch; Bild: die Figur passt unter jeden Hut, drei Lagen, alles am Hut `see`, nur die Knolle fest, Schatten nur von Stiel und Knolle, Tupfen nur auf roten Hüten und sichtbar, kein Gold, Fliegenpilzrot nur auf roten Hüten, kleine Pilze flach im Feld; 2D und 3D dieselben Quader, Karte; gebaut Seeds 1, 2, 309: fest mit Größe und Farbe, die Hutfarbe jedes Riesenpilzes der Welt ist die seiner Lage im Grundriss (`hutAt`, übersteht die Drehung in die Welt), kleine Pilze begehbar auf freiem Moos, in 2D verdeckt Festes die Figur unter und hinter jedem Riesenpilz höchstens zu einem Viertel und jeder Hut über ihr scheint durch, in 3D sieht die Kamera durch Hut und Stiel, Hülle der Hüte), `worlds/pilze/mitwachsen-pilze.test.ts` (Wohnplätze dürfen kleine Pilze tragen), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D: Riesenpilz und kleine Pilze im Bild, gegen den Stiel bleibt die Figur stehen). Bilder (2D und 3D vom Stand des Commits, Seed 1, am Bett, am Vorplatz, unter einem Hut, hinter einem Hut, in der Mitte und an den drei Zonen des Grundrisses: Hüpfhutwiese, Tauteich, Tanzkreis) liegen außerhalb des Repos neben dem Worktree (`pilz-pz4-bilder/`).
+
+## PZ6: Tiere (#298, 28.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`, Abdrücke unverändert). Zu sehen mit `?entwickler=pilze`: Im Pilzwald wohnen 32 Tiere, je vier von acht Arten, alle an Land und ab dem ersten Besuch (Konzept, „Tiere: 8 Arten zu je 4“). Muster war W5 der Wasserwelt (docs/games/wasserwelt.md): Arten im Kern, Modelle und Lieblingsorte im Paket, Begegnung aus dem gemeinsamen Modul `mitwachsen-meet.ts`, dieselben Tests. Schwimmer gibt es hier keine.
+
+### Gebaut
+
+- **Kern** (`PILZE_SPECIES` in `src/data/games/mitwachsen-pilze.ts`, in `SpeciesId` und `SPECIES`; `PILZE_REGION.animals`, `herd` 4): Name, Ton, Gangart und Trick beim ersten Treffen, ohne Modell. Schnirkel, der Bote, kommt mit PZ10 und PZ11 und zählt nie in der Leiste.
+- **Modelle** (`src/data/games/worlds/pilze/mitwachsen-pilze-models.ts`, vom Paket eingetragen): Kristallschnecke mit langem, hellem Fuß, zwei Fühlern mit Knöpfchen und einem Haus aus rosa-lila Kristall mit Facetten (heller und rosiger als das Moos, damit es sich abhebt; im ersten Bild verschwand das Haus im Moos); Spitzmaus grau-braun mit langer Nase, Nasenspitze in Pfirsich, runden Öhrchen und dünnem Schwanz; Marienkäfer in Fliegenpilzrot mit schwarzen Punkten, Naht und dunklem Kopf mit hellen Flecken als Augengrund, sechs Beinchen; Rotkehlchen rund und braun mit oranger Brust und orangem Gesicht; Kröte breit und flach in Braun-Oliv mit Augenhöckern, heller Kehle und Warzen; Hirschkäfer dunkelbraun mit rötlich-braunem Geweih, kleiner Zacke zur Seite und runden Enden (er zwickt nie); Hütchen ein Pilzkind auf zwei Beinchen, der Stiel als Körper mit Ärmchen, roter Hut mit Lamellen und cremeweißen Tupfen; Pustling ein flauschiger, weißer Ball mit Flaum und zwei großen Augen. Fell bei Spitzmaus, Rotkehlchen und Pustling, Lack beim Kristallhaus, den Käfern, der Kröte und dem Hut; nichts leuchtet (das Glimmen kommt mit PZ12). Rot nur beim Marienkäfer und auf dem Hut des Hütchens (Fliegenpilzrot `#c8323a`, Konzept Teil G), Lila nur im Kristallhaus, kein Gold (ΔE ≥ 15 von jedem Gold). Kein Modell ragt über Fragezeichen und Herz (`labelHeight`), keins in der Leiste über seinen Platz (`ICON_REACH` wie in der Wasserwelt).
+- **Größe** (`scale`): Pustling 2,2, Kristallschnecke 2,1 (klein, deutlich größer gezeichnet), Marienkäfer und Rotkehlchen 1,9 (der Käfer „groß wie ein Huhn“), Spitzmaus, Kröte, Hirschkäfer und Hütchen 1,8; im Spiel keins länger oder höher als 1,6 Felder und keins kleiner als 0,7 (Test).
+- **Tricks beim ersten Treffen** (Konzept, Spalte „Begrüßung“, `greetPose` in `mitwachsen-greet.ts`): die Kristallschnecke zieht die Fühler ein und streckt sie wieder aus (`feel`), die Spitzmaus schnuppert zweimal in die Luft (`sniff`), der Marienkäfer hebt die Flügeldecken, brummt kurz und hebt sich ein Stück (`buzz`), das Rotkehlchen legt den Kopf schief (`tilt`), die Kröte bläst die Backen auf (`cheeks`), der Hirschkäfer hebt das Geweih wie zum Winken, nach hinten gelehnt (`antlers`), das Hütchen verbeugt sich, der Hut wippt nach (`doff`), der Pustling holt Luft, pustet und kichert mit zwei kleinen Hüpfern (`pust`), dazu ein kleines weißes Wölkchen (`PUFFY`, fünf Flocken wie am Wolkenwulst; nicht bei reduzierter Bewegung). Nie auf das Kind zu (`BOW`), keine Funken.
+- **Gangarten:** Kristallschnecke und Pustling robben (kriechen bzw. rollen langsam), Spitzmaus und Marienkäfer huschen, das Rotkehlchen hüpft, Kröte und Hütchen watscheln, der Hirschkäfer stapft ohne Gangart.
+- **Lieblingsorte** (`PILZE.animals` in `src/data/games/worlds/pilze/mitwachsen-pilze.ts`, `spawnsOf` in `worlds/pilze/mitwachsen-pilze-tiere.ts`): das erste Tier jeder Art an seinem Ort, die anderen drei verteilt der Seed über die ganze Welt (`findSpawns`). Kristallschnecke am Ringweg im Westen („kriecht am Ringweg“), Spitzmaus zwischen den Erdbeerbüschen im Westen („wuselt zwischen den Stielen“), Marienkäfer auf der Hüpfhutwiese („sitzt gern auf den Hüpfhüten“), Rotkehlchen bei den Walderdbeeren im Osten, Kröte am Südufer des Tauteichs („wohnt am Tauteich“), Hirschkäfer am Moospolster („schiebt gern einen kleinen Moosball“), Hütchen am Tanzkreis (dort drehen sich die Hütchen, PZ7), Pustling im Pustepilzhain. Wohnplätze sind erreichbar, nicht die Wiese am Pilzbett, nichts Festes darauf (kleine Pilze dürfen liegen), nicht der Erdpfad vom Gang.
+- **Treffen, Leiste, Begegnung:** nach der gebauten Regel (Hineinlaufen, das Tier singt einmal, `met`, folgt stumm, zieht am Pilzbett ein). Die Leiste zeigt im Pilzwald ihre acht Arten. Glitzi (sonst der Funkelfreund) führt zu jeder Art, bis ein Tier von ihr getroffen ist (`MEET_SIGHTS` aus `meetSights`), mit einem leisen Ruf in der Stimme der Art höchstens einmal je Spieltag (`meetScore`, `View2D.score`). Kein Gold, kein Zeichen auf der Karte. Frühere Boten zählen die Arten des Pilzwalds nie (`OPENING`, seit PZ0; Tests der Entwickler-Schalter um `pilze` ergänzt).
+- **Futter:** Wie überall freuen sich alle Tiere zu Hause, wenn Futter in den Trog kommt. Mit Walderdbeeren im Trog aus dem hohlen Pilzhut schnappen Kristallschnecke, Spitzmaus, Rotkehlchen und Hütchen danach (`ERDBEER_EATERS`, `snaps` in `mitwachsen-gait.ts`); kein Tier frisst Pilze (Test).
+- **Funken beim Einzug** (`homeSparks` in `mitwachsen-glyphs.ts`): Zieht ein Tier am Pilzbett ein, stieben Funken in hellem Moos-Lila, Weiß und Stielcreme (`SPARKS.pilzwald`). Der eigene Schlüssel löst den Zusammenstoß aus PZ0: `SPARKS.pilze` bleiben die Funken an der Pilzschale der Grotte.
+- **Keine Art doppelt** (`src/data/games/mitwachsen-arten.test.ts`): über alle Gegenden geprüft wie seit W5. Neu in der Liste der bewusst gleichen Wortteile: Kröte in Schildkröte (die Schildkröte der Lichtung ist keine Kröte; die Kröte stand am 27.12.2026 in der entschiedenen Liste der acht Arten). Grenzfälle wie entschieden: Kröte neben dem Frosch der Lichtung, Marienkäfer und Hirschkäfer neben dem Sternkäfer, das Glühwürmchen bleibt Art der Grotte (Test).
+
+### Töne dieser Lieferung
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Kröte beim Treffen | tiefes, weiches „ung“ A3 (Sinus, 0,2 s; die untere Grenze 220 Hz) | beim Hineinlaufen (gebaute Regel), Folgen und Wohnen stumm |
+| Hirschkäfer | weiches „knarr“ C4 (Dreieck, 0,14 s) | ebenso |
+| Marienkäfer | kurzes Brummen D4 (Dreieck, 0,2 s) | ebenso |
+| Hütchen | „hopp“ E4 (Sinus, 0,1 s) | ebenso |
+| Kristallschnecke | „blubb“ G4 (Sinus, 0,12 s, leise; tiefer und leiser als Schnirkel mit C5 bis E5) | ebenso |
+| Rotkehlchen | zwei weiche Töne A4 und C5 (Sinus, je 0,08 s) | ebenso, einmal |
+| Pustling | kichert zweimal E5 (Sinus, je 0,05 s, leise) | ebenso, einmal |
+| Spitzmaus | zartes „pii“ A5 (Sinus, 0,07 s, leise; die obere Grenze) | ebenso |
+| Begegnung einer ungetroffenen Art | dieselbe Stimme, Lautstärke höchstens 0,05 | höchstens einmal je Spieltag, wenn das Kind in Hörweite kommt (`Sight.once`) |
+
+Alle aus der Pentatonik, keiner über A5 oder unter 220 Hz (Konzept, Teil „Töne“), ohne Gleiten, höchstens 0,4 s, je höher desto leiser; nichts wiederholt sich im Takt. Tricks, das Wölkchen des Pustlings, Schnappen nach Futter, Wohnen und Folgen sind stumm. Keine weiteren neuen Töne.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Die Lieblingsorte liegen nur im Pilzwald; ohne Schalter ist der Abdruck der ganzen Welt des Kindes derselbe, auch mit dem Paket (Test).
+
+**Bilder:** alle acht nebeneinander auf dem Vorplatz in 2D und 3D, von vorn und von der Seite, je Art am Tier, die Leiste mit den acht Umrissen; liegen außerhalb des Repos neben dem Worktree (`pilz-pz6-bilder/`). Nach dem ersten Ansehen nachgebessert: das Haus der Kristallschnecke heller und rosiger (vorher im Lila des Mooses kaum zu sehen). Die acht Umrisse passen in ihre Plätze der Leiste.
+
+**Bildrate:** nicht neu gemessen; 32 kleine Tiere wie in jeder Welt. Mit vielen Tieren im Bild misst PZ15 auf Jonas' Tablet (wie in der Wüste und der Wasserwelt).
+
+### Paketzeile
+
+Welt-Paket Pilze 28,0 KB (28 682 Bytes; PZ4: 20,7 KB), über der Grenze 22,8 KB, nach der Regel gemessen + 10 % = 30,9 KB (`scripts/verify-bundles.ts`). Kern 316,4 KB von 339,1 KB (die acht Arten im Kern sind nur Name, Ton und Trick), vorab gespeichert ohne Three.js 1 963,3 von 2 057,9 KiB: beide nicht angehoben. In `larmic-mitwachsen.ts` zwei Zeilen (Funken beim Einzug je Gegend, das Wölkchen des Pustlings), unter der Grenze der Zeilen.
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Lieblingsorte nach dem, was jede Art gern tut** (das Konzept nennt Orte nur für Schnecke, Marienkäfer und Kröte): Spitzmaus zwischen den Stielen der Erdbeerbüsche, Rotkehlchen bei den Walderdbeeren, Hirschkäfer am Moospolster (Moosball), Hütchen am Tanzkreis (dort drehen sich die Hütchen in PZ7), Pustling im Pustepilzhain. Die Plätze sind die des Grundrisses; PZ7 und PZ8 bauen dort ihre Orte, die Wohnplätze rücken dann zum nächsten freien Feld (`spawnsOf`).
+2. **Ein Hut für alle Hütchen:** Das Konzept sagt „Hut rot, blau oder orange“. Ein Modell je Art kennt nur eine Farbe; das Hütchen trägt Fliegenpilzrot mit Tupfen wie die Hüte der Hüpfhutwiese. Hüte in drei Farben je Tier wären neu im Kern (offen).
+3. **Wer Walderdbeeren nascht:** Kristallschnecke, Spitzmaus, Rotkehlchen und Hütchen; Marienkäfer, Kröte, Hirschkäfer und Pustling freuen sich nur. Im Konzept steht dazu nichts; so schnappt die Hälfte, wie in Wüste und Wasserwelt je Frucht drei.
+4. **Kröte in Schildkröte** als bewusst gleicher Wortteil (wie Kuh in Seekuh): Die Kröte ist entschieden, die Schildkröte der Lichtung bleibt.
+5. **Das Wölkchen des Pustlings** als Funkenwolke aus den Flocken des Wolkenwulsts (`SPARKS.snow`) statt eines neuen Bilds; stumm, bei reduzierter Bewegung nicht.
+6. **Eigener Schlüssel für die Funken beim Einzug** (`pilzwald`) statt die Futter-Funken der Grotte umzubenennen: Die Grotte bleibt unberührt.
+
+### Offen
+
+- Mit Jonas ansehen, ob er jede Art erkennt (besonders Spitzmaus und Kröte von oben, Hütchen und Pustling).
+- Hütchen mit blauem und orangem Hut (je Tier eine Farbe) und abends mit tief geklapptem Hut (PZ12).
+- Der Marienkäfer auf den Hüpfhüten, die Kröte am Krötenstein, die Hütchen drehen sich im Tanzkreis (PZ7); bei Regen unter die großen Hüte (PZ12).
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilze-tiere.test.ts` (Namen und Reihenfolge, je vier, alle an Land, Töne in der Pentatonik zwischen 220 Hz und A5, Gangarten, Tricks, Wölkchen; Modelle fein mit Zusatzteilen in der Hülle, Rot nur bei Marienkäfer und Hut, kein Gold, Lila nur im Kristallhaus, Augen mit Glanzpunkt, in der Leiste im eigenen Platz, unter dem Fragezeichen, Aussehen je Art, Größe; Lieblingsorte an ihren Plätzen; Seeds 1–20 im tiefen Lauf und 309, 729: alle 32 Tiere auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, die Kröte am Wasser; jedes lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser und nie aus der Welt; ohne Paket und ohne Schalter keine Wohnorte; Leiste; Begegnung; Glitzi führt hin; Ruf; Futter, nie Pilze; Funken beim Einzug), `src/data/games/mitwachsen-arten.test.ts` (keine Art doppelt, Kröte in Schildkröte, Grenzfälle des Pilzwalds), `mitwachsen-greet.test.ts` (Tricks des Pilzwalds), `mitwachsen-pilz-live.test.ts` (Gegend mit ihren acht Arten, Abdrücke unverändert), `mitwachsen-dev.test.ts` und `mitwachsen-album.test.ts` (Pilzwald mit Tieren), Browser-Test „Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler“ (2D und 3D).
