@@ -16,17 +16,22 @@
 // Eltern müssen dafür nichts tun – können aber (#317, Wunsch des Vaters vom 28.12.2026, er geht der alten Regel vor):
 // Im Hinweis für Eltern steht neben der Zeile „Stand: …“ der Knopf „Nach neuer Fassung suchen“. Er fragt nach einer
 // neuen Version, wartet, bis sie geladen ist, und übernimmt sie auf demselben Weg wie an den sicheren Stellen, nur
-// sofort, auch mitten im Spiel: Das Tippen ist die Bitte der Eltern. Gespeichert wird beim Gehen der Seite wie sonst,
-// gegen eine Schleife zählt derselbe Merker (`APPLIED_KEY`). Nichts Neues, kein Netz, kein Service Worker: ein kurzer Satz.
+// sofort, auch mitten im Spiel: Das Tippen ist die Bitte der Eltern – aber nur im Fenster ARM_MS danach; kommt das
+// Neuladen bis dahin nicht, gilt wieder die Regel der sicheren Stellen, und der Knopf nimmt ein neues Tippen an.
+// Gespeichert wird beim Gehen der Seite wie sonst, gegen eine Schleife zählt derselbe Merker (`APPLIED_KEY`). Nichts
+// Neues, kein Netz, kein Service Worker: ein kurzer Satz.
 import { SERVICE_WORKER } from '../../data/pwa';
 import { browserStore } from './browser-store';
 import {
+  ARM_MS,
   LOOK_SAY,
   RITUAL_MS,
   SLEEP_EVENT,
   longPause,
   lookStep,
+  loadingEnds,
   manualMoment,
+  manualWindow,
   registrationOptions,
   reloaded,
   safeMoment,
@@ -92,7 +97,8 @@ function watchUpdates(reg: ServiceWorkerRegistration): Updates {
   let hiddenAt = 0; // seit wann die Seite verborgen ist
   let applying = false; // um skipWaiting gebeten, die Übernahme steht aus
   let taken = false; // die neue Version steuert die Seite, neu geladen wird im nächsten sicheren Moment
-  let manual = false; // Eltern haben auf den Knopf getippt: gilt bis zum Neuladen
+  let manualAt = 0; // wann Eltern auf den Knopf getippt haben: gilt nur im Fenster danach (`manualWindow`)
+  const manual = () => manualWindow(manualAt, Date.now());
 
   const safeNow = () => {
     const inGame = game()?.updateMoment();
@@ -103,13 +109,13 @@ function watchUpdates(reg: ServiceWorkerRegistration): Updates {
       fullscreen: !!document.fullscreenElement, // Neuladen beendete das Vollbild
       visible: document.visibilityState === 'visible',
     };
-    return manual ? manualMoment(moment) : safeMoment(moment);
+    return manual() ? manualMoment(moment) : safeMoment(moment);
   };
   /** Neu laden, wenn es jetzt passt; `true`: die Seite geht */
   const tryReload = () => {
     if (!shouldReload({ taken, safe: safeNow(), armedAt, now: Date.now() })) return false;
     taken = false;
-    if (manual) remember(LOOKED_KEY, '1');
+    if (manual()) remember(LOOKED_KEY, '1');
     location.reload();
     return true;
   };
@@ -119,10 +125,14 @@ function watchUpdates(reg: ServiceWorkerRegistration): Updates {
     if (applying) return true;
     if (taken || !waiting || !navigator.serviceWorker.controller) return false;
     const now = Date.now();
-    if (!shouldApply({ waiting: true, armedAt, lastApplied: lastApplied(), now, safe: safeNow(), manual }))
+    if (!shouldApply({ waiting: true, armedAt, lastApplied: lastApplied(), now, safe: safeNow(), manual: manual() }))
       return false;
     applying = true;
     remember(APPLIED_KEY, String(now));
+    // Wird sie verworfen statt aktiv (eine neuere kam dazwischen), steht nichts mehr aus: ein neuer Versuch darf bitten
+    waiting.addEventListener('statechange', () => {
+      if (waiting.state === 'redundant') applying = false;
+    });
     waiting.postMessage({ type: 'skip-waiting' });
     return true;
   };
@@ -153,11 +163,10 @@ function watchUpdates(reg: ServiceWorkerRegistration): Updates {
 
   /** Auf Bitte der Eltern: übernehmen oder (steuert die neue Version schon) nur neu laden; `false`: kam nicht durch */
   const ask = (step: 'apply' | 'reload') => {
-    manual = true;
-    armedAt = Date.now(); // ab jetzt zählt das Fenster ARM_MS (eine Version kann lange geladen haben)
+    armedAt = manualAt = Date.now(); // ab jetzt zählt das Fenster ARM_MS (eine Version kann lange geladen haben)
     if (step === 'reload') taken = true;
     if (step === 'apply' ? tryApply() : tryReload()) return true;
-    manual = false; // etwa Seite verborgen: nichts weiter, ein neues Tippen versucht es wieder
+    manualAt = 0; // etwa Seite verborgen: nichts weiter, ein neues Tippen versucht es wieder
     return false;
   };
   // 1. Gute Nacht: wenn das Schlaflied verklungen ist
@@ -180,7 +189,8 @@ function watchUpdates(reg: ServiceWorkerRegistration): Updates {
 /**
  * Der Knopf der Eltern (#317): fragt nach einer neuen Version und entscheidet mit `lookStep`, was er sagt und tut.
  * Übernommen wird über `Updates.ask`, denselben Weg wie an den sicheren Stellen. Ein zweites Tippen, solange er noch
- * sucht oder wartet, fragt nicht noch einmal; beim Übernehmen bleibt das so bis zum Neuladen
+ * sucht oder wartet, fragt nicht noch einmal; beim Übernehmen bleibt das so bis zum Neuladen, höchstens bis das Fenster
+ * des Tippens (`manualWindow`) vorbei ist
  */
 function parentButton(reg: ServiceWorkerRegistration, updates: Updates, stale: () => boolean): Seek {
   const decide = (reached: boolean): LookStep =>
@@ -193,30 +203,38 @@ function parentButton(reg: ServiceWorkerRegistration, updates: Updates, stale: (
       persistent: persistent(),
     });
   let seeking = false;
-  const act = (step: LookStep) => {
+  let attempt = 0; // jedes Tippen ist ein eigener Versuch; was ein alter Versuch spät meldet, zählt nicht mehr
+  const act = (step: LookStep, id: number) => {
+    if (id !== attempt) return;
     say(step);
     if (step === 'loading') {
       const next = reg.installing;
-      if (!next) return act(decide(true)); // inzwischen fertig geladen
+      if (!next) return act(decide(true), id); // inzwischen fertig geladen
       next.addEventListener('statechange', () => {
-        if (next.state === 'installed') act(decide(true));
-        else if (next.state === 'redundant' && !reg.waiting) act('failed');
+        const end = loadingEnds(next.state, !!reg.waiting);
+        if (end) act(end === 'failed' ? 'failed' : decide(true), id);
       });
     } else if (step === 'apply' || step === 'reload') {
-      if (!updates.ask(step)) act('failed');
+      if (!updates.ask(step)) act('failed', id);
     } else seeking = false;
   };
   return () => {
     if (seeking) return;
     seeking = true;
+    const id = ++attempt;
     say('asking');
+    // Kommt in der Zeit, die ein Tippen gilt (`manualWindow`), kein Neuladen (Seite war verborgen, die neue Version wurde
+    // verworfen, Laden hängt), gibt der Knopf auf: ein ruhiger Satz, und ein neues Tippen versucht es wieder
+    setTimeout(() => {
+      if (id === attempt && seeking) act('failed', id);
+    }, ARM_MS + 1_000);
     void reg
       .update()
       .then(
         () => navigator.onLine, // ohne Netz kann die Antwort auch aus dem Speicher des Browsers kommen
         () => false, // ohne Netz; was schon geladen ist, zählt trotzdem
       )
-      .then((reached) => act(decide(reached)));
+      .then((reached) => act(decide(reached), id));
   };
 }
 

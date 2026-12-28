@@ -54,6 +54,25 @@ export const longPause = (hiddenAt: number, now: number): boolean => hiddenAt > 
  */
 export const manualMoment = (m: Moment): boolean => m.persistent && m.visible;
 
+/**
+ * Gilt das Tippen der Eltern noch (`manualAt`: Zeitpunkt des Tippens, 0: keins)? Nur im Fenster `ARM_MS` danach. Kam die
+ * Übernahme in dieser Zeit nicht zum Neuladen (etwa weil die Seite gerade verborgen war), gilt wieder die Regel der
+ * sicheren Stellen: Ein späterer Auslöser (Rückkehr nach langer Pause) lädt nie mitten im Spiel neu, ohne neues Tippen.
+ * Ebenso lange wartet der Knopf; danach sagt er „Das hat nicht geklappt …“ und nimmt ein neues Tippen an.
+ */
+export const manualWindow = (manualAt: number, now: number): boolean =>
+  manualAt > 0 && now >= manualAt && now - manualAt <= ARM_MS;
+
+/**
+ * Die neue Version, auf die der Knopf wartet, hat ihren Zustand gewechselt: `decide` – fertig geladen (oder verworfen,
+ * aber eine andere wartet schon: dann diese), neu entscheiden; `failed` – verworfen, nichts wartet; `null` – weiter warten
+ */
+export const loadingEnds = (state: string, waiting: boolean): 'decide' | 'failed' | null => {
+  if (state === 'installed') return 'decide';
+  if (state === 'redundant') return waiting ? 'decide' : 'failed';
+  return null;
+};
+
 export type Chance = {
   waiting: boolean; // eine neue Version wartet
   armedAt: number; // Zeitpunkt des letzten Auslösers (Gute Nacht, Rückkehr nach langer Pause, Knopf), 0: keiner

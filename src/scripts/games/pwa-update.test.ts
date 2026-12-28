@@ -6,8 +6,10 @@ import {
   LOOK_SAY,
   RITUAL_MS,
   longPause,
+  loadingEnds,
   lookStep,
   manualMoment,
+  manualWindow,
   registrationOptions,
   reloaded,
   safeMoment,
@@ -155,6 +157,30 @@ describe('App-Update von Hand: Knopf „Nach neuer Fassung suchen“ (#317)', ()
     expect(shouldApply({ ...tapped, safe: false })).toBe(false);
     expect(shouldApply({ ...tapped, waiting: false })).toBe(false);
     expect(shouldApply({ ...tapped, armedAt: now - ARM_MS - 1 })).toBe(false);
+  });
+
+  it('ein Tippen gilt nur im Fenster danach: kam das Neuladen nicht, gilt wieder die Regel der sicheren Stellen', () => {
+    const tap = now - 1000;
+    expect(manualWindow(tap, now)).toBe(true);
+    expect(manualWindow(tap, tap + ARM_MS)).toBe(true);
+    expect(manualWindow(tap, tap + ARM_MS + 1)).toBe(false);
+    expect(manualWindow(0, now)).toBe(false); // nie getippt
+    expect(manualWindow(now + 1, now)).toBe(false); // Uhr zurückgestellt
+    // Später, nach langer Pause, mitten im Spiel: ohne neues Tippen wird nicht neu geladen
+    const later = tap + LONG_PAUSE;
+    const playing: Moment = { ...asleep, sleeping: false, sleepingFor: 0 };
+    const safe = manualWindow(tap, later) ? manualMoment(playing) : safeMoment(playing);
+    expect(safe).toBe(false);
+    expect(shouldReload({ taken: true, safe, armedAt: later, now: later })).toBe(false);
+    expect(shouldApply({ ...tapped, armedAt: later, now: later, safe, manual: manualWindow(tap, later) })).toBe(false);
+  });
+
+  it('wartet der Knopf aufs Laden: fertig oder verworfen mit einer anderen wartenden, dann neu entscheiden', () => {
+    expect(loadingEnds('installed', false)).toBe('decide');
+    expect(loadingEnds('redundant', true)).toBe('decide'); // übernimmt dann die wartende
+    expect(loadingEnds('redundant', false)).toBe('failed'); // ruhiger Satz, ein neues Tippen geht wieder
+    expect(loadingEnds('installing', false)).toBeNull();
+    expect(loadingEnds('activating', true)).toBeNull();
   });
 
   it('sagt jeden Schritt in einem kurzen Satz, „Neue Fassung wird geladen …“ beim Warten und Übernehmen', () => {

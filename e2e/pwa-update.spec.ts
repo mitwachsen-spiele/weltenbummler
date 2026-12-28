@@ -343,11 +343,40 @@ async function openInfo(page: Page) {
   await expect(info).toHaveJSProperty('open', true);
   return info;
 }
-/** Welt des Spielstands (Seed): bleibt über das Neuladen gleich (die Besuche zählen eins weiter, wie bei jedem Öffnen) */
-const savedWorld = (page: Page) =>
-  page.evaluate(() => {
-    const g = document.querySelector('larmic-mitwachsen') as unknown as { saved?: { seed: number } };
-    return g.saved?.seed ?? null;
+/** Spielstand ohne den Besuchszähler (der zählt bei jedem Öffnen eins weiter) */
+type Kept = { seed: number; position: number[]; day: number; met: string[]; found: string[]; openGates: string[] };
+type Live = { held?: number[]; player: { x: number; y: number }; day: number; met: string[]; found: string[] };
+/** Wie das Spiel gerade steht (lebender Zustand, wie `progressOf` ihn beim Gehen der Seite speichert) */
+const liveProgress = (page: Page) =>
+  page.evaluate((): Kept => {
+    const g = document.querySelector('larmic-mitwachsen') as unknown as {
+      state: Live & { openGates: string[] };
+      saved: { seed: number };
+    };
+    const s = g.state;
+    return {
+      seed: g.saved.seed,
+      position: s.held ? [...s.held] : [s.player.x, s.player.y],
+      day: s.day,
+      met: [...s.met],
+      found: [...s.found],
+      openGates: [...s.openGates],
+    };
+  });
+/** Was nach dem Neuladen gespeichert ist und geladen wurde (Felder wie in `SavedWorld`, mitwachsen-save.ts) */
+const savedProgress = (page: Page) =>
+  page.evaluate((): Kept | null => {
+    type Saved = Omit<Kept, 'met'> & { metAnimals: string[] };
+    const s = (document.querySelector('larmic-mitwachsen') as unknown as { saved?: Saved }).saved;
+    if (!s) return null;
+    return {
+      seed: s.seed,
+      position: [...s.position],
+      day: s.day,
+      met: [...s.metAnimals],
+      found: [...s.found],
+      openGates: [...s.openGates],
+    };
   });
 
 test('App-Update von Hand (#317): Eltern tippen „Nach neuer Fassung suchen“, die neue Fassung kommt sofort, auch mitten im Spiel', async ({
@@ -360,10 +389,10 @@ test('App-Update von Hand (#317): Eltern tippen „Nach neuer Fassung suchen“,
   const stamp = page.locator('dialog.mw-info .mw-version');
   await expect(stamp).toHaveText(/^Stand: /);
   await expect(stamp).not.toContainText(V2_STAMP.trim());
-  const world = await savedWorld(page);
-  expect(world).not.toBeNull();
-  await page.keyboard.press('ArrowDown'); // mitten im Spiel
+  const start = await liveProgress(page);
+  await page.keyboard.press('ArrowDown'); // mitten im Spiel: ein Schritt
   await expect.poll(sleeping).toBe(false);
+  await expect.poll(async () => (await liveProgress(page)).position).not.toEqual(start.position);
   // (a) Nichts Neues: ein ruhiger Satz, kein Neuladen
   let info = await openInfo(page);
   const look = info.getByRole('button', { name: 'Nach neuer Fassung suchen' });
@@ -375,6 +404,7 @@ test('App-Update von Hand (#317): Eltern tippen „Nach neuer Fassung suchen“,
   // einmal neu – obwohl die Figur wach ist, denn das Tippen ist die Bitte der Eltern
   await goLive(context);
   expect(await sleeping()).toBe(false);
+  const before = await liveProgress(page); // so steht das Spiel beim Tippen
   await look.click();
   await expect.poll(loads, { timeout: 30_000 }).toBe(1);
   await settled(page); // die neu geladene Seite
@@ -382,7 +412,9 @@ test('App-Update von Hand (#317): Eltern tippen „Nach neuer Fassung suchen“,
   await expect.poll(() => cacheNames(page)).toEqual([v2.cache]);
   // Die Zeile „Stand: …“ zeigt die Fassung, die jetzt läuft (aus dem gespeicherten HTML der neuen Version)
   await expect(stamp).toContainText(V2_STAMP.trim());
-  expect(await savedWorld(page)).toEqual(world); // derselbe Spielstand
+  // Derselbe Spielstand, aus dem die neu geladene Seite die Welt geöffnet hat: Welt, Ort der Figur nach dem Schritt (dort
+  // wacht sie auf; nach dem Laden liegt sie im Bett), Tag, Tiere, Funde, offene Tore
+  expect(await savedProgress(page)).toEqual(before);
   info = await openInfo(page);
   await expect(info.locator('.mw-fassung-say')).toHaveText(LOOK_SAY.done);
   // Kein zweites Neuladen: Die neu geladene Seite hat gefragt (Auslöser „neu geladen“), keine Fassung wartet mehr
