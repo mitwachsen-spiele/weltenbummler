@@ -4495,6 +4495,9 @@ test(
       gl3d: { within: { figure: { group: { position: V } } | null } | null; camera: { position: V } } | null;
     };
     const game = await openGame(page, { clock: true, dev: 'sand&innen=1' });
+    // geprüft wird der Zustand (Körper, Modell, Kamera), nicht die Pixel: Software-WebGL braucht in der Pipeline je Bild
+    // 80–150 ms, und der Test spielt gut 130 Bilder (in der Pipeline zweimal über die 30 s Frist)
+    await drawEvery(page, 1e9);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await game.evaluate((node) => {
       const el = node as unknown as Game;
