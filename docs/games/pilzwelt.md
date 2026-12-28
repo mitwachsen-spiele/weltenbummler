@@ -100,7 +100,7 @@ Der Pilzwald steht im Abstands-Test der Welt des Kindes (`mitwachsen-abstand-fer
 
 ### Paketzeile
 
-Nach dem Build (28.12.2026, PZ0): `welt-pilze` 2 001 Bytes, `welt-pilze-3d` 66 Bytes, zusammen 2,0 KB (nur die Pilz-Probe und die leeren Ansichten). Grenze in `scripts/verify-bundles.ts` („Welt-Paket Pilze“) nach der Regel für neue Pakete: gemessen + 10 %, also 2,3 KB; sie wächst mit jeder Lieferung nach derselben Regel. Vorab gespeichert (`scripts/verify-pwa.ts`): ohne Three.js 1 900,4 KiB von 2 057,9 KiB, die Grenze bleibt. Der Kern ändert sich nur um die Listen (`LOADERS`, `BED_ORDER`, `OPENING`, die Gegend); keine Kern-Grenze musste steigen.
+Nach dem Build (28.12.2026, PZ0): `welt-pilze` 2 001 Bytes, `welt-pilze-3d` 66 Bytes, zusammen 2,0 KB (nur die Pilz-Probe und die leeren Ansichten). Grenze in `scripts/verify-bundles.ts` („Welt-Paket Pilze“) nach der Regel für neue Pakete: gemessen + 10 %, also 2,3 KB; sie wächst mit jeder Lieferung nach derselben Regel. Vorab gespeichert (`scripts/verify-pwa.ts`): ohne Three.js 1 910,6 KiB von 2 057,9 KiB (nach dem Rebase auf 8e33080 mit dem Biberbau, #255 X6c), die Grenze bleibt. Der Kern ändert sich nur um die Listen (`LOADERS`, `BED_ORDER`, `OPENING`, die Gegend); keine Kern-Grenze musste steigen.
 
 ### Pilz-Probe: Bildrate vieler Riesenpilze
 
