@@ -95,7 +95,7 @@ import { RAZE_SCORE, RazeLook, type RazeFrame } from './mitwachsen-abbau-look';
 import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-gait';
 import { windAt } from './mitwachsen-weather';
 import { Air, postures, stepSound } from './mitwachsen-air';
-import { heldTired, restPose, type Pose } from './mitwachsen-tired';
+import { glideZ, heldTired, restPose, restTarget, type Pose } from './mitwachsen-tired';
 import { FIERY, STILL, greetPose, type GreetPose } from './mitwachsen-greet';
 import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
@@ -1207,7 +1207,7 @@ class LarmicMitwachsen extends HTMLElement {
       const sits =
         id === 'player' && (now < this.sitUntil || this.pose !== 'stand' || (this.listening && !!this.story.playing)); // müde, lesend, zuhörend
       const g = this.greeting(id, now); // kleiner Trick beim ersten Treffen (Lava-Welt)
-      const z = (pose?.z ?? (sits ? ground - 0.35 : ground)) + g.dz; // sitzt im Gras
+      const z = restTarget(this.world, t, ground, sits, pose?.z) + g.dz; // sitzt draußen im Gras, drinnen auf dem Boden
       const [tx, ty] = [t.x + (pose?.dx ?? 0) + g.dx, t.y + (pose?.dy ?? 0) + g.dy];
       let b = this.bodies.get(id);
       // Weite Wege gleiten bis zum Ziel: an der Weltgrenze zum Warteplatz und zurück, der Pinguin durch den Gang
@@ -1223,7 +1223,7 @@ class LarmicMitwachsen extends HTMLElement {
         b.x += (dx / d) * stepLen;
         b.y += (dy / d) * stepLen;
       }
-      b.z += (z - b.z) * Math.min(1, dt * 14);
+      b.z = glideZ(b.z, z, dt);
       const moving = Math.min(1, Math.hypot(tx - b.x, ty - b.y));
       const sung = now - (this.hops.get(id) ?? -1e9);
       const snapped = now - (this.hops.get(`snap:${id}`) ?? -1e9); // Schnapp-Hüpfer beim Füttern (Fisch-, Pilz- und Moosfresser) und beim Naschen am Tropfmoos

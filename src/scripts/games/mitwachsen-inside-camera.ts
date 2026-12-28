@@ -151,10 +151,11 @@ export type ShoulderOpts = { roof?: number; cut?: number };
 
 /**
  * Boden, von dem aus die Kamera rechnet (#255 X3b Review): die Höhe der Figur `body`, aber nie unter dem Boden ihres Felds.
- * Sitzt die Figur (müde, still oder beim Zuhören legt die Spielseite sie 0,35 tiefer, `glide`), steht die Kamera wie im
- * Stehen; sonst wäre der Boden ringsum höher als ihre Füße, die Linie zu den Füßen ginge durch ihn, und die Kamera rückte
- * dicht und steil über den Kopf (in der Eisgrotte füllte der Kopf das halbe Bild). Gleitet die Figur über eine Stufe,
- * bleibt es ihre Höhe (die eilt dem Feld voraus)
+ * Läge der Körper tiefer, wäre der Boden ringsum höher als ihre Füße, die Linie zu den Füßen ginge durch ihn, und die
+ * Kamera rückte dicht und steil über den Kopf (in der Eisgrotte füllte der Kopf das halbe Bild). Die Ursache, die
+ * sitzende Figur 0,35 tiefer, gibt es drinnen seit #275 nicht mehr (`restZ` in mitwachsen-tired.ts: drinnen sitzt sie auf
+ * dem Boden); das hier bleibt die Absicherung, wenn ein Körper drinnen doch tiefer liegt. Gleitet die Figur über eine
+ * Stufe, bleibt es ihre Höhe (die eilt dem Feld voraus)
  */
 export function standZ(grid: InsideGrid, body: { readonly x: number; readonly y: number; readonly z: number }): number {
   const c = grid(Math.round(body.x), Math.round(body.y));

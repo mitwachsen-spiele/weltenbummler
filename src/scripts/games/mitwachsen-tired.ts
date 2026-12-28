@@ -4,7 +4,8 @@
 // Schlafen im Bett beendet den Tag; nach einer langen Pause beginnt die Zeit ebenfalls neu.
 // Die Uhr gehört zum Kind, nicht zur Welt: ein Wert je Browser, nicht je Spielstand.
 // Spielt niemand (keine Eingabe), setzt sich die Figur und liest, später nickt sie ein (idlePose); nie im Fahrzeug,
-// und Hinweise warten dort bis nach dem Aussteigen (restPose, heldTired).
+// und Hinweise warten dort bis nach dem Aussteigen (restPose, heldTired). Sitzend draußen tiefer im Gras, drinnen auf dem
+// Boden (restZ, #275).
 // Spezifikation: docs/specs/mitwachsen.md
 
 import type { Store } from './mitwachsen-save';
@@ -30,6 +31,43 @@ export const idlePose = (idleMs: number): Pose =>
  */
 export const restPose = (state: { sleeping: boolean; ride?: unknown }, paused: boolean, idleMs: number): Pose =>
   state.sleeping || paused || state.ride ? 'stand' : idlePose(idleMs);
+
+/** So viel tiefer sitzt die Figur draußen im Gras (müde, lesend, zuhörend; `restZ`) */
+export const SIT_DEPTH = 0.35;
+
+/** Was `restZ` von der Welt braucht: ihre gebauten Innenräume (`World.insides`) und die Gegend eines Felds */
+export type RestWorld = {
+  readonly insides?: ReadonlyMap<string, unknown>;
+  realm(x: number, y: number): string;
+};
+
+/**
+ * Höhe, zu der der Körper der wachen Figur auf dem Feld `at` gleitet, auf dem Boden `ground`: Sitzt sie (`sits`: müde,
+ * lesend, zuhörend), draußen `SIT_DEPTH` tiefer im Gras. Drinnen (ein gebauter Innenraum aus `World.insides`: die
+ * Pyramide, die Geheimorte) sitzt sie auf dem festen Boden (#275: vorher sank sie dort nach `READ_AFTER` ohne Eingabe
+ * sichtbar in die Platten, die Beine verschwanden, in 2D wie in 3D)
+ */
+export const restZ = (world: RestWorld, at: { x: number; y: number }, ground: number, sits: boolean): number =>
+  sits && !world.insides?.has(world.realm(at.x, at.y)) ? ground - SIT_DEPTH : ground;
+
+/**
+ * Zielhöhe eines Körpers in `glide` der Spielseite: eine Haltung des Pakets (`poseZ`, Pustewind, Eule auf dem Iglu)
+ * geht vor, sonst `restZ`. Die Spielseite und der Test über 95 s (#275) rufen dieselbe Funktion
+ */
+export const restTarget = (
+  world: RestWorld,
+  at: { x: number; y: number },
+  ground: number,
+  sits: boolean,
+  poseZ?: number,
+): number => poseZ ?? restZ(world, at, ground, sits);
+
+/** Wie schnell ein Körper in `glide` zu seiner Zielhöhe gleitet (Anteil je Sekunde, je Bild höchstens ganz) */
+export const GLIDE_RATE = 14;
+
+/** Ein Bild (`dt` in s) des Gleitens der Höhe `z` zum Ziel `target` (`glide` der Spielseite) */
+export const glideZ = (z: number, target: number, dt: number): number =>
+  z + (target - z) * Math.min(1, dt * GLIDE_RATE);
 
 export type Tired = {
   played: number; // gespielte Zeit heute in ms
