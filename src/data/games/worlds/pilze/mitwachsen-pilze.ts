@@ -1,21 +1,26 @@
-// Pilzwald: Maße und Raum (Plan docs/games/pilzwelt.md, PZ0 „Platz und Schalter“, #298). Was hier steht, legt nur den
-// Platz fest, den der Pilzwald auf der gemeinsamen Karte belegt (`PILZE_ROOM`, gleich `PILZE_REGION.room` in
+// Pilzwald: Maße, Raum und Grundriss (Plan docs/games/pilzwelt.md, #298). PZ0 („Platz und Schalter“) legt den Platz
+// fest, den der Pilzwald auf der gemeinsamen Karte belegt (`PILZE_ROOM`, gleich `PILZE_REGION.room` in
 // src/data/games/mitwachsen-pilze.ts): die Fläche mit Ringweg, Weltenpilz und Tauteich, der Pilzwall mit Moosbank als
 // Rand. Keine freie Fläche: Der Geheimort Lichternetz (X7) liegt an der Stelle weit weg (`FERNE`), nicht im Raum der
-// Welt. Den Grundriss (`pilzPlan`) baut PZ1, den Pilzwall PZ2; bis dahin lesen nur die Tests diese Zahlen. Alle Lagen
-// [quer, nach Norden] relativ zur Mitte des Raums (quer: links negativ; das Tor liegt im Süden, bei negativen Werten).
+// Welt. PZ1 („Grundriss“) legt hier die Maße des Grundrisses fest (`pilzPlan` in
+// src/scripts/games/worlds/pilze/mitwachsen-pilze.ts): Vorplatz mit Bett und Schnirkels Halt, Hauptweg, Ringweg um die
+// Mitte mit dem Weltenpilz, die Plätze der späteren Lieferungen (Zonen) und den Tauteich. Alle Lagen [quer, nach Norden]
+// relativ zur Mitte des Raums (quer: links negativ; das Tor liegt im Süden, bei negativen Werten).
 // Muster: der Raum der Wasserwelt (src/data/games/worlds/wasser/mitwachsen-wasser.ts, `WASSER.plain`); eigene kleine
 // Helfer, weil Pakete einander nicht importieren (`world-packs-stay-apart`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 /** Eine Lage [quer, nach Norden] relativ zur Mitte des Raums */
 export type Spot = readonly [number, number];
+/** Ein Kreis um `at` mit Halbmesser `r` */
+export type Round = { at: Spot; r: number };
 
 /**
  * Der Pilzwald hinter dem Pilztor (Konzept „Pilzwelt öffnen“, Teil B „Größe“): begehbar etwa so viel wie die Wüste
- * (3 000 bis 3 500 Felder), der Tauteich kommt dazu. Eine Ellipse 32 × 37 (Halbachsen) hat 3 720 Felder; der Tauteich
- * (geplant 11 × 8, knapp 280 Felder, nicht begehbar) geht davon ab, es bleiben gut 3 440. Ringsum der Pilzwall:
- * Riesenpilze Stiel an Stiel, davor eine niedrige Moosbank (PZ2), im Norden tiefer, weil dort die Hüte überlappen.
+ * (3 000 bis 3 500 Felder), der Tauteich kommt dazu. Eine Ellipse 32 × 37 (Halbachsen) hat 3 720 Felder; davon gehen
+ * der Tauteich, der Stiel des Weltenpilzes und die hinteren Ecken ab (`corner`, für die Grenze von 80 Schritten), es
+ * bleiben knapp 3 500 (gemessen im Grundriss, Test). Ringsum der Pilzwall: Riesenpilze Stiel an Stiel, davor eine
+ * niedrige Moosbank (PZ2), im Norden tiefer, weil dort die Hüte überlappen.
  */
 export const PILZE = {
   /** Mitte der Fläche (Pilzbett im Süden an der Mündung, der Weltenpilz in der Mitte) */
@@ -24,11 +29,87 @@ export const PILZE = {
   shape: { rx: 32, ry: 37 },
   /** Pilzwall mit Moosbank außerhalb der Fläche: im Norden tiefer, im Süden am Tor schmal */
   rim: { north: 5, south: 3, side: 4 },
-  /** Tauteich (Konzept Nr. 6), geplante Halbachsen; wo er liegt, legt PZ1 fest. Nicht begehbar */
-  pond: { rx: 11, ry: 8 },
+  /**
+   * Der Tauteich (Konzept Nr. 6): rechts der Mitte gleich außen am Ringweg, wie in der Skizze des Plans (dort etwa 10 × 13
+   * Felder). Ellipse um `at`, nicht begehbar, eine Stufe tiefer als das Moos. In PZ0 war er grob mit 11 × 8 Halbachsen
+   * gerechnet (knapp 280 Felder); so groß passt er zwischen Ringweg und Pilzwall nicht, ohne den Ringweg zu schneiden oder
+   * den Weg ums Wasser zu verlieren (#298 PZ1, docs/games/pilzwelt.md). Wasser schöpft man an seinem Ufer (PZ7)
+   */
+  pond: { at: [25, 1] as Spot, rx: 5, ry: 8 },
   /** so viele Felder Abstand hält der Pilzwald vom Felsring, von anderen Gängen und Welten */
   gap: 2,
+  // ——— Grundriss (PZ1, `pilzPlan` in src/scripts/games/worlds/pilze/mitwachsen-pilze.ts) ———
+  /** Höhe des Mooses (Vorplatz, Wege, Zonen); der Tauteich liegt eine Stufe tiefer (0). Keine Stufe höher als eins */
+  floor: 1,
+  /**
+   * Die hinteren Ecken der Fläche abgeschnitten wie in Wüste und Wasserwelt: |quer − `at`| + (nach Norden − Mitte) ≤ `k`,
+   * um die Lage des Betts (`at` = quer des Betts). Weiter wären es vom Pilzbett aus über 80 Schritte (Konzept: „Kein Ort
+   * weiter als etwa 80 Schritte vom Bett“); gemessen 78 von der ungünstigsten Seite des Betts, zwei Schritte Luft für die
+   * Stiele der Riesenpilze (PZ4). Was abgeschnitten ist, wird Pilzwall
+   */
+  corner: { at: -5, k: 46 },
+  /**
+   * Das Pilzbett unter dem Schirmpilz am Vorplatz, links des Hauptwegs (Skizze Nr. 1; Konzept: 8 bis 12 Schritte gerade
+   * hinter dem Gang). Von der Mündung 9 Schritte bis neben das Bett (Test), vom Ende des Gangs gerade dahinter 17 bis 20
+   * (mitwachsen-pilze-weg.test.ts); näher an die Mündung geht nicht, ohne dass in einer Lage des Gangs ein Trog auf dem
+   * Hauptweg oder in der Mündung oder Stiel und Hut des Schirmpilzes am Pilzwall stehen. Schirmpilz, Tröge und Walderdbeeren baut PZ3; bis
+   * dahin stehen dort Bett, Moos und zwei Tröge
+   */
+  bed: [-5, -32] as Spot,
+  home: 6.5,
+  /**
+   * Der Ringweg aus hellem Erdpfad um die Mitte (Skizze: Ellipse um den Weltenpilz): zwei Felder breit, zwischen den
+   * Ellipsen mit `rx ± 1` und `ry ± 1` um `at`
+   */
+  ring: { at: [0, 2] as Spot, rx: 19, ry: 21 },
+  /**
+   * Der Hauptweg von der Mündung (Pilztor) über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes, zwei Felder
+   * breit wie der Ringweg (quer `x0` … `x1`, rechts der Mitte, so bleiben die Tröge am Bett in jeder Lage des Gangs auf dem
+   * Moos), bis zur Reihe `y1` vor der Hutklappe
+   */
+  way: { x0: 0, x1: 1, y1: -7 },
+  /**
+   * Der Stiel des Weltenpilzes in der Mitte, fest (Kreis): bis PZ5 ein heller Stiel als Platzhalter; dann mit der Rampe
+   * außen herum und dem begehbaren Hut (Platz `mitte`)
+   */
+  stem: { at: [0, 2] as Spot, r: 2.5 },
+  /**
+   * Die Plätze der späteren Lieferungen (Zonen; Skizze 5 des Plans, Kreise um `at` mit Halbmesser `r`). Der Grundriss hält
+   * sie frei: Moos und Weg bleiben, was sie sind, kein Wasser und kein Pilzwall (Test). `mitte`: Weltenpilz mit Rampe
+   * (PZ5); `hutklappe`: die Tür zum Lichternetz an seinem Fuß (X7); `moospolster`: das Ende der Hutrutsche (PZ8);
+   * `halt`: Schnirkels Halt neben dem Bett (PZ10); `huepfhuete`: die Hüpfhutwiese, `pustepilze`: der Pustepilzhain,
+   * `tanzkreis`: der Tanzkreis mit dem Pilzkarussell (PZ7, PZ9); `beerenwest`, `beerenost`: Walderdbeeren (PZ3)
+   */
+  places: {
+    mitte: { at: [0, 2] as Spot, r: 7 },
+    hutklappe: { at: [0, -6] as Spot, r: 1.5 },
+    moospolster: { at: [10, -8] as Spot, r: 3 },
+    halt: { at: [6, -31] as Spot, r: 2.5 },
+    huepfhuete: { at: [-11, 8] as Spot, r: 5 },
+    pustepilze: { at: [-15, 24] as Spot, r: 5 },
+    tanzkreis: { at: [4, 27] as Spot, r: 4 },
+    beerenwest: { at: [-20, -20] as Spot, r: 3 },
+    beerenost: { at: [19, -20] as Spot, r: 3 },
+  },
+  /** Platz des Klangsteins des Pilztors (zweite Fassung der Tor-Geschichte, PZ11): am Vorplatz gleich hinter der Mündung */
+  gateStone: [4, -35] as Spot,
 } as const;
+
+/** Kennung eines Platzes im Pilzwald (`PILZE.places`) */
+export type PilzPlace = keyof typeof PILZE.places;
+
+/**
+ * Farben des Pilzwalds, Platzhalter bis zu ihren Lieferungen (Konzept, Teil „Farben“: lila Moos, Hüte in Rot, Blau und
+ * Orange; Gold nur für Aktion): der Pilzwall am Rand als Moosbank mit hellem Stiel und blauem Hut (`wall`, `stalk`,
+ * `cap`; PZ2 baut Riesenpilze, Moosbank und Kontrast), der Stiel des Weltenpilzes (`stem`, PZ5). Je [Seite, oben]. Oben
+ * gleich der Karte (`PILZE_MAP` in mitwachsen-map.ts, Test)
+ */
+export const PILZE_COLORS = {
+  wall: ['#5a4690', '#7a64b8'] as const,
+  stalk: ['#d8cfc0', '#f3efe6'] as const,
+  cap: ['#3f6fc4', '#4f7fd6'] as const,
+  stem: ['#d8cfc0', '#f3efe6'] as const,
+};
 
 /**
  * Der Raum des Pilzwalds (`Region.room` der Gegend `pilze`): Fläche und Pilzwall, Halbachsen 37 × 42, Abstand 2 (Test

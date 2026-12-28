@@ -1,4 +1,4 @@
-// Raum des Pilzwalds (#298 PZ0): Fläche und Pilzwall liegen im Platz `PILZE_ROOM`, begehbar etwa so viel wie die Wüste.
+// Raum des Pilzwalds (#298 PZ0, PZ1): Fläche und Pilzwall liegen im Platz `PILZE_ROOM`, begehbar etwa so viel wie die Wüste.
 // Muster: der Raum der Wasserwelt (worlds/wasser/mitwachsen-wasser.test.ts).
 // Plan: docs/games/pilzwelt.md (PZ0)
 import { describe, expect, it } from 'vitest';
@@ -20,11 +20,13 @@ describe('Raum des Pilzwalds (`PILZE_ROOM`)', () => {
     expect(PILZE_ROOM).toEqual({ rx: 37, ry: 42, gap: 2 });
   });
 
-  it('begehbar etwa wie die Wüste: Fläche ohne Tauteich 3 000 bis 3 500 Felder', () => {
+  // Was davon begehbar bleibt (ohne Tauteich, Stiel des Weltenpilzes und die hinteren Ecken für die Grenze von 80
+  // Schritten), zählt seit PZ1 der Grundriss (worlds/pilze/mitwachsen-pilze-plan.test.ts: 3 000 bis 3 500)
+  it('begehbar etwa wie die Wüste: Fläche ohne Tauteich mindestens 3 000 Felder, der Teich kleiner als ein Zehntel', () => {
     const area = Math.PI * PILZE.shape.rx * PILZE.shape.ry;
     const pond = Math.PI * PILZE.pond.rx * PILZE.pond.ry;
     expect(area - pond).toBeGreaterThanOrEqual(3000);
-    expect(area - pond).toBeLessThanOrEqual(3500);
+    expect(pond / area).toBeLessThan(0.1);
     // gezählt auf dem Raster: die Fläche selbst, ohne Pilzwall
     const flat = CELLS.filter(([x, y]) => {
       const [cx, cy] = PILZE.centre;

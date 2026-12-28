@@ -73,10 +73,10 @@ describe('Entwickler-Schalter', () => {
     expect(devGates(['sand', 'wasser', 'fahrt'], '?entwickler=sand,wasser&tor=1')).toEqual(['sand', 'wasser']);
   });
 
-  it('schaltet den Pilzwald an: `?entwickler=pilze` holt sein Paket, weckt im Bett der Lichtung (noch kein Pilzbett), auch mit Komma (#298 PZ0)', () => {
+  it('schaltet den Pilzwald an: `?entwickler=pilze` holt sein Paket, weckt im Pilzbett (seit PZ1), auch mit Komma (#298 PZ0, PZ1)', () => {
     expect(livesIn('?entwickler=pilze')).toEqual(['pilze']);
-    expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'lichtung' });
-    expect(glimpse('?entwickler=pilze&probe=dicht', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'lichtung' });
+    expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'pilze' });
+    expect(glimpse('?entwickler=pilze&probe=dicht', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'pilze' });
     expect(livesIn('?entwickler=pilze,wasser')).toEqual(['wasser', 'pilze']);
     expect(livesIn('?entwickler=pilzesammler')).toEqual([]);
     expect(devGates(['pilze'], '?entwickler=pilze&tor=1')).toEqual([]); // das Pilztor bleibt zu (Schlüssel erst PZ11)

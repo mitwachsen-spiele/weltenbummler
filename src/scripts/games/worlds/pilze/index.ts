@@ -1,7 +1,9 @@
 // Welt-Paket des Pilzwalds: einziger Einstieg (`import('./worlds/pilze')`). Alles, was nur der Pilzwald braucht, kommt
-// von hier. PZ0 des Plans docs/games/pilzwelt.md (Platz und Schalter, #298): noch ohne eigene Welt (Grundriss ab PZ1;
-// bis dahin steht hinter dem Pilztor, was ohne Paket dort steht), nur die Paketzeile im Bundle-Gate und die Pilz-Probe
-// für die Bildrate (mitwachsen-pilze-probe.ts, nur mit `?entwickler=pilze&probe=…`). Hinter dem Schalter `PILZ_LIVE`
+// von hier. PZ0 des Plans docs/games/pilzwelt.md (Platz und Schalter, #298): die Paketzeile im Bundle-Gate und die
+// Pilz-Probe für die Bildrate (mitwachsen-pilze-probe.ts, nur mit `?entwickler=pilze&probe=…`). PZ1 (Grundriss): Lage
+// hinter dem Pilztor, Erdpfad vom Gang, Vorplatz mit dem Pilzbett, Hauptweg, Ringweg, Stiel des Weltenpilzes, Tauteich,
+// die Plätze der späteren Lieferungen und der Pilzwall als Rand (mitwachsen-pilze.ts) samt Platzhaltern im Bild
+// (view-2d.ts, view-3d.ts). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`
@@ -20,10 +22,13 @@ import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { probeOf } from './mitwachsen-pilze-probe';
 import { viewWith } from './view-2d';
+import { buildPilze, placePilze } from './mitwachsen-pilze';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pilze',
   gate: 'pilze',
+  build: buildPilze,
+  place: placePilze,
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

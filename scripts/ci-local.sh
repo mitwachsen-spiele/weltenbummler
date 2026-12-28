@@ -5,7 +5,7 @@
 # Speicherlimit. Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf 18 Kernen reichen, reißen
 # erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
 # Teile wie die Jobs der Pipeline: static (Format, Lint, Architektur, Typen), build (Build, verify; einmal, sein dist/
-# bekommen die Browser-Teile), test:deep:1 bis :29 (deep), test:cov:1 bis :16 (coverage), test:cov:merge (coverage-merge,
+# bekommen die Browser-Teile), test:deep:1 bis :30 (deep), test:cov:1 bis :16 (coverage), test:cov:merge (coverage-merge,
 # mit den Blobs aller Teile), e2e-site, e2e-game-1/2 und e2e-3d-1 bis -4 (Browser-Jobs). Vorher wird geprüft, dass
 # die Pipeline und dieses Skript jedes Projekt aus playwright.config.ts aufrufen und dieselben Teile haben (Matrix der
 # Jobs in deploy.yml, Skripte test:deep:N und test:cov:N in package.json).
@@ -58,9 +58,10 @@ PARALLEL_MAX=5
 # 25.12.2026 fünfundzwanzig: mit der Wüste in jeder Welt riss Teil 9 seine 8 min, geschnitten vor mitwachsen-welten;
 # seit 27.12.2026 achtundzwanzig (#235 W10b): Guard und Wegsuche von jedem Bett des Muschelboots in eigenen Teilen;
 # seit 28.12.2026 neunundzwanzig (#298 PZ0): der Abstands-Test mit dem Pilzwald (462 s am Stück auf dem Runner) in
-# zwei Dateien, geschnitten vor mitwachsen-abstand-ferne.test;
+# zwei Dateien, geschnitten vor mitwachsen-abstand-ferne.test; seit 28.12.2026 dreißig (#298 PZ1): die Welt-Tests
+# des Pilzwalds in eigenem Teil ab worlds/pilze;
 # zusammenhängende Stücke der nach Pfad sortierten Dateien, `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in
-# der Pipeline neunundzwanzig Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
+# der Pipeline dreißig Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
 DEEP_MAX=220
 # Die anderen Fristen warnen nur: test:cov:N 190 s (deploy.yml, Job coverage: 9 min ≈ 190 s × 2,5 + 1 min), sonst nach
 # der Regel in deploy.yml zurückgerechnet aus der Frist des Jobs: (Frist − Einrichten) / 2,5 mit Einrichten 1 min (npm ci)
@@ -109,8 +110,9 @@ fi
 
 # Dieselben Teile in der Pipeline: Matrix der Jobs deep und coverage (`part: [1, …, n]`), e2e-game und e2e-3d
 # (`shard: [1, …, n]`), sonst prüfte gates:ci andere Teile als GitHub und verfehlte deren Fristen. Ist die Liste zu lang
-# für eine Zeile, bricht Prettier sie in die nächste um (deep seit 29 Teilen): dann zählt die Zeile danach
-matrix_of() { awk -v job="  $1:" -v key="$2" '$0 == job { on = 1; next } on && /^  [a-z]/ { on = 0 } on && $1 == key":" { line = $0; if (line !~ /[0-9]/) getline line; gsub(/[^0-9,]/, "", line); print line; exit }' .github/workflows/deploy.yml; }
+# für eine Zeile, bricht Prettier sie um (deep seit 29 Teilen in die nächste Zeile, seit 30 eine Zahl je Zeile): dann
+# zählen die Zeilen bis zur schließenden Klammer
+matrix_of() { awk -v job="  $1:" -v key="$2" '$0 == job { on = 1; next } on && /^  [a-z]/ { on = 0 } on && $1 == key":" { line = $0; while (line !~ /\]/ && (getline more) > 0) line = line more; gsub(/[^0-9,]/, "", line); sub(/,$/, "", line); print line; exit }' .github/workflows/deploy.yml; }
 seq_of() { seq 1 "$1" | paste -sd, -; }
 while read -r job key n; do
   if [ "$(matrix_of "$job" "$key")" != "$(seq_of "$n")" ]; then
