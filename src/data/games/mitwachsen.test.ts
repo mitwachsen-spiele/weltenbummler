@@ -48,7 +48,7 @@ describe('Gegenden und Tore', () => {
     expect(realmOfAnimal('hoehle:hase')).toBe('hoehle');
   });
 
-  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, das Lavator Pünktchen, das Tor im Spechtbaum der alte Specht, das Sandtor die Erdmännchen, alle anderen gehen nie auf', () => {
+  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, das Lavator Pünktchen, das Tor im Spechtbaum der alte Specht, das Sandtor die Erdmännchen, das Muscheltor die Otter, alle anderen gehen nie auf', () => {
     expect(keyOf('eis')).toBe('pinguin');
     expect(gateOfKey('pinguin')).toBe('eis');
     expect(keyOf('hoehle')).toBe('tok');
@@ -60,7 +60,9 @@ describe('Gegenden und Tore', () => {
     expect(gateOfKey('specht')).toBe('wald');
     expect(keyOf('sand')).toBe('erdmaennchen'); // seit der Freischaltung der Wüste (Aufgabe 14 von #217): die Erdmännchen
     expect(gateOfKey('erdmaennchen')).toBe('sand');
-    for (const g of GATES.filter((t) => !['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'].includes(t.id)))
+    expect(keyOf('wasser')).toBe('otter'); // seit der Freischaltung der Wasserwelt (W12 von #235): die Otter
+    expect(gateOfKey('otter')).toBe('wasser');
+    for (const g of GATES.filter((t) => !['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'].includes(t.id)))
       expect(keyOf(g.id), g.id).toBeUndefined();
   });
 });

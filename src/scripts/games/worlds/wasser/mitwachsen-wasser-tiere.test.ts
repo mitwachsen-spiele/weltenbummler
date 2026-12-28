@@ -16,7 +16,7 @@ import {
   speciesOf,
   type Point,
 } from '../../../../data/games/mitwachsen';
-import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryLive, withoutLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import {
   KOKOS_EATERS,
@@ -429,13 +429,9 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
     const w = worldOf(1, PACKS);
     expect([...w.spawns.keys()].filter((id) => id.startsWith('wasser:'))).toEqual([]);
     expect(initialState(w, {}).animals.some((a) => a.id.startsWith('wasser:'))).toBe(false);
-    tryLive('wasser', false);
-    try {
-      const off = createWorld(2, [...PACKS, WASSER_PACK]);
-      expect([...off.spawns.keys()].filter((id) => id.startsWith('wasser:'))).toEqual([]);
-    } finally {
-      tryLive('wasser');
-    }
+    // ohne Schalter (seit W12 an, zum Vergleich zurückgehalten): auch mit ihrem Paket keine Wohnorte
+    const off = withoutLive('wasser', () => createWorld(2, [...PACKS, WASSER_PACK]));
+    expect([...off.spawns.keys()].filter((id) => id.startsWith('wasser:'))).toEqual([]);
   });
 });
 

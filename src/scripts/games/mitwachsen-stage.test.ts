@@ -290,16 +290,19 @@ describe('mit Stufe 3 ändert sich nichts', () => {
   // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts und mitwachsen-wald-live.test.ts: Die Stufe baut keine Welt
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
-    [1, 'a3cf57cb'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
+    [1, '5d07e200'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
-    [42, 'b4c8fa1e'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
+    [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt und Grotte: derselbe Abdruck', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
   it('Seed 7 ohne Pakete: derselbe Abdruck', () => {
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
-    expect(printOf(bareOf(7))).toBe('69cfb8cb');
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 69cfb8cb)
+    expect(printOf(bareOf(7))).toBe('dba50ee7');
   });
 
   it.each([1, 42])(

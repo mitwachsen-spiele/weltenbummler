@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W6 (Orte, die antworten), W7 (Muschelrutsche), W8 (Glasbodenboot), W10b (Muschelboot) und W11 (Öffnen) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: für Jonas freigeschaltet, live seit 28.12.2026 (`WASSER_LIVE` an, W12; vom Vater am 27.12.2026 entschieden: „wasserwelt komplett bauen und anschalten“). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W6 (Orte, die antworten), W7 (Muschelrutsche), W8 (Glasbodenboot), W10b (Muschelboot), W11 (Öffnen) und W12 (Schalter an) gebaut. Offen sind die Messung auf Jonas' Tablet (vorbereitet in [wasserwelt-messen.md](wasserwelt-messen.md)) und der Spieltest mit ihm (unten, „W12“).** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -20,7 +20,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 
 ### Feste Regeln für jede Lieferung
 
-- Für das Kind ändert sich nichts, solange `WASSER_LIVE` aus ist (Abdruck-Test `mitwachsen-wasser-live.test.ts`). Freigeschaltet wird zuletzt (W12), erst wenn `SAND_LIVE` an ist (seit 25.12.2026).
+- Für das Kind ändert sich nichts, solange `WASSER_LIVE` aus ist (Abdruck-Test `mitwachsen-wasser-live.test.ts`). Freigeschaltet wird zuletzt (W12), erst wenn `SAND_LIVE` an ist (seit 25.12.2026). **Seit W12 (28.12.2026) an.**
 - Fahrten so geschmeidig wie Zug und Schlitten, ruhiger Ton, nichts im Takt, Gold nur für Aktionen, eigene Grafik, 2D und 3D. Sichtbares wird im echten Spiel geprüft.
 - Je Lieferung ein Branch `feat/235-wasser-<n>`; Gate ist die Pipeline auf GitHub, lokal nur die schnellen Prüfungen. Höchstens zwei Bau-Agenten gleichzeitig.
 
@@ -40,7 +40,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | W10a | Umbau | Weg und Öffnungsfahrt des Seglers allgemein ins gemeinsame Modul für Pakete; Segler-Tests bleiben grün | Wüste Aufgabe 10 |
 | W10b | Muschelboot | Pendel und Öffnungsfahrt von 7 Bett-Arten, Mess- und Nachbesserungsrunde für enge Kurven | W10a, W1 |
 | W11 | Öffnen (**gebaut**, unten) | Otter, `GATES`, `CARRIER`, `OPENING`; Muschel auf der Decke, Wellensteine, neue Tor-Geschichte | W10b |
-| W12 | Messen und Schalter an | Messen auf Jonas' Tablet, Spec und Doku, `WASSER_LIVE` an | alle, `SAND_LIVE` an |
+| W12 | Messen und Schalter an (**gebaut**, live seit 28.12.2026, unten) | Messen auf Jonas' Tablet (vorbereitet, misst der Vater), Spec und Doku, `WASSER_LIVE` an | alle, `SAND_LIVE` an |
 
 ## W0: Platz und Schalter (#235, 25.12.2026)
 
@@ -48,7 +48,7 @@ Für das Kind ändert sich nichts: `WASSER_LIVE` ist aus, das Muscheltor geht ni
 
 ### Schalter und Gegend
 
-- `src/data/games/mitwachsen-live.ts`: `LIVE_IDS` = `wolken`, `lava`, `wald`, `sand`, `wasser`; `WASSER_LIVE` ist aus (bis W12). `liveOn('wasser')`, `tryLive('wasser')` wie bei den anderen Welten.
+- `src/data/games/mitwachsen-live.ts`: `LIVE_IDS` = `wolken`, `lava`, `wald`, `sand`, `wasser`; `WASSER_LIVE` war bis W11 aus, seit W12 (28.12.2026) ist er an. `liveOn('wasser')`, `tryLive('wasser')` wie bei den anderen Welten.
 - Entwickler-Schalter `?entwickler=wasser`: schaltet `WASSER_LIVE` nur für diese Seite an (`livesIn`), holt das Paket der Wasserwelt (`LOADERS.wasser`, `worlds/wasser/`) und speichert nichts. Bis W1 hat die Wasserwelt keine Welt und kein Pfahlhaus: Die Figur wacht im Bett der Lichtung auf, hinter dem Muscheltor liegt ihr Platz (am Ende des Gangs eine Klippe), das Tor bleibt zu, auch mit `&tor=1`.
 - Gegend `wasser` in `REGION_IDS`/`REGIONS` hinter dem Garten oben (#255 X1b) und vor `hoehle` (`WASSER_REGION` in `src/data/games/mitwachsen-wasser.ts`): zwischen Wüste und Höhle, wie das Konzept es will; Pyramide und Garten (Gegenden in einer Gegend ohne eigenen Platz) bleiben davor. Name „Wasserwelt“, noch ohne Tiere (die acht Arten kommen mit W5), `live: 'wasser'`, `aside` 5, `asideFrom` 4, `yields` und `wayClear` wie die Wüste. Platzhalter für das Zuhause (`HOMES.wasser`, Tröge bei (−4, 3) und (4, 3), Unterstand hinter dem Bett), Verteilung der Tiere (`SCATTER`, `SPREAD`) und Funken (`SPARKS.wasser`: Glanz, Weiß und Muschelrosa aus den Farben des Muscheltors, kein Gold); W4 baut das Zuhause.
 - `OPENING`: Kein früherer Bote fragt nach Arten der Wasserwelt (`wasser` steht in jeder Liste); für die Otter zählt jede Welt außer ihr (`OPENING.wasser` = `['wasser']`). Die genaue Bedingung („alle Arten der Wüste getroffen“) bringt W11.
@@ -844,9 +844,54 @@ Alles pentatonisch, nichts im Takt.
 ### Offen
 
 - Strecken vorab beim Build rechnen (heute in der Nacht vor der Öffnung, siehe W10b).
-- Bildrate und Ablauf auf Jonas' Tablet messen, Schalter an (W12, Vater).
+- Bildrate und Ablauf auf Jonas' Tablet messen (Vater, vorbereitet in W12); Schalter an (W12, erledigt).
 - Text der Tor-Geschichte vom Vater freigeben lassen.
 
 ### Tests
 
 `mitwachsen-otter.test.ts` (neu, im Kern: Schlüssel und Auslöser, Spielstand, je Bett-Art Nacht und Morgen, früh einsteigen, anderes Bett, spät und am Abend, nicht vor der Wüste, Wolkenbett, je Bett-Art die ganze Fahrt bis an den Halt am Strand, jede Reihenfolge der Steine, Ziel eines Pfeils, Neuladen mitten im Ritual, zu Fuß, Töne und Farben, Lage der Steine für alle Betten und nicht im Schatten des Tors). Angepasst: `mitwachsen-stories.test.ts`, `mitwachsen.test.ts`, `mitwachsen-wasser-live.test.ts` (Tor), `mitwachsen-dev.test.ts` (alle sieben Betten), `mitwachsen-wasser-tiere.test.ts` (Modelle der Otter), Listen der Töne in `sand-toene.test.ts` und `wald-toene.test.ts`.
+
+## W12: Messen und Schalter an (#235, 28.12.2026)
+
+Entscheidung des Vaters am 27.12.2026: „wasserwelt komplett bauen und anschalten“. Muster war Aufgabe 14 der Wüste ([wuestenwelt.md](wuestenwelt.md)). `WASSER_LIVE` ist an; die freie Fläche bleibt bei „mit“ (Standard).
+
+### Gebaut
+
+- **Schalter an** (`src/data/games/mitwachsen-live.ts`): Das Muscheltor öffnen die Otter nach der Wüste (`opens` als Getter: `{ key: 'otter', after: 'sand' }`), die Gegend `wasser` hat ihren Platz hinter dem Garten oben, vor der Grotte.
+- **Alte Spielstände** ohne Migration und ohne neues Format: Wer nach der Wüste schon jede Art vor der Wasserwelt getroffen hat, bekommt das Paket der Wasserwelt schon vor dem Tor (`wasserWanted`) und die Otter beim nächsten Einschlafen in irgendeinem Bett (W11). Im Browser gesehen, 2D und 3D, Seed 1: Tor zu, rosa Muschel auf der Decke, morgens Otter und Muschelboot am Bett, Fahrt, Wellensteine, Wand sinkt, Ankunft am Strand, nach dem Neuladen bleibt das Tor offen; keine Fehler.
+- **Tests, die die Wasserwelt als „aus“ nahmen**, nehmen dafür jetzt die Pilzwelt (Tor, das nie aufgeht) oder halten sie mit `withoutLive('wasser', …)` zurück (Vergleich ohne). `tryLive('wasser', false)` nimmt nur den Blick hinein zurück, schaltet eine freigeschaltete Welt aber nicht ab.
+
+### Die Abdrücke (bewusst neu gesetzt)
+
+Feld für Feld verglichen (Seeds 1, 2, 7, 16, 28, 42, 96, 123, 320, 339, 367, 588, 640, 861, Welt des Kindes und nackte Welt): Es ändern sich genau die **27 Felder Klippe am Ende des Gangs hinter dem Muscheltor** (im Land der Wasserwelt, wo ohne Paket der Rand liegt) und `World.worlds` bekommt `wasser`. Spawn, Steine, Portale, Wegsteine und Zuhause bleiben. In 15 Seeds (48, 125, 209, 408, 539, 566, 628, 660, 705, 745, 786, 788, 837, 851, 874) **rückt die Grotte** samt Gleis weiter hinaus (Grotten-Liste aus W1, Abschnitt oben); in 48 ändern sich so 1128 Felder, alle in der Wasserwelt (wo vorher die Grotte lag) oder in der Grotte und an ihrem Gleis. Keine andere Welt bewegt sich. Jeder neue Abdruck steht mit „#235 W12: Wasserwelt freigeschaltet …“ und dem alten Wert im Test. Die alten Abdrücke ohne Wasserwelt prüfen `mitwachsen-wasser-live.test.ts` und die Tests der Welt vor der Wüste weiter mit `withoutLive`.
+
+Geprüft über 900 Seeds mit allen Paketen: Jede Grotte bleibt zu Fuß erreichbar und behält ihr Gleis bis Bahnhof Fledermaus; keine Lage stößt an eine andere.
+
+### Gemessen
+
+Bau im Container (`npm run build`, dann `verify:bundles` und `verify:pwa`):
+
+| Was | gemessen | Grenze | Luft |
+| --- | --- | --- | --- |
+| Welt-Paket Wasser (samt 3D) | 153,4 KB | 168,5 KB | 9 % |
+| Spiel beim Laden (`index.html`) | 309,1 KB | 339,1 KB | 9 % |
+| vorab gespeichert ohne Three.js | 1855,0 KiB | 1919,1 KiB | 3,3 % |
+
+Überall mehr als 3 % Luft: Nach der Regel (anheben erst unter 3 %, dann auf gemessen + 10 %) bleibt jede Grenze, wie sie ist.
+
+**Messen auf Jonas' Tablet** ist vorbereitet und gehört dem Vater: Anleitung [wasserwelt-messen.md](wasserwelt-messen.md) (Adressen mit `&messen=1`, Stellen: Bett, See, Rutsche, Glasbodenboot, Muschelboot, Öffnung; Welt-Code gegen die Grotten-Liste). Die See-Probe (`&probe=glanz`) bleibt, bis dort gemessen ist.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Längere Wege zur Grotte** in den 15 Seeds: wie in W1 entschieden („so lassen“, Option 1); der Vater hat nichts anderes gesagt. Längster Boden-Weg in 1 bis 300: 95 Felder (Seed 209).
+2. **Kein neues Format, keine Migration** (Spielstände dürfen verloren gehen, sie gehen aber nicht).
+
+### Offen
+
+- Messen auf Jonas' Tablet (Vater) nach [wasserwelt-messen.md](wasserwelt-messen.md); zeigt sich dort etwas, die Rückfälle aus W3 (tiefes Wasser undurchsichtig) und W7 (Spirale kürzen).
+- Text der Tor-Geschichte vom Vater freigeben lassen (aus W11).
+- Spieltest mit Jonas.
+
+### Tests
+
+`mitwachsen-wasser-live.test.ts` (umgebaut wie bei der Wüste: Schalter an, neue Abdrücke mit Schalter, alte ohne über `withoutLive`, Feld für Feld nur im Land der Wasserwelt oder an der Grotte), `mitwachsen-otter.test.ts` („Freigeschaltet: das Muscheltor geht für das Kind auf, über Schlaf, und bleibt gespeichert“, ohne Schalter), Browser-Test „Spiel: Wasserwelt für das Kind – nach der Wüste kommen die Otter beim Einschlafen, gespeichert, ohne Fehler“. Neue Abdrücke in den Tests der anderen Welten (`-live`, `stage`, `wegweiser`); `mitwachsen-abstand-ferne.test.ts` jetzt samt Wasserwelt, `mitwachsen-welten-ferne.test.ts` hält Wüste und Wasserwelt zurück. Angepasst: `behind`, `dev`, `guide`, `state`, `world`, `mitwachsen.test.ts`, `wasser-tiere`, `kessel` (Durchgänge samt Muscheltor).

@@ -56,8 +56,8 @@
 // Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald`, sonst die Lichtung),
 // daneben liegt am Morgen der Sandhügel mit dem Segler (am Wolkenbett am Fuß der Treppe, Glitzi fliegt hin); mit
 // `&abend=1` kamen sie schlafend. (Die Bildraten-Probe der Sturmglocke, `&probe=sturm`, gibt es seit #217 Aufgabe 11
-// nicht mehr: Die echte Glocke steht um die Pyramide.) Die Wasserwelt (`wasser`, hinter `WASSER_LIVE`, #235, aus bis
-// W12): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und speichert nichts; seit W1 (Grundriss) wacht
+// nicht mehr: Die echte Glocke steht um die Pyramide.) Die Wasserwelt (`wasser`, `WASSER_LIVE`, #235, seit W12
+// an): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und speichert nichts; seit W1 (Grundriss) wacht
 // die Figur im Bett am Pfahlhaus auf, das Muscheltor bleibt zu (Schlüssel erst mit W11); mit `&tor=1` (#235 W10b) ist es
 // offen (`devGates`), und die Fahr-Engine kommt mit: Das Muschelboot pendelt zwischen Strand und Lichtung. Mit
 // `&otter=1` (#235 W11) sind die Otter fällig: wie mit `?entwickler=sand&erdmaennchen=1`, dazu das Sandtor offen (die

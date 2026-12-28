@@ -63,8 +63,10 @@ describe('Gegend `eisgrotte` (Geheimort an der Stelle weit weg)', () => {
 describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-garten-live.test.ts, hier dazu mit dem Paket der Eisgrotte
   it.each([
-    [1, 'a3cf57cb'],
-    [42, 'b4c8fa1e'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
+    [1, '5d07e200'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
+    [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Eisgrotte', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, EISGROTTE_PACK]))).toBe(print);
   });
@@ -72,9 +74,12 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
   // dieselben Abdrücke wie „mit allen Paketen“ in mitwachsen-garten-live.test.ts: seit #234 P11 (26.12.2026) ist die
   // Pyramide an und mit ihrem Paket in der Liste gebaut (vorher 2c4f399f, 38ea1070, 279235b3)
   it.each([
-    [7, '17e37781'],
-    [861, 'd02bdf4e'],
-    [367, 'f5f79232'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
+    [7, '4af8a0dc'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d02bdf4e)
+    [861, '1d28f091'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
+    [367, 'dc3f66af'],
   ])('Seed %i mit allen Paketen samt Wüste, Pyramide, Garten und Eisgrotte, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
   });
@@ -83,9 +88,12 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
   // Eisgrotte in der Liste dieselben Abdrücke wie vor #234 P11, also ändert die Eisgrotte ohne Schalter dort nichts
   const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
   it.each([
-    [7, '2c4f399f'],
-    [861, '38ea1070'],
-    [367, '279235b3'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
+    [7, '5e8a9f2a'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
+    [861, 'cf798f88'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
+    [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Eisgrotte, ohne Pyramide', (seed, print) => {
     expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, EISGROTTE_PACK], BUILT))).toBe(print);
   });

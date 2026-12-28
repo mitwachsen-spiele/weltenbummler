@@ -74,20 +74,32 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
  * der Wüste dazu
  */
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
-  [7, 'febd4bc7'],
-  [861, 'ae8dc099'],
-  [28, 'd4141121'],
-  [96, '9fe5a4eb'],
-  [320, '1f79feeb'],
-  [367, '815e8d9e'],
-  [640, '76123f51'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher febd4bc7)
+  [7, '2062beea'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher ae8dc099)
+  [861, 'ad926912'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d4141121)
+  [28, '331a31da'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 9fe5a4eb)
+  [96, 'e779aa39'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 1f79feeb)
+  [320, 'ede7747b'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 815e8d9e)
+  [367, '0427b09b'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 76123f51)
+  [640, '7c785ca9'],
 ];
 /** Dieselbe Welt samt dem Paket der Wüste (ihre Welt mit Oase, Pyramide und Sandbergen): 7, 320 (schmaler Steg) und 367 */
 const SAND_LIVE_PRINTS: readonly (readonly [number, string])[] = [
-  [7, '2c4f399f'],
-  [320, '4fccbce4'],
-  [367, '279235b3'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
+  [7, '5e8a9f2a'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 4fccbce4)
+  [320, '2199e3b8'],
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
+  [367, 'b0b08978'],
 ];
+/** Die Welt von vor der Freischaltung der Wüste: Wüste und die spätere Wasserwelt (#235 W12) zurückgehalten */
+const before = <T>(run: () => T): T => withoutLive('wasser', () => withoutLive('sand', run));
 /** Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 28 und 367 mit gerückter Grotte */
 const MOVED_SEEDS = [1, 2, 28, 367] as const;
 
@@ -167,24 +179,30 @@ describe('mit SAND_LIVE (Freischaltung, Aufgabe 14): die Welt des Kindes, bewuss
   // (ohne Paket eine Klippe); bis Aufgabe 13 standen hier die Abdrücke ohne Schalter (unten, mit `withoutLive`)
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
-    [1, 'a3cf57cb'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
+    [1, '5d07e200'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
-    [42, 'b4c8fa1e'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
+    [42, 'f2833ed9'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 2d5bb6e3)
-    [48, '1e92a242'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu, die Grotte rückt (vorher 1e92a242)
+    [48, '7619a48d'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher a82d5615)
-    [123, 'fd578614'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher fd578614)
+    [123, 'b0becff5'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
-  it.each([[7, '69cfb8cb']])('Seed %i ohne Pakete', (seed, print) => {
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 69cfb8cb)
+  it.each([[7, 'dba50ee7']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 61bfe28d)
-  it.each([[1, 'd22f3a3e']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d22f3a3e)
+  it.each([[1, '92514a11']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 
@@ -200,16 +218,17 @@ describe('mit SAND_LIVE (Freischaltung, Aufgabe 14): die Welt des Kindes, bewuss
 });
 
 describe('ohne SAND_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor der Freischaltung, Feld für Feld', () => {
-  // die Abdrücke bis Aufgabe 13, auf origin/main gemessen (00d1647); zurückgehalten ist die Wüste wieder ganz weg
+  // die Abdrücke bis Aufgabe 13, auf origin/main gemessen (00d1647); zurückgehalten ist die Wüste wieder ganz weg. Seit
+  // #235 W12 ist auch die Wasserwelt an; sie kam erst nach der Wüste und ist hier mit zurückgehalten (`before`)
   it.each(CHILD_PRINTS)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
-    expect(withoutLive('sand', () => printOf(createWorld(seed, CHILD, BUILT)))).toBe(print);
+    expect(before(() => printOf(createWorld(seed, CHILD, BUILT)))).toBe(print);
   });
 
   // das Paket der Wüste ändert ohne Schalter nichts: Es baut nur, wenn die Gegend Platz hat (Aufgabe 2)
   it.each(CHILD_PRINTS.filter(([seed]) => [7, 320, 367].includes(seed)))(
     'Seed %i mit allen Paketen samt dem der Wüste: derselbe Abdruck',
     (seed, print) => {
-      expect(withoutLive('sand', () => printOf(createWorld(seed, WITH_SAND, BUILT)))).toBe(print);
+      expect(before(() => printOf(createWorld(seed, WITH_SAND, BUILT)))).toBe(print);
     },
   );
 

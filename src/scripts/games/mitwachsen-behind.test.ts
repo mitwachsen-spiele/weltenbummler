@@ -22,10 +22,11 @@ const fakePack = (id: WorldPack['id'], gate: WorldPack['gate']): WorldPack => {
 };
 
 describe('Was hinter dem Gang eines Tors liegt (behind)', () => {
-  // seit #217 Aufgabe 14 geht das Sandtor auf (vorher stand hier 'sand'); die Wasserwelt hat noch keine Welt
+  // seit #217 Aufgabe 14 geht das Sandtor auf (vorher stand hier 'sand'), seit #235 W12 das Muscheltor (vorher 'wasser');
+  // das Pilztor hat keine Welt
   it('ohne Paket hinter einem Tor ohne Welt, das nie aufgeht: nichts gebaut, die Karte bleibt, wie sie ist', () => {
     const map = new Map<string, Cell>();
-    const b = behind(undefined, 1, GANG, everywhere, passage, map, 'wasser');
+    const b = behind(undefined, 1, GANG, everywhere, passage, map, 'pilze');
     expect(b.built).toBe(false);
     expect(map.size).toBe(0);
     expect(b.realm.size).toBe(0);
@@ -68,9 +69,10 @@ describe('Was hinter dem Gang eines Tors liegt (behind)', () => {
     const hoehle = behind(fakePack('hoehle', 'hoehle'), 1, GANG, everywhere, passage, new Map(), 'hoehle');
     expect(hoehle.stones).toEqual([['hoehle-offen', [2, 20]]]);
     expect(hoehle.built).toBe(true);
-    // ein Tor ohne zweite Fassung: dann kein Stein mit Geschichte (seit #217 Aufgabe 14 hat das Sandtor eine)
-    const wasser = behind(fakePack('eis', 'wasser'), 1, GANG, everywhere, passage, new Map(), 'wasser');
-    expect(wasser.stones).toEqual([]);
+    // ein Tor ohne zweite Fassung: dann kein Stein mit Geschichte (seit #217 Aufgabe 14 hat das Sandtor eine, seit #235 W11
+    // das Muscheltor; vorher stand hier 'wasser')
+    const pilze = behind(fakePack('eis', 'pilze'), 1, GANG, everywhere, passage, new Map(), 'pilze');
+    expect(pilze.stones).toEqual([]);
   });
 });
 

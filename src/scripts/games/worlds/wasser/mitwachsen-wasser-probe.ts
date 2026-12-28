@@ -8,8 +8,8 @@
 // aufblitzen und verlöschen (je eines auf etwa 27 Feldern See), und Schaum am Ufer (ein Fleck auf jedem dritten Feld des
 // Ufers), beides in festen Stufen mit eigener Phase je Stelle (nichts im Gleichschritt, keine Töne). Bei reduzierter
 // Bewegung und „Kamera bewegen: aus“ steht es still. Nur mit dem Entwickler-Schalter `?entwickler=wasser&probe=see|glanz`
-// (`probeOf`): Das Paket der Wasserwelt holt das Spiel für das Kind nie (`WASSER_LIVE` aus, das Muscheltor hat keinen
-// Schlüssel), und ohne `probe` liefert es nichts. Gemessen mit `node scripts/measure-wasser.ts` (nach dem Build). Farben
+// (`probeOf`): Ohne beides zeichnet sie nichts, auch seit das Spiel das Paket der Wasserwelt für das Kind holt
+// (`WASSER_LIVE` seit W12 an). Gemessen mit `node scripts/measure-wasser.ts` (nach dem Build). Farben
 // aus dem Kern (`GAME_COLORS.water`, `waterLight`), Schaum und Glanz weiß; W1 und W3 ersetzen die Probe durch den echten
 // See.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)

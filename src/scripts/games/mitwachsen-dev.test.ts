@@ -351,7 +351,9 @@ describe('Entwickler-Schalter', () => {
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
-    expect(keyOf('wasser')).toBeUndefined(); // seit #217 Aufgabe 14 öffnen die Erdmännchen das Sandtor (vorher 'sand')
+    // seit #217 Aufgabe 14 öffnen die Erdmännchen das Sandtor (vorher 'sand'), seit #235 W12 die Otter das Muscheltor
+    // (vorher 'wasser')
+    expect(keyOf('pilze')).toBeUndefined();
   });
 });
 
