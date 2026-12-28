@@ -256,6 +256,15 @@ describe('Pilzwall: Bild', () => {
       [[12, -38], 'blau'],
     ];
     for (const [at, farbe] of want) expect(hutAt(at, 0, 0), at.join(',')).toBe(farbe);
+    // die Zonen selbst bei jedem Versatz der Grenzen je Feld (bis 10°); die Hüpfhutwiese seit PZ4 ganz im Roten (vorher
+    // lag sie bei 151° im Orangen)
+    const zones: [readonly [number, number], HutFarbe][] = [
+      [PILZE.places.huepfhuete.at, 'rot'],
+      [PILZE.places.tanzkreis.at, 'orange'],
+      [PILZE.pond.at, 'blau'],
+    ];
+    for (const [at, farbe] of zones)
+      for (let x = 0; x < 30; x++) expect(hutAt(at, x, 0), `${at.join(',')} (${x})`).toBe(farbe);
     expect(hutAt(undefined, 3, 4)).toBe('blau'); // am Erdpfad vom Gang: blau wie der Pilzhut am Tor
     expect(hutOf({ color: C.hut.orange.cap[0] })).toBe('orange');
     expect(hutOf({})).toBe('blau');

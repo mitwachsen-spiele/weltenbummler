@@ -5,7 +5,9 @@
 // PZ2 (Rand Pilzwall): Riesenpilze Stiel an Stiel mit der Moosbank davor (mitwachsen-pilzwall-look.ts), vor Figur und
 // Tieren durchscheinend (`crowns`, wie Sandberge und Riff). PZ3 (Zuhause): der Schirmpilz über dem Pilzbett, die
 // Erdbeerbüsche und die Tröge aus hohlen Pilzhüten (mitwachsen-pilze-home-look.ts, `decos`, mit weichem Fleck `foot`) und
-// das Pilzbett (`bedFrame`).
+// das Pilzbett (`bedFrame`). PZ4 (Pilze und Füllung): die Riesenpilze der Fläche, auf ihrem Feld der Stiel, der Hut als
+// großes Ding über mehrere Reihen (`wide`), über Figur und Tieren durchscheinend (`crowns`); die kleinen Pilze auf dem Moos
+// (mitwachsen-pilze-riesen-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -14,6 +16,7 @@ import { HOME_DECOS, homeBoxes, homeFoot } from './mitwachsen-pilze-home-look';
 import { probeBodies, type PilzProbe } from './mitwachsen-pilze-probe';
 import { PILZE_DECOS, pilzBoxes } from './mitwachsen-pilze-look';
 import { pilzwallDeco } from './mitwachsen-pilzwall-look';
+import { RIESEN_WIDE, kleinBoxes, stielBoxes } from './mitwachsen-pilze-riesen-look';
 
 /** Dinge des Pilzwalds: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => pilzBoxes(c, x, y);
@@ -26,8 +29,11 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...Object.fromEntries(PILZE_DECOS.map((d) => [d, look])),
     pilzwall: pilzwallDeco, // der Pilzwall am Rand: Riesenpilze Stiel an Stiel, davor die Moosbank (PZ2)
     ...Object.fromEntries(HOME_DECOS.map((d) => [d, homeDeco])), // Schirmpilz, Erdbeerbüsche, Tröge (PZ3)
+    riesenpilz: (_world, c, x, y) => stielBoxes(c, x, y), // Stiel eines Riesenpilzes; den Hut zeichnet `wide` (PZ4)
+    pilzchen: (_world, c, x, y) => kleinBoxes(c, x, y), // kleine Pilze auf dem Moos (PZ4)
   },
-  crowns: true, // Pilze des Pilzwalls vor Figur und Tieren scheinen durch (PZ2, wie Sandberge und Riff)
+  wide: RIESEN_WIDE, // die Hüte der Riesenpilze, sortiert in der Reihe ihrer Vorderkante (PZ4)
+  crowns: true, // Pilze des Pilzwalls und Hüte der Riesenpilze vor Figur und Tieren scheinen durch (PZ2, PZ4)
   ground: () => null,
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)

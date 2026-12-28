@@ -223,6 +223,8 @@ export type Deco =
   | 'erdbeerbusch' // kleiner Busch mit Walderdbeeren im Pilzwald: Hineinlaufen legt Walderdbeeren in den Korb, sie wachsen langsam nach (fest, #298 PZ3)
   | 'huttrog' // Futtertrog aus einem hohlen Pilzhut am Pilzbett (Futter: Walderdbeeren aus dem Korb, fest, #298 PZ3)
   | 'hutschale' // Wasserschale aus einem hohlen Pilzhut am Pilzbett (Wasser aus dem Eimer, fest, #298 PZ3)
+  | 'riesenpilz' // Stiel eines Riesenpilzes auf der Fläche des Pilzwalds (fest; trägt im Bild den Hut über den Feldern ringsum, Größe in `note`, Hutfarbe in `color`, #298 PZ4)
+  | 'pilzchen' // kleine Pilze auf dem Moos des Pilzwalds (flach, begehbar, nur Zierde; Zahl in `note`, Hutfarbe in `color`, #298 PZ4)
   | 'weltenpilz' // Stiel des Weltenpilzes in der Mitte des Pilzwalds (fest; Platzhalter bis PZ5, dort Rampe und begehbarer Hut)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
@@ -233,7 +235,7 @@ export type Cell = {
   h: number; // Oberkante in Ebenen: Wasser 0, Boden 1, Hügel bis 3
   ground: Ground;
   deco: Deco | null;
-  color?: string; // Blumenfarbe; Pilzwald: Seite des Huts eines Riesenpilzes im Pilzwall (#298 PZ2, worlds/pilze/mitwachsen-pilzwall.ts)
+  color?: string; // Blumenfarbe; Pilzwald: Seite des Huts eines Riesenpilzes im Pilzwall (#298 PZ2, worlds/pilze/mitwachsen-pilzwall.ts), auf der Fläche und der kleinen Pilze (PZ4)
   region: RegionId | 'wild' | 'border'; // border: Fels, Zaun oder Wasser zwischen Gegenden
   solid: boolean; // Deko versperrt das Feld (Baum, Busch, Fischkiste, Pilzbeet, Schneehaufen, Fels, Zaun, Bett, Tafel)
   gate?: GateId; // Tor oder Brücke: begehbar, sobald offen
@@ -250,7 +252,7 @@ export type Cell = {
   shade?: number; // Farbfleck im Boden: −1 dunkler … +1 heller (große, weiche Flecken)
   tint?: string; // Farbe, mit der Gras und Blätter auf der Lichtung getönt sind (Stimmung der Richtung)
   story?: StoryId; // Klangstein dieser Geschichte
-  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens; Wüstenwelt: Höhe eines Sandbergs über seinem Boden in Zehnteln eines Blocks (#217 Aufgabe 2b, worlds/sand/mitwachsen-sand-berg.ts); Ton eines Klangkrugs (0 … 4), welcher Halt der Dattelbahn, auf Dünen 1 der Kamm der singenden Düne und 2 der Gipfel der großen Düne, auf der Pyramide 1 die Tür hinter der Türnische (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts); Wasserwelt: Höhe eines Felsens des Riffs (#235 W2); Pilzwald: Höhe eines Riesenpilzes im Pilzwall bis zur Oberkante seines Huts in Zehnteln eines Blocks (#298 PZ2)
+  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens; Wüstenwelt: Höhe eines Sandbergs über seinem Boden in Zehnteln eines Blocks (#217 Aufgabe 2b, worlds/sand/mitwachsen-sand-berg.ts); Ton eines Klangkrugs (0 … 4), welcher Halt der Dattelbahn, auf Dünen 1 der Kamm der singenden Düne und 2 der Gipfel der großen Düne, auf der Pyramide 1 die Tür hinter der Türnische (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts); Wasserwelt: Höhe eines Felsens des Riffs (#235 W2); Pilzwald: Höhe eines Riesenpilzes im Pilzwall bis zur Oberkante seines Huts in Zehnteln eines Blocks (#298 PZ2), Größe eines Riesenpilzes auf der Fläche (0 … 2) und Zahl der kleinen Pilze eines Felds (1 … 3, PZ4)
   swell?: number; // Wüstenwelt: weiche Düne (#217 Review B): Die Ansichten zeichnen die Säule des Felds nur bis zu dieser Höhe (Blöcke), darüber legt das Paket der Welt einen glatten Hang (`View2D.swell`, `View3D.swell`; worlds/sand/mitwachsen-sand-duene.ts); Gehen, Stehen und Höhe der Wesen zählen weiter nach `h`
   crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, dunkle Kruste mit Glutfugen in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
   trail?: true; // Rundweg: Lava-Welt Platte des Rundwegs um den Glutsee (#125 Aufgabe 2; helle Basaltplatten, `TRAIL`), Wald-Welt Ringweg um den Riesenbaum (#147 Aufgabe 2; Laub und Sand, `WALD_RING`), Wüstenwelt Sandspur und Ringweg (#217 Review B; heller Pfad, `SAND_TRAIL`); begehbar, in 2D, 3D und auf der Karte gleich (mitwachsen-ground-2d.ts)

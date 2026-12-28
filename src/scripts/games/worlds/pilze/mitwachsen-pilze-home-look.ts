@@ -69,9 +69,10 @@ export const SCHIRM = {
 
 /**
  * Eine Lage des Huts mit abgeschnittenen Ecken aus drei Quadern, die einander nicht überlappen (in 3D kein Flackern, in
- * 2D keine doppelte Deckkraft): die Mitte über die ganze Tiefe, links und rechts je ein Streifen, `cut` kürzer
+ * 2D keine doppelte Deckkraft): die Mitte über die ganze Tiefe, links und rechts je ein Streifen, `cut` kürzer. Alles
+ * `see` (mit Feinheit `fine`); auch die Hüte der Riesenpilze (PZ4, mitwachsen-pilze-riesen-look.ts) sind so gebaut
  */
-function rounded(
+export function rounded(
   x: number,
   y: number,
   z: number,
@@ -80,11 +81,12 @@ function rounded(
   h: number,
   [cx, cy]: readonly [number, number],
   tone: Tone,
+  fine?: Fine,
 ): Box[] {
   return [
-    q(x + cx, y, z, w - 2 * cx, d, h, tone, undefined, 'see'),
-    q(x, y + cy, z, cx, d - 2 * cy, h, tone, undefined, 'see'),
-    q(x + w - cx, y + cy, z, cx, d - 2 * cy, h, tone, undefined, 'see'),
+    q(x + cx, y, z, w - 2 * cx, d, h, tone, fine, 'see'),
+    q(x, y + cy, z, cx, d - 2 * cy, h, tone, fine, 'see'),
+    q(x + w - cx, y + cy, z, cx, d - 2 * cy, h, tone, fine, 'see'),
   ];
 }
 

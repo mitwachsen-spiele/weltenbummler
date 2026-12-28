@@ -7,9 +7,10 @@
 // mindestens zwei über jedem Feld, auf dem man steht (Regel am Rand, mitwachsen-wall.ts), dahinter steigt es zum Kamm, und
 // vor einem Feld, auf dem man steht, steigt es zur Kamera nur so steil wie die Sichtlinie in 2D. Die Hüte sind nach
 // Gegenden gruppiert (Konzept, Teil I „Risiken“: „Farben je Zone gruppieren, rot an der Hüpfwiese, blau am Teich, orange
-// am Tanzkreis“): Rund um die Mitte ein Drittel blau (Osten, am Tauteich), eines orange (Norden, am Tanzkreis), eines rot
-// (Westen, an der Hüpfhutwiese, bis links vom Tor); die Grenzen je Feld etwas versetzt. Rein und deterministisch (hängt nur
-// von der Lage in der Welt und im Grundriss ab), Teil des Welt-Pakets des Pilzwalds.
+// am Tanzkreis“): Rund um die Mitte blau im Osten (am Tauteich), orange im Norden (am Tanzkreis), rot im Westen (an der
+// Hüpfhutwiese, bis links vom Tor; seit PZ4 beginnt Rot schon bei 120°, so steht die ganze Hüpfhutwiese im Roten); die
+// Grenzen je Feld etwas versetzt. Rein und deterministisch (hängt nur von der Lage in der Welt und im Grundriss ab), Teil
+// des Welt-Pakets des Pilzwalds.
 // Muster: das Riff der Wasserwelt (worlds/wasser/mitwachsen-wasser-riff.ts, #235 W2).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald (PZ2: Rand Pilzwall)“)
 
@@ -86,11 +87,11 @@ export function wallHeightAt(world: WallWorld, c: Cell, x: number, y: number, v:
   return Math.max(h, needAt(world, c, x, y), foot);
 }
 
-/** Die drei Hutfarben im Uhrzeigersinn ab Osten, je ein Drittel um die Mitte (Grad, gegen den Uhrzeigersinn ab Osten) */
+/** Die drei Hutfarben ab Osten, je ein Bogen um die Mitte ab `from` (Grad, gegen den Uhrzeigersinn ab Osten) */
 const SECTORS: readonly (readonly [from: number, farbe: HutFarbe])[] = [
   [-75, 'blau'], // Osten am Tauteich, bis rechts vom Tor
   [45, 'orange'], // Norden am Tanzkreis
-  [165, 'rot'], // Westen an der Hüpfhutwiese, bis links vom Tor
+  [120, 'rot'], // Westen an der Hüpfhutwiese (151°, Grenze mitten zum Tanzkreis bei 81°), bis links vom Tor
 ];
 /** So weit (Grad) liegen die Grenzen der Farben je Feld versetzt: keine gerade Kante im Bild */
 const BLUR = 10;
