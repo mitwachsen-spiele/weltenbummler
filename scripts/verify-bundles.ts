@@ -378,15 +378,16 @@ export const RULES: Rule[] = [
       // `?entwickler=pilze&probe=…`), PZ1 der Grundriss (Vorplatz, Hauptweg und Ringweg, Stiel des Weltenpilzes,
       // Tauteich, Zonen) mit Platzhaltern im Bild, PZ2 der Pilzwall (Riesenpilze mit Moosbank, Höhe und Hutfarbe beim
       // Bau, Bild in 2D und 3D), PZ3 das Zuhause (Schirmpilz über dem Pilzbett, Hut- und Schalentrog,
-      // Erdbeerbüsche); hinter `PILZ_LIVE`, bis PZ11 nur per Entwickler-Schalter geholt
+      // Erdbeerbüsche), PZ4 die Riesenpilze und kleinen Pilze der Fläche; hinter `PILZ_LIVE`, bis PZ11 nur per
+      // Entwickler-Schalter geholt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 16,1 KB (16 441 Bytes, 28.12.2026, PZ3: das Zuhause, auf main mit Biberbau X6e; über der Grenze von 12,3 KB aus PZ2): Grenze nach
-    // gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder Lieferung nach der
-    // Regel)
-    budget: 17.8 * 1024,
+    // Gemessen 20,7 KB (21 171 Bytes, 28.12.2026, PZ4: Riesenpilze und kleine Pilze; über der Grenze von 17,8 KB aus
+    // PZ3): Grenze nach gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder
+    // Lieferung nach der Regel)
+    budget: 22.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

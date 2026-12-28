@@ -135,6 +135,35 @@ export const PILZE = {
     cap: 0.8,
     stalk: 0.4,
   },
+  // ——— Riesenpilze und kleine Pilze auf der Fläche (PZ4, worlds/pilze/mitwachsen-pilze-riesen.ts und -riesen-look.ts) ———
+  /**
+   * Die Riesenpilze der Fläche (Konzept, Teil B: „Keine Bäume: Die Pilze sind die Bäume“; Teil I „Leistung“: die Dichte
+   * der Pilz-Probe aus PZ0, ein Riesenpilz auf etwa 36 Feldern, „nicht dichter“). Je Block von `every` × `every` Feldern
+   * höchstens einer, an einer gewürfelten Stelle des Blocks; ein Stiel steht dort nur, wenn ringsum bis `free` Felder (auch schräg) Moos
+   * liegt: kein Weg, kein Wasser, kein Pilzwall, kein Busch, nichts aus dem Zuhause, keiner der Plätze späterer
+   * Lieferungen (Konzept, Teil I „Risiken“: „Mitte und Wege frei“). So reicht kein Hut über einen Weg, und kein Stiel
+   * stellt einen Durchgang zu. Zwei Stiele stehen mindestens `apart` Felder auseinander (auch schräg): Die Hüte
+   * berühren einander nie. Drei Größen (`sizes`): Unterkante des Huts über dem Boden (die Figur ist 1,5 hoch und geht
+   * darunter durch), halbe Breite des Huts in Feldern um die Mitte des Stiels (unter `free`: Der Hut bleibt über dem
+   * freien Moos) und Breite des Stiels
+   */
+  riesen: {
+    every: 6,
+    free: 2,
+    apart: 4,
+    sizes: [
+      { base: 1.9, half: 1.25, stalk: 0.42 },
+      { base: 2.2, half: 1.55, stalk: 0.5 },
+      { base: 2.5, half: 1.85, stalk: 0.58 },
+    ],
+  },
+  /**
+   * Die kleinen Pilze (Konzept: „viele kleine Pilze“; Probe PZ0: „kleine Pilze nur als Füllung und sparsam“): flach und
+   * begehbar, ein bis drei je Feld, auf freiem Moos. Ein Anteil `share` der Felder, am Fuß eines Riesenpilzes (bis
+   * `near` Felder um seinen Stiel) `giant`, vor dem Pilzwall (Nachbar ein Feld des Pilzwalls) `wall`; nie auf Weg,
+   * Zuhause, Klangstein oder in den Plätzen späterer Lieferungen, nie neben einem Erdbeerbusch
+   */
+  klein: { share: 0.03, giant: 0.14, wall: 0.1, near: 2 },
 } as const;
 
 /** Kennung eines Platzes im Pilzwald (`PILZE.places`) */
@@ -171,6 +200,15 @@ export const PILZE_COLORS = {
     stiel: ['#e6dccb', '#f3efe6'] as const,
     natter: ['#c7b294', '#d4c0a4'] as const,
     ring: ['#efe6d6', '#faf5ec'] as const,
+  },
+  /**
+   * Riesenpilze der Fläche (PZ4): die Lamellen unter dem Hut cremeweiß wie beim Schirmpilz, die Tupfen auf den roten
+   * Hüten (Konzept, Teil G: „Hut rot #c8323a, Tupfen #f3efe6“), die Knolle am Fuß des Stiels etwas dunkler als der Stiel
+   */
+  riese: {
+    lamellen: ['#dccfb6', '#e6dbc5'] as const,
+    tupfen: ['#f3efe6', '#f3efe6'] as const,
+    knolle: ['#d8cbb4', '#e6dccb'] as const,
   },
   trog: {
     futter: ['#e2702e', '#e97f3e'] as const,

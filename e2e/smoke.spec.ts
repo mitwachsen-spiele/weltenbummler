@@ -3181,7 +3181,8 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
 // `?entwickler=pilze`: Die Figur wacht im Pilzbett am Vorplatz auf, auf dem Moos; Hauptweg und Ringweg aus Erdpfad, der
 // Tauteich, der Stiel des Weltenpilzes und der Pilzwall (seit PZ2 Riesenpilze mit Moosbank) werden in 2D und 3D ohne Fehler gezeichnet; gegen
 // Tauteich, Weltenpilz und Pilzwall bleibt sie stehen; seit PZ3 das Zuhause (Schirmpilz, Tröge aus hohlen Pilzhüten,
-// Erdbeerbüsche), am Erdbeerbusch Walderdbeeren in den Korb; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
+// Erdbeerbüsche), am Erdbeerbusch Walderdbeeren in den Korb; seit PZ4 Riesenpilze und kleine Pilze, gegen den Stiel eines
+// Riesenpilzes bleibt sie stehen; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
 test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
@@ -3193,7 +3194,7 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
     r3d: unknown;
     gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
   };
-  const HOME = ['schirmpilz', 'huttrog', 'hutschale', 'erdbeerbusch']; // PZ3
+  const HOME = ['schirmpilz', 'huttrog', 'hutschale', 'erdbeerbusch', 'riesenpilz', 'pilzchen']; // PZ3, PZ4
   const game = await openGame(page, { clock: true, dev: 'pilze' });
   const webgl = await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
@@ -3236,7 +3237,8 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
             return (
               !!el.gl3d?.views.decos.decos.pilzwall &&
               !!el.gl3d.views.decos.decos.weltenpilz &&
-              !!el.gl3d.views.decos.decos.schirmpilz
+              !!el.gl3d.views.decos.decos.schirmpilz &&
+              !!el.gl3d.views.decos.decos.riesenpilz
             ); // 3D-Teil da
           const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
           const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
@@ -3283,7 +3285,7 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
   ).toEqual([bush!.x, bush!.y, true, 'walderdbeeren']);
   await drawn();
   // vor den Tauteich, vor den Stiel des Weltenpilzes und vor den Pilzwall gestellt: dagegen laufen, die Figur bleibt stehen
-  for (const wall of ['water', 'weltenpilz', 'pilzwall'] as const) {
+  for (const wall of ['water', 'weltenpilz', 'pilzwall', 'riesenpilz'] as const) {
     const spot = await game.evaluate((node, w) => {
       const el = node as unknown as Game;
       const { x: px, y: py } = el.state.player;

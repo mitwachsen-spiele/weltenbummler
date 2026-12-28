@@ -6,7 +6,8 @@
 // Mitte (bis PZ5 ein heller Stiel als Platzhalter); der Ringweg aus hellem Erdpfad führt rund um die Mitte. Rechts gleich
 // außen am Ringweg der Tauteich, eine Stufe tiefer und nie begehbar. Alles andere ist lila Moos, mit den Plätzen der
 // späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster) und seit PZ3 die Erdbeerbüsche
-// (zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren). Ringsum der Pilzwall
+// (zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren), seit PZ4 Riesenpilze auf freiem Moos und kleine Pilze
+// (mitwachsen-pilze-riesen.ts). Ringsum der Pilzwall
 // (`pilzwall`, fest; seit PZ2 Riesenpilze mit Moosbank, Höhe und Hutfarbe im Bild aus mitwachsen-pilzwall.ts), auch in den hinteren Ecken, die abgeschnitten sind, damit kein Feld
 // weiter als 80 Schritte vom Bett liegt. Lage wie Wüste und Wasserwelt: gerade hinter dem Gang oder daneben
 // (`Gang.aside`). Der Grundriss hängt nicht vom Seed ab (`pilzPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte
@@ -18,8 +19,10 @@
 import { REGIONS, roomOf, type Point } from '../../../../data/games/mitwachsen';
 import {
   PILZE,
+  PILZE_COLORS,
   PILZE_ROOM,
   inPilzwald,
+  type HutFarbe,
   type PilzPlace,
   type Round,
   type Spot,
@@ -29,6 +32,7 @@ import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
 import { arrivalOf } from '../../mitwachsen-arrival';
 import { pilzwallHeights } from './mitwachsen-pilzwall';
+import { kleinOf, riesenOf, type Klein } from './mitwachsen-pilze-riesen';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 
@@ -44,9 +48,10 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Moos (`floor`), Erdpfad (`path`: Hauptweg und Ringweg), Wasser (der Tauteich), der
- * Stiel des Weltenpilzes (`stem`, fest), ein Erdbeerbusch (`beere`, fest, seit PZ3) oder Pilzwall am Rand (`rim`, fest)
+ * Stiel des Weltenpilzes (`stem`, fest), ein Erdbeerbusch (`beere`, fest, seit PZ3), der Stiel eines Riesenpilzes
+ * (`riese`, fest, seit PZ4) oder Pilzwall am Rand (`rim`, fest)
  */
-export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'beere' | 'rim';
+export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'beere' | 'riese' | 'rim';
 /**
  * Zone eines Felds: der Vorplatz zwischen Mündung und Ringweg, der Ringweg, der Hauptweg, die Mitte um den Weltenpilz,
  * innen zwischen Mitte und Ringweg, außen zwischen Ringweg und Pilzwall
@@ -54,7 +59,8 @@ export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'beere' | 'rim';
 export type Zone = 'vorplatz' | 'ring' | 'weg' | 'mitte' | 'innen' | 'aussen';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe, Zone; `place` der Platz einer späteren Lieferung, in dem es
- * liegt; `keep`: bleibt frei (Zuhause, Klangstein)
+ * liegt; `keep`: bleibt frei (Zuhause, Klangstein); `riese`: Größe und Hutfarbe des Riesenpilzes auf dem Feld seines
+ * Stiels; `klein`: kleine Pilze auf dem Moos (PZ4; gesetzt erst zuletzt beim Bau, `adornPilze`)
  */
 export type PlanCell = {
   u: number;
@@ -64,6 +70,8 @@ export type PlanCell = {
   zone?: Zone;
   place?: PilzPlace;
   keep?: true;
+  riese?: { size: number; hut: HutFarbe };
+  klein?: Pick<Klein, 'count' | 'hut'>;
 };
 
 const inOval = (at: Spot, a: number, b: number, u: number, v: number) =>
@@ -158,6 +166,11 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
         more = true;
       }
   }
+  // Riesenpilze auf freiem Moos, dann kleine Pilze (PZ4): ringsum bleibt Moos, so entsteht keine Sackgasse
+  const riesen = riesenOf(out);
+  for (const r of riesen)
+    Object.assign(out.get(key(r.u, r.v))!, { kind: 'riese', riese: { size: r.size, hut: r.hut } });
+  for (const k of kleinOf(out, riesen)) out.get(key(k.u, k.v))!.klein = { count: k.count, hut: k.hut };
   plan = out;
   return out;
 }
@@ -210,6 +223,14 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h), deco: 'weltenpilz', solid: true };
     case 'beere': // Erdbeerbusch (PZ3): Hineinlaufen pflückt Walderdbeeren (mitwachsen-chores.ts)
       return { ...base(c.h), deco: 'erdbeerbusch', solid: true };
+    case 'riese': // Stiel eines Riesenpilzes (PZ4): fest; der Hut über den Feldern ringsum ist nur Bild
+      return {
+        ...base(c.h),
+        deco: 'riesenpilz',
+        solid: true,
+        note: c.riese!.size, // jedes Feld der Art `riese` trägt seinen Riesenpilz (`pilzPlan`)
+        color: PILZE_COLORS.hut[c.riese!.hut].cap[0],
+      };
     case 'path':
       return base(c.h, 'path');
     default:
@@ -266,7 +287,23 @@ export function buildPilze(
     const [x, y] = k.split(',').map(Number) as [number, number];
     return c.region === 'pilze' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
   });
+  adornPilze(map, at, put);
   return { bed, realm, spots, spawns: new Map(), stone: at(...PILZE.gateStone) };
+}
+
+/**
+ * Kleine Pilze auf das Moos legen (PZ4; wie die flache Fülle der Lava-Welt ganz zuletzt, nach den Wohnplätzen: Sie sind
+ * begehbar und nehmen keinem Tier den Platz): auf jedes Feld des Grundrisses mit `klein`, das in der gebauten Welt noch
+ * freies Moos ist (nicht die Wiese am Bett, nicht der Weg vom Gang)
+ */
+function adornPilze(map: ReadonlyMap<string, Cell>, at: Place['at'], put: (p: Point, c: Cell) => void) {
+  for (const c of pilzPlan().values()) {
+    if (!c.klein) continue;
+    const p = at(c.u, c.v);
+    const cell = map.get(key(...p));
+    if (!cell || cell.region !== 'pilze' || cell.deco || cell.solid || cell.garden || cell.ground !== 'moss') continue;
+    put(p, { ...cell, deco: 'pilzchen', note: c.klein.count, color: PILZE_COLORS.hut[c.klein.hut].cap[0] });
+  }
 }
 
 /**

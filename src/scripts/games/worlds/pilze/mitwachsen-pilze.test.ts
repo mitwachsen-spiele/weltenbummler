@@ -142,7 +142,9 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
       expect(spots.length).toBeGreaterThan(3000);
       const bad = spots.filter(([x, y]) => {
         const c = w.cell(x, y);
-        return c.region !== 'pilze' || c.ground === 'water' || !!c.deco || !!c.garden || c.solid;
+        // die kleinen Pilze (PZ4) liegen flach und begehbar zuletzt auch auf Wohnplätzen, wie die Fülle der Lava-Welt
+        const thing = !!c.deco && c.deco !== 'pilzchen';
+        return c.region !== 'pilze' || c.ground === 'water' || thing || !!c.garden || c.solid;
       });
       expect(bad, `Seed ${seed}`).toEqual([]);
     },

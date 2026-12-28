@@ -1224,6 +1224,18 @@ Plan: docs/games/pilzwelt.md, Abschnitt „PZ3: Zuhause“. Weiter hinter `PILZ_
 | **Walderdbeeren** (`walderdbeeren`, `src/data/games/mitwachsen-erdbeere.ts`): acht Erdbeerbüsche (`erdbeerbusch`, fest; zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren), Hineinlaufen legt sie in den Korb, eine Sorte im Korb; sie wachsen einer nach dem anderen je `FRUIT_REGROW` wache Takte nach (`packs.pilze.fruechte`), Kaputtes fällt weg | „acht Erdbeerbüsche …“, „Walderdbeeren: …“, „nachwachsen …“, „kaputter oder alter Spielstand …“ |
 | **Farben**: in 2D und 3D dieselben Quader, kein Gold; Rot nur als Erdbeerrot (ΔE ≥ 10 zum Fliegenpilzrot der Hüte) und das Orange des Trogs | „in 2D und 3D dieselben Quader …“ |
 
+### Der Pilzwald (PZ4: Pilze und Füllung)
+
+Plan: docs/games/pilzwelt.md, Abschnitt „PZ4: Pilze und Füllung“. Weiter hinter `PILZ_LIVE` (aus); ohne Schalter derselbe Abdruck. Muster war die Krone des Riesenbaums im Wald (großes Ding in 2D, Durchscheinen über der Figur).
+
+| Regel | Test |
+| --- | --- |
+| **Riesenpilze im Grundriss** (`riesenOf` in `worlds/pilze/mitwachsen-pilze-riesen.ts`, unabhängig vom Seed): je Block 6 × 6 höchstens einer, nur wo zwei Felder ringsum freies Moos sind (kein Weg, Wasser, Pilzwall, Busch, Zuhause, keiner der Plätze späterer Lieferungen), je zwei mindestens vier Felder auseinander; 59 Stiele, gut ein Riesenpilz je 36 begehbare Felder wie die Pilz-Probe aus PZ0; drei Größen (`PILZE.riesen.sizes`), Hutfarbe nach Gegend wie der Pilzwall (`hutAt`) | „so dicht wie die Pilz-Probe …“, „ringsum freies Moos …“, „je zwei Stiele …“, „drei Größen, drei Hutfarben …“ (`worlds/pilze/mitwachsen-pilze-riesen.test.ts`) |
+| **Riesenpilz gebaut** (`riesenpilz`, fest, Größe in `note`, Hutfarbe in `color`): Stiel mit Knolle, der Hut 1,9 bis 2,5 hoch, die Figur geht darunter durch; der Hut in drei gestuften, runden Lagen über den Lamellen, auf roten Hüten weiße Tupfen auf den sichtbaren Streifen; Hut und Stiel `see`, nur die Knolle fest; über der untersten Lage wirft nichts einen Schatten | „die Figur geht unter jedem Hut durch …“, „Hut in drei gestuften Lagen …“, „Tupfen nur auf roten Hüten …“ |
+| **Kleine Pilze** (`kleinOf`, `pilzchen`, begehbar, ein bis drei in `note`): sparsam auf freiem Moos (gut 7 %), am Fuß der Riesenpilze dichter und in ihrer Hutfarbe, nie neben einem Erdbeerbusch; erst nach den Plätzen gesetzt, nur auf freiem Moos | „sparsam auf freiem Moos …“, „am Fuß der Riesenpilze dichter …“, „jeder Riesenpilz steht fest …“ |
+| **Hüte durchsichtig über der Figur**: in 2D der Hut als großes Ding (`View2D.wide` = `RIESEN_WIDE`) in der Reihe seiner Vorderkante, durchscheinend (`crowns`), wo er die Figur deckt; in 3D sieht die Kamera durch Hut und Stiel auf die Figur (Durchblick des Shaders); Hülle der Hüte `riesenCanopy` (`View3D.canopy`) | „2D: unter und gleich hinter jedem Riesenpilz …“, „3D: die Kamera sieht durch jeden Hut …“, „3D: die Hülle der Hüte …“ |
+| **Farben und Bild**: in 2D und 3D dieselben Quader, kein Gold, Fliegenpilzrot nur auf roten Hüten; Karte: Stiel wie der Stiel des Weltenpilzes, kleine Pilze bleiben Moos | „Rot nur auf Hüten …“, „2D und 3D dieselben Quader …“ |
+
 ### Test-Gang der Pyramide (#234 P0)
 
 Tracking #234 „Pyramide innen“, entschieden am 23.12.2026: alles wie empfohlen. Bevor irgendetwas Echtes gebaut wird, probiert der Vater einen kleinen, messbaren Gang auf Jonas' Tablet aus. Zuerst über die Schulter (Jonas fühlt sich so sicherer, in der Ich-Sicht hält er die Figur eher für sich selbst), die Ich-Sicht nur zum Vergleich, von oben als Rückfall. Eine Engine, keine zweite. Nur mit dem Entwickler-Schalter `?entwickler=pyramide` (`gangIn`, mitwachsen-dev.ts); er gehört zu keiner Welt und keinem Spielstand, und mit ihm speichert die Seite nichts.

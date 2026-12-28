@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall) und PZ3 (Zuhause) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause) und PZ4 (Pilze und Füllung) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -34,7 +34,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ1 | Grundriss `pilzPlan` (**gebaut**, unten) | Vorplatz, Ringweg, Mitte, Zonen, Teich; alles zu Fuß, höchstens 80 Schritte; dazu die offenen Punkte aus PZ0 | PZ0 |
 | PZ2 | Rand Pilzwall (**gebaut**, unten) | mit Moosbank, 2D, 3D und Kontrast | PZ1 |
 | PZ3 | Zuhause (**gebaut**, unten) | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
-| PZ4 | Pilze und Füllung | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
+| PZ4 | Pilze und Füllung (**gebaut**, unten) | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
 | PZ5 | Weltenpilz | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
 | PZ6 | Tiere | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
 | PZ7 | Orte, die antworten | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
@@ -331,3 +331,59 @@ Welt-Paket Pilze 16,1 KB (16 441 Bytes; PZ2: 11,2 KB), über der Grenze 12,3 KB,
 ### Tests
 
 `worlds/pilze/mitwachsen-pilze-home.test.ts` (Grundriss: acht Büsche, Abstände, erreichbar; gebaut Seeds 1–20, 309, 729; Pflücken, Korb mit einer Sorte, Füttern, Wasser, Nachwachsen nur wach und nach dem Neuladen, kaputter Spielstand, Schlafen im Pilzbett; Bild: 2D und 3D dieselben Quader, kein Gold, Rot nur Erdbeerrot und das Orange des Trogs, nicht Fliegenpilzrot; Schirmpilz mit Hut über dem Unterstand und dem Bett bis ein Feld vor sein Fußende, drei Lagen ohne Überlappung, Schuppen auf freien Streifen, alles am Hut `see`, Stiel fest; Busch voll und leer, Tröge voll und leer, Bett, Korb, Funken), `worlds/pilze/mitwachsen-pilze.test.ts` (Zuhause mit Trog, Schale, Schirmpilz; Karte), `worlds/pilze/mitwachsen-pilze-plan.test.ts` (Büsche in den Plätzen), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D: Schirmpilz, Trog, Schale, Busch; Pflücken legt Walderdbeeren in den Korb). Bilder (2D und 3D, am Bett, weit weg neun Felder westlich mit dem Hut im Blick, am Busch voll und leer, Tröge voll) liegen außerhalb des Repos neben dem Worktree (`pilz-pz3-bilder/`).
+
+## PZ4: Pilze und Füllung (#298, 28.12.2026)
+
+Weiter hinter `PILZ_LIVE` (aus); ohne Schalter derselbe Abdruck der Welt des Kindes. Muster war die Krone des Riesenbaums im Wald (großes Ding in 2D, Durchscheinen über der Figur in 2D und 3D).
+
+### Gebaut
+
+- **Riesenpilze** im Grundriss (`riesenOf`, `worlds/pilze/mitwachsen-pilze-riesen.ts`, unabhängig vom Seed): je Block 6 × 6 der erste Kandidat (Reihenfolge nach Hash), um den zwei Felder ringsum freies Moos liegen und der vier Felder Abstand zu den anderen hält. 59 Stiele, gut ein Riesenpilz je 36 begehbare Felder wie die gewählte Dichte der Pilz-Probe aus PZ0. Drei Größen (Unterkante des Huts 1,9 / 2,2 / 2,5 über dem Moos, halbe Breite 1,25 / 1,55 / 1,85), Hutfarbe nach Gegend wie der Pilzwall (rot im Westen, blau im Osten, orange im Norden).
+- **Bild** (`mitwachsen-pilze-riesen-look.ts`, gleich in 2D und 3D): heller Stiel mit fester Knolle, darüber cremefarbene Lamellen und drei gestufte, runde Lagen in der Hutfarbe (wie der Schirmpilz aus PZ3, `rounded`), die oberste bei Blau und Orange in der helleren Kuppe; rote Hüte bleiben oben rot und tragen weiße Tupfen auf den sichtbaren Streifen (Fliegenpilz). Über der untersten Lage wirft nichts einen Schatten.
+- **Kleine Pilze** (`kleinOf`, Deko `pilzchen`, begehbar): ein bis drei je Feld, sparsam auf freiem Moos (in Seed 1 auf 249 Feldern, gut 7 %), am Fuß der Riesenpilze dichter und in ihrer Hutfarbe, nie neben einem Erdbeerbusch, nie auf Weg, Plätzen oder Zuhause; gelegt zuletzt beim Bau (`adornPilze`), nur auf noch freies Moos.
+- **Hüte durchsichtig über der Figur:** In 2D zeichnet `View2D.wide` (`RIESEN_WIDE`) jeden Hut als großes Ding in der Reihe seiner Vorderkante; wo er die Figur deckt, scheint er durch (`crowns`). In 3D sind Hut und Stiel `see`: Der Shader blendet sie um die Figur aus. Hülle der Hüte für den 3D-Teil `riesenCanopy` (`View3D.canopy`).
+- Karte: Stiel hell wie der Stiel des Weltenpilzes, kleine Pilze bleiben Moos. Kern: zwei neue Deko-Arten (`riesenpilz`, `pilzchen` in `mitwachsen-cell.ts`), Kartenfarbe in `mitwachsen-map.ts`.
+
+### Töne
+
+Keine.
+
+### Gemessen
+
+**Bildrate** mit einer Messung wie `scripts/measure-pilze.ts` (außerhalb des Repos, `pilz4-measure.ts` neben dem Worktree: dieselbe Messung im Stand, die Figur zusätzlich im dichtesten Stück Riesenpilze und gleich vor einem Stiel unter dem Hut), `RUNS=2`, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s:
+
+| Ansicht | Zeltbett der Wüste (Maß) | Pilzbett | dichtestes Stück (7 Stiele im Umkreis 8) | unter einem Hut |
+| --- | --- | --- | --- | --- |
+| 3D, Bilder je s (`render` ms im Mittel) | 29,1–29,2 (0,44–0,45) | 28,4–28,5 (0,37–0,38) | 30,8–31,1 (0,34–0,37) | 32,6–32,7 (0,33–0,34)¹ |
+| 2D, Bilder je s (`draw` ms im Mittel / höchstens) | 59,8–59,9 (1,97–2,03 / 8,1–9,3) | 59,9 (1,91–1,92 / 7,4–7,9) | 59,8–59,9 (1,58–1,60 / 4,3–13,2) | 59,8–59,9 (1,81–1,84 / 3,0–4,4) |
+
+¹ gemessen vor dem Schnitt der Schatten und der kleinen Pilze (unten); 2D ebenso, dort ändert der Schnitt nichts.
+
+Erst gemessen am Pilzbett 27,3 (Zelt 29,1–29,2): Daraufhin werfen nur noch die unterste Lage des Huts und der Stiel Schatten (28,2–28,3), und die kleinen Pilze haben keine Kuppe mehr (28,4–28,5). Im Wald selbst (dicht, unter dem Hut) ist 3D schneller als am Zeltbett, `render` liegt überall darunter. Am Pilzbett fehlen 0,7 Bilder/s (2,4 %) zum Maß; PZ3 hatte dort 29,8–30,0. In 2D trägt der Wald die Bildrate.
+
+**Seed-Verschiebung: keine.** Riesenpilze und kleine Pilze sind Felder der eigenen Welt, nur mit Schalter; ohne Schalter derselbe Abdruck.
+
+### Paketzeile
+
+Welt-Paket Pilze 20,7 KB (21 171 Bytes; PZ3: 16,1 KB), über der Grenze 17,8 KB, nach der Regel gemessen + 10 % = 22,8 KB (`scripts/verify-bundles.ts`); nach dem Schnitt der Kuppe 20,6 KB. Vorab gespeichert ohne Three.js 1 954,6 von 2 057,9 KiB (5,0 % Luft): nicht angehoben. Kern: nicht angehoben (zwei Namen von Deko-Arten und eine Kartenfarbe).
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Platz nach Blöcken** statt nach einem Raster mit Versatz: Mit Raster passten nur 19 Riesenpilze (Wege und Plätze schneiden das Raster), mit einem Kandidaten je Block 6 × 6 sind es 59, gut die Dichte der Probe aus PZ0 (ein Riesenpilz je 36 Felder), nicht dichter.
+2. **Mitte und Wege frei:** zwei Felder Moos ringsum um jeden Stiel (`PILZE.riesen.free`); so bleibt jeder Weg breit und kein Riesenpilz steht auf einem Platz einer späteren Lieferung.
+3. **Tupfen als dünne Plättchen** obenauf statt eines neuen Musters im Atlas: Ein neues Muster hätte den Kern-Atlas geändert.
+4. **Rote Hüte bleiben oben rot**, die Tupfen tragen das Weiß; eine helle Kuppe hätte ihn wie einen Schirmpilz aussehen lassen.
+5. **Der Pilzwall bleibt ohne Tupfen** (offen aus PZ2): Er steht Stiel an Stiel, Tupfen würden dort zur Fläche aus Punkten; die freistehenden Riesenpilze tragen sie.
+6. **Die Pilz-Probe bleibt** als Messhilfe (`?entwickler=pilze&probe=…`); die echte Fläche misst `pilz4-measure.ts` neben ihr.
+7. **Kleine Pilze nach den Plätzen gesetzt** (wie die flache Fülle der Lava-Welt): Sie sind begehbar und dürfen auf Wohnplätzen der Tiere liegen.
+8. **Schatten nur unten:** Über der untersten Lage wirft nichts Schatten (`noShadow`); den Schatten auf dem Moos wirft die breiteste Lage schon, oben spart es Zeit am Pilzbett.
+
+### Offen
+
+- Bildrate am Pilzbett 2,4 % unter dem Zeltbett (oben); mit Jonas' Tablet nachmessen, sonst in einer späteren Lieferung kleine Pilze nahe dem Vorplatz ausdünnen.
+- `View3D.canopy` wirkt nur in Paketen mit `air` (Tiere über und unter dem Laub); der Pilzwald hat noch keins. Die Hülle der Hüte steht bereit, sie greift, sobald der Pilzwald Luft bekommt (Tiere ab PZ6).
+- Mit Jonas ansehen, ob er unter den Hüten durchläuft und die Figur darunter sieht.
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilze-riesen.test.ts` (Grundriss: Dichte wie die Probe, ringsum freies Moos, Abstand, drei Größen und Hutfarben nach Gegend; kleine Pilze sparsam, am Fuß dichter und in der Farbe des Riesenpilzes, nie neben einem Busch; Bild: die Figur passt unter jeden Hut, drei Lagen, alles am Hut `see`, nur die Knolle fest, Tupfen nur auf roten Hüten und sichtbar, kein Gold, Fliegenpilzrot nur auf roten Hüten, kleine Pilze flach im Feld; 2D und 3D dieselben Quader, Karte; gebaut Seeds 1, 2, 309: fest mit Größe und Farbe, kleine Pilze begehbar auf freiem Moos, in 2D verdeckt Festes die Figur unter und hinter jedem Riesenpilz höchstens zu einem Viertel und jeder Hut über ihr scheint durch, in 3D sieht die Kamera durch Hut und Stiel, Hülle der Hüte), `worlds/pilze/mitwachsen-pilze.test.ts` (Wohnplätze dürfen kleine Pilze tragen), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D: Riesenpilz und kleine Pilze im Bild, gegen den Stiel bleibt die Figur stehen). Bilder (2D und 3D, am Bett, am Vorplatz, unter einem Hut, hinter einem Hut, in der Mitte und in allen drei Gegenden) liegen außerhalb des Repos neben dem Worktree (`pilz-pz4-bilder/`).

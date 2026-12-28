@@ -3,7 +3,9 @@
 // Stiel des Weltenpilzes wie in 2D (mitwachsen-pilze-look.ts); Moos, Erdpfad und Tauteich wie im Atlas. PZ2: der
 // Pilzwall wie in 2D (mitwachsen-pilzwall-look.ts), vor Figur und Tieren durchscheinend (`crowns`). PZ3: das Zuhause am
 // Pilzbett wie in 2D (mitwachsen-pilze-home-look.ts), der Hut des Schirmpilzes durchscheinend, solange die Figur zu Hause
-// ist (`see`, `openRoof`), und das Pilzbett (`bedFrame`). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
+// ist (`see`, `openRoof`), und das Pilzbett (`bedFrame`). PZ4: Riesenpilze mit Stiel und Hut (wie in 2D, dort der Hut als
+// großes Ding), Hüte und Stiele vor Figur und Tieren durchscheinend (`see`; für Tiere zählt die Hülle der Hüte, `canopy`),
+// und die kleinen Pilze. Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
 // index.ts): im Build `_astro/welt-pilze-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
@@ -13,6 +15,7 @@ import { PILZ_BED } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import { HOME_DECOS, homeBoxes } from './mitwachsen-pilze-home-look';
 import { PILZE_DECOS, pilzBoxes } from './mitwachsen-pilze-look';
 import { pilzwallDeco } from './mitwachsen-pilzwall-look';
+import { kleinBoxes, riesenBoxes, riesenCanopy } from './mitwachsen-pilze-riesen-look';
 
 const look: DrawDeco = (_world, c, x, y) => pilzBoxes(c, x, y);
 /** Dinge des Zuhauses (PZ3) wie in 2D */
@@ -24,7 +27,10 @@ export const view3d: View3D = {
     ...Object.fromEntries(PILZE_DECOS.map((d) => [d, look])),
     pilzwall: pilzwallDeco, // der Pilzwall am Rand wie in 2D (PZ2), vor der Figur durchscheinend (`see`)
     ...Object.fromEntries(HOME_DECOS.map((d) => [d, home])), // Schirmpilz, Erdbeerbüsche, Tröge (PZ3)
+    riesenpilz: (_world, c, x, y) => riesenBoxes(c, x, y), // Riesenpilz mit Stiel und Hut (PZ4)
+    pilzchen: (_world, c, x, y) => kleinBoxes(c, x, y), // kleine Pilze auf dem Moos (PZ4)
   },
+  canopy: riesenCanopy, // Hüte der Riesenpilze: ein Tier dahinter bekommt den Durchblick zuerst (PZ4)
   ground: () => null,
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
   crowns: true, // die Pilze vorn scheinen auch vor Tieren durch, wie in 2D (`View2D.crowns`)
