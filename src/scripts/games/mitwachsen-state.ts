@@ -25,7 +25,7 @@ import type { Age } from '../../data/games/mitwachsen-stage';
 import { scatter, scatterArrivals } from './mitwachsen-scatter';
 import { canStay, wildAnimals } from './mitwachsen-wild';
 import { chore, regrow, type ChoreEvent } from './mitwachsen-chores';
-import { growApples, growFruit, growShore } from './mitwachsen-apfel-zeit';
+import { growApples, growErdbeeren, growFruit, growShore } from './mitwachsen-apfel-zeit';
 import { homeAt } from './mitwachsen-home';
 import { landed, wakePortals, type PortalEvent } from './mitwachsen-travel';
 import { RAZE_KEYS, razePortals, type PlatformSide, type RazeEvent } from './mitwachsen-abbau';
@@ -487,6 +487,7 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
   growApples(s, events); // die Äpfel auf der Krone wachsen nur am Tag nach, langsam und eins nach dem anderen (#168 C3)
   growFruit(s, events); // genauso Datteln und Kaktusfeigen der Oase der Wüste (#217 Aufgabe 3)
   growShore(s, events); // und Kokosnüsse und Seegras der Wasserwelt (#235 W4)
+  growErdbeeren(s, events); // und Walderdbeeren des Pilzwalds (#298 PZ3)
   syncWild(s, world);
   // Regnet es auf der Lichtung bzw. weht in der Eis-Welt der Pustewind, gehen die Tiere der Wiese dieser Gegend unter
   // ihren Unterstand: jedes an einen eigenen Platz darunter oder dicht daneben (Riesenpilz bzw. Iglu)

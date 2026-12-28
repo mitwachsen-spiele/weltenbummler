@@ -1213,6 +1213,17 @@ Plan: docs/games/pilzwelt.md, Abschnitt „PZ2: Rand Pilzwall“. Weiter hinter 
 | **Antwort beim Dagegenlaufen**: Rand-Art `pilz` (`PACK_EDGES`, `edgeOf`), der weiche Ton wie an jedem Rand und ein paar helle Sporen (`puffs`), bei reduzierter Bewegung nur der Ton; höchstens alle 1,5 s, die Figur bleibt stehen | „Antwort beim Dagegenlaufen …“, „im Spiel: `edge` statt Anstoßen …“ |
 | **Geteilt mit dem Riff** (`src/scripts/games/mitwachsen-wall.ts`, nur für Pakete): Tiefe im Rand `depthOf`, Seiten `SIDES`, Streifen an einer Seite `sideStrip`, Höhen in `note` `wallNotes` | Tests von Riff und Pilzwall |
 
+### Der Pilzwald (PZ3: Zuhause)
+
+Plan: docs/games/pilzwelt.md, Abschnitt „PZ3: Zuhause“. Weiter hinter `PILZ_LIVE` (aus); ohne Schalter derselbe Abdruck. Muster war das Zuhause der Wasserwelt (W3).
+
+| Regel | Test |
+| --- | --- |
+| **Schirmpilz** (`schirmpilz`, fest, `HOMES.pilze.shelterStem` (0, −2) in der Mitte des Unterstands): Stiel mit Natterung und Ring, der Hut über dem ganzen Unterstand und 0,2 darüber hinaus, drei gestufte Lagen ohne Überlappung (die oberste der braune Buckel), Schuppen nur auf freien Streifen; alles am Hut `see` (durchscheinend, solange die Figur zu Hause ist, sonst fest), der Stiel fest; die Felder darunter `roof` (`schirmBoxes` in `worlds/pilze/mitwachsen-pilze-home-look.ts`) | „der Schirmpilz: …“ (`worlds/pilze/mitwachsen-pilze-home.test.ts`) |
+| **Pilzbett und Tröge**: Bett mit moosgrüner Decke (`PILZ_BED`); Futtertrog `huttrog` aus einem hohlen orangen Pilzhut bei (−4, 3), Wasserschale `hutschale` aus einem cremeweißen bei (4, 3); voll zeigen sie Walderdbeeren oder Wasser, bis die Tiere sie leeren (`BOWLS`, `SHOWS_FULL`, `TROUGHS`, `BOARDS`) | „in den Futtertrog …“, „Wasser: …“, „das Pilzbett …“ |
+| **Walderdbeeren** (`walderdbeeren`, `src/data/games/mitwachsen-erdbeere.ts`): acht Erdbeerbüsche (`erdbeerbusch`, fest; zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren), Hineinlaufen legt sie in den Korb, eine Sorte im Korb; sie wachsen einer nach dem anderen je `FRUIT_REGROW` wache Takte nach (`packs.pilze.fruechte`), Kaputtes fällt weg | „acht Erdbeerbüsche …“, „Walderdbeeren: …“, „nachwachsen …“, „kaputter oder alter Spielstand …“ |
+| **Farben**: in 2D und 3D dieselben Quader, kein Gold; Rot nur als Erdbeerrot (ΔE ≥ 10 zum Fliegenpilzrot der Hüte) und das Orange des Trogs | „in 2D und 3D dieselben Quader …“ |
+
 ### Test-Gang der Pyramide (#234 P0)
 
 Tracking #234 „Pyramide innen“, entschieden am 23.12.2026: alles wie empfohlen. Bevor irgendetwas Echtes gebaut wird, probiert der Vater einen kleinen, messbaren Gang auf Jonas' Tablet aus. Zuerst über die Schulter (Jonas fühlt sich so sicherer, in der Ich-Sicht hält er die Figur eher für sich selbst), die Ich-Sicht nur zum Vergleich, von oben als Rückfall. Eine Engine, keine zweite. Nur mit dem Entwickler-Schalter `?entwickler=pyramide` (`gangIn`, mitwachsen-dev.ts); er gehört zu keiner Welt und keinem Spielstand, und mit ihm speichert die Seite nichts.

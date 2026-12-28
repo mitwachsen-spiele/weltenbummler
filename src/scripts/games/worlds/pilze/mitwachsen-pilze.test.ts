@@ -8,6 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { PILZE, PILZE_COLORS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
+import { ERDBEER_FRUIT } from '../../../../data/games/mitwachsen-erdbeere';
 import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
 import { glimpse } from '../../mitwachsen-dev';
 import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachsen-world';
@@ -78,12 +79,14 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
     },
   );
 
-  it.each(SEEDS)('Seed %i: Zuhause am Pilzbett (Platzhalter bis PZ3): Moos, Tröge, auf einem Boden', (seed) => {
+  // das Zuhause im Einzelnen (Schirmpilz, Unterstand, Erdbeerbüsche, Pflege) prüft mitwachsen-pilze-home.test.ts (PZ3)
+  it.each(SEEDS)('Seed %i: Zuhause am Pilzbett: Moos, Tröge aus Pilzhüten, Schirmpilz, auf einem Boden', (seed) => {
     const w = pilzWorld(seed);
     const home = w.homes.pilze;
     const [bx, by] = home.bed;
-    expect(w.cell(...home.food).deco).toBe('trough');
-    expect(w.cell(...home.water).deco).toBe('watertrough');
+    expect(w.cell(...home.food).deco).toBe('huttrog');
+    expect(w.cell(...home.water).deco).toBe('hutschale');
+    expect(w.cell(...home.shelterStem).deco).toBe('schirmpilz');
     const bad: string[] = [];
     for (let dy = -home.meadow; dy <= home.meadow; dy++)
       for (let dx = -home.meadow; dx <= home.meadow; dx++)
@@ -176,8 +179,14 @@ describe('Pilzwald: Paket, Entwickler-Schalter und Bild', () => {
     }
   });
 
-  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Weltenpilz wie sein Platzhalter oben', () => {
-    expect(PILZE_MAP).toEqual({ wall: PILZE_COLORS.bank[1], stem: PILZE_COLORS.stem[1] });
+  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Weltenpilz wie sein Platzhalter oben, Schirmpilz wie sein Hut, Erdbeerbusch wie seine Blätter', () => {
+    expect(PILZE_MAP).toEqual({
+      wall: PILZE_COLORS.bank[1],
+      stem: PILZE_COLORS.stem[1],
+      schirm: PILZE_COLORS.schirm.hut[1],
+      busch: ERDBEER_FRUIT.blatt[1],
+    });
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'beere', h: 1 }))).toBe(PILZE_MAP.busch);
     expect(mapColor(PILZWALL)).toBe(PILZE_MAP.wall);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'stem', h: 1 }))).toBe(PILZE_MAP.stem);
   });

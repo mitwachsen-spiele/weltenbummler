@@ -4,6 +4,7 @@
 import { PUMPKIN_SPARKS, type RegionId } from '../../data/games/mitwachsen';
 import { APPLE_SPARKS } from '../../data/games/mitwachsen-apfel';
 import { OASE_SPARKS } from '../../data/games/mitwachsen-oase';
+import { ERDBEER_SPARKS } from '../../data/games/mitwachsen-erdbeere';
 import { STRAND_SPARKS } from '../../data/games/mitwachsen-strand';
 import { FISH_SPARKS } from '../../data/games/mitwachsen-eis';
 import { SHROOM_SPARKS } from '../../data/games/mitwachsen-hoehle';
@@ -83,7 +84,8 @@ export const isApple = (e: { type: string; apple?: true }): boolean => !!e.apple
  * Gegend dort (`world.realm`): In der Lava-Welt kommen beim Pflücken am Kürbisbeet und an der Futterkrippe Kürbisse statt
  * roter Beeren (`PUMPKIN_SPARKS`); waren es Äpfel von der Krone des Riesenbaums (`apple`, #161 Aufgabe B4), rote und
  * grüne (`APPLE_SPARKS`); in der Wüste Dattelbraun, Bernstein und Rosa-Orange (`OASE_SPARKS`); in der Wasserwelt
- * Kokosbraun, Weiß und Meergrün (`STRAND_SPARKS`, #235 W4)
+ * Kokosbraun, Weiß und Meergrün (`STRAND_SPARKS`, #235 W4); im Pilzwald Erdbeerrot, Weiß und Waldgrün (`ERDBEER_SPARKS`,
+ * #298 PZ3)
  */
 export const choreSparks = (
   kind: keyof typeof SPARKS,
@@ -96,6 +98,7 @@ export const choreSparks = (
   const realm = world.realm(at.x, at.y);
   if (fruit && realm === 'sand') return OASE_SPARKS; // Datteln und Kaktusfeigen der Oase (#217 Aufgabe 3)
   if (fruit && realm === 'wasser') return STRAND_SPARKS; // Kokosnüsse und Seegras der Wasserwelt (#235 W4)
+  if (fruit && realm === 'pilze') return ERDBEER_SPARKS; // Walderdbeeren des Pilzwalds (#298 PZ3)
   return realm === 'lava' && fruit ? PUMPKIN_SPARKS : SPARKS[kind];
 };
 

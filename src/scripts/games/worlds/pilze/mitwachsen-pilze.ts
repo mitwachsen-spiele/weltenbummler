@@ -1,10 +1,12 @@
 // Pilzwald hinter dem Pilztor (Gegend 'pilze') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt.
 // Grundriss (PZ1 des Plans docs/games/pilzwelt.md, #298): Vom Ende des Gangs führt ein heller Erdpfad zwischen den
-// Stielen des Pilzwalls auf den Vorplatz. Links des Hauptwegs das Pilzbett (bis PZ3 Bett, Moos und zwei Tröge), rechts
+// Stielen des Pilzwalls auf den Vorplatz. Links des Hauptwegs das Pilzbett (seit PZ3 unter dem Schirmpilz, mit Trögen
+// aus hohlen Pilzhüten), rechts
 // Schnirkels Halt (PZ10). Der Hauptweg führt über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes in der
 // Mitte (bis PZ5 ein heller Stiel als Platzhalter); der Ringweg aus hellem Erdpfad führt rund um die Mitte. Rechts gleich
 // außen am Ringweg der Tauteich, eine Stufe tiefer und nie begehbar. Alles andere ist lila Moos, mit den Plätzen der
-// späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster, Walderdbeeren). Ringsum der Pilzwall
+// späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster) und seit PZ3 die Erdbeerbüsche
+// (zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren). Ringsum der Pilzwall
 // (`pilzwall`, fest; seit PZ2 Riesenpilze mit Moosbank, Höhe und Hutfarbe im Bild aus mitwachsen-pilzwall.ts), auch in den hinteren Ecken, die abgeschnitten sind, damit kein Feld
 // weiter als 80 Schritte vom Bett liegt. Lage wie Wüste und Wasserwelt: gerade hinter dem Gang oder daneben
 // (`Gang.aside`). Der Grundriss hängt nicht vom Seed ab (`pilzPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte
@@ -42,9 +44,9 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Moos (`floor`), Erdpfad (`path`: Hauptweg und Ringweg), Wasser (der Tauteich), der
- * Stiel des Weltenpilzes (`stem`, fest) oder Pilzwall am Rand (`rim`, fest)
+ * Stiel des Weltenpilzes (`stem`, fest), ein Erdbeerbusch (`beere`, fest, seit PZ3) oder Pilzwall am Rand (`rim`, fest)
  */
-export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'rim';
+export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'beere' | 'rim';
 /**
  * Zone eines Felds: der Vorplatz zwischen Mündung und Ringweg, der Ringweg, der Hauptweg, die Mitte um den Weltenpilz,
  * innen zwischen Mitte und Ringweg, außen zwischen Ringweg und Pilzwall
@@ -131,6 +133,11 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
   const [v0, v1] = [centre[1] - shape.ry - rim.south, centre[1] + shape.ry + rim.north];
   for (let v = v0; v <= v1; v++)
     for (let u = u0; u <= u1; u++) if (inPilzwald(u, v)) out.set(key(u, v), baseCell(u, v));
+  // Erdbeerbüsche (PZ3) nur auf dem Moos
+  for (const p of PILZE.berries) {
+    const c = out.get(key(...p));
+    if (c?.kind === 'floor') c.kind = 'beere';
+  }
   const keep = (p: Spot) => {
     const c = out.get(key(...p));
     if (walkable(c)) c.keep = true;
@@ -201,6 +208,8 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(0), ground: 'water' };
     case 'stem': // Stiel des Weltenpilzes: nie begehbar; Rampe und Hut kommen mit PZ5
       return { ...base(c.h), deco: 'weltenpilz', solid: true };
+    case 'beere': // Erdbeerbusch (PZ3): Hineinlaufen pflückt Walderdbeeren (mitwachsen-chores.ts)
+      return { ...base(c.h), deco: 'erdbeerbusch', solid: true };
     case 'path':
       return base(c.h, 'path');
     default:
@@ -210,7 +219,7 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
- * den Vorplatz, Zuhause am Pilzbett (bis PZ3 nur Bett, Moos und zwei Tröge). Liefert Bett, Felder (`realm`), Wohnplätze
+ * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz). Liefert Bett, Felder (`realm`), Wohnplätze
  * und den Platz des Klangsteins des Tors; noch ohne Tiere (PZ6) und ohne Portal
  */
 export function buildPilze(
@@ -261,9 +270,13 @@ export function buildPilze(
 }
 
 /**
- * Zuhause am Pilzbett, Platzhalter bis PZ3 (Schirmpilz, Tröge aus Pilzhüten und Walderdbeeren kommen dann): Moos um das
- * Bett, Futtertrog und Wassertrog wie auf der Lichtung. Das Moos liegt nur auf dem Moos des Grundrisses: Pilzwall,
- * Erdpfad und der Weg vom Gang bleiben, wie sie sind
+ * Zuhause am Pilzbett (PZ3, Konzept „Zuhause: das Pilzbett“; wie das Pfahlhaus der Wasserwelt): eine Wiese aus Moos um
+ * das Bett, links der Futtertrog aus einem hohlen Pilzhut (`huttrog`: Walderdbeeren), rechts die Wasserschale aus einem
+ * hohlen Hut (`hutschale`), hinter dem Bett der Unterstand (`roof`, dort stehen die Tiere bei Regen) und in seiner Mitte
+ * der Stiel des Schirmpilzes (`schirmpilz`, fest, `shelterStem`; er trägt im Bild den Hut über dem ganzen Unterstand bis
+ * über das Kopfende des Betts, mitwachsen-pilze-home-look.ts). Alles im Raster der Karte ans Bett gelegt
+ * (`HOMES.pilze`); die Erdbeerbüsche liegen im Grundriss außerhalb dieses Kreises (`PILZE.berries`). Das Moos liegt nur
+ * auf dem Moos des Grundrisses: Pilzwall, Erdpfad und der Weg vom Gang bleiben, wie sie sind
  */
 function homeGround(
   h: Homestead,
@@ -286,7 +299,11 @@ function homeGround(
       )
         put([bx + dx, by + dy], meadow());
     }
+  const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
+  for (let y = h.shelter.y0; y <= h.shelter.y1; y++)
+    for (let x = h.shelter.x0; x <= h.shelter.x1; x++) put([x, y], { ...meadow(), roof: true });
   put(h.bed, { ...base(PILZE.floor), deco: 'bed', solid: true });
-  put(h.food, { ...meadow(), deco: 'trough', solid: true });
-  put(h.water, { ...meadow(), deco: 'watertrough', solid: true });
+  put(h.food, fixed('huttrog'));
+  put(h.water, fixed('hutschale'));
+  put(h.shelterStem, fixed('schirmpilz'));
 }

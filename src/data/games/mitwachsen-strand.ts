@@ -8,6 +8,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Zuhause)
 
 import type { Fine, Part } from '../../lib/games/front';
+import type { ForestFruit } from './mitwachsen-erdbeere';
 import { basket, type OasisFruit } from './mitwachsen-oase';
 
 const LACK: Fine = { skin: 'lack' },
@@ -15,8 +16,11 @@ const LACK: Fine = { skin: 'lack' },
 
 /** Was im Korb liegt, wenn es aus der Wasserwelt kommt: Kokosnüsse von der Kokospalme, Seegras vom Ufer */
 export type ShoreFruit = 'kokos' | 'seegras';
-/** Was außer Beeren, Äpfeln und Kürbissen im Korb liegen kann: Früchte der Oase oder der Wasserwelt */
-export type BasketFruit = OasisFruit | ShoreFruit;
+/**
+ * Was außer Beeren, Äpfeln und Kürbissen im Korb liegen kann: Früchte der Oase, der Wasserwelt oder Walderdbeeren des
+ * Pilzwalds (#298 PZ3, mitwachsen-erdbeere.ts)
+ */
+export type BasketFruit = OasisFruit | ShoreFruit | ForestFruit;
 
 /** Farben: Seite und Oberseite (Kokosnuss braun, aufgebrochen weiß; Seegras Meergrün in zwei Tönen) */
 export const STRAND_FRUIT = {

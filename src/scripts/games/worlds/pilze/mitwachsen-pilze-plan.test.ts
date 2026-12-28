@@ -195,7 +195,7 @@ describe('Pilzwald, Grundriss: Zuhause und Plätze der späteren Lieferungen', (
     );
   });
 
-  it('die Plätze der späteren Lieferungen: ganz in der Fläche, Moos und Weg bleiben, kein Wasser und kein Pilzwall; keiner überdeckt einen anderen', () => {
+  it('die Plätze der späteren Lieferungen: ganz in der Fläche, Moos und Weg bleiben (in den Plätzen der Walderdbeeren dazu ihre Büsche), kein Wasser und kein Pilzwall; keiner überdeckt einen anderen', () => {
     const places = Object.entries(PILZE.places) as [PilzPlace, { at: Spot; r: number }][];
     for (const [
       p,
@@ -207,7 +207,7 @@ describe('Pilzwald, Grundriss: Zuhause und Plätze der späteren Lieferungen', (
       const own = cells.filter((c) => Math.hypot(c.u - pu, c.v - pv) < r);
       expect(own.length, p).toBeGreaterThan(0);
       expect(
-        own.filter((c) => c.kind !== 'stem' && !walkable(c)),
+        own.filter((c) => c.kind !== 'stem' && !(c.kind === 'beere' && p.startsWith('beeren')) && !walkable(c)),
         p,
       ).toEqual([]);
       expect(

@@ -3180,24 +3180,26 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
 // Der Pilzwald (#298 PZ1, Plan docs/games/pilzwelt.md), hinter `PILZ_LIVE`; der Test geht über den Entwickler-Schalter
 // `?entwickler=pilze`: Die Figur wacht im Pilzbett am Vorplatz auf, auf dem Moos; Hauptweg und Ringweg aus Erdpfad, der
 // Tauteich, der Stiel des Weltenpilzes und der Pilzwall (seit PZ2 Riesenpilze mit Moosbank) werden in 2D und 3D ohne Fehler gezeichnet; gegen
-// Tauteich, Weltenpilz und Pilzwall bleibt sie stehen; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
+// Tauteich, Weltenpilz und Pilzwall bleibt sie stehen; seit PZ3 das Zuhause (Schirmpilz, Tröge aus hohlen Pilzhüten,
+// Erdbeerbüsche), am Erdbeerbusch Walderdbeeren in den Korb; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
 test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
   type Game = {
     world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string } };
+    state: { player: { x: number; y: number; dir: string }; basket: boolean; fruit?: string };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
     r3d: unknown;
     gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
   };
+  const HOME = ['schirmpilz', 'huttrog', 'hutschale', 'erdbeerbusch']; // PZ3
   const game = await openGame(page, { clock: true, dev: 'pilze' });
   const webgl = await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 10);
   await render(page, 10);
-  const where = await game.evaluate((node) => {
+  const where = await game.evaluate((node, HOME) => {
     const el = node as unknown as Game;
     const { x, y } = el.state.player;
     const decos = new Set<string>();
@@ -3213,15 +3215,15 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
       realm: el.world.realm(x, y),
       ground: el.world.cell(x, y).ground,
       worlds: el.world.worlds.includes('pilze'),
-      has: ['pilzwall', 'weltenpilz', 'bed', 'trough', 'watertrough'].filter((d) => decos.has(d)),
+      has: ['pilzwall', 'weltenpilz', 'bed', ...HOME].filter((d) => decos.has(d)),
       grounds: ['moss', 'path', 'water'].filter((g) => grounds.has(g)),
     };
-  });
+  }, HOME);
   expect(where).toEqual({
     realm: 'pilze',
     ground: 'moss',
     worlds: true,
-    has: ['pilzwall', 'weltenpilz', 'bed', 'trough', 'watertrough'],
+    has: ['pilzwall', 'weltenpilz', 'bed', ...HOME],
     grounds: ['moss', 'path', 'water'],
   });
   const drawn = () =>
@@ -3230,7 +3232,12 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
         await render(page);
         return game.evaluate((node) => {
           const el = node as unknown as Game;
-          if (el.r3d) return !!el.gl3d?.views.decos.decos.pilzwall && !!el.gl3d.views.decos.decos.weltenpilz; // 3D-Teil da
+          if (el.r3d)
+            return (
+              !!el.gl3d?.views.decos.decos.pilzwall &&
+              !!el.gl3d.views.decos.decos.weltenpilz &&
+              !!el.gl3d.views.decos.decos.schirmpilz
+            ); // 3D-Teil da
           const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
           const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
           const colors = new Set<number>();
@@ -3241,6 +3248,40 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
       .toBe(true);
   await drawn();
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // an den nächsten Erdbeerbusch gestellt und hineingelaufen: Walderdbeeren im Korb, die Figur bleibt stehen (PZ3)
+  const bush = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const sides = { s: [0, -1], n: [0, 1], e: [-1, 0], w: [1, 0] } as const;
+    const bushes: [number, number][] = [];
+    for (let y = py - 40; y <= py + 40; y++)
+      for (let x = px - 40; x <= px + 40; x++) if (el.world.cell(x, y).deco === 'erdbeerbusch') bushes.push([x, y]);
+    bushes.sort((a, b) => Math.hypot(a[0] - px, a[1] - py) - Math.hypot(b[0] - px, b[1] - py));
+    const free = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return !c.solid && !c.deco && c.ground !== 'water';
+    };
+    for (const [x, y] of bushes) {
+      const side = Object.entries(sides).find(([, [dx, dy]]) => free(x + dx, y + dy));
+      if (!side) continue;
+      const [dir, [dx, dy]] = side;
+      el.state = { ...el.state, player: { x: x + dx, y: y + dy, dir } };
+      el.lift();
+      return { x: x + dx, y: y + dy, dir };
+    }
+    return null;
+  });
+  expect(bush).not.toBeNull();
+  await ticks(page, 3);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), bush!.dir);
+  await ticks(page, 3);
+  expect(
+    await game.evaluate((node) => {
+      const { player, basket, fruit } = (node as unknown as Game).state;
+      return [player.x, player.y, basket, fruit];
+    }),
+  ).toEqual([bush!.x, bush!.y, true, 'walderdbeeren']);
+  await drawn();
   // vor den Tauteich, vor den Stiel des Weltenpilzes und vor den Pilzwall gestellt: dagegen laufen, die Figur bleibt stehen
   for (const wall of ['water', 'weltenpilz', 'pilzwall'] as const) {
     const spot = await game.evaluate((node, w) => {

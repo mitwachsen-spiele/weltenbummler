@@ -10,6 +10,7 @@ import { FISH_PARTS } from '../../data/games/mitwachsen-eis';
 import { APPLE_BASKET_PARTS } from '../../data/games/mitwachsen-apfel';
 import { JUG_PARTS, LANTERN_PARTS, SHROOM_BASKET_PARTS } from '../../data/games/mitwachsen-hoehle';
 import { CLAY_JUG_PARTS, DATE_BASKET_PARTS, FIG_BASKET_PARTS } from '../../data/games/mitwachsen-oase';
+import { ERDBEER_BASKET_PARTS } from '../../data/games/mitwachsen-erdbeere';
 import { KOKOS_BASKET_PARTS, SEEGRAS_BASKET_PARTS } from '../../data/games/mitwachsen-strand';
 import { SUNBALL_PARTS } from '../../data/games/mitwachsen-sonnenkugel';
 import { thingOf } from '../../data/games/mitwachsen-dinge';
@@ -22,7 +23,8 @@ export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish' | 'appl
 
 /**
  * Was im Korb liegt: Äpfel (`apples`, gleich in welcher Gegend), Datteln oder Feigen aus der Oase (`fruit`, #217
- * Aufgabe 3), Kokosnüsse oder Seegras aus der Wasserwelt (`fruit`, #235 W4), in der Lava-Welt Kürbisse, sonst Beeren
+ * Aufgabe 3), Kokosnüsse oder Seegras aus der Wasserwelt (`fruit`, #235 W4), Walderdbeeren aus dem Pilzwald (`fruit`, #298
+ * PZ3), in der Lava-Welt Kürbisse, sonst Beeren
  */
 const fruitOf = (s: Carry, realm: RegionId) =>
   s.apples ? 'apples' : (s.fruit ?? (realm === 'lava' ? 'pumpkins' : 'basket'));
@@ -34,6 +36,7 @@ const FRUIT = {
   feigen: FIG_BASKET_PARTS,
   kokos: KOKOS_BASKET_PARTS,
   seegras: SEEGRAS_BASKET_PARTS,
+  walderdbeeren: ERDBEER_BASKET_PARTS,
 } as const;
 /**
  * Worin die Figur Wasser trägt: in der Grotte (und seit #255 X1d im Garten oben, ihrem Geheimort) eine Kanne aus Stein,

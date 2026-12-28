@@ -7,15 +7,17 @@
 // Wasserbecken am Zeltbett zeigen, ob sie voll sind. Seit #235 W4 das Zuhause der Wasserwelt: Kokosnüsse an den
 // Kokospalmen und Seegras im Wasser am Ufer kommen in denselben Korb (eine eigene Schlange, die genauso langsam nachwächst,
 // `packs.wasser.fruechte`), Wasser schöpft der Eimer am See wie überall; die Tröge aus Treibholz am Pfahlhaus zeigen, ob sie
-// voll sind, der Futtertrog auch, womit.
+// voll sind, der Futtertrog auch, womit. Seit #298 PZ3 das Zuhause des Pilzwalds: Walderdbeeren an den kleinen Büschen
+// kommen in denselben Korb (eigene Schlange, `packs.pilze.fruechte`), Wasser schöpft der Eimer am Tauteich; der Futtertrog
+// aus dem hohlen Pilzhut und die Wasserschale aus dem hohlen Hut zeigen, ob sie voll sind. Pilze sind nie Futter.
 // Spezifikation: docs/specs/mitwachsen.md (Regeln 3a und 3b, Abschnitte „Sammeln in der Grotte“, „Die Wüstenwelt“ und
-// „Die Wasserwelt“)
+// „Die Wasserwelt“, „Der Pilzwald“)
 
 import { fromKey } from '../../lib/games/chunks';
 import type { RegionId } from '../../data/games/mitwachsen';
 import type { OasisFruit } from '../../data/games/mitwachsen-oase';
 import type { BasketFruit, ShoreFruit } from '../../data/games/mitwachsen-strand';
-import { fruitPicked, isPicked, isShorePicked, shorePicked } from './mitwachsen-apfel-zeit';
+import { berryPicked, fruitPicked, isBerryPicked, isPicked, isShorePicked, shorePicked } from './mitwachsen-apfel-zeit';
 import type { PackEvent } from './mitwachsen-pack-types';
 import type { Cell } from './mitwachsen-cell';
 import type { World } from './mitwachsen-world';
@@ -102,6 +104,7 @@ const BOWLS = {
   basaltcrib: 'berries',
   oasentrog: 'berries',
   treibholztrog: 'berries', // Futtertrog am Pfahlhaus der Wasserwelt (#235 W4): Seegras oder Kokosnüsse aus dem Korb
+  huttrog: 'berries', // Futtertrog aus dem hohlen Pilzhut am Pilzbett (#298 PZ3): Walderdbeeren aus dem Korb
 } as const;
 /**
  * Pilzschale und Steintrog der Grotte, Wolkentrog und Wolkenschale der Wolkenwelt, Futterkrippe und Steinschale der
@@ -119,6 +122,8 @@ const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'oasenbecken',
   'treibholztrog',
   'treibholzwanne',
+  'huttrog',
+  'hutschale',
 ]);
 /**
  * Wo der leere Eimer voll wird: am Wasser, an der Tropfquelle der Grotte, am Gieß-Wölkchen der Wolkenwelt, an der
@@ -133,6 +138,7 @@ const TROUGHS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'stonebowl',
   'oasenbecken',
   'treibholzwanne',
+  'hutschale',
 ]);
 
 /** Trägt die Figur dieses Futter (Korb mit Beeren, Netz mit Fisch, Korb mit Leuchtpilzen)? */
@@ -204,14 +210,19 @@ export const wheelOf = (packs: Readonly<Record<string, unknown>>): { at: string;
   return typeof at === 'string' && typeof tick === 'number' ? { at, tick } : null;
 };
 
-/** Die Schlange der Oase (Datteln, Feigen) und die der Wasserwelt (Kokosnüsse, Seegras; #235 W4) */
+/**
+ * Die Schlange der Oase (Datteln, Feigen), die der Wasserwelt (Kokosnüsse, Seegras; #235 W4) und die des Pilzwalds
+ * (Walderdbeeren; #298 PZ3)
+ */
 const OASE = { picked: isPicked, pick: fruitPicked };
 const STRAND = { picked: isShorePicked, pick: shorePicked };
+const WALD = { picked: isBerryPicked, pick: berryPicked };
 const FRUITS: Partial<Record<NonNullable<Cell['deco']>, readonly [BasketFruit, typeof OASE]>> = {
   dattelpalme: ['datteln', OASE],
   kaktusfeige: ['feigen', OASE],
   kokospalme: ['kokos', STRAND],
   seegras: ['seegras', STRAND],
+  erdbeerbusch: ['walderdbeeren', WALD],
 };
 /**
  * Früchte der Oase (#217 Aufgabe 3): An der Dattelpalme Datteln, am Kaktus Kaktusfeigen, wenn dort gerade welche hängen
@@ -219,7 +230,8 @@ const FRUITS: Partial<Record<NonNullable<Cell['deco']>, readonly [BasketFruit, t
  * Sorte: Was darin liegt, macht ihnen Platz); die Stelle stellt sich in die Schlange und wächst langsam nach, nur am Tag,
  * eine nach der anderen (`growFruit` im Takt, mitwachsen-apfel-zeit.ts). Leer versperrt sie wie ein Busch. Genauso in der
  * Wasserwelt (#235 W4): Kokosnüsse an der Kokospalme, Seegras im Wasser am Ufer, in ihrer eigenen Schlange
- * (`packs.wasser.fruechte`, `growShore`); ist das Seegras gepflückt, ist dort nur Wasser (der leere Eimer schöpft)
+ * (`packs.wasser.fruechte`, `growShore`); ist das Seegras gepflückt, ist dort nur Wasser (der leere Eimer schöpft). Im
+ * Pilzwald (#298 PZ3) Walderdbeeren am Erdbeerbusch (`packs.pilze.fruechte`, `growErdbeeren`)
  */
 function gatherFruit(s: Hands, c: Cell, x: number, y: number, events: Events): boolean {
   const [fruit, queue] = (c.deco && FRUITS[c.deco]) || [];
