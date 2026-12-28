@@ -371,6 +371,21 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Pilze',
+    pages: /^index\.html$/,
+    parts: [
+      // Pilzwald hinter dem Pilztor (Plan docs/games/pilzwelt.md, #298), PZ0: noch ohne eigene Welt, nur die Pilz-Probe
+      // für die Bildrate (mit `?entwickler=pilze&probe=…`); hinter `PILZ_LIVE`, bis PZ11 nur per Entwickler-Schalter geholt
+      { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
+      // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
+      { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 2,0 KB (2 067 Bytes, 28.12.2026, PZ0): neues Paket, Startgrenze nach gemessen + 10 % (die Wasserwelt
+    // brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder Lieferung nach der Regel)
+    budget: 2.3 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Bahn',
     pages: /^index\.html$/,
     parts: [

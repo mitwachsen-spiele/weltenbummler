@@ -244,7 +244,7 @@ describe('Die Otter: Schlüssel und Auslöser', () => {
     expect(opens()).toEqual({ key: 'otter', after: 'sand' });
     expect(keyOf('wasser')).toBe('otter');
     expect(CARRIER.wasser).toBe('otter');
-    expect(OPENING.wasser).toEqual(['wasser']);
+    expect(OPENING.wasser).toEqual(['wasser', 'pilze']);
     expect(keyInPlay('wasser', ['eis', 'hoehle', 'wolken', 'lava', 'wald'])).toBe(false); // erst nach der Wüste
     expect(keyInPlay('wasser', [...OPEN_GATES])).toBe(true);
   });

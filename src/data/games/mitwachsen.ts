@@ -15,10 +15,11 @@ import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
 import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
 import { WASSER_BEINGS, WASSER_REGION, type WasserBeingId } from './mitwachsen-wasser';
+import { PILZE_REGION } from './mitwachsen-pilze';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
- * Lava-Welt, Wald-Welt, Wüstenwelt, Wasserwelt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
+ * Lava-Welt, Wald-Welt, Wüstenwelt, Wasserwelt, Pilzwald, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
  * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
  * Verteilen). Die Pyramide von innen (#234 P3) ist eine Gegend in einer Gegend (`Region.within`): ohne Tor und ohne
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
@@ -27,7 +28,8 @@ import { WASSER_BEINGS, WASSER_REGION, type WasserBeingId } from './mitwachsen-w
  * dort, das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort, und der Biberbau (#255 X6b), der Geheimort der
  * Wald-Welt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
  * Grotte: zwischen Wüste und Höhle, wie das Konzept es
- * will, und Pyramide und Garten bleiben ohne eigenen Platz davor.
+ * will, und Pyramide und Garten bleiben ohne eigenen Platz davor. Der Pilzwald (#298 PZ0), die letzte Welt, steht
+ * hinter der Wasserwelt und vor der Grotte.
  */
 export const REGION_IDS = [
   'lichtung',
@@ -43,6 +45,7 @@ export const REGION_IDS = [
   'wolkenschloss',
   'biberbau',
   'wasser',
+  'pilze',
   'hoehle',
 ] as const;
 export type RegionId = (typeof REGION_IDS)[number];
@@ -101,7 +104,7 @@ export type Region = {
   night?: number;
   /**
    * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE`, `'wald'`: `WALD_LIVE`, `'sand'`: `SAND_LIVE`,
-   * `'wasser'`: `WASSER_LIVE` in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
+   * `'wasser'`: `WASSER_LIVE`, `'pilze'`: `PILZ_LIVE` in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
    */
   live?: LiveId;
   /**
@@ -122,19 +125,19 @@ export type Region = {
    * selbst neben ihren Gang. Die Wald-Welt (#147 Aufgabe 1): Sonst rückten Wolken- und Lava-Welt in 17 von 900 Seeds weit
    * weg, bis 187 Schritte vom Gang zum Bett (Messung in Aufgabe 0). Die Wüstenwelt (#217 Aufgabe 0) ebenso; sie weicht
    * auch der Wald-Welt aus, die vor ihr steht (`roomOf` in mitwachsen-world.ts). Die Wasserwelt (#235 W0) ebenso; sie
-   * weicht Wald und Wüste aus
+   * weicht Wald und Wüste aus. Der Pilzwald (#298 PZ0) ebenso; er weicht Wald, Wüste und Wasserwelt aus
    */
   yields?: true;
   /**
    * Bleibt ihr Land samt Steg und Abstand fern der früheren Welten (nur mit `aside`, `asideOf` in mitwachsen-behind.ts)?
-   * Sonst prüft die Lage gerade hinter dem Gang nur den Rand ihrer Hülle. Die Wüstenwelt (#217 Aufgabe 2, Seeds 140, 320, 628), die Wasserwelt (#235 W0)
+   * Sonst prüft die Lage gerade hinter dem Gang nur den Rand ihrer Hülle. Die Wüstenwelt (#217 Aufgabe 2, Seeds 140, 320, 628), die Wasserwelt (#235 W0), der Pilzwald (#298 PZ0)
    */
   wayClear?: true;
   /**
    * Rückt sie auch, wenn sie fern der späteren Welten keine Lage findet (nur mit `yields` und `wayClear`; `rescueOf` in
    * mitwachsen-behind.ts)? Dann, wenn sie gerade dahinter eine frühere Welt berührte oder der Grotte keinen Platz ließe:
    * fern nur der früheren Welten, und die Grotte meidet ihr Land und rückt. Die Wasserwelt (#235 W1, Seeds 209, 745, 851
-   * und 660 der Messung in W0)
+   * und 660 der Messung in W0); der Pilzwald (#298 PZ0) von Anfang an
    */
   rescues?: true;
   /**
@@ -161,7 +164,7 @@ export type Room = { rx: number; ry: number; gap: number; bend?: true };
 /**
  * Platz der Welt einer Gegend, wie das Spiel ihn gerade sieht: `Region.room`, aber nichts, solange ihr Schalter aus ist
  * (`Region.live`: die Wolkenwelt hinter `WOLKEN_LIVE`, die Lava-Welt hinter `LAVA_LIVE`, die Wald-Welt hinter
- * `WALD_LIVE`, die Wüstenwelt hinter `SAND_LIVE`, die Wasserwelt hinter `WASSER_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
+ * `WALD_LIVE`, die Wüstenwelt hinter `SAND_LIVE`, die Wasserwelt hinter `WASSER_LIVE`, der Pilzwald hinter `PILZ_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
  */
 export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !liveOn(r.live) ? undefined : r?.room);
 
@@ -373,6 +376,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     far: 'biberbau',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), `WASSER_LIVE` seit W12 an
+  PILZE_REGION, // Pilzwald hinter dem Pilztor (#298, mitwachsen-pilze.ts), hinter `PILZ_LIVE` (aus bis PZ15)
   {
     id: 'hoehle',
     name: 'Höhlenwelt',
@@ -465,6 +469,8 @@ export const GATES: readonly Gate[] = [
       return wolkenOn() ? { key: 'drache' as const, after: 'hoehle' as const } : ('never' as const);
     },
   },
+  // Der Pilzwald (Plan docs/games/pilzwelt.md, #298): bleibt zu, auch mit `?entwickler=pilze`, bis PZ11 Schnirkel als
+  // Schlüssel bringt (dann ein Getter hinter `liveOn('pilze')` wie beim Muscheltor, nach der Wasserwelt)
   { id: 'pilze', theme: 'pilze', kind: 'grosstor', region: 'lichtung', leadsTo: 'Pilzwald', opens: 'never' },
 ];
 

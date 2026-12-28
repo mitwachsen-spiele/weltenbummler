@@ -44,6 +44,7 @@ export const SCATTER: Record<RegionId, { bed: number; apart: number; haunt?: num
   wolkenschloss: { bed: 8, apart: 5 }, // Wolkenschloss (#255 X5b): keine Tiere der Leiste, seine Wesen bringt sein Paket
   biberbau: { bed: 8, apart: 5 }, // Biberbau (#255 X6b): keine Tiere der Leiste, seine Wesen bringt sein Paket
   wasser: { bed: 8, apart: 5, haunt: 4 }, // Wasserwelt: jedes erste Tier nah an seinem Lieblingsort (W5, #235)
+  pilze: { bed: 8, apart: 5, haunt: 4 }, // Pilzwald: jedes erste Tier nah an seinem Lieblingsort (PZ6, #298)
   hoehle: { bed: 8, apart: 5, haunt: 4 }, // Grotte: jedes erste Tier nah an seinem Fundort
 };
 

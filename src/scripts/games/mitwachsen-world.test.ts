@@ -333,6 +333,7 @@ describe('Zuhause je Gegend', () => {
           wolkenschloss: ['trough', 'watertrough', 'bed'], // Wolkenschloss (#255 X5b, kein Paket in `PACKS`)
           biberbau: ['trough', 'watertrough', 'bed'], // Biberbau (#255 X6b, kein Paket in `PACKS`)
           wasser: ['trough', 'watertrough', 'bed'], // Pfahlhaus der Wasserwelt erst mit W4 von #235 (kein Paket in `PACKS`)
+          pilze: ['trough', 'watertrough', 'bed'], // Pilzbett des Pilzwalds erst mit PZ3 von #298 (kein Paket in `PACKS`)
         }[r.id];
         const many = r.id === 'lichtung' ? 1000 : 500;
         expect(w.cell(...home.food).deco).toBe(food);

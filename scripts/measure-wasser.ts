@@ -13,9 +13,9 @@
 // offen) immer wieder ihre Runde (mit `STILL=1` nur im Stand neben dem wartenden Boot). Mit `SPOT=see` (W3) steht sie
 // im Stand an derselben Stelle über dem See, nachdem sie die Wasserwelt erkundet hat (sonst läge der See im Nebel, und
 // 2D zeichnete dort nichts): das Bild voll Wasser mit Glanz, Schaum und Schimmern. Muster: die Messung der Wüste
-// (scripts/measure-sand.ts).
-import { spawn } from 'node:child_process';
+// (scripts/measure-sand.ts). Ausliefern, Seed 1 und die Messung im Stand kommen aus scripts/measure-still-kit.ts.
 import { chromium, type Page } from '@playwright/test';
+import { seedOne, serve, still } from './measure-still-kit.ts';
 
 const PORT = 4344;
 const BASE = `http://localhost:${PORT}`;
@@ -26,11 +26,8 @@ const PROBES = (process.env.PROBES ?? ',see,glanz').split(',');
 const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 
-type Stats = { frames: number; ms: number; maxMs: number };
 type Cell = { solid: boolean; ground: string; deco?: string | null; note?: number };
 type El = {
-  gl3d: { stats: Stats } | null;
-  renderer: { draw(...a: unknown[]): unknown };
   apply(cmd: { type: 'move'; dir: string; fresh?: true; tap?: true; ride?: string }): void;
   state: { player: { x: number; y: number; dir: string }; ride?: unknown; animals: { x: number; y: number }[] };
   world: {
@@ -41,25 +38,11 @@ type El = {
   };
   lift(): void;
 };
-type Probe = { __gaps: number[]; __stop: boolean; __draw: Stats };
-
-async function waitServer() {
-  for (let i = 0; i < 100; i++) {
-    try {
-      if ((await fetch(BASE)).ok) return;
-    } catch {
-      /* noch nicht da */
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('Server kommt nicht');
-}
-
 /** `SPOT=rutsche` (W7): oben vor die Muschelschale; ohne `STILL` hinein und unten immer wieder zurück nach oben */
 async function slideSpot(page: Page) {
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node, quiet) => {
-    let still = quiet;
+    let stay = quiet;
     const el = node as unknown as El;
     const bed = el.world.homes.wasser!.bed;
     const cells: [number, number, number][] = [];
@@ -85,7 +68,7 @@ async function slideSpot(page: Page) {
     ];
     const top = [2 * a[0] - b[0], 2 * a[1] - b[1]] as const;
     const dir = a[0] > top[0] ? 'e' : a[0] < top[0] ? 'w' : a[1] > top[1] ? 's' : 'n';
-    if (!cells.length) still = true;
+    if (!cells.length) stay = true;
     const up = () => {
       el.state = {
         ...el.state,
@@ -95,7 +78,7 @@ async function slideSpot(page: Page) {
       el.lift();
     };
     up();
-    if (still) return;
+    if (stay) return;
     setTimeout(() => el.apply({ type: 'move', dir, fresh: true }), 2500);
     setInterval(() => {
       if (el.state.ride) return;
@@ -110,7 +93,7 @@ async function slideSpot(page: Page) {
  * `SPOT=boot` (W8): auf die Planke am Ende des langen Stegs (Planke des Stegs 0 mit zwei Nachbarn im Wasser, am weitesten
  * vom Bett); ohne `STILL` das Glasbodenboot antippen und nach jeder Runde wieder
  */
-async function boatSpot(page: Page, still = !!process.env.STILL) {
+async function boatSpot(page: Page, calm = !!process.env.STILL) {
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node, quiet) => {
     const el = node as unknown as El;
@@ -146,7 +129,7 @@ async function boatSpot(page: Page, still = !!process.env.STILL) {
       up();
       setTimeout(tap, 300);
     }, 1000);
-  }, still);
+  }, calm);
   await page.waitForTimeout(1500);
 }
 
@@ -206,77 +189,17 @@ async function run(page: Page, probe: string) {
   if (SPOT === 'rutsche') await slideSpot(page);
   if (SPOT === 'see') await lakeSpot(page);
   if (SPOT === 'boot') await boatSpot(page);
-  await game.evaluate((node) => {
-    const el = node as unknown as El;
-    if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });
-    const w = window as unknown as Probe;
-    // 2D: Zeit in `Renderer.draw` je Bild (wie `World3D.stats` in 3D)
-    w.__draw = { frames: 0, ms: 0, maxMs: 0 };
-    if (!el.gl3d) {
-      const r = el.renderer;
-      const draw = r.draw.bind(r);
-      r.draw = (...a: unknown[]) => {
-        const t0 = performance.now();
-        const out = draw(...a);
-        const ms = performance.now() - t0;
-        if (!w.__stop)
-          Object.assign(w.__draw, {
-            frames: w.__draw.frames + 1,
-            ms: w.__draw.ms + ms,
-            maxMs: Math.max(w.__draw.maxMs, ms),
-          });
-        return out;
-      };
-    }
-    w.__gaps = [];
-    w.__stop = false;
-    let last = performance.now();
-    const loop = (t: number) => {
-      w.__gaps.push(t - last);
-      last = t;
-      if (!w.__stop) requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  });
-  const t0 = Date.now();
-  await page.waitForFunction((until) => Date.now() >= until, t0 + STILL_MS, { polling: 200, timeout: 60_000 });
-  const secs = (Date.now() - t0) / 1000;
-  return game.evaluate((node, s) => {
-    const el = node as unknown as El;
-    const w = window as unknown as Probe;
-    w.__stop = true;
-    const gaps = w.__gaps.slice(2).sort((a, b) => a - b);
-    const q = (p: number) => gaps[Math.min(gaps.length - 1, Math.floor(p * gaps.length))] ?? 0;
-    const st = el.gl3d?.stats ?? w.__draw;
-    return {
-      fps: +(gaps.length / s).toFixed(1),
-      p50: +q(0.5).toFixed(1),
-      p95: +q(0.95).toFixed(1),
-      max: +(gaps.at(-1) ?? 0).toFixed(1),
-      renderMs: +(st.ms / Math.max(1, st.frames)).toFixed(2),
-      maxRenderMs: +st.maxMs.toFixed(1),
-    };
-  }, secs);
+  return still(page, STILL_MS);
 }
 
-const server = spawn(process.execPath, ['e2e/serve.ts'], {
-  env: { ...process.env, PORT: String(PORT) },
-  stdio: 'ignore',
-});
+const stop = await serve(PORT);
 try {
-  await waitServer();
   const browser = await chromium.launch(TWO_D ? { args: ['--disable-3d-apis'] } : {});
   const rows: Record<string, unknown>[] = [];
   for (let n = 0; n < RUNS; n++)
     for (const probe of PROBES) {
       const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
-      // Seed 1: die erste neue Welt bekommt den Seed aus crypto.getRandomValues
-      await ctx.addInitScript(() => {
-        const real = crypto.getRandomValues.bind(crypto);
-        const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
-          a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
-        Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
-      });
+      await seedOne(ctx);
       const page = await ctx.newPage();
       rows.push({ ansicht: TWO_D ? '2D' : '3D', ort: SPOT, probe: probe || 'ohne', ...(await run(page, probe)) });
       // mit `SHOTS=<ordner>`: ein Bild je Probe nach dem Messen, zum Ansehen
@@ -289,5 +212,5 @@ try {
   await browser.close();
   console.table(rows);
 } finally {
-  server.kill();
+  stop();
 }

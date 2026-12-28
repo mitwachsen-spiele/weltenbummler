@@ -211,6 +211,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // im Pfahlhaus gleich hinter dem Bett
     shelterStem: [0, -4], // Rückwand des Pfahlhauses
   },
+  // Pilzbett des Pilzwalds (#298, Platzhalter aus PZ0; das Zuhause baut PZ3): Bett unter dem großen Schirmpilz, links ein
+  // Futtertrog aus einem hohlen Pilzhut (Walderdbeeren), rechts ein Wassertrog, der Stiel des Schirmpilzes hinter dem
+  // Bett trägt den Hut als Unterstand (Konzept „Pilzwelt öffnen“, „Zuhause: das Pilzbett“)
+  pilze: {
+    wake: WAKE,
+    clear: 2,
+    portalRing: 9, // im Kreis steht später Schnirkels Halt (PZ10)
+    meadow: 6,
+    food: [-4, 3], // Trog für Walderdbeeren
+    water: [4, 3], // Wassertrog
+    shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // unter dem Hut des Schirmpilzes gleich hinter dem Bett
+    shelterStem: [0, -4], // Stiel des Schirmpilzes
+  },
   hoehle: {
     wake: WAKE,
     clear: 2,

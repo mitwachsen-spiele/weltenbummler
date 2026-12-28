@@ -70,6 +70,7 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
       'wolkenschloss',
       'biberbau',
       'wasser',
+      'pilze', // seit #298 PZ0
       'hoehle',
     ]);
     expect(REGIONS.at(-1)?.room?.bend).toBe(true); // die Gegend mit `bend` bleibt die letzte

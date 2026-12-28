@@ -54,6 +54,8 @@ describe('An welchen Betten ein Fahrzeug der Öffnung wartet', () => {
     expect(bedsBefore('pyramide')).toEqual(BED_ORDER);
     // die Wasserwelt (#235 W0) steht hinten: Ihr Muschelboot (W10b) wartet an allen sieben Bett-Arten davor
     expect(bedsBefore('wasser')).toEqual(['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand']);
+    // der Pilzwald (#298 PZ0) steht zuletzt: Schnirkel (PZ11) wartet an allen acht Bett-Arten davor
+    expect(bedsBefore('pilze')).toEqual(['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand', 'wasser']);
   });
 });
 

@@ -105,7 +105,7 @@ const MOVED_SEEDS = [1, 2, 28, 367] as const;
 
 describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
   it('ist an, wie die Schalter von Wolken-, Lava- und Wald-Welt; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']); // seit #235 W0 dazu die Wasserwelt (aus)
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze']); // seit #235 W0 dazu die Wasserwelt (aus)
     expect(SAND_LIVE).toBe(true);
     expect(liveOn('sand')).toBe(true);
     tryLive('sand', false);
@@ -141,6 +141,7 @@ describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
       'wolkenschloss', // #255 X5b: das Wolkenschloss, eine Gegend in der Wolkenwelt an der Stelle weit weg
       'biberbau', // #255 X6b: der Biberbau, eine Gegend in der Wald-Welt an der Stelle weit weg
       'wasser', // seit #235 W0
+      'pilze', // seit #298 PZ0
       'hoehle',
     ]);
     const sand = REGIONS.find((r) => r.id === 'sand') as Region;
@@ -158,7 +159,7 @@ describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
 
 describe('Auslöser der späten Welten mit der Wüste (`OPENING`)', () => {
   it('für die Erdmännchen zählt jede Art außer denen der Wüste, die Wald-Arten eingeschlossen', () => {
-    expect(OPENING.sand).toEqual(['sand', 'wasser']); // die Wasserwelt (#235) zählt nie mit
+    expect(OPENING.sand).toEqual(['sand', 'wasser', 'pilze']); // die Wasserwelt (#235) zählt nie mit
     expect(allMet({ openGates: OPEN, met: ALL_MET }, OPENING.sand)).toBe(true);
     const first = WALD_MET[0]!;
     expect(unmet({ openGates: OPEN, met: ALL_MET.filter((id) => id !== first) }, OPENING.sand)).toBe(
@@ -167,9 +168,9 @@ describe('Auslöser der späten Welten mit der Wüste (`OPENING`)', () => {
   });
 
   it('Glitzi, Pünktchen und der alte Specht fragen nie nach Arten der Wüste: dieselbe Bedingung wie vor #217', () => {
-    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
-    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand', 'wasser']);
-    expect(OPENING.wald).toEqual(['wald', 'sand', 'wasser']);
+    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze']);
+    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand', 'wasser', 'pilze']);
+    expect(OPENING.wald).toEqual(['wald', 'sand', 'wasser', 'pilze']);
     const noWald = ALL_MET.filter((id) => !WALD_MET.includes(id));
     expect(allMet({ openGates: ['eis', 'hoehle', 'wolken', 'lava'], met: noWald }, OPENING.wald)).toBe(true);
   });

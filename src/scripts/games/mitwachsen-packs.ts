@@ -103,6 +103,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // `?entwickler=wald&innen=1`
   biberbau: () => import('./worlds/biberbau').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // `WASSER_LIVE` (#235, seit W12 an); schon vor dem Tor, wenn die Otter kommen können (`wasserWanted`, W11)
+  pilze: () => import('./worlds/pilze').then((m) => m.pack), // hinter `PILZ_LIVE` (#298, aus bis PZ15): bis PZ11 nur per Entwickler-Schalter
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

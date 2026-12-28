@@ -206,14 +206,21 @@ export function seedChunks(seeds: readonly number[], size: number) {
 /**
  * Felder der Tore, der Welten der Pakete `packs` und ihrer Stege näher als `FAR_CLEAR` an der Stelle weit weg für die
  * Geheimorte (#255 K0, `FERNE`), je Seed eine Meldung; ohne die Welten zu bauen (`kesselPlace`, `stegPlace`). Für
- * mitwachsen-welten-ferne.test.ts (ohne Wüste) und mitwachsen-abstand-ferne.test.ts (mit Wüste)
+ * mitwachsen-welten-ferne.test.ts (ohne Wüste) und mitwachsen-abstand-ferne.test.ts (mit Wüste). Eine Welt, deren Paket
+ * noch keine eigene Welt hat (der Pilzwald bis PZ1 von #298), zählt mit ihrem ganzen Raum (`rooms`: Tor und Raum, die
+ * Ellipse um seine Mitte, `roomFrame`) samt Steg
  */
-export function farTooNear(seeds: readonly number[], packs: readonly WorldPack[]): string[] {
+export function farTooNear(
+  seeds: readonly number[],
+  packs: readonly WorldPack[],
+  rooms: readonly (readonly [GateId & PackId, Room])[] = [],
+): string[] {
   const out: string[] = [];
   for (const seed of seeds) {
     const cells = [
       ...[...gatePlaces(seed).values()].flatMap((g) => g.cells),
       ...packs.flatMap((p) => [...kesselPlace(seed, p).cells, ...stegPlace(seed, p.gate!)]),
+      ...rooms.flatMap(([gate, room]) => [...roomCells(seed, gate, room), ...stegPlace(seed, gate)]),
     ];
     const near = cells.reduce((m, [x, y]) => Math.min(m, ferneGap(x, y)), Infinity);
     if (near < FAR_CLEAR) out.push(`Seed ${seed}: ein Feld nur ${near} von der Stelle weit weg`);
@@ -240,6 +247,15 @@ export function roomFrame(seed: number, gate: GateId & PackId, room: Room) {
   const side = gang.aside?.side ?? 0;
   const at = ([q, n]: readonly [number, number]): Point => gang.at(side + q, centre + n);
   return { gang, centre, side, at };
+}
+
+/** Alle Felder des Raums `room` der Welt hinter `gate` (die Ellipse mit seinen Halbachsen um seine Mitte, `roomFrame`) */
+export function roomCells(seed: number, gate: GateId & PackId, room: Room): Point[] {
+  const { at } = roomFrame(seed, gate, room);
+  const out: Point[] = [];
+  for (let n = -room.ry; n <= room.ry; n++)
+    for (let q = -room.rx; q <= room.rx; q++) if ((q / room.rx) ** 2 + (n / room.ry) ** 2 <= 1) out.push(at([q, n]));
+  return out;
 }
 
 /**

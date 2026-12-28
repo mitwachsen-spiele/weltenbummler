@@ -38,7 +38,7 @@ describe('Entwickler-Schalter', () => {
     const none = { packs: [], home: null };
     expect(glimpse('', PACK_IDS)).toEqual(none); // ohne Schalter
     expect(glimpse('?entwickler=lichtung', PACK_IDS)).toEqual(none); // die Lichtung hat kein Paket
-    expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual(none); // noch keine Welt (die Wasserwelt hat seit #235 W0 ein Paket)
+    expect(glimpse('?entwickler=wiese', PACK_IDS)).toEqual(none); // keine Welt (seit #298 PZ0 hat auch der Pilzwald ein Paket)
     expect(glimpse('?entwickler=hoehle', ['eis'])).toEqual(none); // Paket fehlt
   });
 
@@ -71,6 +71,15 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=wasser&tor=1', PACK_IDS)).toEqual({ packs: ['wasser', 'fahrt'], home: 'wasser' });
     expect(devGates(['wasser', 'fahrt'], '?entwickler=wasser&tor=1')).toEqual(['wasser']);
     expect(devGates(['sand', 'wasser', 'fahrt'], '?entwickler=sand,wasser&tor=1')).toEqual(['sand', 'wasser']);
+  });
+
+  it('schaltet den Pilzwald an: `?entwickler=pilze` holt sein Paket, weckt im Bett der Lichtung (noch kein Pilzbett), auch mit Komma (#298 PZ0)', () => {
+    expect(livesIn('?entwickler=pilze')).toEqual(['pilze']);
+    expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'lichtung' });
+    expect(glimpse('?entwickler=pilze&probe=dicht', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'lichtung' });
+    expect(livesIn('?entwickler=pilze,wasser')).toEqual(['wasser', 'pilze']);
+    expect(livesIn('?entwickler=pilzesammler')).toEqual([]);
+    expect(devGates(['pilze'], '?entwickler=pilze&tor=1')).toEqual([]); // das Pilztor bleibt zu (Schlüssel erst PZ11)
   });
 
   it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Zeltbett (seit Aufgabe 2), auch mit Komma (#217)', () => {
@@ -348,7 +357,8 @@ describe('Entwickler-Schalter', () => {
       'wolkenschloss',
       'biberbau',
       'wasser',
-    ]); // seit #235 W0 die Wasserwelt
+      'pilze',
+    ]); // seit #235 W0 die Wasserwelt, seit #298 PZ0 der Pilzwald
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
