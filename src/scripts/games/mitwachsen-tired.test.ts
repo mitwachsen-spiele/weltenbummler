@@ -16,6 +16,8 @@ import {
   heldTired,
   loadTired,
   restPose,
+  restZ,
+  SIT_DEPTH,
   saveTired,
   type Tired,
   type TiredEvent,
@@ -131,6 +133,20 @@ describe('Müde werden', () => {
     expect(restPose({ ...awake, ride: { phase: 'go' } }, false, DOZE_AFTER)).toBe('stand');
     expect(restPose({ sleeping: true }, false, DOZE_AFTER)).toBe('stand');
     expect(restPose(awake, true, DOZE_AFTER)).toBe('stand');
+  });
+
+  it('#275: sitzend draußen `SIT_DEPTH` tiefer im Gras, in jedem gebauten Innenraum auf dem Boden, stehend überall', () => {
+    // Pyramide und die Geheimorte (Garten, Eisgrotte, Glutküche, Wolkenschloss) stehen in `World.insides`; die Welten
+    // darum (Wüste, Höhle, Wasserwelt …) nicht
+    const INSIDES = ['pyramide', 'garten', 'eisgrotte', 'glutkueche', 'wolkenschloss'];
+    const world = { insides: new Map(INSIDES.map((r) => [r, {}])), realm: (x: number) => INSIDES[x] ?? 'wasser' };
+    for (let x = 0; x <= INSIDES.length; x++) {
+      const at = { x, y: 0 };
+      expect(restZ(world, at, 1, false)).toBe(1);
+      expect(restZ(world, at, 1, true)).toBe(x < INSIDES.length ? 1 : 1 - SIT_DEPTH);
+    }
+    // ohne gebaute Innenräume (keine Pakete): überall draußen
+    expect(restZ({ realm: () => 'pyramide' }, { x: 0, y: 0 }, 2, true)).toBe(2 - SIT_DEPTH);
   });
 
   it('Gähnen und „ins Bett“ warten im Fahrzeug bis nach dem Aussteigen; „ins Bett“ geht vor', () => {

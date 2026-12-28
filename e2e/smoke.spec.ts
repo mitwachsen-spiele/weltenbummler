@@ -4470,6 +4470,87 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   expect(errors).toEqual([]);
 });
 
+// Lange still drinnen (#275): Spielt niemand, setzt sich die Figur nach `READ_AFTER` und liest. Draußen sitzt sie dabei
+// 0,35 tiefer im Gras, drinnen (Pyramide, Geheimorte) auf dem festen Boden: Vorher sank sie dort sichtbar in die Platten
+// (die Beine verschwanden), über der Schulter wie von oben. Die Test-Uhr springt 95 s weiter, dann gleitet der Körper
+// 2 s; die Figur liest, ihr Körper (und in 3D ihr Modell) steht auf dem Boden, die Kamera über der Schulter steht, wo sie
+// war. Draußen sitzt sie wie bisher im Gras
+test(
+  'Spiel: drinnen lange still, die Figur sitzt auf dem Boden, die Kamera bleibt',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type V = { x: number; y: number; z: number };
+    type Game = {
+      world: {
+        cell(x: number, y: number): { h: number };
+        realm(x: number, y: number): string;
+        insides: Map<string, { landing: [number, number][]; inward: string }>;
+      };
+      state: { player: { x: number; y: number; dir: string } };
+      apply(cmd: { type: string; dir?: string }): void;
+      bodies: Map<string, V>;
+      pose: string;
+      lastInput: number;
+      gl3d: { within: { figure: { group: { position: V } } | null } | null; camera: { position: V } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand&innen=1' });
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('pyramide')!;
+      const [x, y] = way.landing[0]!;
+      el.state = { ...el.state, player: { x, y, dir: way.inward } };
+      el.apply({ type: 'tick' });
+    });
+    await packed(page);
+    await render(page, 20);
+    // Körper, Boden, Modell und Auge der Kamera (3D drinnen), auf 3 Stellen
+    const probe = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const r = (v: number) => Math.round(v * 1000) / 1000;
+        const { x, y } = el.state.player;
+        const within = el.gl3d?.within;
+        const eye = within ? el.gl3d!.camera.position : null;
+        return {
+          realm: el.world.realm(x, y),
+          pose: el.pose,
+          body: r(el.bodies.get('player')!.z),
+          floor: el.world.cell(x, y).h,
+          model: within?.figure ? r(within.figure.group.position.y) : null,
+          eye: eye ? [r(eye.x), r(eye.y), r(eye.z)] : null,
+        };
+      });
+    // lange niemand am Spiel: die Uhr springt, dann 2 s Bilder (der Körper gleitet)
+    const idle = async () => {
+      await game.evaluate((node) => {
+        (node as unknown as Game).lastInput = performance.now();
+        (window as unknown as { __MW_TEST: { ms: number } }).__MW_TEST.ms += 95_000;
+      });
+      await render(page, 40);
+    };
+    const before = await probe();
+    expect(before).toMatchObject({ realm: 'pyramide', pose: 'stand', body: before.floor });
+    await idle();
+    const after = await probe();
+    expect(after).toEqual({ ...before, pose: 'read' });
+    if (before.eye) expect(after.model).toBe(after.floor); // 3D über der Schulter: das Modell steht auf den Platten
+    // draußen wie bisher: 0,35 tiefer im Gras
+    await game.evaluate((node) => ((node as unknown as Game).lastInput = performance.now()));
+    await page.keyboard.press('Escape');
+    await play(page, 100);
+    await arrive(page);
+    await render(page, 20);
+    const out = await probe();
+    expect(out).toMatchObject({ pose: 'stand' });
+    expect(out.realm).not.toBe('pyramide');
+    await idle();
+    expect(await probe()).toMatchObject({ pose: 'read', body: Math.round((out.body - 0.35) * 1000) / 1000 });
+    expect(errors).toEqual([]);
+  },
+);
+
 // Ansicht von oben drinnen (#234 P8): Ohne WebGL zeichnet die 2D-Ansicht die Pyramide aus ihren eigenen Teilen (der
 // Haken `View2D.inside`): kein blauer Himmel, sondern ihr warmes Dunkel als Grund, darüber das gemeinsame Dunkel aus der
 // Höhle mit der Stärke der Pyramide; „Dunkle Orte hell: an“ (`data-cave`) macht es in 1 s heller, nie mit einem

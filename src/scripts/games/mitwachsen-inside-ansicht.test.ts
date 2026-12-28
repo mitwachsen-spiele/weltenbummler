@@ -45,6 +45,8 @@ import {
 } from './mitwachsen-inside-look';
 import { CLOCK, HALF_MS, MAX_TURN_DEG, QUARTER_MS } from './mitwachsen-inside-turn';
 import { ShownTurn, shownAt, steerInside, turnShow, type TurnShow } from './mitwachsen-inside-steer';
+import { InsideEye } from './mitwachsen-inside-eye';
+import { SIT_DEPTH, restPose, restZ } from './mitwachsen-tired';
 import type { InsideWay } from './mitwachsen-pack-types';
 import { createWorld, type World } from './mitwachsen-world';
 import { GARTEN_PACK, HOEHLE_PACK, PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
@@ -285,6 +287,35 @@ describe('Ansicht drinnen: die gebaute Pyramide', () => {
       return near.some((c) => cell(x, y).h < c.h + 2);
     });
     expect(low).toEqual([]);
+  });
+
+  it('#275: 95 s still (Bild für Bild, 50 ms): drinnen sitzt die Figur auf dem Boden, die Kamera bleibt; draußen im Gras', () => {
+    // wie die Spielseite (`glide` in larmic-mitwachsen.ts): Ruhehaltung nach der Zeit ohne Eingabe, Höhe aus `restZ`, der
+    // Körper gleitet je Bild ein Stück dorthin; die Kamera drinnen (`InsideEye`) rechnet Bild für Bild von ihm aus
+    const still = (at: { x: number; y: number }, dir: Dir) => {
+      const ground = world.cell(at.x, at.y).h;
+      const eye = new InsideEye();
+      const body = { ...at, z: ground };
+      const frames: { pose: string; z: number; eye: readonly number[] }[] = [];
+      for (let t = 0; t <= 95_000; t += 50) {
+        const pose = restPose({ sleeping: false }, false, t);
+        body.z += (restZ(world, at, ground, pose !== 'stand') - body.z) * Math.min(1, 0.05 * 14);
+        frames.push({ pose, z: body.z, eye: eye.frame(grid.cell, body, dir, t, false, 'schulter').view.eye });
+      }
+      return { ground, frames };
+    };
+    const [x, y] = way.landing[0]!;
+    const inside = still({ x, y }, way.inward);
+    expect(world.insides!.has(world.realm(x, y))).toBe(true);
+    expect(inside.frames.at(-1)!.pose).toBe('read'); // sie sitzt und liest
+    expect(inside.frames.filter((f) => f.z !== inside.ground)).toEqual([]); // nie in die Platten
+    const first = inside.frames[0]!.eye;
+    expect(inside.frames.filter((f) => f.eye.some((v, i) => Math.abs(v - first[i]!) > 1e-9))).toEqual([]);
+    // draußen vor der Tür (dort ist Sand, wie Gras): wie bisher `SIT_DEPTH` tiefer
+    const [px, py] = way.porch[0]!;
+    expect(world.insides!.has(world.realm(px, py))).toBe(false);
+    const outside = still({ x: px, y: py }, 's');
+    expect(outside.frames.at(-1)!.z).toBeCloseTo(outside.ground - SIT_DEPTH, 6);
   });
 
   it('an jeder Ecke und jedem Treppenabsatz: Kamera in Blickrichtung, die Figur frei zu sehen, auch beim Drehen', () => {
