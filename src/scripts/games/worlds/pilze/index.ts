@@ -3,7 +3,8 @@
 // Pilz-Probe für die Bildrate (mitwachsen-pilze-probe.ts, nur mit `?entwickler=pilze&probe=…`). PZ1 (Grundriss): Lage
 // hinter dem Pilztor, Erdpfad vom Gang, Vorplatz mit dem Pilzbett, Hauptweg, Ringweg, Stiel des Weltenpilzes, Tauteich,
 // die Plätze der späteren Lieferungen und der Pilzwall als Rand (mitwachsen-pilze.ts) samt Platzhaltern im Bild
-// (view-2d.ts, view-3d.ts). Hinter dem Schalter `PILZ_LIVE`
+// (view-2d.ts, view-3d.ts). PZ2 (Rand Pilzwall): Riesenpilze Stiel an Stiel mit der Moosbank davor, Höhe und Hutfarbe
+// beim Bau (mitwachsen-pilzwall.ts), Bild in 2D und 3D (mitwachsen-pilzwall-look.ts). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`

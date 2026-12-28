@@ -5,7 +5,7 @@
 // Mitte (bis PZ5 ein heller Stiel als Platzhalter); der Ringweg aus hellem Erdpfad führt rund um die Mitte. Rechts gleich
 // außen am Ringweg der Tauteich, eine Stufe tiefer und nie begehbar. Alles andere ist lila Moos, mit den Plätzen der
 // späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster, Walderdbeeren). Ringsum der Pilzwall
-// (`pilzwall`, fest; bis PZ2 ein Platzhalter), auch in den hinteren Ecken, die abgeschnitten sind, damit kein Feld
+// (`pilzwall`, fest; seit PZ2 Riesenpilze mit Moosbank, Höhe und Hutfarbe im Bild aus mitwachsen-pilzwall.ts), auch in den hinteren Ecken, die abgeschnitten sind, damit kein Feld
 // weiter als 80 Schritte vom Bett liegt. Lage wie Wüste und Wasserwelt: gerade hinter dem Gang oder daneben
 // (`Gang.aside`). Der Grundriss hängt nicht vom Seed ab (`pilzPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte
 // des Raums (`PILZE_ROOM`), wie in src/data/games/worlds/pilze/mitwachsen-pilze.ts.
@@ -26,6 +26,7 @@ import type { Cell, Ground } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
 import { arrivalOf } from '../../mitwachsen-arrival';
+import { pilzwallHeights } from './mitwachsen-pilzwall';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 
@@ -185,7 +186,10 @@ const base = (h: number, ground: Ground = 'moss'): Cell => ({
   solid: false,
   biome: 'pilze',
 });
-/** Ein Feld des Pilzwalls am Rand: fest, hier endet die Welt (bis PZ2 ein Platzhalter) */
+/**
+ * Ein Feld des Pilzwalls am Rand: fest, hier endet die Welt (Höhe und Hutfarbe im Bild setzt der Bau,
+ * mitwachsen-pilzwall.ts; Bild in mitwachsen-pilzwall-look.ts)
+ */
 export const PILZWALL: Cell = { ...base(PILZE.floor), deco: 'pilzwall', solid: true, region: 'border' };
 
 /** Ein Feld des Pilzwalds aus dem Grundriss */
@@ -223,7 +227,11 @@ export function buildPilze(
     map.set(key(...p), c);
     realm.add(key(...p));
   };
-  for (const c of pilzPlan().values()) put(at(c.u, c.v), cellOf(c));
+  const plans = new Map<string, readonly [number, number]>(); // Lage im Grundriss je Feld der Karte (Pilzwall)
+  for (const c of pilzPlan().values()) {
+    put(at(c.u, c.v), cellOf(c));
+    plans.set(key(...at(c.u, c.v)), [c.u, c.v]);
+  }
   // Erdpfad vom Ende des Gangs auf den Vorplatz, daneben Pilzwall (`arrivalOf`, wie Wald, Wüste und Wasserwelt)
   const mouth = place.centre + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
   const onWay = arrivalOf(gang, place, mouth, passage, map, put, {
@@ -242,6 +250,8 @@ export function buildPilze(
     const c = map.get(k)!;
     if (c.region === 'pilze' && standable(c) && !reach.has(k)) map.set(k, PILZWALL);
   }
+  // der Pilzwall bekommt Höhe und Hutfarbe im Bild (PZ2): die innerste Reihe zwei über dem Boden davor
+  pilzwallHeights(map, realm, (x, y) => plans.get(key(x, y)));
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
     const [x, y] = k.split(',').map(Number) as [number, number];

@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter) und PZ1 (Grundriss) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss) und PZ2 (Rand Pilzwall) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -32,7 +32,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | --- | --- | --- | --- |
 | PZ0 | Platz und Schalter (**gebaut**, unten) | Gegend, `PILZ_LIVE` aus, Abdruck-Test, Messung der gerückten Welten über Seeds 1–900, Abstands-Tests der Geheimorte, Pilz-Probe für die Bildrate | #235 W0 |
 | PZ1 | Grundriss `pilzPlan` (**gebaut**, unten) | Vorplatz, Ringweg, Mitte, Zonen, Teich; alles zu Fuß, höchstens 80 Schritte; dazu die offenen Punkte aus PZ0 | PZ0 |
-| PZ2 | Rand Pilzwall | mit Moosbank, 2D, 3D und Kontrast | PZ1 |
+| PZ2 | Rand Pilzwall (**gebaut**, unten) | mit Moosbank, 2D, 3D und Kontrast | PZ1 |
 | PZ3 | Zuhause | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
 | PZ4 | Pilze und Füllung | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
 | PZ5 | Weltenpilz | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
@@ -206,3 +206,65 @@ Empfehlung: 1, weil es nichts an den früheren Welten ändert und nur 4 von 900 
 - `worlds/pilze/mitwachsen-pilze-weg.test.ts` (Weg vom Gang zum Bett samt den 20 gemessenen Ausnahmen und den 4 Fällen ohne Platz; tief über alle Seeds 1–900).
 - `mitwachsen-pilz-live.test.ts` (Abdrücke auch mit dem Paket des Pilzwalds; mit Schalter samt Paket: frühere Welten wie ohne ihn, Grotte zu Fuß erreichbar; die Fälle ohne Platz weiter `it.fails`).
 - `mitwachsen-dev.test.ts` (`?entwickler=pilze` weckt im Pilzbett), Browser-Test „Spiel: Welt pilze wird gezeichnet, ohne Fehler“ (2D und 3D: Bett, Tröge, Pilzwall, Weltenpilz, Moos, Erdpfad, Tauteich; gegen Tauteich, Weltenpilz und Pilzwall bleibt die Figur stehen; gespeichert wird nichts).
+
+## PZ2: Rand Pilzwall (#298, 28.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=pilze`: Ringsum steht statt des Platzhalters ein Pilzwall aus Riesenpilzen, Stiel an Stiel, die Hüte liegen wie Dachziegel übereinander, davor eine niedrige, dunkle Moosbank (Konzept, Teil B „Rand“). Muster war W2 der Wasserwelt (Riff als Rand, #235), mit derselben Lehre: Aussehen in 2D und 3D und Kontrast in einer Lieferung.
+
+### Gebaut
+
+- **Felder bleiben, wie der Grundriss sie legt** (`pilzwall`, fest, Gegend `border`, Höhe des Bodens): begehbar ändert sich nichts. Die Höhe im Bild steht beim Bau in `Cell.note` (Zehntel eines Blocks über dem Boden, bis zur Oberkante des Huts), die Hutfarbe in `Cell.color` (die Seite des Huts); `pilzwallHeights` in `worlds/pilze/mitwachsen-pilzwall.ts`, Maße `PILZE.wall`. So zeichnen 2D und 3D dieselben Pilze.
+- **Höhe:** Die innerste Reihe liegt mindestens 2 über jedem begehbaren Nachbarn (Regel am Rand wie Sandberge und Riff, `needAt`), dort stehen die Pilze 2,3 hoch; die zweite Reihe auf halbem Weg zum Kamm, dahinter der Kamm (`crestAt`): im Süden und bis zur Mitte der Fläche 3,2, nach Norden weich bis 4,4 (dort ist der Pilzwall am tiefsten, die Hüte überlappen am meisten). Je Feld bis 0,8 höher: kein Pilz wie der andere, die Hüte liegen wie Dachziegel übereinander.
+- **Vorn zur Kamera:** Liegt ein Pilz bis 6 Reihen vor einem Feld des Pilzwalds, auf dem man steht (in seiner Spalte nach Norden), steigt er nur so steil wie die Sichtlinie in 2D (2 + 1,1 je Reihe), und Stiel und Hut sind durchscheinend wie Laub (`see`, ohne Schattenwurf `noShadow`; `crowns` in 2D und 3D, auch vor Tieren). Die Moosbank bleibt fest und niedrig: Die Linie des Rands bleibt vorn geschlossen. Hinten bleibt der Pilzwall fest.
+- **Bild** (`wallBoxes` in `worlds/pilze/mitwachsen-pilzwall-look.ts`): je Feld ein Riesenpilz: ein heller Stiel (`stalk` #e6dccb/#f3efe6, 0,4 breit, je Feld etwas versetzt und anders breit), darauf der Hut aus gestuften Lagen (Konzept: „jeder Hut nur drei gestufte Lagen“; `PILZ_MASS`): am Rand drei, tief im Pilzwall zwei (dort sieht die Kamera nur die Oberseiten), die unterste so breit wie das Feld, sodass die Hüte aneinanderstoßen wie ein Dach; oben die Kuppe, heller, beim roten Hut cremeweiß wie ein großer Tupfen. Ohne helle Oberkante und in 3D ohne Schattenwurf (`plain`, wie Sandberge und Riff). Alles im eigenen Feld.
+- **Hutfarben nach Gegend** (`hutAt`; Konzept, Teil I „Risiken“: „Farben je Zone gruppieren, rot an der Hüpfwiese, blau am Teich, orange am Tanzkreis“): rund um die Mitte des Ringwegs je ein Drittel, **blau** im Osten am Tauteich bis rechts vom Tor, **orange** im Norden am Tanzkreis, **rot** im Westen an der Hüpfhutwiese bis links vom Tor; die Grenzen je Feld um bis 10° versetzt (keine gerade Kante). Am Erdpfad vom Gang blau wie der Pilzhut am Tor. Rot (Fliegenpilzrot #c8323a) nur auf Hüten.
+- **Moosbank:** an jeder Seite zu einem Feld des Pilzwalds, auf dem man steht (Moos und Erdpfad, auch am Erdpfad vom Gang), eine niedrige Bank in dunklem Lila (`bank` #1c1428/#241a38, 0,45 hoch, 0,3 tief ins Feld), wie Moos im Schatten der Hüte. Sie trägt den Kontrast.
+- **Antwort beim Dagegenlaufen:** Rand-Art `pilz` (`PACK_EDGES` in `mitwachsen-edge.ts`): der weiche Ton wie an jedem Rand und ein paar helle Sporen (`puffs`, dieselben Flocken wie am Wolkenwulst und am Riff), bei reduzierter Bewegung nur der Ton. Höchstens alle 1,5 s, kein neuer Ton.
+- **Kein Weg hinaus, nichts Fremdes sichtbar:** `pilze` steht in `WALLED` (`mitwachsen-fog.ts`).
+- **Karte:** der Pilzwall im Ton der Moosbank (`PILZE_MAP.wall` #241a38; klein wären die bunten Hüte vom Moos kaum als Rand zu lesen).
+- **Geteilt mit dem Riff** (Regel „wiederverwenden, nicht kopieren“): Was Riff und Pilzwall gleich rechnen, steht jetzt in `src/scripts/games/mitwachsen-wall.ts` (nur für Welt-Pakete, Regel `wall-is-for-packs`): wie tief ein Feld im Rand liegt (`depthOf`), die Seiten eines Felds (`SIDES`), ein Streifen an einer Seite (`sideStrip`: nasser Fuß des Riffs, Moosbank des Pilzwalds) und das Setzen der Höhen in `Cell.note` (`wallNotes`). Das Riff rechnet unverändert (seine Tests unverändert grün).
+
+### Gemessen
+
+| Prüfung | gemessen |
+| --- | --- |
+| Kontrast der Moosbank, wie 2D zeichnet (Test; Moos als Block #8a76cc mit 10 % Weiß oben, Erdpfad jeder Ton von `PAL_PATH` mit 5 % Weiß) | oben 3,78 gegen das Moos, 4,28 gegen den Erdpfad; Seiten 5,71 und 6,46 |
+| Kontrast der Moosbank, wie 3D zeichnet (Test, `litColor`, oben und jede Seite, gegen die drei Töne des Mooses `PAL_MOSS` und des Erdpfads, beleuchtet) | oben 3,22 gegen das Moos, 5,30 gegen den Erdpfad; Seiten 3,88 und 6,38 |
+| Hüte und Stiele allein (2D, das Kleinste) | rot 1,21, blau 1,03, orange 1,13, Stiel 1,01: ohne die Moosbank kein Kontrast 3 : 1 (auch das prüft der Test) |
+| Karte (`PILZE_MAP.wall` gegen die Töne des Mooses) | 3,24 |
+| Pilze je Welt (Seeds 1, 2, 5, 16) | über 900; innerste Reihe über 200, über 40 im Norden am höchsten; über 180 mit einer Seite zu einem Feld, auf dem man steht, über 400 tief im Pilzwall; jede Hutfarbe auf mehr als einem Fünftel |
+| Quader je Pilz | tief im Pilzwall 3 (Stiel, zwei Lagen), am Rand 4 plus je offener Seite die Moosbank |
+
+**Bildrate** mit `node scripts/measure-pilze.ts` (`PROBES='zelt,'`, `RUNS=2`, 3D und `TWO_D=1`), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s; die Figur am Pilzbett, der Pilzwall rechts im Bild:
+
+| Ansicht | Zeltbett der Wüste (Maß) | Pilzbett mit Pilzwall |
+| --- | --- | --- |
+| 3D, Bilder je s (`render` ms im Mittel) | 29,0–29,1 (0,43) | 37,5–37,6 (0,30–0,31) |
+| 2D, Bilder je s (`draw` ms im Mittel / höchstens) | 59,8–59,9 (1,96–1,97 / 6,6–8,6) | 59,9 (1,62–1,63 / 4,2–4,9) |
+
+Das Konzept will 3D am Pilzbett mindestens so schnell wie am Zeltbett: gehalten, mit Luft für die Riesenpilze der Fläche (PZ4).
+
+**Seed-Verschiebung: keine.** Erzeugung und Felder sind unberührt (nur `note` und `color` des Pilzwalls, das Bild, die Karte und `WALLED` des Pilzwalds); ohne Schalter derselbe Abdruck.
+
+### Paketzeile
+
+Welt-Paket Pilze 11,2 KB (11 448 Bytes; PZ1: 7,9 KB), über der Grenze 8,7 KB, nach der Regel gemessen + 10 % = 12,3 KB (`scripts/verify-bundles.ts`). Vorab gespeichert ohne Three.js 1 935,6 von 2 057,9 KiB: nicht angehoben. Kern: nicht angehoben (nur die Rand-Art `pilz`, `WALLED` und die Farbe der Karte).
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Den Kontrast trägt die Moosbank, nicht die Pilze.** Bunte Hüte und helle Stiele haben gegen das helle lila Moos und den hellen Erdpfad höchstens 1,7 : 1; 3 : 1 geht nur mit einem sehr dunklen Rand, wie beim nassen Fuß des Riffs. Das Konzept stellt die niedrige Moosbank vor die Pilze; dunkles Lila passt zum lila Moos im Schatten der Hüte. Sie liegt an jeder Seite zu einem Feld, auf dem man steht, auch am Erdpfad vom Gang.
+2. **Die Regel am Rand (zwei über jedem Nachbarn) gilt für die Pilze, nicht für die Moosbank.** Die Moosbank ist niedrig (0,45), wie das Konzept sagt; das Feld ist mit dem Hut darüber mindestens 2 hoch. So ist sie keine Stufe, auf die man steigen möchte: Über ihr steht der Pilz.
+3. **Hüte im eigenen Feld.** „Die Hüte überlappen wie ein Dach“ heißt hier: Die unterste Lage füllt das Feld, die Nachbarn stehen je Feld anders hoch (bis 0,8), sodass die Hüte wie Dachziegel übereinander liegen; kein Teil ragt in ein Nachbarfeld (Regel „alles im eigenen Feld“, wie Riff und Sandberge).
+4. **Tupfen nur als Farbe der Kuppe.** Das Konzept will „Tupfen als Muster statt Quader“; ein Muster mit Tupfen gibt es im Atlas nicht, und ein neues gehört zu PZ4 (Riesenpilze). Bis dahin trägt der rote Hut eine cremeweiße Kuppe wie einen großen Tupfen.
+5. **Hutfarben nach Gegend um die Mitte**, nicht je Feld gemischt (Konzept, Teil I „Risiken“: bunte Pilze wirken schnell unruhig). Am Tor links rot, rechts blau: Das Pilztor trägt Rot an der Seite und den blauen Pilzhut.
+6. **Antwort mit Sporen, ohne neuen Ton.** Das Konzept nennt für den Rand keinen Ton und will wenige Töne; der weiche Rand-Ton bleibt, dazu helle Flocken wie am Riff (Sporen; das Leuchten der Sporen kommt mit PZ12).
+
+### Offen
+
+- Mit Jonas ansehen, ob er den Pilzwall auf den ersten Blick als Rand erkennt.
+- Die Riesenpilze der Fläche (PZ4) bekommen dieselben Hutfarben nach Gegend; ob der Pilzwall dann ein Tupfen-Muster bekommt, entscheidet PZ4.
+- Leuchten der Hüte in der Nacht (PZ12); Bildrate auf Jonas' Gerät (PZ15).
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilzwall.test.ts` (Seeds 1, 2, 5, 16: Höhe in `note`, Regel am Rand, im Norden am höchsten, Kamm; vorn niedrig, Stiel und Hut durchscheinend ohne Schattenwurf, die Moosbank fest und niedrig, hinten fest, alles im eigenen Feld, so hoch wie `note`, ohne helle Oberkante; Stiel an Stiel, Moosbank an jeder Seite zu einem Feld, auf dem man steht, am Rand drei, tief zwei Lagen; ein Riesenpilz im Einzelnen; 2D und 3D dieselben Quader, nie golden, Rot nur auf Hüten, `crowns`; Hutfarben nach Gegend, jede auf mehr als einem Fünftel; Kontrast 3 : 1 der Moosbank gegen Moos und Erdpfad in 2D und 3D, Hüte und Stiele allein nicht; Böden am Pilzwall nur Moos und Erdpfad; Karte; `WALLED`, nichts Fremdes aufgedeckt; Antwort `pilz`, im Spiel höchstens alle 1,5 s), `worlds/pilze/mitwachsen-pilze.test.ts` (Platzhalter nur noch der Weltenpilz, Karte), `mitwachsen-fog.test.ts` (`WALLED`), die Tests des Riffs (`worlds/wasser/mitwachsen-wasser-riff.test.ts`, unverändert, rechnen jetzt mit den geteilten Teilen aus `mitwachsen-wall.ts`), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D). Bilder (2D und 3D, am Bett, an jeder Seite und vorn am Erdpfad) liegen außerhalb des Repos neben dem Worktree (`pilz-pz2-bilder/`).

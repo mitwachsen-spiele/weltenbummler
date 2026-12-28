@@ -154,11 +154,12 @@ describe('Pilzwald: Paket, Entwickler-Schalter und Bild', () => {
     expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'pilze' });
   });
 
+  // den Pilzwall (seit PZ2) prüft worlds/pilze/mitwachsen-pilzwall.test.ts
   it('die Platzhalter des Pilzwalds: in 2D und 3D dieselben Quader, im eigenen Feld, nie rot und nie golden', async () => {
     const w = { cell: () => ({ h: 1, ground: 'moss', deco: null }), homes: {} } as unknown as World;
     const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
-    expect([...PILZE_DECOS].sort()).toEqual(['pilzwall', 'weltenpilz']);
+    expect([...PILZE_DECOS].sort()).toEqual(['weltenpilz']);
     for (const deco of PILZE_DECOS) {
       const c = { ...PILZWALL, deco };
       const flat = pack.view!.decos[deco]!(w, c, 4, 7, at);
@@ -175,8 +176,8 @@ describe('Pilzwald: Paket, Entwickler-Schalter und Bild', () => {
     }
   });
 
-  it('Farben der Karte: Pilzwall und Weltenpilz wie ihre Platzhalter oben', () => {
-    expect(PILZE_MAP).toEqual({ wall: PILZE_COLORS.wall[1], stem: PILZE_COLORS.stem[1] });
+  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Weltenpilz wie sein Platzhalter oben', () => {
+    expect(PILZE_MAP).toEqual({ wall: PILZE_COLORS.bank[1], stem: PILZE_COLORS.stem[1] });
     expect(mapColor(PILZWALL)).toBe(PILZE_MAP.wall);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'stem', h: 1 }))).toBe(PILZE_MAP.stem);
   });
