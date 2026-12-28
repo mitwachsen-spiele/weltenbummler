@@ -140,6 +140,17 @@ export const zoneLift =
     return (zone && lifts[zone]) || 0;
   };
 
+/**
+ * #255 X5e (wie `zoneLift`): Farbe des offenen Himmels je Zone für `InsideLook3D.openAt`: an jedem Feld einer Zone
+ * (samt Wänden) ihre Farbe aus `colors`, außerhalb und in einer Zone ohne Farbe undefined (dann gilt `open`)
+ */
+export const zoneOpen =
+  (region: RegionId, place: InsidePlace, colors: Readonly<Record<string, string>>) =>
+  (world: Insides, x: number, y: number): string | undefined => {
+    const zone = zoneOf(world, region, place, [x, y]);
+    return zone ? colors[zone] : undefined;
+  };
+
 // Bauen in Schritten (#255 X3b, aus dem Garten oben verallgemeinert): Ein Ort baut Zone für Zone (a bis e); was schon
 // gebaut ist, reicht das Paket als Liste seiner Zonen (`floors`), in der Reihe des Hauptwegs.
 

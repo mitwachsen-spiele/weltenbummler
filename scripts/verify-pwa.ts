@@ -30,12 +30,12 @@ const DIST = 'dist';
  * Gezählt ohne Three.js (`PRECACHE_WITHOUT`): Dessen Größe hängt an seiner Version und hat im Bundle-Gate eine eigene
  * Grenze (gemessen + 5 %, scripts/verify-bundles.ts). So gelten die 10 % Luft für das, was das Spiel selbst wächst,
  * statt zur Hälfte für eine fremde Bibliothek; zusammen bleibt alles durch beide Grenzen gedeckelt.
- * Gemessen 1 744,6 KiB (27.12.2026, #255 X4c, Backstube und Speisesaal der Glutküche: 2,9 % Luft zu 1 796,6 KiB),
- * darum gemessen + 10 %.
+ * Gemessen 1 870,8 KiB (28.12.2026, #255 X5e, Feinschliff des Wolkenschlosses: 2,5 % Luft zu 1 919,1 KiB; davor
+ * 1 744,6 KiB mit #255 X4c), darum gemessen + 10 %.
  * Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in
  * der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 1919.1 * 1024;
+const PRECACHE_BUDGET = 2057.9 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

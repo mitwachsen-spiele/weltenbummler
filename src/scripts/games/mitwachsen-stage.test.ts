@@ -35,7 +35,16 @@ import {
 } from '../../data/games/mitwachsen-stage';
 import { loadWorld, migrate, newWorld, progressFrom, saveWorld, withProgress, type Store } from './mitwachsen-save';
 import { initialState, progressOf, step, type Cmd, type State } from './mitwachsen-state';
-import { DOORS_KEY, awakeDoors, doorAwake, placeLive, sleepBelow, wakeDoors, withAwake } from './mitwachsen-stage-door';
+import {
+  DOORS_KEY,
+  awakeDoors,
+  doorAwake,
+  placeLive,
+  placeReady,
+  sleepBelow,
+  wakeDoors,
+  withAwake,
+} from './mitwachsen-stage-door';
 import {
   LOCK_HOLD_MS,
   SUM_MAX,
@@ -50,6 +59,7 @@ import {
   sumOf,
 } from './mitwachsen-stage-lock';
 import { PACKS, bareOf, printOf, worldOf } from './test-worlds';
+import { PLAY_SIGHTS } from './worlds/wolken/mitwachsen-spielorte';
 import type { World } from './mitwachsen-world';
 
 afterEach(() => {
@@ -426,6 +436,57 @@ describe('Glutküche: die Ofenklappe wacht erst mit voller Lava-Leiste (#255 X4e
     expect(glut.full).toBe('lava');
     expect(glut.wakes).toContain('wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt');
     expect(glut.text).toContain('wenn in der Lava-Welt von jeder Art ein Tier zu Hause wohnt');
+  });
+});
+
+describe('Wolkenschloss: das Wölkchen wacht erst mit voller Wolken-Leiste und nach der Sternwolke (#255 X5e, Hub-Seite „Hinein“)', () => {
+  /** von jeder Art der Wolkenwelt wohnt eines zu Hause, ohne `ohne` */
+  const clouds = (ohne?: string) =>
+    REGIONS.find((r) => r.id === 'wolken')!
+      .animals.filter(({ species }) => species !== ohne)
+      .map(({ species }) => ({ id: animalId('wolken', species), species }));
+  const entered = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
+  const open: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
+  const STERN = ['wolken:brunnen'];
+
+  it('beim Einschlafen: Leiste voll und auf der Sternwolke gewesen, das Wölkchen wacht; fehlt eins, schläft es weiter', () => {
+    tryInside('pyramide');
+    tryInside('wolkenschloss');
+    try {
+      const world = worldOf(1);
+      const missing = clouds()[0]!.species;
+      const sleep = (garden: State['garden'], found: string[]) =>
+        awakeDoors(
+          intoBed(besideBed(world, { age: 4, openGates: open, packs: entered, garden, found }), world).state.packs,
+        );
+      expect(sleep(clouds(missing), STERN)).toEqual(['pyramide']); // eine Art fehlt
+      expect(sleep(clouds(), [])).toEqual(['pyramide']); // nie auf der Sternwolke
+      expect(sleep(clouds(), ['wolken:trampolin', 'wolken:pusteblumen'])).toEqual(['pyramide']); // nur anderswo
+      expect(sleep(clouds(), STERN)).toEqual(['pyramide', 'wolkenschloss']);
+      expect(sleep(clouds(), ['wolken:teich'])).toEqual(['pyramide', 'wolkenschloss']);
+    } finally {
+      tryInside('wolkenschloss', false);
+    }
+  });
+
+  it('Glitzerbrunnen und Sternenteich sind Sehenswürdigkeiten der Wolkenwelt; ohne `seen` zählt nichts davon', () => {
+    const schloss = STAGE_PLACES.find((p) => p.id === 'wolkenschloss')!;
+    expect(schloss.full).toBe('wolken');
+    expect(schloss.seen).toEqual(['wolken:brunnen', 'wolken:teich']);
+    // beide stehen nur auf der Sternwolke (mitwachsen-spielorte.test.ts) und werden dort gefunden
+    for (const id of schloss.seen!) expect(PLAY_SIGHTS.map((x) => x.id)).toContain(id);
+    expect(placeReady({}, schloss, ['wolken'], [])).toBe(false);
+    expect(placeReady({}, schloss, [], ['wolken:brunnen'])).toBe(false);
+    expect(placeReady({}, schloss, ['wolken'], ['wolken:brunnen'])).toBe(true);
+    for (const p of STAGE_PLACES.filter((x) => x.id !== 'wolkenschloss')) expect(p.seen, p.id).toBeUndefined();
+  });
+
+  it('der Satz im Menü sagt den Eltern, worauf das Wölkchen wartet', () => {
+    const schloss = STAGE_PLACES.find((p) => p.id === 'wolkenschloss')!;
+    for (const t of [schloss.wakes, schloss.text]) {
+      expect(t).toContain('wenn in der Wolkenwelt von jeder Art ein Tier zu Hause wohnt');
+      expect(t).toContain('einmal auf der Sternwolke war');
+    }
   });
 });
 

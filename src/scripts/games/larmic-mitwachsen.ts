@@ -57,7 +57,16 @@ import { homeAt } from './mitwachsen-home';
 import { Fog, START_REVEAL, hideOf, liftAt, revealWhole } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
-import { fadeWarm, insideSound, listenMond, listenRaus, mondShown, rausLater, rausShown } from './mitwachsen-raus-ui';
+import {
+  fadePlan,
+  fadeWarm,
+  insideSound,
+  listenMond,
+  listenRaus,
+  mondShown,
+  rausLater,
+  rausShown,
+} from './mitwachsen-raus-ui';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
 import { unstick } from './mitwachsen-free';
 import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
@@ -764,12 +773,17 @@ class LarmicMitwachsen extends HTMLElement {
    * statt des Bogens steht die Figur gleich drüben); sonst zeigt das Bild die Bewegung selbst
    */
   private packFade(e: PackOnly) {
-    if (e.type === 'innenwesen' && e.fade && this.reduced.matches) fadeWarm(this.fadeUi, e.fade);
+    if (e.type !== 'innenwesen' || !e.fade || !this.reduced.matches) return;
+    // in den Farben des Orts (#255 X5e: im Wolkenschloss Weiß-Rosa), kurz wie eine Treppe
+    const region = this.world.realm(this.state.player.x, this.state.player.y);
+    const { ms, ...look } = fadePlan({ what: 'stair', region, fade: e.fade }, false);
+    fadeWarm(this.fadeUi, ms, look);
   }
 
   /** Tür und Treppe eines Innenraums (#234 P5): warm abblenden (reduzierte Bewegung: harter Schnitt), Ton, speichern */
   private inside(e: InsideEvent) {
-    fadeWarm(this.fadeUi, this.reduced.matches ? 0 : e.fade);
+    const { ms, ...look } = fadePlan(e, this.reduced.matches); // #255 X5e: ein Ort kann eigen abblenden
+    fadeWarm(this.fadeUi, ms, look);
     insideSound(this.sfx, e);
     this.save();
   }

@@ -181,6 +181,12 @@ export type InsideLook3D = InsideLook & {
    */
   readonly open?: string;
   /**
+   * #255 X5e: die Farbe des offenen Himmels an einem Feld, wo sie je Stelle anders ist (das Wolkenschloss: je Zone ein
+   * Himmel, morgens rosa unten, klares Blau oben im Glockensaal); undefined: `open`. Zwischen den Zonen liegt eine Treppe
+   * mit Abblenden, darum springt die Farbe dort, ohne zu gleiten. Nur 3D; von oben (2D) bleibt der Grund `dark`
+   */
+  openAt?(world: World, x: number, y: number): string | undefined;
+  /**
    * #255 X3e: wie weit hinter der Figur der Dunst beginnt und wo er alles deckt (Felder; ohne `INSIDE_FOG` der Ansicht, 5
    * bis 13). Die Eisgrotte mit ihren großen Hallen sieht weiter, damit die ferne Wand und die große Flocke lesbar bleiben
    */

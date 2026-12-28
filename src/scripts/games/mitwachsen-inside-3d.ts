@@ -392,7 +392,7 @@ export class InsideScene {
     this.hemi.intensity = liftedHemi(this.look.light, lift, bright);
     this.hemi.groundColor.setHex(liftedGround(this.look.light, lift)); // #255 X1e: von unten heller, wo es hell ist
     // #255 X1d: oben offen, mit der Helligkeit gleitet der Himmel über den Wänden herein (Hintergrund und Nebel)
-    const sky = liftedSky(this.look.dark, this.look.open, lift);
+    const sky = this.skyAt(world, state, lift);
     (this.scene.background as Color).setHex(sky);
     b.door.opacity = seen === 'oben' ? DOOR_TOP : 1;
     shineBeam(b.beam, state, seen === 'oben' ? DOOR_TOP : 1); // P10: der Sonnenstrahl nach dem Aufwachen
@@ -414,6 +414,15 @@ export class InsideScene {
     this.stats.frames++;
     this.stats.ms += performance.now() - t0;
     return true;
+  }
+
+  /**
+   * Farbe von Hintergrund und Nebel (#255 X1d) bei der Helligkeit `lift`; seit #255 X5e kann der Himmel je Stelle anders
+   * sein (`InsideLook3D.openAt`, das Wolkenschloss je Zone), sonst `open`
+   */
+  private skyAt(world: World, state: State, lift: number): number {
+    const open = this.look.openAt?.(world, state.player.x, state.player.y) ?? this.look.open;
+    return liftedSky(this.look.dark, open, lift);
   }
 
   /**

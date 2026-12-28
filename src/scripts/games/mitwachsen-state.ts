@@ -758,9 +758,10 @@ function sleep(s: State, world: World, events: GameEvent[]) {
   delete s.thing; // ein Ding eines Geheimorts ist über Nacht weg (#255 X4d)
   delete s.deck; // im Bett ist niemand mehr oben auf der Krone
   s.player = { x: bx, y: by, dir: 's' };
-  // Türen der Stufe wachen über Schlaf auf (#234 P2); ein Ort kann eine volle Leiste verlangen (#255 X1e)
+  // Türen der Stufe wachen über Schlaf auf (#234 P2); ein Ort kann eine volle Leiste verlangen (#255 X1e) und dass Jonas
+  // draußen schon an einer Stelle war (#255 X5e, gefundene Sehenswürdigkeiten)
   const fullRegions = REGIONS.filter((r) => full(s, r)).map((r) => r.id);
-  s.packs = wakeDoors(s.packs, s.age ?? 3, s.openGates, fullRegions);
+  s.packs = wakeDoors(s.packs, s.age ?? 3, s.openGates, fullRegions, s.found);
   events.push({ type: 'sleep' });
 }
 

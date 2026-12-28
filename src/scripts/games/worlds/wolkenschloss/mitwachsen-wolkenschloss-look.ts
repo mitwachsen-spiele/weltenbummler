@@ -51,6 +51,7 @@ import {
   zinnen,
 } from './mitwachsen-wolkenschloss-schloss';
 import { CLOUD, QUILT, SOFT, WOLKENSCHLOSS_COLORS, cellsOn } from './mitwachsen-wolkenschloss-teile';
+import { WOLKENSCHLOSS_FOG, wolkenschlossHimmel } from './mitwachsen-wolkenschloss-licht';
 import { GLOCKENSAAL, SCHLOSSHOF, WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
 
 export { WOLKENSCHLOSS_COLORS };
@@ -428,7 +429,8 @@ export const WOLKENSCHLOSS_LOOK: InsideLook3D = {
   cutBehind: true, // hinter der Mauer liegt tiefer Himmel: auch ihre zweite Reihe fällt weg (Review X5c)
   lift: () => 1,
   open: C.sky,
-  fog: { from: 12, far: 30 },
+  openAt: wolkenschlossHimmel, // #255 X5e: je Zone ihr Himmel, mit der Höhe klarer
+  fog: WOLKENSCHLOSS_FOG,
 };
 
 /** Für Tests: die Felder eines Zeichens in den gebauten Zonen auf der Karte */

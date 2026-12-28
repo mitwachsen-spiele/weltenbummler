@@ -52,6 +52,20 @@ export const GLUTKUECHE_RING = ['#ffd27a', '#f7a6c8', '#c4b0f4', '#9fd4ff', '#a8
  */
 export const WOLKENSCHLOSS_REGENBOGEN = ['#f6b8c8', '#fcd0a8', '#fbe9a0', '#bfe8c4', '#a9d4f6', '#cbbdf2'] as const;
 
+/**
+ * Wie das Bild an Tür, Treppe und Raus eines Geheimorts abblendet, wo es nicht warm abblendet wie überall (#255 X5e, das
+ * Wolkenschloss, Hub-Seite „Hinein“: „Es steigt sanft, so geschmeidig wie die anderen Fahrten, dann Abblenden in
+ * Weiß-Rosa“): oben und unten `edge`, in der Mitte `mid`. `ride` (ms): so lange dauert das Abblenden hinein und zu Fuß
+ * hinaus, wenn das Aufzug-Wölkchen Jonas trägt (so lang wie der Flug am Schluss der Pyramide, `INSIDE_FADE.flug`); dabei
+ * ziehen die Farben langsam am Bild vorbei, nach unten beim Steigen, nach oben beim Sinken. Ohne Eintrag: warm wie bisher
+ */
+export type GeheimortFade = { readonly edge: string; readonly mid: string; readonly ride: number };
+
+/** Die Geheimorte, die anders abblenden; Weiß und ein helles Rosa, kein Gold */
+export const GEHEIMORT_FADE: Readonly<Partial<Record<GeheimortId, GeheimortFade>>> = {
+  wolkenschloss: { edge: '#ffffff', mid: '#f8d6e4', ride: 1400 },
+};
+
 /** Tor der Welt, hinter der ein Geheimort seine Tür hat (eine `GateId`, Test; ohne Import, siehe oben) */
 export type FarHost = 'hoehle' | 'wasser' | 'eis' | 'lava' | 'wolken' | 'wald';
 
