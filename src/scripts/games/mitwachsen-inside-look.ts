@@ -104,6 +104,9 @@ export type WallNote = { readonly color?: string; readonly top?: string; readonl
 /** Note je Wand-Feld (keine: Farben und Muster des Aussehens) */
 export type WallAt = (x: number, y: number) => WallNote | undefined;
 
+/** #255 X5c Review: Teile einer Kulisse nur für 3D (`InsideLook3D.backdrop`) und an welchen Feldern der Figur sie steht */
+export type Backdrop = { readonly parts: readonly Part[]; readonly seen: (x: number, y: number) => boolean };
+
 /**
  * Was ein Paket für seine Ansicht drinnen bringt: Farben und Muster (`InsideLook`, dazu Treppe, Tür und das Dunkel),
  * Licht (Grundlicht, mit „hell“, Licht um die Figur, Laternen), Abstand der Laternen, und Dinge auf Feldern (Bett, Sarg)
@@ -140,6 +143,26 @@ export type InsideLook3D = InsideLook & {
   notes?(world: World, grid: LookGrid): NoteAt;
   /** #255 X5c: die Note je Wand-Feld (Farbe, Muster), aus den Daten des Pakets; ohne überall die des Aussehens */
   walls?(world: World, grid: LookGrid): WallAt;
+  /**
+   * #255 X5c Review: Kulissen weit hinter den Wänden (das Wolkenschloss: das Schloss über den Wolkenwegen, seine Türme
+   * über dem Hof), nur in 3D, denn von oben braucht es keinen Horizont, und sie deckten dort Boden und Wände. Je Kulisse
+   * `seen`: an welchen Feldern der Figur sie zu sehen ist (nicht in dem, was sie zeigt, sonst stünde dort ein falsches
+   * Abbild). Ohne keine
+   */
+  backdrop?(world: World, grid: LookGrid): readonly Backdrop[];
+  /**
+   * #255 X5c Review: Dinge oben auf Wand-Feldern (Zinnen) zählen für die Kamera zur Wand (`crownsOf`,
+   * mitwachsen-inside-camera.ts): Das Auge über der Schulter bleibt über ihnen, und zwischen Auge und Figur fallen sie
+   * mit der Wand weg. Ohne: wie bisher (die Kamera kennt nur die Wände)
+   */
+  readonly crowned?: true;
+  /**
+   * #255 X5c Review: Auch das Mauerwerk hinter den Wänden am Gang fällt mit feinen Wänden weg, wenn es zwischen Auge und
+   * Figur steht (wie mit einfachen Wänden). Das Wolkenschloss: hinter seiner zwei Felder dicken Mauer liegt tiefer Himmel,
+   * dort steht das Auge knapp über der Mauer, und die zweite Reihe verdeckte sonst die Figur. Ohne: wie bisher (fein bleibt
+   * es stehen)
+   */
+  readonly cutBehind?: true;
   /** P7: Farbe der Sandverwehungen in den Ecken; ohne keine */
   readonly drift?: string;
   /** P8: das Dunkel der Ansicht von oben (2D), als Werte (`InsideDark`); ohne kein Dunkel */

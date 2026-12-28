@@ -16,7 +16,9 @@
 //   Sternbild, wenn Jonas sich hineinstellt (ein Wesen). Die Sternbild-Kammer `D`: an ihrer Wand ein gemaltes Sternbild.
 // - Die Kissenkammer `C`: Kissen in Pastell wie im Kissengarten (`kissenAt` in mitwachsen-wolkenschloss-look.ts).
 // - Hinter dem Hof ragen die zwei Türme als Kulisse auf (rosa und lila, mit spitzen Dächern): Wohin es weitergeht, sieht
-//   Jonas von Anfang an (Hub-Seite: „Das Schloss mit seinen Türmen ist von Anfang an zu sehen“).
+//   Jonas von Anfang an (Hub-Seite: „Das Schloss mit seinen Türmen ist von Anfang an zu sehen“). Seit dem Review nur in
+//   3D und nur aus Hof und Wolkenwegen (`InsideLook3D.backdrop`): von oben deckte sie Boden und Wände der Türme, und in
+//   einem Turm stünde ein Abbild von ihm.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wolkenschloss: Zonen 2 und 3 (#255 X5c)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';

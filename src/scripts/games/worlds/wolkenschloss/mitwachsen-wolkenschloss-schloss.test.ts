@@ -10,7 +10,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
+import type { Dir } from '../../../../lib/games/front';
+import { blockers, crownedGrid, crownsOf } from '../../mitwachsen-inside-camera';
+import { InsideEye } from '../../mitwachsen-inside-eye';
 import { insideGrid } from '../../mitwachsen-inside-look';
+import { stepsOnFoot } from '../../mitwachsen-inside-wesen';
 import { placeMap, zoneOf } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
@@ -26,7 +30,7 @@ import {
   wolkenschlossThings,
   wolkenschlossWalls,
 } from './mitwachsen-wolkenschloss-look';
-import { HIMMELBETT_Z, himmelbettParts } from './mitwachsen-wolkenschloss-schloss';
+import { HIMMELBETT_Z, himmelbettParts, tuermeKulisse } from './mitwachsen-wolkenschloss-schloss';
 import { WOLKENSCHLOSS_COLORS as C } from './mitwachsen-wolkenschloss-teile';
 import {
   HARFE_NAH,
@@ -38,6 +42,7 @@ import {
 } from './mitwachsen-wolkenschloss-wesen';
 import {
   PUSTEL_FORMEN,
+  PUSTEL_RAND,
   formOf,
   growOf,
   harfeParts,
@@ -202,6 +207,30 @@ describe('Die Pusteln (#255 X5c)', () => {
     expect(said(bump.events, 'pustel')).toHaveLength(1);
   });
 
+  it('hinter einer Mauer nah über die Karte, aber weit zu Fuß: keine pustet (Review X5c: nie durch Wände)', () => {
+    const w = world();
+    const all = pusteln(w);
+    const fronts = all.map((_, i) => front(w, i));
+    const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+    // Felder des Schlosses, die über die Karte höchstens PUSTE_NAH von einer Pustel liegen, zu Fuß aber weiter vom Feld
+    // vor jeder Pustel (etwa im Gang zur Torhalle hinter der Westwand)
+    const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
+    const behind = grid.floors.filter(
+      (p) =>
+        w.realm(p[0], p[1]) === 'wolkenschloss' &&
+        !w.cell(p[0], p[1]).solid &&
+        all.some((b) => cheb(b.cells[0]!, p) <= PUSTE_NAH) &&
+        fronts.every((f) => stepsOnFoot(w, 'wolkenschloss', p, f, PUSTE_NAH) === undefined),
+    );
+    expect(behind.length).toBeGreaterThan(0);
+    for (const p of behind) expect(said(wait(w, at(w, p), PUSTE_STEH + 2).events, 'pustel'), key(p)).toEqual([]);
+    // vor ihr dagegen, auch drei Schritte weg, pustet sie
+    const [fx, fy] = fronts[0]!;
+    const steps = (p: Point) => stepsOnFoot(w, 'wolkenschloss', p, [fx, fy], PUSTE_NAH);
+    const three = grid.floors.find((p) => steps(p) === PUSTE_NAH)!;
+    expect(said(wait(w, at(w, three), PUSTE_STEH + 2).events, 'pustel')).toHaveLength(1);
+  });
+
   it('im Bild: schläft, bei der Antwort eine Form über ihr (wächst, hält, sinkt); still gleich ganz', () => {
     const w = world();
     const s = wait(w, at(w, front(w, 0), 'w'), PUSTE_STEH + 3).s;
@@ -217,11 +246,39 @@ describe('Die Pusteln (#255 X5c)', () => {
     expect(growOf(0.5, false)).toBe(1);
     expect(growOf(0.99, false)).toBe(0.25);
     expect(new Set([0, 7, 14].map((t) => formOf('pustel-1', t))).size).toBe(3);
-    // die Form aus Würfeln über der Wolke, in ihrer Farbe
+    // die Form aus Würfeln über der Wolke, in ihrer Farbe, jeder Würfel mit lila Rand dahinter (Review X5c: nie weiß
+    // auf der weißen Mauer); die Pustel selbst blaugrau, nicht weiß
+    const hell = ['#ffffff', C.wall, C.wallTop, C.mauer, C.mauerTop, C.sims];
     for (const f of Object.keys(PUSTEL_FORMEN) as (keyof typeof PUSTEL_FORMEN)[]) {
       const parts = pustelParts('auf', f);
-      expect(parts.filter((p) => p[6] === PUSTEL_FORMEN[f].color).length).toBeGreaterThan(8);
+      const cubes = parts.filter((p) => p[6] === PUSTEL_FORMEN[f].color).length;
+      expect(cubes).toBeGreaterThan(8);
+      expect(parts.filter((p) => p[6] === PUSTEL_RAND)).toHaveLength(cubes);
+      expect(hell).not.toContain(PUSTEL_FORMEN[f].color);
     }
+    for (const p of pustelParts('zu')) expect(hell).not.toContain(p[6]);
+  });
+
+  it('von oben (2D) steht die Form groß über dem Sims, neben Jonas, und schaut zum Bild (Review X5c)', () => {
+    const w = world();
+    const s = wait(w, at(w, front(w, 0), 'w'), PUSTE_STEH + 3).s;
+    const oben = wolkenschlossWesenBodies(s, w, { ...AT, plan: true });
+    const body = oben.find((b) => b.id === 'innen:pustel-1')!;
+    const form = oben.find((b) => b.id === 'innen:pustel-1:form')!;
+    // die Pustel ohne Form, die Form als eigener Körper über ihrem Sims (nicht über dem Feld davor, dort steht Jonas),
+    // nach Süden gedreht
+    expect(body.parts.length).toBeLessThan(form.parts.length);
+    expect(form.dir).toBe('s');
+    const sims = pusteln(w)[0]!.cells[0]!;
+    expect([Math.round(form.x), Math.round(form.y)]).toEqual([...sims]);
+    expect(form.z).toBeGreaterThan(body.z);
+    // größer als in 3D
+    const wide = (parts: readonly (readonly number[])[]) =>
+      Math.max(...parts.map((p) => p[1]! + p[4]!)) - Math.min(...parts.map((p) => p[1]!));
+    const drei = wolkenschlossWesenBodies(s, w, AT).find((b) => b.id === 'innen:pustel-1')!;
+    const formIn3d = drei.parts.filter((p) => p[2] >= 0.3);
+    expect(wide(form.parts as unknown as number[][])).toBeGreaterThan(1.5 * wide(formIn3d as unknown as number[][]));
+    expect(wolkenschlossWesenBodies(s, w, AT).some((b) => b.id.endsWith(':form'))).toBe(false);
   });
 });
 
@@ -287,6 +344,31 @@ describe('Aufzug-Wölkchen in der Torhalle, Windharfe, Sternbild (#255 X5c)', ()
     expect(sternGlow(0.9, false)).toBeLessThan(4);
     expect(sternGlow(0.9, true)).toBe(4);
     expect(sternbildParts(4).length).toBeGreaterThan(sternbildParts(0).length);
+  });
+
+  it('von oben (2D) liegt das Sternbild leuchtend auf dem Boden um die Mitte, im Bild um Jonas (Review X5c)', () => {
+    const w = world();
+    const m = wolkenschlossCells(w, 'm');
+    const south = Math.max(...m.map((p) => p[1]));
+    const into = go(w, at(w, [m[0]![0], south + 1]), { type: 'move', dir: 'n' }, { type: 'tick' });
+    const oben = { ...AT, plan: true };
+    const lit = wolkenschlossWesenBodies(into.s, w, oben).find((x) => x.id === 'innen:sternbild')!;
+    const [mx, my] = [0, 1].map((i) => m.reduce((a, c) => a + c[i]!, 0) / m.length) as [number, number];
+    expect([lit.x, lit.y]).toEqual([mx, my]); // über der Mitte der vier Felder, nicht 3,5 Felder davor
+    expect(lit.aloft).toBeUndefined();
+    expect(lit.parts.length).toBeGreaterThan(7);
+    for (const p of lit.parts) {
+      // je Teil höchstens 2 Felder von der Mitte und flach am Boden: von oben im Bild um Jonas
+      expect(Math.max(Math.abs(p[0] + p[3] / 2), Math.abs(p[1] + p[4] / 2))).toBeLessThanOrEqual(2);
+      expect(p[2] + p[5]).toBeLessThan(0.1);
+    }
+    // in 3D davor und hoch, wie bisher
+    const hoch = wolkenschlossWesenBodies(into.s, w, AT).find((x) => x.id === 'innen:sternbild')!;
+    expect(hoch.aloft).toBe(true);
+    expect(Math.min(...hoch.parts.map((p) => p[2]))).toBeGreaterThan(2);
+    // dunkel liegt von oben nichts auf dem Boden (die Platten des Sterns zeigen die Mitte)
+    const dim = wait(w, into.s, WOLKENSCHLOSS_ARTEN.sternbild.answer + 1).s;
+    expect(wolkenschlossWesenBodies(dim, w, oben).find((x) => x.id === 'innen:sternbild')!.parts).toEqual([]);
   });
 });
 
@@ -364,6 +446,86 @@ describe('Aussehen von Hof und Türmen (#255 X5c)', () => {
     expect(parts.filter((p) => p[6] === C.canopy)).toHaveLength(4);
     expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeCloseTo(w.cell(...bed).h + HIMMELBETT_Z);
     for (const p of parts) expect(things).toContainEqual(p);
+  });
+
+  it('Kulissen nur in 3D: die Türme aus Hof und Wolkenwegen, das Schloss nur von den Wegen, nie in den Türmen', () => {
+    const w = world();
+    const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
+    const [schloss, tuerme] = WOLKENSCHLOSS_LOOK.backdrop!(w, grid);
+    expect(tuerme!.parts).toEqual(tuermeKulisse(w, grid));
+    for (const k of [schloss!, tuerme!]) expect(k.parts.length).toBeGreaterThan(0);
+    // nicht unter den Dingen (die zeichnen 2D und 3D): von oben keine Kulisse (Review X5c)
+    const things = new Set(wolkenschlossThings(w, grid).map((p) => JSON.stringify(p)));
+    for (const k of [schloss!, tuerme!]) for (const p of k.parts) expect(things.has(JSON.stringify(p))).toBe(false);
+    const byZone = (z: string) => grid.floors.filter((p) => zone(w, p) === z);
+    for (const z of ['tuerme', 'schlosshof', 'wolkenwege']) expect(byZone(z).length, z).toBeGreaterThan(0);
+    for (const p of byZone('tuerme')) expect([schloss!.seen(...p), tuerme!.seen(...p)], key(p)).toEqual([false, false]);
+    for (const p of byZone('schlosshof'))
+      expect([schloss!.seen(...p), tuerme!.seen(...p)], key(p)).toEqual([false, true]);
+    for (const p of byZone('wolkenwege'))
+      expect([schloss!.seen(...p), tuerme!.seen(...p)], key(p)).toEqual([true, true]);
+  });
+
+  it('über der Schulter steckt das Auge nie in einer Mauer, Zinne oder einem Ding: Gästezimmer, Absatz am Tor, überall', () => {
+    const w = world();
+    const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
+    const things = wolkenschlossThings(w, grid);
+    expect(WOLKENSCHLOSS_LOOK.crowned).toBe(true);
+    const cam = crownedGrid(grid.cell, crownsOf(grid.cell, things));
+    const eyeOf = (p: Point, dir: Dir) =>
+      new InsideEye().frame(cam, { x: p[0], y: p[1], z: w.cell(...p).h }, dir, 0, true, 'schulter').view.eye;
+    const clear = (p: Point, dir: Dir) => {
+      const [ex, ez, ey] = eyeOf(p, dir);
+      const m = 0.05; // die Kamera sieht ein Stück vor sich (near), so weit bleibt sie von jeder Fläche
+      const inPart = things.find(
+        (q) =>
+          ex > q[0] - m &&
+          ex < q[0] + q[3] + m &&
+          ey > q[1] - m &&
+          ey < q[1] + q[4] + m &&
+          ez > q[2] - m &&
+          ez < q[2] + q[5] + m,
+      );
+      const c = grid.cell(Math.floor(ex), Math.floor(ey));
+      return inPart
+        ? `${key(p)} ${dir}: in ${inPart
+            .slice(0, 6)
+            .map((v) => (typeof v === 'number' ? v.toFixed(2) : ''))
+            .join('/')}`
+        : c.wall && ez <= c.h
+          ? `${key(p)} ${dir}: in der Mauer`
+          : '';
+    };
+    // im Gästezimmer mit dem Rücken zur Südwand (zwei Felder vor dem Bett, Blick zum Bett) und am Absatz des Tors
+    const bed = w.homes.wolkenschloss.bed;
+    const gaeste = grid.floors.filter(
+      (p) => wolkenschlossOrtAt(w, grid, p) === 'gaeste' && grid.cell(p[0], p[1] + 1).wall,
+    );
+    expect(gaeste.length).toBeGreaterThan(0);
+    const u = wolkenschlossCells(w, 'U', 'schlosshof');
+    const landing = u.map(([x, y]) => [x, y - 1] as Point).filter((p) => !grid.cell(...p).wall);
+    expect(landing.length).toBeGreaterThan(0);
+    for (const p of [...gaeste, [bed[0], bed[1] + 2] as Point, ...landing]) {
+      expect(clear(p, 'n')).toBe('');
+      // was zwischen Auge und Figur (Füße bis Kopf) steht, ist Mauer: Sie fällt weg, auch die zweite Reihe
+      // (`cutBehind`), so ist Jonas ganz zu sehen
+      const eye = eyeOf(p, 'n');
+      const z = w.cell(...p).h;
+      for (const up of [0.05, 0.9]) {
+        const on = blockers(cam, eye, [p[0] + 0.5, z + up, p[1] + 0.5]);
+        expect(
+          on.every(([x, y]) => grid.cell(x, y).wall),
+          `${key(p)} ${up}`,
+        ).toBe(true);
+      }
+    }
+    expect(WOLKENSCHLOSS_LOOK.cutBehind).toBe(true);
+    // überall in Hof und Türmen, in alle vier Richtungen
+    const bad = grid.floors
+      .filter((p) => zone(w, p) === 'schlosshof' || zone(w, p) === 'tuerme')
+      .flatMap((p) => (['n', 'e', 's', 'w'] as const).map((d) => clear(p, d)))
+      .filter(Boolean);
+    expect(bad).toEqual([]);
   });
 
   it('über den offenen Übergängen ein Bogen; die Treppe in den Glockensaal mit geschlossenen Flügeln', () => {

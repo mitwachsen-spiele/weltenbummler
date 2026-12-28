@@ -17,7 +17,9 @@
 // Mauern aus Wolkenstein (`walls`: Muster `sandstein`, je Raum getönt: Hof und Torhalle weiß, rosa Turm rosa, lila Turm
 // lila), ohne Decke, mit Zinnen. Eine Note je Raum: der weite Hof mit einem Mosaik in Pastell, die Torhalle, das
 // Gästezimmer rosig, die Kissenkammer, der rosa Turm mit dem Sternenzimmer, der Wandelgang, der lila Turm, die
-// Sternbild-Kammer in Himmelblau. Die Dinge im Schloss liegen in mitwachsen-wolkenschloss-schloss.ts.
+// Sternbild-Kammer in Himmelblau. Die Dinge im Schloss liegen in mitwachsen-wolkenschloss-schloss.ts. Seit dem Review
+// die Kulissen (das Schloss jenseits der Brücke, die Türme über dem Hof) nur in 3D (`backdrop`), und die Zinnen zählen für
+// die Kamera zur Mauer (`crowned`), auch die zweite Reihe der Mauer fällt zwischen Auge und Figur weg (`cutBehind`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Wolkenschloss: Tür und Zone 1 (#255 X5b)“ und „Wolkenschloss:
 // Zonen 2 und 3 (#255 X5c)“)
 
@@ -27,6 +29,7 @@ import {
   STEP,
   cellHash,
   faceBox,
+  type Backdrop,
   type InsideLook3D,
   type InsideNote,
   type LookGrid,
@@ -48,7 +51,7 @@ import {
   zinnen,
 } from './mitwachsen-wolkenschloss-schloss';
 import { CLOUD, QUILT, SOFT, WOLKENSCHLOSS_COLORS, cellsOn } from './mitwachsen-wolkenschloss-teile';
-import { WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
+import { SCHLOSSHOF, WOLKENWEGE } from './mitwachsen-wolkenschloss-zonen';
 
 export { WOLKENSCHLOSS_COLORS };
 const C = WOLKENSCHLOSS_COLORS;
@@ -257,15 +260,32 @@ export const wolkenschlossThings = (world: World, grid: LookGrid): Part[] => [
   ...halte(world, grid),
   ...kissen(world, grid),
   ...uebergaenge(world, grid),
-  ...schloss(world, grid),
   // seit Schritt c: das Schloss
   ...zinnen(world, grid),
   ...bett(world, grid),
   ...simse(world, grid),
   ...sternMitte(world, grid),
   ...sternbildKammer(world, grid),
-  ...tuermeKulisse(world, grid),
 ];
+
+/**
+ * Die Kulissen (Review X5c), nur in 3D: das Schloss jenseits der Brücke nur von den Wolkenwegen aus (es steht dort, wo
+ * seit Schritt c die echten Türme sind, und deckte sie sonst), die zwei Türme über dem Hof aus Hof und Wolkenwegen. In
+ * den Türmen keine: Dort stünde sonst ein Abbild des Turms, in dem Jonas steht; von oben (2D) deckten sie Boden und Wände
+ */
+export function wolkenschlossBackdrop(world: World, grid: LookGrid): Backdrop[] {
+  const zone = (x: number, y: number) => zoneOf(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE, [x, y]);
+  return [
+    { parts: schloss(world, grid), seen: (x, y) => zone(x, y) === OFFEN },
+    {
+      parts: tuermeKulisse(world, grid),
+      seen: (x, y) => {
+        const z = zone(x, y);
+        return z === OFFEN || z === SCHLOSSHOF.id;
+      },
+    },
+  ];
+}
 
 /** Mauern aus Wolkenstein je Raum (seit Schritt c): Hof und Torhalle weiß, rosa Turm rosa, lila Turm lila */
 const MAUERN: Readonly<Record<'hof' | 'rosa' | 'lila', WallNote>> = {
@@ -310,6 +330,9 @@ export const WOLKENSCHLOSS_LOOK: InsideLook3D = {
   things: wolkenschlossThings,
   notes: wolkenschlossNotes,
   walls: wolkenschlossWalls,
+  backdrop: wolkenschlossBackdrop,
+  crowned: true, // die Zinnen zählen für die Kamera zur Mauer (Review X5c)
+  cutBehind: true, // hinter der Mauer liegt tiefer Himmel: auch ihre zweite Reihe fällt weg (Review X5c)
   lift: () => 1,
   open: C.sky,
   fog: { from: 12, far: 30 },

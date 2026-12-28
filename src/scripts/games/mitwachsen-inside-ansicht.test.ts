@@ -14,6 +14,8 @@ import {
   SHOULDER,
   blockers,
   boundsOf,
+  crownedGrid,
+  crownsOf,
   cutOf,
   follow,
   forward,
@@ -551,5 +553,28 @@ describe('gehobene Kamera eines Körpers, der die Figur trägt (#255 X5b, `CamHi
     const pose: InsidePose = { x: 4, y: 4, z: 1, quarter: 0 };
     const cam = shoulderOf(flat, pose);
     expect(liftedView(flat, pose, cam, CAM_REST)).toEqual(viewOf(flat, pose, 'schulter', cam));
+  });
+});
+
+describe('Dinge auf Wänden zählen für die Kamera zur Wand (#255 X5c Review, `InsideLook3D.crowned`)', () => {
+  it('je Wand-Feld die höchste Oberkante der Teile darauf; Boden und flache Teile bleiben, wie sie sind', () => {
+    const grid: InsideGrid = (x, y) => ({ wall: x !== 1 || y < 0 || y > 9, h: x === 1 && y >= 0 && y <= 9 ? 0 : 2 });
+    const parts: Part[] = [
+      [0.2, 3.2, 2, 0.6, 0.6, 0.4, '#fff', '#fff'], // Zinne auf der Wand (0, 3)
+      [0.1, 3.1, 2, 0.8, 0.8, 0.2, '#fff', '#fff'], // niedriger auf derselben Wand
+      [1.2, 3.2, 0, 0.6, 0.6, 1.5, '#fff', '#fff'], // ein hohes Ding auf dem Boden: keine Wand
+      [2.1, 5.1, 1, 0.5, 0.5, 0.5, '#fff', '#fff'], // in der Wand, unter ihrer Oberkante
+    ];
+    const crowns = crownsOf(grid, parts);
+    expect([...crowns]).toEqual([['0,3', 2.4]]);
+    const cam = crownedGrid(grid, crowns);
+    expect(cam(0, 3)).toEqual({ wall: true, h: 2.4 });
+    expect(cam(0, 4)).toEqual(grid(0, 4));
+    expect(cam(1, 3)).toEqual(grid(1, 3));
+    expect(crownedGrid(grid, new Map())).toBe(grid);
+    // das Auge über der Schulter, mit dem Rücken zur gekrönten Wand (Blick nach Osten): nah dran über der Zinne
+    const pose: InsidePose = { x: 1, y: 3, z: 0, quarter: 1 };
+    expect(boundsOf(grid, pose)(0.9).lo).toBeCloseTo(2 + SHOULDER.over);
+    expect(boundsOf(cam, pose)(0.9).lo).toBeCloseTo(2.4 + SHOULDER.over);
   });
 });

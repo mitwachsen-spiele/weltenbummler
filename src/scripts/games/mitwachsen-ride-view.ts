@@ -98,6 +98,11 @@ export type RideAt = {
   calm?: boolean;
   evening?: number;
   night?: number;
+  /**
+   * #255 X5c Review: gezeichnet wird von oben in 2D (keine 3D-Ansicht). Ein Paket darf ein Wesen dann so zeigen, dass
+   * man es von oben liest (die Formen der Pusteln größer und zum Bild gedreht, das Sternbild auf dem Boden); ohne: 3D
+   */
+  plan?: boolean;
 };
 
 /**

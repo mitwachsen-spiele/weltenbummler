@@ -265,6 +265,16 @@ function reach(world: World, realm: RegionId, from: Point, r: number): Set<strin
   return seen;
 }
 
+/**
+ * #255 X5c: Wie viele Schritte die Figur zu Fuß bis zum Feld `to` braucht (nie durch Wände, wie `reach`), höchstens
+ * `r`; weiter: undefined. Für Antworten, die ein Paket selbst auslöst (die Pusteln des Wolkenschlosses), mit derselben
+ * Nähe wie `near`
+ */
+export function stepsOnFoot(world: World, realm: RegionId, from: Point, to: Point, r: number): number | undefined {
+  for (let k = 0; k <= r; k++) if (reach(world, realm, from, k).has(`${to[0]},${to[1]}`)) return k;
+  return undefined;
+}
+
 /** Steht die Figur Kante an Kante neben einem der Felder? */
 const touching = (cells: readonly Point[], me: Point) =>
   cells.some((c) => Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]) === 1);

@@ -7,12 +7,14 @@
 // - Die Pusteln: kleine Wolken mit geschlossenen Augen auf ihrem Sims. Antworten sie, pusten sie sich über dem Sims in
 //   eine Form aus kleinen Würfeln, die Jonas ansieht (Herz in Rosa, Stern in hellem Gelb, Alpaka in Weiß; welche, hängt
 //   an Pustel und Takt), dabei sind die Augen offen; dann sinkt die Form wieder in die Wolke, und sie schläft weiter.
-//   Still: die Form gleich ganz, ohne Wachsen.
+//   Still: die Form gleich ganz, ohne Wachsen. Seit dem Review die Pustel blaugrau und jede Form mit lila Rand (nie weiß
+//   auf der weißen Mauer); von oben (2D, `RideAt.plan`) steht die Form größer vor dem Sims und schaut zum Bild.
 // - Das kleine Aufzug-Wölkchen in der Torhalle: dasselbe Modell, kleiner, ohne Gold (hier steigt man nicht auf).
 // - Die Windharfe: ein Rahmen aus lila Holz an der Wand, darin sieben Saiten. Klingt sie, leuchten die Saiten weich und
 //   schimmern nacheinander (still: alle zugleich).
 // - Das Sternbild: hoch über der Mitte des Sternenzimmers sieben blasse Sterne. Steht Jonas in der Mitte, leuchten sie
-//   auf, mit feinen Linien dazwischen, und verblassen nach 6 s wieder (still: gleich hell, ohne Verblassen).
+//   auf, mit feinen Linien dazwischen, und verblassen nach 6 s wieder (still: gleich hell, ohne Verblassen). Von oben
+//   (2D) leuchtet es flach auf dem Boden um die Mitte, sonst läge es am Rand des Bilds.
 // Töne (Liste „Alle Töne im Wolkenschloss“ in docs/games/wolkenschloss.md): nur als Antwort, alle in der C-Pentatonik und
 // höher als in den Wolkenwegen (Hub-Seite: „Töne steigen mit der Höhe“). Die Aufzug-Wölkchen sind still.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Wolkenschloss: Tür und Zone 1 (#255 X5b)“ und „Wolkenschloss:
@@ -99,8 +101,19 @@ function aufzug(b: BeingShown, world: World, state: State, at: RideAt): RideBody
 export const PUSTEL_FORMEN = {
   herz: { color: '#f7c6d9', rows: ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'] },
   stern: { color: '#fff2bc', rows: ['..X..', '.XXX.', 'XXXXX', '.X.X.', 'X...X'] },
-  alpaka: { color: '#ffffff', rows: ['.X....', 'XX....', '.X....', '.XXXX.', '.XXXX.', '.X..X.'] },
+  alpaka: { color: '#f6ead2', rows: ['.X....', 'XX....', '.X....', '.XXXX.', '.XXXX.', '.X..X.'] },
 } as const;
+/**
+ * Review X5c: der weiche Rand jeder Form (lila, etwas größer hinter jedem Würfel), damit sie sich von der hellen Mauer
+ * abhebt; die Pustel selbst ein wenig blaugrau, nicht weiß auf weiß
+ */
+export const PUSTEL_RAND = '#c9bcec';
+export const PUSTEL_KOERPER = { base: '#d9e0f2', puff: '#e8edf8' } as const;
+/**
+ * Review X5c: Von oben (2D) ist die Form so viel größer und steht über dem Sims, zum Bild gedreht: neben Jonas, der vor
+ * dem Sims steht, nicht über ihm
+ */
+export const PUSTEL_OBEN = { scale: 1.9, vor: 0.4, z: 1.05 } as const;
 export type PustelForm = keyof typeof PUSTEL_FORMEN;
 const FORMEN = Object.keys(PUSTEL_FORMEN) as PustelForm[];
 
@@ -119,21 +132,30 @@ const PUSTE_CUBE = 0.11;
  */
 export function pustelParts(eyes: 'zu' | 'auf', form?: PustelForm, grow = 1): Part[] {
   const out: Part[] = [
-    bx(0, 0, 0, 0.36, 0.42, 0.18, C.wall),
-    bx(0, -0.1, 0.14, 0.26, 0.2, 0.14, '#ffffff'),
-    bx(0, 0.1, 0.16, 0.26, 0.22, 0.15, '#ffffff'),
+    bx(0, 0, 0, 0.36, 0.42, 0.18, PUSTEL_KOERPER.base),
+    bx(0, -0.1, 0.14, 0.26, 0.2, 0.14, PUSTEL_KOERPER.puff),
+    bx(0, 0.1, 0.16, 0.26, 0.22, 0.15, PUSTEL_KOERPER.puff),
   ];
   const eh = eyes === 'zu' ? 0.015 : 0.05;
   out.push(bx(0.18, -0.07, 0.1, 0.02, 0.05, eh, '#5a5a7a'), bx(0.18, 0.07, 0.1, 0.02, 0.05, eh, '#5a5a7a'));
   out.push(bx(0.18, -0.13, 0.06, 0.02, 0.05, 0.03, C.pink), bx(0.18, 0.13, 0.06, 0.02, 0.05, 0.03, C.pink));
   if (!form || grow <= 0) return out;
+  return [...out, ...formParts(form, PUSTE_CUBE * grow, 0.32)];
+}
+
+/**
+ * Die Form aus Würfeln der Kante `s`, quer zum Blick (man sieht sie von vorn), Unterkante bei `z0`; hinter jedem Würfel
+ * ein etwas größerer im lila Rand (`PUSTEL_RAND`), so hat die Form einen weichen Umriss
+ */
+export function formParts(form: PustelForm, s: number, z0: number): Part[] {
   const { color, rows } = PUSTEL_FORMEN[form];
-  const s = PUSTE_CUBE * grow;
   const w = rows[0].length;
+  const out: Part[] = [];
   rows.forEach((row, i) =>
     [...row].forEach((ch, j) => {
       if (ch !== 'X') return;
-      out.push(bx(0, (j - (w - 1) / 2) * s, 0.32 + (rows.length - 1 - i) * s, s, s, s, color));
+      const [r, z] = [(j - (w - 1) / 2) * s, z0 + (rows.length - 1 - i) * s];
+      out.push(bx(-s * 0.4, r, z - s * 0.2, s, s * 1.4, s * 1.4, PUSTEL_RAND), bx(0, r, z, s, s, s, color));
     }),
   );
   return out;
@@ -149,24 +171,45 @@ export function growOf(p: number, quiet: boolean): number {
   return Math.max(0.25, Math.round(u * 4) / 4);
 }
 
-/** Eine Pustel im Bild: vorn auf ihrem Sims, schlafend oder (bei der Antwort) mit ihrer Form darüber */
-function pustel(b: BeingShown, world: World, state: State, at: RideAt): RideBody {
+/**
+ * Eine Pustel im Bild: vorn auf ihrem Sims, schlafend oder (bei der Antwort) mit ihrer Form darüber. Von oben (2D,
+ * `RideAt.plan`, Review X5c) steht die Form größer als eigener Körper über dem Sims und schaut zum Bild (nach Süden);
+ * quer zur Wand sähe man sie von oben nur als Strich
+ */
+function pustel(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
   const p = answerOf(b, 'pustel', state.tick, at.frac);
   const form = p !== undefined && b.said !== undefined ? formOf(b.plan.id, b.said) : undefined;
   const grow = p === undefined ? 0 : growOf(p, still(at));
   const [x, y] = b.plan.cells[0]!;
   const [fx, fy] = STEP[b.plan.dir];
-  return {
+  const floor = floorBefore(b, world);
+  const body: RideBody = {
     id: `innen:${b.plan.id}`,
-    key: `innen:pustel:${form ?? 'schlaf'}:${grow}`,
+    key: `innen:pustel:${form ?? 'schlaf'}:${grow}${at.plan ? ':oben' : ''}`,
     x: x + fx * 0.72,
     y: y + fy * 0.72,
-    z: floorBefore(b, world) + 0.87, // auf dem Sims (mitwachsen-wolkenschloss-schloss.ts, `simse`)
+    z: floor + 0.87, // auf dem Sims (mitwachsen-wolkenschloss-schloss.ts, `simse`)
     dir: b.plan.dir,
-    parts: pustelParts(form ? 'auf' : 'zu', form, grow),
+    parts: pustelParts(form ? 'auf' : 'zu', at.plan ? undefined : form, grow),
     landmark: true,
     foot: 0,
   };
+  if (!at.plan || !form || grow <= 0) return [body];
+  return [
+    body,
+    {
+      id: `innen:${b.plan.id}:form`,
+      key: `innen:pustel-form:${form}:${grow}`,
+      x: x + fx * PUSTEL_OBEN.vor,
+      y: y + fy * PUSTEL_OBEN.vor,
+      z: floor + PUSTEL_OBEN.z,
+      dir: 's',
+      parts: formParts(form, PUSTE_CUBE * PUSTEL_OBEN.scale * grow, 0),
+      landmark: true,
+      aloft: true,
+      foot: 0,
+    },
+  ];
 }
 
 /** Die Windharfe: Rahmen aus lila Holz (zwei Pfosten, oben ein Bogen, unten ein Fuß), darin sieben Saiten */
@@ -229,24 +272,35 @@ export const STERNBILD = {
 /** Wie weit das Sternbild vor der Mitte des Sternenzimmers schwebt (Felder) */
 export const STERNBILD_VOR = 3.5;
 
-/** Das Sternbild: blasse Sterne; leuchtet es (`glow` 1 … 4), werden sie hell und die Linien erscheinen */
-export function sternbildParts(glow: number): Part[] {
-  const z0 = STERNBILD.z;
+/**
+ * Das Sternbild: blasse Sterne; leuchtet es (`glow` 1 … 4), werden sie hell und die Linien erscheinen. `oben` (2D, Review
+ * X5c): flach auf dem Boden rings um die Mitte, größer, nur solange es leuchtet (von oben läge es sonst hoch im Norden
+ * am Rand des Bilds)
+ */
+export function sternbildParts(glow: number, oben = false): Part[] {
+  if (oben && !glow) return [];
+  const z0 = oben ? STERNBILD_BODEN.z : STERNBILD.z;
+  const lift = (z: number) => (oben ? 0 : z);
   const out: Part[] = [];
-  const size = glow ? 0.16 + glow * 0.02 : 0.12;
+  const size = (glow ? 0.16 + glow * 0.02 : 0.12) * (oben ? STERNBILD_BODEN.scale : 1);
+  const thin = oben ? 0.03 : size;
   for (const [f, r, z] of STERNBILD.stars)
-    out.push(bx(f, r, z0 + z, size, size, size, glow ? C.star : '#e8ecfa', glow ? SHINE : SOFT));
+    out.push(bx(f, r, z0 + lift(z), size, size, thin, glow ? C.star : '#e8ecfa', glow ? SHINE : SOFT));
   if (!glow) return out;
+  const dot = oben ? 0.08 : 0.05;
   for (const [i, j] of STERNBILD.lines) {
     const [a, b] = [STERNBILD.stars[i], STERNBILD.stars[j]];
     for (let k = 1; k < 4; k++) {
       const t = k / 4;
       const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] as const;
-      out.push(bx(p[0], p[1], z0 + p[2], 0.05, 0.05, 0.05, '#fffbe6', SHINE));
+      out.push(bx(p[0], p[1], z0 + lift(p[2]), dot, dot, oben ? 0.02 : dot, '#fffbe6', SHINE));
     }
   }
   return out;
 }
+
+/** Review X5c: von oben (2D) liegt das Sternbild knapp über dem Boden um die Mitte, die Sterne so viel größer */
+export const STERNBILD_BODEN = { z: 0.03, scale: 1.6 } as const;
 
 /** Wie hell das Sternbild bei der Antwort `p` ist (0 aus, 1 … 4): gleich hell, im letzten Viertel verblassend; still: 4 */
 export function sternGlow(p: number | undefined, quiet: boolean): number {
@@ -263,21 +317,26 @@ function sternbild(b: BeingShown, world: World, state: State, at: RideAt): RideB
   const glow = sternGlow(answerOf(b, 'sternbild', state.tick, at.frac), still(at));
   const [x, y] = b.plan.cells[0]!;
   const [fx, fy] = STEP[b.plan.dir];
+  // von oben (2D) genau über der Mitte der vier Felder, sonst davor
+  const cells = b.plan.cells;
+  const mid = (i: 0 | 1) => cells.reduce((a, c) => a + c[i], 0) / cells.length;
   return {
     id: `innen:${b.plan.id}`,
-    key: `innen:sternbild:${glow}`,
-    x: b.x + fx * STERNBILD_VOR,
-    y: b.y + fy * STERNBILD_VOR,
+    key: `innen:sternbild:${glow}${at.plan ? ':oben' : ''}`,
+    x: at.plan ? mid(0) : b.x + fx * STERNBILD_VOR,
+    y: at.plan ? mid(1) : b.y + fy * STERNBILD_VOR,
     z: world.cell(x, y).h,
     dir: b.plan.dir,
-    parts: sternbildParts(glow),
+    parts: sternbildParts(glow, at.plan),
     landmark: true,
-    aloft: true,
+    ...(at.plan ? { flat: true as const } : { aloft: true as const }),
     foot: 0,
   };
 }
 
-const BILD: Readonly<Record<WolkenschlossArt, (b: BeingShown, world: World, state: State, at: RideAt) => RideBody>> = {
+const BILD: Readonly<
+  Record<WolkenschlossArt, (b: BeingShown, world: World, state: State, at: RideAt) => RideBody | RideBody[]>
+> = {
   aufzug,
   'aufzug-klein': aufzug,
   pustel,
@@ -289,7 +348,7 @@ const BILD: Readonly<Record<WolkenschlossArt, (b: BeingShown, world: World, stat
 export function wolkenschlossWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('wolkenschloss') || world.realm(state.player.x, state.player.y) !== 'wolkenschloss')
     return [];
-  return beingsShown(WOLKENSCHLOSS_WESEN, world, state.packs, state.tick).map((b) =>
+  return beingsShown(WOLKENSCHLOSS_WESEN, world, state.packs, state.tick).flatMap((b) =>
     (BILD[b.plan.kind as WolkenschlossArt] ?? aufzug)(b, world, state, at),
   );
 }

@@ -27,7 +27,8 @@
 // Zonen 2 und 3 (#255 X5c)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { beingSays, type BeingKind, type BeingPlan, type Beings } from '../../mitwachsen-inside-wesen';
+import { STEP } from '../../mitwachsen-inside-look';
+import { beingSays, stepsOnFoot, type BeingKind, type BeingPlan, type Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, planCells, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
 import type { GameEvent, InsideRules, State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
@@ -144,23 +145,29 @@ export const WOLKENSCHLOSS_WESEN: Beings = {
 
 /** So viele Takte (100 ms) muss Jonas stillstehen, bis eine Pustel sich in eine Form pustet */
 export const PUSTE_STEH = 10;
-/** So nah (Felder, auch schräg) muss Jonas einer Pustel sein, damit sie sich pustet */
+/**
+ * So nah muss Jonas einer Pustel sein, damit sie sich pustet: so viele Schritte zu Fuß bis zum Feld vor ihrem Sims (wie
+ * `near` der neutralen Wesen, nie durch Wände; Review X5c: nicht schräg über die Karte)
+ */
 export const PUSTE_NAH = 3;
-
-const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
 /**
  * Je Takt (`InsideRules.tick`): Steht Jonas genau `PUSTE_STEH` Takte still (`State.still`, jeder Schritt setzt es auf
- * 0, so geschieht es einmal je Stehenbleiben) und ist eine Pustel höchstens `PUSTE_NAH` Felder nah, pustet sich die
- * nächste in eine Form (die neutrale Antwort `beingSays`: nicht, solange sie noch antwortet)
+ * 0, so geschieht es einmal je Stehenbleiben) und erreicht er das Feld vor einer Pustel in höchstens `PUSTE_NAH`
+ * Schritten zu Fuß (`stepsOnFoot`), pustet sich die nächste in eine Form (die neutrale Antwort `beingSays`: nicht,
+ * solange sie noch antwortet)
  */
 export function pustelTick(s: State, world: World, events: GameEvent[]) {
   if (s.still !== PUSTE_STEH || s.ride || world.realm(s.player.x, s.player.y) !== 'wolkenschloss') return;
   const me: Point = [s.player.x, s.player.y];
   const near = wolkenschlossWesenOf(world)
     .filter((b) => b.kind === 'pustel')
-    .map((b) => ({ b, d: cheb(b.cells[0]!, me) }))
-    .filter(({ d }) => d <= PUSTE_NAH)
+    .map((b) => {
+      const [x, y] = b.cells[0]!;
+      const [dx, dy] = STEP[b.dir];
+      return { b, d: stepsOnFoot(world, 'wolkenschloss', me, [x + dx, y + dy], PUSTE_NAH) };
+    })
+    .filter((n): n is { b: BeingPlan; d: number } => n.d !== undefined)
     .sort((a, b) => a.d - b.d)[0];
   if (near) beingSays(WOLKENSCHLOSS_WESEN, s, world, near.b.id, events);
 }

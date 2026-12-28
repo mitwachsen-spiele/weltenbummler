@@ -216,6 +216,35 @@ export function tallCells(
 }
 
 /**
+ * #255 X5c Review: Dinge oben auf Wand-Feldern (die Zinnen des Wolkenschlosses): je Wand-Feld, in dem die Mitte eines
+ * Teils liegt, die höchste Oberkante. Die Ansicht drinnen zählt sie zur Wand (`crownedGrid`): Das Auge bleibt über
+ * ihnen, und stehen sie zwischen Auge und Figur, fallen sie mit der Wand weg. Teile wie in `tallCells`
+ */
+export function crownsOf(
+  grid: InsideGrid,
+  parts: readonly (readonly [number, number, number, number, number, number, ...unknown[]])[],
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [x, y, z, w, d, h] of parts) {
+    const [cx, cy] = [Math.floor(x + w / 2), Math.floor(y + d / 2)];
+    const c = grid(cx, cy);
+    const key = `${cx},${cy}`;
+    if (c.wall && z + h > c.h) out.set(key, Math.max(out.get(key) ?? -Infinity, z + h));
+  }
+  return out;
+}
+
+/** #255 X5c Review: das Gitter für die Kamera, Wände so hoch wie die Dinge auf ihnen (`crownsOf`); ohne solche wie es ist */
+export function crownedGrid(grid: InsideGrid, crowns: ReadonlyMap<string, number>): InsideGrid {
+  if (!crowns.size) return grid;
+  return (x, y) => {
+    const c = grid(x, y);
+    const top = c.wall ? crowns.get(`${x},${y}`) : undefined;
+    return top === undefined ? c : { ...c, h: Math.max(c.h, top) };
+  };
+}
+
+/**
  * Felder mit hohen Dingen (`tallCells`) zwischen dem Auge `eye` und den Füßen der Figur, die die Linie dorthin unter
  * ihrer Oberkante kreuzt (wie `cutOf` für Wände; das Feld der Figur selbst nie): Die Ansicht drinnen blendet sie aus
  */

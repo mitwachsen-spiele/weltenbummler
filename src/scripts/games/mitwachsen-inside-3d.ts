@@ -52,7 +52,16 @@ import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { carried, carryKey } from './mitwachsen-carry';
 import { chunkMesh, figureModel, quarterYaw, seeThrough, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
-import { cutOf, tallCells, thingsCut, forward, type InsidePose, type V3 } from './mitwachsen-inside-camera';
+import {
+  crownedGrid,
+  crownsOf,
+  cutOf,
+  tallCells,
+  thingsCut,
+  forward,
+  type InsidePose,
+  type V3,
+} from './mitwachsen-inside-camera';
 import { GAP_MS, InsideEye } from './mitwachsen-inside-eye';
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
@@ -145,6 +154,10 @@ type Built = {
   beam: Beam;
   /** Felder mit hohen Dingen und ihre Oberkante (P10 Review: das Himmelbett), sie fallen weg wie Wände */
   tall: Map<string, number>;
+  /** #255 X5c Review: die Felder für die Kamera (`crownedGrid`: Wände so hoch wie die Zinnen auf ihnen) */
+  cam: LookGrid['cell'];
+  /** #255 X5c Review: die Kulissen des Pakets (`InsideLook3D.backdrop`) und wo jede zu sehen ist */
+  backdrops: { mesh: Object3D; seen: (x: number, y: number) => boolean }[];
 };
 
 /** Die Ansicht drinnen eines Pakets (`View3D.inside`) */
@@ -233,19 +246,9 @@ export class InsideScene {
         ),
       ),
       ...floorMeshes(floorParts(grid, look, fine, note), fine, this.floorMat, this.plainMat).map(add),
-      add(chunkMesh(behind(fine), fine ? this.floorMat : this.wallMat)),
+      add(chunkMesh(behind(fine), fine ? (look.cutBehind ? this.fineMat : this.floorMat) : this.wallMat)),
     ]);
-    // Treppen heller (eine Platte mit zwei Stufenkanten)
-    const marks = stairParts(grid, way, look, look.stair);
-    const things = look.things?.(world, grid) ?? [];
-    const drift = look.drift;
-    const drifts = drift ? cornersOf(grid).flatMap((c) => driftParts(grid, c, drift)) : [];
-    // hohe Dinge (das Himmelbett, P10 Review) in eigenem Mesh: Stehen sie zwischen Auge und Figur, fallen sie weg wie
-    // eine Wand (`thingsCut`), der Boden darunter bleibt
-    const tall = tallCells(things);
-    const high = (p: Part) => tall.has(`${Math.floor(p[0] + p[3] / 2)},${Math.floor(p[1] + p[4] / 2)}`);
-    add(chunkMesh([...marks, ...things.filter((p) => !high(p)), ...drifts], this.plainMat));
-    if (tall.size) add(chunkMesh(things.filter(high), this.tallMat));
+    const { tall, cam, backdrops } = this.thingMeshes(world, grid, way, look, add);
     // Laternen: Halter, Leuchtkörper, Schein und Lichtfleck auf dem Boden
     const bracket: Part[] = [];
     const lamp: Part[] = [];
@@ -291,7 +294,39 @@ export class InsideScene {
     add(chunkMesh(lamp, this.glowMat));
     // der Sonnenstrahl am Morgen (P10): schräg durch die Tür, dazu helle Flecken am Boden
     const beam = buildBeam(grid, way, look.light.sky, door, flat, add);
-    return (this.built = { world, way, grid, lanterns, objects, walls, glows, door, beam, tall });
+    return (this.built = { world, way, grid, lanterns, objects, walls, glows, door, beam, tall, backdrops, cam });
+  }
+
+  /**
+   * Treppen, Dinge des Pakets und Verwehungen als Meshes; hohe Dinge und (#255 X5c Review, `InsideLook3D.crowned`) Dinge
+   * auf Wänden fallen weg wie Wände, die Kamera rechnet mit ihnen (`cam`); dazu die Kulissen nur für 3D
+   */
+  private thingMeshes(
+    world: World,
+    grid: LookGrid,
+    way: InsideWay,
+    look: InsideLook3D,
+    add: <T extends Object3D>(m: T) => T,
+  ): Pick<Built, 'tall' | 'cam' | 'backdrops'> {
+    // Treppen heller (eine Platte mit zwei Stufenkanten)
+    const marks = stairParts(grid, way, look, look.stair);
+    const things = look.things?.(world, grid) ?? [];
+    const drift = look.drift;
+    const drifts = drift ? cornersOf(grid).flatMap((c) => driftParts(grid, c, drift)) : [];
+    // hohe Dinge (das Himmelbett, P10 Review) in eigenem Mesh: Stehen sie zwischen Auge und Figur, fallen sie weg wie
+    // eine Wand (`thingsCut`), der Boden darunter bleibt
+    // #255 X5c Review: Dinge auf Wänden (Zinnen) zählen für die Kamera zur Wand und fallen mit ihr weg wie hohe Dinge
+    const crowns = look.crowned ? crownsOf(grid.cell, things) : new Map<string, number>();
+    const tall = new Map([...tallCells(things), ...crowns]);
+    const cam = crownedGrid(grid.cell, crowns);
+    const high = (p: Part) => tall.has(`${Math.floor(p[0] + p[3] / 2)},${Math.floor(p[1] + p[4] / 2)}`);
+    add(chunkMesh([...marks, ...things.filter((p) => !high(p)), ...drifts], this.plainMat));
+    if (tall.size) add(chunkMesh(things.filter(high), this.tallMat));
+    // #255 X5c Review: Kulissen nur in 3D, je Bild nur dort zu sehen, wo das Paket es sagt
+    const backdrops = (look.backdrop?.(world, grid) ?? [])
+      .filter((k) => k.parts.length)
+      .map((k) => ({ mesh: add(chunkMesh(k.parts, this.plainMat)), seen: k.seen }));
+    return { tall, cam, backdrops };
   }
 
   /** Die Figur (einmal je Aussehen und dem, was sie trägt: #234 P11, die Sonnenkugel in der Hand) */
@@ -335,11 +370,11 @@ export class InsideScene {
     const seen = asleep ? 'oben' : kind;
     const dir = asleep ? 's' : state.player.dir;
     const hint = carryHint(sc.rides, asleep);
-    const { pose, view, fresh, dt } = this.eye.frame(b.grid.cell, body, dir, sc.now, sc.reduced, seen, hint);
+    const { pose, view, fresh, dt } = this.eye.frame(b.cam, body, dir, sc.now, sc.reduced, seen, hint);
     const quarter = pose.quarter;
     // was jetzt zwischen Auge und Figur steht, fällt weg, Bild für Bild am geglätteten Auge
     const things = thingsCut(b.tall, pose, view.eye); // auch hohe Dinge (P10 Review: das Himmelbett am Morgen)
-    this.cut.frame(cutOf(b.grid.cell, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall, things);
+    this.cut.frame(cutOf(b.cam, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall, things);
     for (const g of b.glows) g.sprite.visible = this.cut.amount(g.x, g.y) < 0.5;
     camera.fov = view.fov;
     camera.near = INSIDE_CAM.near;
@@ -351,6 +386,7 @@ export class InsideScene {
     const host = renderer.domElement.closest<HTMLElement>('.mw');
     const plain = switchOf(this.stored, host?.dataset.walls, 'einfach', WALLS_STORE);
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
+    b.backdrops.forEach((k) => (k.mesh.visible = k.seen(state.player.x, state.player.y)));
     const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
     const lift = this.glideLift(world, state, sc.now, sc.reduced);
     this.hemi.intensity = liftedHemi(this.look.light, lift, bright);
