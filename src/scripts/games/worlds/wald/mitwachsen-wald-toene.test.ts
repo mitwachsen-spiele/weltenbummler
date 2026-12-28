@@ -164,7 +164,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   ...{ numstar: true, bounce: true, fountain: true, pond: true, dandelion: true, geysir: true, meet: true },
   ...{ lavanum: true, organ: true, kuller: true, cairn: true, punkt: true, lavaort: true, wesen: true },
   ...{ wurzelbogen: true, laubhaufen: true, schiffchen: true, klangholz: true, waldzahl: true, waldbeeren: true },
-  ...{ waldteich: true, gondelzahl: true, sandort: true, wasserort: true, innenwesen: true },
+  ...{ waldteich: true, gondelzahl: true, sandort: true, wasserort: true, innenwesen: true, waldamm: true },
 };
 const RIDE_WHATS: Record<RideEvent['what'], true> = {
   ...{ appear: true, come: true, snort: true, nudge: true, board: true, leave: true, go: true, wave: true },
@@ -221,6 +221,8 @@ function packRows(e: PackEvent): string[] {
       return ['Zahlenpfad'];
     case 'gondelzahl':
       return ['Baumscheiben der Gondel'];
+    case 'waldamm': // die Damm-Aufgabe am Biberteich (#255 X6e)
+      return e.was === 'nehmen' ? ['Damm: Stöcke nehmen'] : ['Damm: Lücke zu', 'Damm: zu'];
     default:
       return [];
   }
@@ -289,7 +291,15 @@ describe('Wald-Welt: jedes Ereignis, das klingt, steht mit seinen Noten in der L
         namedIn(`Ereignis ${type}`, packRows(e), score);
       }
     // wer klingt, steht hier; der Rest ist stumm (Wurzelbogen, Losschwimmen, Pflücken und Schöpfen spielt der Kern)
-    expect([...sounding].sort()).toEqual(['gondelzahl', 'klangholz', 'laubhaufen', 'meet', 'schiffchen', 'waldzahl']);
+    expect([...sounding].sort()).toEqual([
+      'gondelzahl',
+      'klangholz',
+      'laubhaufen',
+      'meet',
+      'schiffchen',
+      'waldamm',
+      'waldzahl',
+    ]);
   });
 
   it('die Fahrzeuge der Wald-Welt (`rideFx`): jedes Ereignis mit und ohne Bimmeln, Tier und erstes Treffen', () => {

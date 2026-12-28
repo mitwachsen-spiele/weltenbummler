@@ -2,7 +2,7 @@
 
 Der Geheimort der Wald-Welt, X6 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“, der letzte der Kette. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Biberbau“ (Skizzen 9a und 9b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3), die Glutküche ([glutkueche.md](glutkueche.md), X4) und das Wolkenschloss ([wolkenschloss.md](wolkenschloss.md), X5).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), Schritt c gebaut (Vorrat und Werkstatt, Teichfenster-Gang, mit Moospuscheln auf den Regalen, dem großen Biber an der Nagebank und den Teichfischen hinter den Fenstern), Schritt d gebaut (der Wohnkessel mit Blätternest, Spielecke und Lichterkette, die Geschichte mit Moos, Stöckchen und den drei Löchern, die Biberkinder, die Hintertür mit dem Wegweiser, draußen die kleine Lichterkette über dem Eingang als Andenken), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgen e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), Schritt c gebaut (Vorrat und Werkstatt, Teichfenster-Gang, mit Moospuscheln auf den Regalen, dem großen Biber an der Nagebank und den Teichfischen hinter den Fenstern), Schritt d gebaut (der Wohnkessel mit Blätternest, Spielecke und Lichterkette, die Geschichte mit Moos, Stöckchen und den drei Löchern, die Biberkinder, die Hintertür mit dem Wegweiser, draußen die kleine Lichterkette über dem Eingang als Andenken), Schritt e gebaut (Feinschliff mit zweiter Messung: draußen die Damm-Aufgabe am Biberteich im Wald-Paket als Bedingung der Tür, Licht je Zone, die Lichterkette als ein Körper, Liste aller Töne; Anleitung fürs Tablet [biberbau-messen.md](biberbau-messen.md)), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgt f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -248,3 +248,78 @@ Alle nur als Antwort, leise (höchstens 0,02), kurz, aus der C-Pentatonik, keine
 - **Das Andenken ist eine kleine Lichterkette über dem Eingang:** die kräftigen der warmen Farben der Kette drinnen (`BIBERBAU_LICHTER` in den Daten, beide Pakete lesen sie dort); kein neues Tier, ein Andenken.
 - **Die Damm-Aufgabe (Schritt e) bekommt keine Lichterkette:** Die Hub-Seite lässt abends die Biberfamilie auf dem Damm sitzen, „die Lichterkette geht an“. Damit draußen genau ein bleibendes Zeichen steht, ist das die Kette über dem Eingang, und erst wenn die Geschichte drinnen erzählt ist. Auf dem Damm sitzt abends nur die Biberfamilie, ohne eigene Lichter; die Szene geht vorbei, das Andenken bleibt.
 
+
+## Schritt e: Feinschliff mit zweiter Messung
+
+Spec: Abschnitt „Biberbau: Feinschliff und Damm-Aufgabe (#255 X6e)“. Hub-Seite, Schritt e: Feinschliff mit zweiter Messung, Vorab-Speicher nach der Regel; dazu spätestens jetzt draußen die Damm-Aufgabe im Wald-Paket (Stufe 3), die Bedingung der Tür. Alles hinter `BIBERBAU_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-biberbau-live.test.ts` unverändert grün, auch die Abdrücke mit dem Wald-Paket). Tests: `worlds/wald/mitwachsen-damm.test.ts`, `worlds/biberbau/mitwachsen-biberbau-feinschliff.test.ts`, `worlds/biberbau/mitwachsen-biberbau-toene.test.ts`, `mitwachsen-tuer-kette.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Die Damm-Aufgabe | Auf dem Biberdamm (drei Felder quer über den Bach) klaffen vier Lücken, eine am ersten Feld, zwei in der Mitte, eine am letzten: dunkel, Wasser schäumt hindurch. Gleich am Ufer hinter einem Ende des Damms liegt ein Haufen Stöcke. Darauf treten: ein Bündel mit so vielen Stöcken, wie Lücken offen sind, in der Hand (`State.thing`, bleibt im Wald, über Nacht weg). Mit dem Bündel über den Damm: jede offene Lücke des Felds schließt sich mit „tock“ (zwei frische Stöcke rutschen längs hinein, Schlamm darüber), keine Reihenfolge, nichts ist falsch; mit leeren Händen läuft Jonas über den Damm wie immer. Gespeichert in `packs.wald.damm` (die geschlossenen Lücken 0 bis 3). Nichts ändert ein Feld, kein Weg wird abgeschnitten | worlds/wald/mitwachsen-damm.ts (Regeln über `rules.inside`), -damm-look.ts (Bild und Töne) |
+| Das Wasser steigt, Seerosen gehen auf | Mit jeder Lücke steigt das Wasser hinter dem Damm sanft (ein flacher Wasserspiegel über dem Bach, durchscheinend, je Lücke höher, `WASSER`), und auf dem Teich öffnen sich zwei von acht Seerosen (rosa Blüten auf ihren Blättern). Nur Bild, kein Feld | ebenda |
+| Abends die Biberfamilie | Ist der Damm zu, sitzen am Abend (`ABEND`) drei Biber auf dem Damm, der große in der Mitte, und schauen auf den Teich (das Modell des Bibers aus der Wald-Welt, kleiner und größer) | ebenda |
+| Tür-Kette | Der Eingang an der Biberburg wacht erst, wenn alle vier Lücken zu sind (`StagePlace.ready` `{ pack: 'wald', key: 'damm', ids: [0, 1, 2, 3] }`, wie die Feuerschalen der Pyramide), dann über Schlaf; am Morgen bringt Glitzi Jonas vor den Eingang. Ein wacher Eingang schläft nicht wieder ein. Text und Satz im Elternmenü nennen den Damm | src/data/games/mitwachsen-stage.ts |
+| Hinführen | Der Haufen und, mit Stöcken in der Hand, die offenen Lücken sind ein Ziel für Glitzi (`DAMM_SIGHT`), nur mit dem Schalter | worlds/wald/mitwachsen-damm.ts |
+| Licht je Zone | Bis Schritt d stand über allen vier Zonen dasselbe fast schwarze Braun. Jetzt hat jede Zone ihr Licht (neutral `lift`, `open`, `openAt`, `light.bounce` über `zoneLift` und `zoneOpen`): dämmrig zwischen 0,42 und 0,58, Hintergrund und Dunst gleiten zu warmem Bernstein-Braun, im Teichfenster-Gang zu kühlem Teichblau, im Wohnkessel am hellsten. Kein Gold. Von oben (2D) ändert sich nichts | worlds/biberbau/mitwachsen-biberbau-licht.ts, -look.ts |
+| Die Lichterkette ein Körper | Über der Schulter waren die 44 Lämpchen 44 Körper und damit 44 Zeichenaufrufe. Jetzt setzt neu neutral `joinBodies` sie zu einem zusammen (mitwachsen-body-join.ts); von oben in 2D bleibt jedes Lämpchen ein Körper (dort zählt die Reihe) | worlds/biberbau/mitwachsen-biberbau-geschichte-look.ts |
+| Töne | eine Liste für den ganzen Biberbau (unten), gegen den Code geprüft wie in Garten, Eisgrotte, Glutküche und Wolkenschloss; die Töne des Damms dazu in docs/games/waldwelt.md | worlds/biberbau/mitwachsen-biberbau-toene.test.ts, worlds/wald/mitwachsen-damm.test.ts |
+| Ansehen und Messen | Anleitung für den Vater: [biberbau-messen.md](biberbau-messen.md) | – |
+
+### Zweite Messung (Container)
+
+Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=biberbau STORY=1 node scripts/measure-inside.ts` an allen acht Stellen in einem Lauf, am 28.12.2026 mit dem Feinschliff (dazu `WALLS=einfach` und `TWO_D=1`). Bilder je Sekunde, je 10 s im Stand und im Gehen; „erste Messung“ ist die Zahl aus dem Schritt der Stelle (b, c, d nach dem Review):
+
+| Stelle | erste Messung, 3D fein | jetzt, 3D fein | erste Messung, 3D einfach | jetzt, 3D einfach | jetzt, 2D (ms je Bild) | Zeichenaufrufe jetzt (höchstens) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Raum am Eingang | 9,4 / 9,7 (b) | 12,6 / 9,9 | 34,6 / 22,5 | 38,9 / 23,4 | 59,9 / 60,0 (1,3 und 1,4) | 36–38 (112) |
+| Mund der Nische | 7,4 / 9,0 (b) | 6,4 / 8,8 | 19,6 / 25,3 | 17,7 / 27,2 | 59,9 / 59,9 (1,3 und 1,3) | 64–109 (110) |
+| Tunnel (2) | 12,4 / 9,8 (b) | 7,2 / 7,9 | 20,1 / 27,1 | 19,0 / 21,5 | 59,9 / 59,9 (1,5 und 1,3) | 78–87 (99) |
+| Gang am Damm | 12,1 / 12,5 (b) | 8,2 / 7,7 | 31,0 / 27,9 | 22,0 / 20,0 | 60,0 / 59,9 (1,3 und 1,2) | 85–97 (97) |
+| Vorratskammer | 12,5 / 9,9 (c) | 7,1 / 6,9 | 38,0 / 22,7 | 19,3 / 17,6 | 59,8 / 59,8 (1,3 und 1,4) | 86–99 (105) |
+| Werkstatt | 8,9 / 8,6 (c) | 9,0 / 8,1 | 24,3 / 21,5 | 24,4 / 20,5 | 60,0 / 59,9 (1,4 und 1,3) | 100–114 (115) |
+| Fenstergang | 9,4 / 10,3 (c) | 7,0 / 6,8 | 26,4 / 27,3 | 19,5 / 17,8 | 59,9 / 59,9 (1,4 und 1,4) | 99–103 (103) |
+| Wohnkessel erzählt (`STORY=1`) | 13,6 / 9,8 (d) | 9,2 / 8,6 | 45,2 / 23,4 | 29,7 / 26,0 | 59,8 / 59,9 (1,5 und 1,5) | 30–43 (115) |
+
+Gegenprobe ohne das Licht je Zone (`lift` und `openAt` für einen Lauf aus, gleich danach mit, gleiche Stellen, Seed und Kerne): Raum am Eingang 12,6 / 10,0 gegen 12,5 / 10,0, Vorratskammer 7,1 / 6,8 gegen 7,1 / 6,9, Wohnkessel 9,3 / 8,7 gegen 9,3 / 8,7, mit denselben Zeichenaufrufen. Das Licht je Zone kostet also nichts Messbares.
+
+Was die Zahlen sagen: In 2D bleibt jede Stelle bei vollen 60 Bildern (gut 1 ms je Bild). In 3D sind mehrere Stellen langsamer als in ihrer ersten Messung, aber nicht durch diesen Schritt: Die Zeichenaufrufe sind dort gestiegen (Vorratskammer 32 auf 99, Fenstergang 52 auf 103), weil seit Schritt d alle vier Zonen im Platz liegen und der Dunst erst nach 8 Feldern beginnt (`BIBERBAU_FOG`, Schritt d nach dem Review): Über die niedrigen Wände fallen Stücke der Nachbarzonen ins Bild, wie in Eisgrotte, Glutküche und Wolkenschloss in ihrem Schritt e. Die Lichterkette als ein Körper spart im Wohnkessel im Gehen Aufrufe nur, wenn viele Lämpchen zugleich im Bild sind; im Stand blickt die Stelle auf das Nest. Mit „Feine Wände drinnen: aus“ liegt jede Stelle bei 17 bis 39 Bildern. Nichts an der Ansicht wird hier auf Verdacht geändert: Ob das Tablet mit feinen Wänden reicht, zeigt erst die Messung dort ([biberbau-messen.md](biberbau-messen.md)); reicht es nicht, ist der nächste Schritt, nur die Zone der Figur zu zeichnen (neutral, für alle Orte), danach den Dunst im Biberbau wieder näher.
+
+### Vorab-Speicher und Bundle
+
+- **Vorab-Speicher:** ohne Three.js 1 931,4 KiB von 2 057,9 KiB Budget (6,1 % Luft), die Grenze bleibt (`PRECACHE_BUDGET` wird erst unter 3 % Luft angehoben).
+- **Bundle-Gate:** „Welt-Paket Wald“ 165,1 KB von 166,5 KB (0,8 % Luft, die Damm-Aufgabe mit Regeln, Bild und Tönen gut 7 KB; die Hub-Seite rechnete mit 15 bis 25 KB), nach der Regel gemessen + 10 % auf 181,6 KB. „Welt-Paket Biberbau“ 96,8 KB von 104,5 KB, Grenze bleibt.
+
+### Alle Töne im Biberbau
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/biberbau/mitwachsen-biberbau-toene.test.ts`, die Damm-Zeilen in `worlds/wald/mitwachsen-damm.test.ts`): Jede Antwort jedes Wesens und jedes Ereignis der Geschichte läuft durch den Ton-Haken des Biberbaus; klingt es, steht es hier mit jeder Note, ein Gleiten ab einem Ganzton mit seiner Zielnote. Alles aus der C-Pentatonik (Rauschen hat keine Note), höchstens 0,04 laut, keiner über C6, jede Antwort nach höchstens 1,6 s vorbei, nur als Antwort. Melden ist still. Zehn Minuten im Kessel ohne etwas zu tun bleibt es still; nichts piept im Takt.
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Moospuschel „mpf“ | nur als Antwort, wenn Jonas in ein Moospuschel läuft, einmal je Annäherung | D4, dann A3, Sinus, sehr leise (0,016 und 0,010) |
+| Großer Biber „hihi“ | nur als Antwort, wenn Jonas in den Biber läuft, einmal je Annäherung | E5, nach 0,13 s G5, Sinus, sehr leise (0,012 und 0,008) |
+| Teichfisch „blubb“ | nur als Antwort, wenn Jonas vor ein Fenster tritt, einmal, bis er wieder weg war | A4 gleitet hinauf zur D5, nach 0,12 s D5, Sinus, leise (0,016 und 0,009) |
+| Biberkind „hihi“ | nur als Antwort, wenn Jonas ins Nest läuft, und einmal beim Einschlafen | G5, nach 0,11 s A5, Sinus, sehr leise (0,009 und 0,006) |
+| Nehmen | Moos oder Stöckchen in die Hand | D4, dann G4, weich (0,012 und 0,009) |
+| Stopfen | etwas kommt ins Loch, es ist halb zu | ein hölzernes „tock“ G3, dann C4 (0,012 und 0,010) |
+| Loch zu | das Loch ist ganz zu | „tock“ G3, dann ein warmes E4 und G4 (0,012 und 0,010) |
+| Lichterkette | einmal, wenn die Kette angeht | ein weiches Rauschen, dann C5 E5 G5 A5 C6 nacheinander, leiser werdend (0,018 bis 0,010) |
+| Hintertür | die runde Tür schwingt auf | ein hölzernes D3, dann A3 (0,012 und 0,010) |
+| Damm: Stöcke nehmen | draußen, auf den Haufen treten | E5 rutscht zur D5, D5 zur C5, dann C5, ganz kurz und sehr leise (höchstens 0,012) |
+| Damm: Lücke zu | draußen, eine Lücke schließt sich, „tock“ | je Lücke einen Ton höher: C4, D4, E4, G4 (Dreieck, 0,04), leise die Oktave darüber C5, D5, E5, G5 |
+| Damm: zu | draußen, die vierte Lücke | „tock“ G4 mit G5, danach C5 (0,02) |
+| Schritte | jeder Schritt auf Erde und Holz | der Tapp drinnen (gebaut, `step`) |
+| Tür hinein | Jonas läuft in den wachen runden Eingang | tiefer Glockenton G4, Oberton G5 leise (gebaut, `bell`), wie jede Tür |
+| Eingang schläft | Jonas läuft gegen den schlafenden Eingang | sanft anstoßen wie an allem Festen (gebaut, `bump`), kein eigener Ton |
+| Treppe | über eine Rampe aus Ästen in die nächste Zone, kurzes Abblenden | Pling der Treppe (gebaut) |
+| Hindurch | durch die offene Hintertür in den Raum am Eingang | Pling der Treppe (gebaut), kurzes Abblenden |
+| Tür hinaus zu Fuß, Raus-Knopf | hinaus vor den runden Eingang | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`) |
+| Mond-Knopf | am Abend ins Blätterbett | gebaut wie in der Pyramide |
+| Morgen-Ruf | Glitzi bringt Jonas am Morgen vor den frisch erwachten Eingang | gebaut (#255 K2), still abgeblendet |
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Der Haufen am Damm statt am Traktor-Anhänger:** Die Hub-Seite sagt „Stöcke vom Traktor-Anhänger zu den vier Lücken“. Der Halt des Traktors liegt je Seed etwa 30 Schritte vom Damm; viermal hin und her wäre ein langer Weg (Regel: keine langen Wege). Gewählt: ein Haufen Stöcke gleich am Ufer hinter einem Ende des Damms (ein Schritt bis zum Damm), und ein Bündel trägt die Stöcke für alle offenen Lücken. So ist es ein Gang über den Damm.
+- **Die Aufgabe kommt mit dem Schalter des Biberbaus:** Sie ist die Bedingung der Tür (Hub-Seite, Frage 11). Ohne `BIBERBAU_LIVE` gibt es draußen nichts davon: kein Haufen, keine Lücken, kein Ton, kein Hinführen. Freigeschaltet wird beides zusammen (Schritt f).
+- **„Tock“ teilt der Damm mit dem Specht:** Beides ist Holz; die Töne des Damms steigen je Lücke, der Specht klopft in einer Folge. Beide stehen in der Liste der Wald-Welt.
+- **Keine Lichterkette auf dem Damm:** wie in Schritt d entschieden; abends sitzt nur die Biberfamilie dort, das bleibende Zeichen ist die kleine Kette über dem Eingang.
+- **Die Lücken liegen im Damm, nicht davor:** Die Felder des Damms bleiben, wie sie sind (begehbar, gleiche Höhe); die Lücken sind nur Bild. So kann nichts den Weg abschneiden, und die Welt des Kindes bleibt Feld für Feld gleich.

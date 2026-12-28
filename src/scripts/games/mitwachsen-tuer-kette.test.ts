@@ -54,7 +54,11 @@ type Packs = Readonly<Record<string, unknown>>;
 /** Alle Tore, auch das der Wasserwelt (für das Riff) */
 const ALL: readonly GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'];
 /** Alle sechs Feuerschalen der Wüste brennen (#217 Aufgabe 11): erst dann ist die Pyramide dran */
-const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+/**
+ * Draußen geschafft: alle sechs Feuerschalen der Wüste (die Pyramide) und seit #255 X6e der Damm am Biberteich (alle vier
+ * Lücken zu, der Biberbau)
+ */
+const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] }, wald: { damm: [0, 1, 2, 3] } };
 /** Die Reihe der Kette, wie entschieden */
 const CHAIN: readonly InsideId[] = [
   'pyramide',
@@ -254,6 +258,32 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
       expect(wakeDoors(later.packs, 4, ALL, [], [])).toBe(later.packs);
     } finally {
       tryLive('wolken', false);
+      tryLive('wald', false);
+    }
+  });
+
+  it('Biberbau (#255 X6e): erst wenn der Damm am Biberteich zu ist; bis dahin übersprungen, eine wache Tür bleibt', () => {
+    on('pyramide', 'biberbau');
+    tryLive('wald');
+    try {
+      const dry = { sand: FIRES.sand };
+      const packs = enter(night(dry).packs, 'pyramide');
+      expect(STAGE_PLACES.find((p) => p.id === 'biberbau')!.ready).toEqual({
+        pack: 'wald',
+        key: 'damm',
+        ids: [0, 1, 2, 3],
+      });
+      // ohne Damm oder mit drei von vier Lücken: übersprungen, keine Tür
+      expect(chainNext(packs, 4, ALL, FULL, FOUND)).toBeUndefined();
+      expect(night({ ...packs, wald: { damm: [0, 1, 3] } }).woke).toEqual([]);
+      // der Damm zu: in der nächsten Nacht wacht der Eingang, Glitzi bringt Jonas morgens hin
+      const r = night({ ...packs, wald: { damm: [3, 2, 1, 0] } });
+      expect(r.woke).toEqual(['biberbau']);
+      expect(morningDoor(r.packs)).toBe('biberbau');
+      // ein wacher Eingang schläft nicht wieder ein, auch wenn der Spielstand des Damms fehlt
+      const awake = { ...dry, [DOORS_KEY]: { wach: ['biberbau', 'pyramide'], betreten: ['biberbau', 'pyramide'] } };
+      expect(wakeDoors(awake, 4, ALL, [])).toBe(awake);
+    } finally {
       tryLive('wald', false);
     }
   });

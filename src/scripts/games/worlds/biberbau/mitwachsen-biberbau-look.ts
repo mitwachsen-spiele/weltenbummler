@@ -50,6 +50,7 @@ import { BIBERBAU_BUILT } from './mitwachsen-biberbau-bau';
 import { zoneTwoThreeThings } from './mitwachsen-biberbau-dinge';
 import { zoneFourThings } from './mitwachsen-biberbau-wohnkessel';
 import { C, MOOS, RINDE, SHINE, WOOD, cellsOn, wallFace, wallsBeside } from './mitwachsen-biberbau-teile';
+import { BIBERBAU_BOUNCE, BIBERBAU_OPEN, biberbauHimmel, biberbauLift } from './mitwachsen-biberbau-licht';
 
 export { BIBERBAU_COLORS } from './mitwachsen-biberbau-teile';
 
@@ -371,7 +372,15 @@ export const BIBERBAU_LOOK: InsideLook3D = {
   stair: C.stair,
   // warm und dämmrig: von oben ein warmes Creme, von unten Erdbraun, gedämpft; Bernstein-Laternen an den Wänden (die
   // neutralen Lichtinseln), das Licht um die Figur warm (Vorgabe)
-  light: { sky: '#ffe8c8', ground: '#4a3424', hemi: 0.75, bright: 1.25, near: 2.0, lantern: 1.3 },
+  light: {
+    ...{ sky: '#ffe8c8', ground: '#4a3424', hemi: 0.75, bright: 1.25, near: 2.0, lantern: 1.3 },
+    bounce: BIBERBAU_BOUNCE, // #255 X6e: wo es heller ist, warmes Licht vom Erdboden zurück
+  },
+  // #255 X6e: jede Zone ihr Licht (Hintergrund und Dunst vom Dunkel zum Bernstein-Braun, im Teichfenster-Gang zum
+  // Teichblau), dämmrig bleibt es überall
+  lift: biberbauLift,
+  open: BIBERBAU_OPEN,
+  openAt: biberbauHimmel,
   fog: BIBERBAU_FOG,
   lanternGap: 6,
   wallReach: 2,

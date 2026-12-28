@@ -28,7 +28,7 @@ Dahinter: ein runder Waldkessel mit dem Riesenbaum (seit #161 ein flaches, breit
 - **Alles ab dem ersten Besuch:** keine gestuften Freigaben; Tiere, Orte, Gondel und Traktor sind sofort nutzbar.
 - **Glitzi bleibt fester Begleiter:** Er führt zu allem Neuen (`Sight.by`, `torSight`) und hat in jedem Fahrzeug einen sichtbaren Platz: auf dem Traktor vorn auf der Bordwand, in der Eichelgondel oben auf dem Eichelhut (`perch`), wie auf dem Deckelknauf des Topfboots.
 - **Fahrten geschmeidig:** Tempo wie Zug und Schlitten (`pace 0,8`), gemeinsame Glättung (`roundPath`, `RideRoute.ease`, `glide-clock`), keine feste Fahrtdauer (`ticks` fängt nur Ausreißer); je Fahrzeug ein Test, der Bilder abtastet (Glätte).
-- **Ruhiger Klang:** wenige sanfte Töne aus der Pentatonik, nichts wiederholt sich im Takt; die vollständige Liste steht unten (Aufgabe 11, „Alle Töne der Wald-Welt“, mit dem Code abgeglichen durch einen Test); jede Aufgabe, die einen Ton bringt, trägt ihn dort ein. „Tock“ gehört nur dem Specht.
+- **Ruhiger Klang:** wenige sanfte Töne aus der Pentatonik, nichts wiederholt sich im Takt; die vollständige Liste steht unten (Aufgabe 11, „Alle Töne der Wald-Welt“, mit dem Code abgeglichen durch einen Test); jede Aufgabe, die einen Ton bringt, trägt ihn dort ein. „Tock“ gehört dem Specht und seit #255 X6e den Lücken im Damm (Hub-Seite: „jede schließt sich mit ‚tock‘“), dort heller und je Lücke ein Ton höher.
 - **Keine langen Wege bei Ereignissen:** Das Fahrzeug steht am Bett, niemand läuft über mehrere Welten.
 - **Jeder Platz antwortet**, nichts tut weh oder jagt. **Kein Rot und kein Feuer** außer der Spechtkappe, seit #161 auch den Lichterketten am Riesenbaum und den Äpfeln (B2, B4); Feuer gibt es weiter nicht.
 - **Eigene Grafik** im Stil der Blöcke 8 × 8, feine Modelle für Bäume, Tiere und Fahrzeuge, in 2D und 3D.
@@ -752,6 +752,9 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Klanghölzer | C4 D4 E4 G4 A4 (Dreieck), leise die Oktave darüber C5 D5 E5 G5 A5 | nur bei Berührung | 5 |
 | Zahlenpfad | C5 D5 E5 G5 A5 (Sinus) | je Scheibe | 5 |
 | Beerenhecken, Biberteich | Pflück- und Schöpf-Ton des Kerns (gebaut) | je Handgriff | 5 |
+| Damm: Stöcke nehmen | Rascheln E5 D5 C5, Lautstärke höchstens 0,012 | je Bündel vom Haufen (nur mit `BIBERBAU_LIVE`) | X6e |
+| Damm: Lücke zu | „tock“ C4 D4 E4 G4 (Dreieck, 0,09 s, je Lücke einen Ton höher), ganz leise die Oktave C5 D5 E5 G5 | je Lücke einmal | X6e |
+| Damm: zu | nach dem letzten „tock“ weich C5 (Sinus) | einmal, mit der vierten Lücke | X6e |
 | Klangstein an der Ankunft und vor dem offenen Tor | Melodie der Wald-Geschichte: dreimal G3, dann E5 G5 A5 G5 E5 (gebaut, dieselbe wie am geschlossenen Tor) | je Hineinlaufen, noch einmal hält an | 10 |
 | Eichelgondel: Einsteigen | leiser Holzklang C4, die Oktave C5 ganz leise | einmal | 6 |
 | Eichelgondel: Losfahren | Holzklang C4 (Oktave C5 ganz leise), Signal C4 G4 C5 | Anfang der Fahrt | 6 |
@@ -791,7 +794,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Rand: Tannendickicht | gebauter weicher Rand-Ton G3 und D3 | höchstens alle 1,5 s | 2 |
 | Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, ganz leise) | einmal, danach alles still | 8 |
 | Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 7, 9 |
-| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel, Traktor, Seilzug und Baumrutsche unterwegs, Einsteigen, Ankommen und Aussteigen der Baumrutsche (#168 C4), das Laubkissen, Äpfel wachsen nach (#161 B4), Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
+| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel, Traktor, Seilzug und Baumrutsche unterwegs, Einsteigen, Ankommen und Aussteigen der Baumrutsche (#168 C4), das Laubkissen, Äpfel wachsen nach (#161 B4), Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel, am Damm das Wasser durch die Lücken, das steigende Wasser, die Seerosen und die Biberfamilie am Abend (#255 X6e) | – | alle |
 
 ### Der Otter nach dem Wald
 

@@ -201,10 +201,10 @@ export const RULES: Rule[] = [
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 151,4 KB (155 018 Bytes, 23.12.2026, #217 Aufgabe 10: Der Sonderfall Wolkenbett, den das Paket mit der
-    // Wüste teilt (mitwachsen-foot.ts), fragt jetzt auch den Spielstand der Erdmännchen), über der Grenze 150,9 KB, darum
-    // gemessen + 10 %
-    budget: 166.5 * 1024,
+    // Gemessen 165,1 KB (28.12.2026, #255 X6e: die Damm-Aufgabe am Biberteich, Regeln, Bild und Töne in
+    // worlds/wald/mitwachsen-damm*.ts; die Hub-Seite rechnete mit 15 bis 25 KB), nur 0,8 % Luft zu 166,5 KB, darum
+    // gemessen + 10 %. Davor 151,4 KB (23.12.2026, #217 Aufgabe 10)
+    budget: 181.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -148,10 +148,13 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     minAge: 4,
     world: 'wald',
     gate: 'wald',
+    // der runde Eingang an der Biberburg wacht erst, wenn draußen der Damm zu ist (#255 X6e, Hub-Seite „Draußen“: „Ist der
+    // Damm zu und Jonas hat geschlafen, ist am Morgen der Eingang der Burg wach“): alle vier Lücken in `packs.wald.damm`
+    ready: { pack: 'wald', key: 'damm', ids: [0, 1, 2, 3] },
     name: 'Der Biberbau',
-    text: 'Das Zuhause der Biberfamilie im Wald, warm und dämmrig: tragen und stopfen.',
+    text: 'Das Zuhause der Biberfamilie im Wald, warm und dämmrig: tragen und stopfen. Der Eingang wacht, wenn Ihr Kind draußen am Biberteich den Damm mit Stöcken geschlossen hat.',
     wakes:
-      'Ab Stufe 4 kann Ihr Kind den Biberbau betreten. Der Eingang an der Biberburg wacht nach dem nächsten Schlafen auf.',
+      'Ab Stufe 4 kann Ihr Kind den Biberbau betreten. Der Eingang an der Biberburg wacht nach dem nächsten Schlafen auf, wenn der Damm am Biberteich zu ist.',
   },
 ];
 
