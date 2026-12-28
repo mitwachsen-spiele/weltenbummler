@@ -105,21 +105,21 @@ const LIT = { count: 2, reach: 5 } as const;
 const BEACON = { size: 0.9, up: 0.35 } as const;
 /**
  * Boden fein im feinen Stoff; Felder ohne Muster (`InsideNote.plain`, #255 X5b: der Dunst unter den Wolkenwegen) im
- * einfachen, der ist günstiger je Bildpunkt. Mit einfachen Wänden alles im einfachen
+ * einfachen, der ist günstiger je Bildpunkt. Mit einfachen Wänden alles im einfachen. Ohne solche Felder (alle Orte
+ * außer dem Wolkenschloss) nur das eine Netz wie bisher
  */
-const floorMeshes = (parts: readonly Part[], fine: boolean, rich: Material, plain: Material): Group[] =>
-  fine
-    ? [
-        chunkMesh(
-          parts.filter((p) => p[9]),
-          rich,
-        ),
-        chunkMesh(
-          parts.filter((p) => !p[9]),
-          plain,
-        ),
-      ]
-    : [chunkMesh(parts, plain)];
+const floorMeshes = (parts: readonly Part[], fine: boolean, rich: Material, plain: Material): Group[] => {
+  if (!fine) return [chunkMesh(parts, plain)];
+  const flat = parts.filter((p) => !p[9]);
+  if (flat.length === 0) return [chunkMesh(parts, rich)];
+  return [
+    chunkMesh(
+      parts.filter((p) => p[9]),
+      rich,
+    ),
+    chunkMesh(flat, plain),
+  ];
+};
 
 /** #255 X5b: Trägt ein Körper die Figur über eine Lücke (`RideBody.cam`), sein Hinweis an die Kamera; im Schlaf keiner */
 const carryHint = (rides: readonly RideBody[], asleep: boolean) =>
