@@ -19,7 +19,8 @@
 // (`SPOTS=backstube,saal`).
 // Wolkenschloss (#255 X5b, Zone 1): auf der breiten Wolke an der Tür, auf dem Weg zwischen den Lücken, im Kissengarten
 // und auf der Regenbogenbrücke vor dem Tor (weite Sicht über den Dunst); seit X5c im Schlosshof, im Gästezimmer, im
-// rosa und im lila Turm (`SPOTS=hof,gaeste,turm,lila`).
+// rosa und im lila Turm (`SPOTS=hof,gaeste,turm,lila`); seit X5d im Glockensaal vor den vier Glocken (`SPOTS=saal`,
+// mit `STORY=1` hängen alle Federn, das Lied ist gesungen und der Regenbogen steht).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -138,7 +139,8 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // drinnen liegt im Plan bei (13, 29), die Zonen liegen in jedem Seed gleich im Platz weit weg. Im Gehen springt die
   // Figur an den Kanten geradeaus über die Lücken. Seit X5c Zone 2, mitten im Schlosshof (Blick nach Norden, die Türme
   // dahinter) und am Absatz des Tors mit Blick über das Gästezimmer zum Himmelbett, und Zone 3, im rosa Turm (Blick über
-  // die Mitte des Sternenzimmers zum Sternbild) und im lila Turm vor der Windharfe
+  // die Mitte des Sternenzimmers zum Sternbild) und im lila Turm vor der Windharfe. Seit X5d Zone 4, im Glockensaal vor
+  // den vier Glocken (Plan des Saals 24, 24, Blick nach Norden über die Kissen; mit `STORY=1` der Regenbogen darüber)
   wolkenschloss: {
     url: '?entwickler=wolken&innen=1',
     region: 'wolkenschloss',
@@ -151,6 +153,7 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       gaeste: { dx: 37, dy: -1, dir: 'w' },
       turm: { dx: -5, dy: -45, dir: 'n' },
       lila: { dx: 12, dy: -48, dir: 'n' },
+      saal: { dx: 47, dy: -47, dir: 'n' },
     },
   },
 };
@@ -196,6 +199,9 @@ async function place(page: Page, region: string, spot: Spot) {
         };
         const told: Record<string, unknown> = { garten: { geschichte }, eisgrotte: { geschichte: eis } };
         told.glutkueche = { geschichte: glut };
+        // das Wolkenschloss mit erzählter Geschichte (#255 X5d): alle vier Federn an den Glocken, das Lied gesungen
+        const glocken = { 'glocke-1': 'hof', 'glocke-2': 'stern', 'glocke-3': 'harfe', 'glocke-4': 'balkon' };
+        told.wolkenschloss = { geschichte: { glocken, klang: {}, fertig: done } };
         const packs = story && told[region] ? { ...el.state.packs, [region]: told[region] } : el.state.packs;
         el.state = { ...el.state, packs, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
         el.lift();

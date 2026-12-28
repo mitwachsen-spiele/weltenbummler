@@ -137,7 +137,10 @@ function zu(cells: readonly (readonly [number, number])[], to: Dir, h: number): 
   return out;
 }
 
-/** Zinnen: auf jeder Mauer des Schlosses neben einem Boden jedes zweite Feld (schachbrettartig) ein Zahn */
+/**
+ * Zinnen: auf jeder Mauer des Schlosses neben einem Boden jedes zweite Feld (schachbrettartig) ein Zahn; nicht auf der
+ * niedrigen Brüstung am Balkon (seit Schritt d)
+ */
 export function zinnen(world: World, grid: LookGrid): Part[] {
   const seen = new Set<string>();
   const out: Part[] = [];
@@ -149,6 +152,14 @@ export function zinnen(world: World, grid: LookGrid): Part[] {
       seen.add(k);
       if (zoneOf(world, 'wolkenschloss', WOLKENSCHLOSS_PLACE, [wx, wy]) === OFFEN) continue;
       const h = grid.cell(wx, wy).h;
+      // die Brüstung am Balkon (#255 X5d) bleibt ohne Zahn: kaum höher als der höchste Boden neben ihr
+      const top = Math.max(
+        ...Object.values(STEP).map(([ex, ey]) => {
+          const n = grid.cell(wx + ex, wy + ey);
+          return n.wall ? -Infinity : n.h;
+        }),
+      );
+      if (h - top < 1) continue;
       out.push([wx + 0.18, wy + 0.18, h, 0.64, 0.64, 0.42, C.mauer, C.mauerTop, undefined, SOFT]);
     }
   return out;

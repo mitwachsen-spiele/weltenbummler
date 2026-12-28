@@ -95,21 +95,21 @@ describe('Bau: die Wolkenwege an der Stelle weit weg (#255 X5b)', () => {
       expect(w.cell(...w.homes.wolkenschloss.bed)).toMatchObject({ deco: 'bed', solid: true });
       expect(w.homes.wolkenschloss.bed).not.toEqual(w.homes.wolken.bed);
       expect(way.inward).toBe('n');
-      expect(way.stairs.size).toBe(8); // Tor `U` und Wendeltreppe `V`, je zwei Felder auf beiden Seiten
+      expect(way.stairs.size).toBe(12); // Tor `U`, Wendeltreppe `V` und seit Schritt d die Treppe `W`, je zwei Felder auf beiden Seiten
     },
   );
 
-  it('gebaut sind Wolkenwege, Hof und Türme; Tor und Wendeltreppe offen, die Treppe in den Glockensaal zu (Schritt d)', () => {
-    expect(WOLKENSCHLOSS_BUILT.map((f) => f.id)).toEqual(['wolkenwege', 'schlosshof', 'tuerme']);
-    expect(stairsBuilt(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
-    expect([...stairsClosed(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT)]).toEqual(['W']);
+  it('gebaut sind alle vier Zonen (seit Schritt d der Glockensaal); Tor, Wendeltreppe und Treppe in den Saal offen', () => {
+    expect(WOLKENSCHLOSS_BUILT.map((f) => f.id)).toEqual(['wolkenwege', 'schlosshof', 'tuerme', 'glockensaal']);
+    expect(stairsBuilt(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT).map((s) => s.ch)).toEqual(['U', 'V', 'W']);
+    expect([...stairsClosed(WOLKENSCHLOSS_STAIRS, WOLKENSCHLOSS_BUILT)]).toEqual([]);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    const walk = (ch: string) => WALK.has(ch) && ch !== 'W' && ch !== 'B';
+    const walk = (ch: string) => WALK.has(ch) && ch !== 'B';
     expect(open).toHaveLength(WOLKENSCHLOSS_BUILT.reduce((n, f) => n + planArea(f, walk), 0));
     for (const p of wolkenschlossCells(w, 'W'))
-      expect(w.cell(...p)).toMatchObject({ solid: true, region: 'wolkenschloss' });
+      expect(w.cell(...p)).toMatchObject({ solid: false, region: 'wolkenschloss' });
     for (const p of wolkenschlossCells(w, 'U')) expect(w.cell(...p).solid).toBe(false);
   });
 
@@ -454,12 +454,12 @@ describe('Aussehen der Wolkenwege (#255 X5b)', () => {
     for (const p of ways) expect(p[9]).toMatchObject({ skin: 'schnee' });
   });
 
-  it('Gold nur an den Hüpfkanten (Aktion); die Halte der Pendel-Wölkchen ohne Gold', () => {
+  it('Gold nur an den Hüpfkanten und (seit Schritt d) am Saum der Kissen unter den Glocken (Aktion); die Halte der Pendel-Wölkchen ohne Gold', () => {
     const w = world();
     const grid = insideGrid(w, w.insides!.get('wolkenschloss')!);
     const things = wolkenschlossThings(w, grid);
     const gold = things.filter((p) => GOLDS.includes(p[6]) || GOLDS.includes(p[7] ?? ''));
-    const kanten = new Set(wolkenschlossCells(w, 'k').map(key));
+    const kanten = new Set([...wolkenschlossCells(w, 'k'), ...wolkenschlossCells(w, 'g')].map(key));
     expect(gold.length).toBeGreaterThan(0);
     for (const p of gold) expect(kanten.has(key([Math.floor(p[0] + 0.01), Math.floor(p[1] + 0.01)]))).toBe(true);
   });
