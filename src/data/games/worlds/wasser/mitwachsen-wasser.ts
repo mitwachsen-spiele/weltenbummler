@@ -115,8 +115,13 @@ export const WASSER = {
     fischschwarm: { at: [6.5, -35] as Spot, r: 2 },
     insel: { at: [0, -24] as Spot, r: 7 },
   },
-  /** Platz des Klangsteins des Muscheltors (zweite Fassung der Tor-Geschichte, W11): am Strand gleich hinter der Mündung */
-  gateStone: [-5, -66] as Spot,
+  /**
+   * Platz des Klangsteins des Muscheltors (zweite Fassung der Tor-Geschichte, W11): am Strand gleich hinter der Mündung,
+   * rechts vom Weg zum Pfahlhaus, außerhalb des freien Platzes ums Bett. Mit `wasser-offen` steht er zum ersten Mal in der Welt (bis W10b war sein Platz nur
+   * frei gehalten); am alten Platz links `[-5, -66]` lag er so dicht an der Strecke des Muschelboots, dass es ihm in
+   * jedem Seed mit einem engeren Bogen auswich (gemessen in docs/games/wasserwelt.md, W11)
+   */
+  gateStone: [10, -67] as Spot,
   /**
    * Futter am Strand (W4, Zuhause; Konzept „Futter und Wasser“): vier Kokospalmen, zwei am Strand zwischen Pfahlhaus und
    * Bucht, zwei auf der Insel (`palms`, je ein Feld, fest; auf der Insel auf der Wiese, nicht am schmalen Strand: dort

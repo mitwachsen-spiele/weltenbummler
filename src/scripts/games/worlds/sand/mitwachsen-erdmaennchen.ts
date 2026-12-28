@@ -18,10 +18,11 @@
 // Fahrt hinein), sind sie `offen`, das Kamel liegt schon am Wasserloch, der Segler steht an seinem Halt in der Oase.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Öffnung)
 
-import { animalId, keyInPlay, type RegionId } from '../../../../data/games/mitwachsen';
+import { animalId, keyInPlay } from '../../../../data/games/mitwachsen';
 import { OPENING, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
-import { ERD_GATE, erdBett, erdOf, withErd, withErdBett, type Erd } from '../../mitwachsen-erdmaennchen-save';
+import { heraldNights } from '../../mitwachsen-herald-save';
+import { ERD_GATE, ERD_SAVE, erdBett, erdOf, withErd, type Erd } from '../../mitwachsen-erdmaennchen-save';
 import { FLOWN } from '../../mitwachsen-foot';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
@@ -126,28 +127,18 @@ function whistles(s: Heralded, world: World, seat: readonly [number, number]): b
   return world.realm(s.player.x, s.player.y) === world.realm(seat[0], seat[1]);
 }
 
-/** Wird es Abend, bevor das Kind eingestiegen ist, rollen sie sich im Segler zusammen (gleich gespeichert), er schläft */
-function evening(s: Heralded, saved: Erd, [x, y]: readonly [number, number], events: Events) {
-  if (!s.late || saved.schlaeft || s.ride) return;
-  s.packs = withErd(s.packs, { stage: 'faellig', schlaeft: true });
-  events.push({ type: 'herald', what: 'nap', id: ERD, x, y, persist: true });
-}
-
 /**
- * Beim Einschlafen in einem Bett: Können sie kommen, werden sie fällig (zur „ins Bett“-Zeit schlafend; das Bild legt die
- * Sandrose auf die Decke, `appear` gleich gespeichert); sind sie schon fällig, merken sie dieses Bett (morgens wartet
- * der Segler dort). In einem Bett ohne Platz für den Segler bleibt alles, wie es war
+ * Abend (`evening`: rollen sich im Segler zusammen, gleich gespeichert) und Einschlafen (`sleepIn`: fällig werden bzw. das
+ * neue Bett merken) wie bei jedem Boten mit Fahrzeug am Bett (`heraldNights` in mitwachsen-herald-save.ts)
  */
-function sleepIn(s: Heralded, world: World, events: Events) {
-  const realm: RegionId = world.realm(s.player.x, s.player.y);
-  const saved = erdOf(s.packs);
-  if (s.openGates.includes(GATE) || saved?.stage === 'offen' || (!saved && !erdWanted(s))) return;
-  if (!BEDS.includes(realm) || !world.homes[realm] || !seatAt(world, realm)) return;
-  const erd: Erd = { stage: 'faellig', ...((s.late || saved?.schlaeft) && { schlaeft: true }) };
-  s.packs = withErdBett(withErd(s.packs, erd), realm);
-  const [x, y] = world.homes[realm].bed;
-  events.push({ type: 'herald', what: saved ? 'nap' : 'appear', id: ERD, x, y, persist: true });
-}
+const { evening, sleepIn } = heraldNights({
+  save: ERD_SAVE,
+  id: ERD,
+  gate: GATE,
+  beds: BEDS,
+  seatAt,
+  wanted: erdWanted,
+});
 
 /**
  * Nach der Fahrt hinein: Das Kamel trottet vom Halt in der Oase zum Wasserloch (`KAMEL_TROT` Takte nach dem Aussteigen),

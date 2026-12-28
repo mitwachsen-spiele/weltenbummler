@@ -10,6 +10,10 @@
 // Töne (Konzept: ruhig, „nichts im Takt“): einmal beim Anfahren ein weiches Plätschern D4 → G4, beim Ankommen ein
 // einzelnes D5, sonst ein leises Blubb beim Anstoßen; unterwegs still. „Gute Nacht“: Steht es in Sichtweite des
 // Lichtungsbetts, klingt das D5 ganz leise.
+// Seit W11 (Öffnung, Bild der Otter in mitwachsen-otter-look.ts): Auf der Fahrt der Öffnung gibt es keine Halteplätze;
+// am Morgen rollt es die letzten Felder herauf neben das Bett (`rollSpot`, rückwärts zum Bett hin gesehen) und wendet
+// dann auf der Stelle (bis `MORNING.turn`); die Otter sitzen darin (`otterSeatOf`), und solange das Kind auf den
+// Wellensteinen steht, sitzt es nicht im Boot (`kindOut`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Muschelboot)
 
 import { bendFor, pointAt as pointOn, type Bend } from '../../../../lib/games/bend';
@@ -37,7 +41,9 @@ import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { MUSCHELBOOT, MUSCHELBOOT_SPEC } from './mitwachsen-muschelboot';
-import { muschelboot } from './mitwachsen-muschelboot-fahrt';
+import { muschelboot, torOn } from './mitwachsen-muschelboot-fahrt';
+import { MORNING, morningAt } from './mitwachsen-otter';
+import { kindOut, otterSeatOf, rollSpot } from './mitwachsen-otter-look';
 
 /** Kennung des Boots, in dem die Figur sitzt (`ride:` trifft das Antippen) */
 export const MUSCHELBOOT_ID = `ride:${MUSCHELBOOT}`;
@@ -58,6 +64,8 @@ const RAMP = 1.5;
 
 type Spot = { x: number; y: number; z: number; yaw: number; dir: Dir; turn: number };
 type H = (x: number, y: number) => number;
+
+const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** Das Muschelboot fährt gerade selbst */
 const own = (state: Pick<State, 'ride'>) => (state.ride?.id === MUSCHELBOOT ? state.ride : undefined);
@@ -125,17 +133,35 @@ function poseOf(state: State, world: World, r: RideRoute, b: Bend, h: H, at: Rid
   if (ride) return riding(r, b, ride, z, at);
   const stop = parked(MUSCHELBOOT_SPEC, r, state, world);
   if (!stop) return undefined;
+  // am Morgen der Öffnung (W11): Es rollt noch herauf, dann wendet es auf der Stelle
+  const roll = rollSpot(state, world, at);
+  if (roll) {
+    const turn = turnAt(Math.hypot(roll.x - stop.seat[0], roll.y - stop.seat[1]));
+    return {
+      x: roll.x,
+      y: roll.y,
+      z: h(Math.round(roll.x), Math.round(roll.y)),
+      yaw: roll.yaw,
+      dir: dirOf(roll.yaw),
+      turn,
+    };
+  }
   // am Halt: in der Richtung der nächsten Fahrt
   const home = stop.end === 'home';
   const [sx, sy] = stop.seat;
   let yaw = yawAt(b, home ? 0 : b.curve.length, !home);
+  const morning = morningAt(state);
+  const wend = morning === undefined || at.reduced ? Infinity : state.tick - morning + at.frac - MORNING.roll;
+  if (wend >= 0 && wend < MORNING.turn - MORNING.roll) {
+    // vom Kurs zum Bett hin (so kam es herauf) eine halbe Drehung in die Richtung der Fahrt
+    const turned = yaw + Math.PI * (1 + ease(wend / (MORNING.turn - MORNING.roll)));
+    return { x: sx, y: sy, z: z(0), yaw: turned, dir: dirOf(turned), turn: 0 };
+  }
   // gerade angekommen: Es dreht sich vom Ende der Fahrt auf der Stelle dorthin
   const since = state.alighted?.id === MUSCHELBOOT ? state.tick - state.alighted.at + at.frac : Infinity;
   if (since < TURN_TICKS && !at.reduced) {
     const from = yawAt(b, home ? 0 : b.curve.length, home);
-    const t = Math.max(0, since) / TURN_TICKS;
-    const e = t * t * (3 - 2 * t);
-    yaw = from + wrap(yaw - from) * e;
+    yaw = from + wrap(yaw - from) * ease(Math.max(0, since) / TURN_TICKS);
   }
   return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), turn: 0 };
 }
@@ -200,15 +226,16 @@ export function muschelbootBodies(state: State, world: World, at: RideAt): reado
   const b = r && bendFor(r);
   if (!r || !b) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const out = pads(r, h);
+  const out = torOn(state) ? [] : pads(r, h); // die Fahrt der Öffnung hat keine Halteplätze (W11)
   const pose = poseOf(state, world, r, b, h, at);
   if (!pose) return out;
   const ride = own(state);
-  const seated = !!ride;
+  const seated = !!ride && !kindOut(state, at.frac, at.reduced); // auf den Wellensteinen sitzt es nicht darin (W11)
   const dusk = (at.evening ?? 0) >= DUSK;
   const gold = !ride && !state.ride && !ridden(state.packs, MUSCHELBOOT) && !state.dozing?.includes(MUSCHELBOOT);
   const perch = !!ride && state.animals.some((a) => a.aboard); // Glitzi sitzt hinten oben auf der Spitze
-  const look = model({ turn: pose.turn, lit: dusk && !!at.lit, rider: seated, gold });
+  const otter = otterSeatOf(state, at.reduced); // die Otter im Boot (Fahrt der Öffnung, W11)
+  const look = model({ turn: pose.turn, lit: dusk && !!at.lit, rider: seated, gold, ...(otter && { otter }) });
   out.push({
     id: MUSCHELBOOT_ID,
     key: look.key,

@@ -18,8 +18,9 @@ import type { RegionId } from '../../../../data/games/mitwachsen';
 import { torOf } from '../../mitwachsen-ride-tor';
 import { EASE, MUSCHELBOOT_SPEC } from './mitwachsen-muschelboot';
 import { GROUND } from './mitwachsen-muschelboot-weg';
+import { shaded } from './mitwachsen-muscheltor-schatten';
 
-export { HOLD_GAP, HOLD_NEAR, HOLD_ROW, NEAR_BED, holdOf } from '../../mitwachsen-ride-tor';
+export { HOLD_FAR, HOLD_GAP, HOLD_NEAR, HOLD_ROW, NEAR_BED, holdOf } from '../../mitwachsen-ride-tor';
 
 /**
  * Nachbesserung für enge Kurven (W10b, Messung über Seeds 1–100 in docs/games/wasserwelt.md): so viele Felder gerade vor
@@ -28,8 +29,12 @@ export { HOLD_GAP, HOLD_NEAR, HOLD_ROW, NEAR_BED, holdOf } from '../../mitwachse
  */
 export const STRAIGHT = 5;
 
-/** Seine Fahrt der Öffnung (`torOf`, je Welt und Bett gemerkt) */
-const TOR = torOf({ ground: GROUND, spec: MUSCHELBOOT_SPEC, ease: EASE, straight: STRAIGHT });
+/**
+ * Seine Fahrt der Öffnung (`torOf`, je Welt und Bett gemerkt). Nie mit Halt im Schatten des Muscheltors (`avoid`, #235
+ * W11): Dort wartet das Kind mit den Ottern, bis die Wellensteine leuchten; liegt die Wasserwelt nach Süden, hält es
+ * darum auf seiner Spur weiter draußen, wo die Kamera aus Süden Boot, Otter und Steine über dem Haus des Tors sieht
+ */
+const TOR = torOf({ ground: GROUND, spec: MUSCHELBOOT_SPEC, ease: EASE, straight: STRAIGHT, avoid: shaded });
 
 /** Betten, an denen es am Morgen der Öffnung wartet: die aller sieben Welten vor der Wasserwelt (`bedsBefore`) */
 export const BEDS: readonly RegionId[] = TOR.beds;

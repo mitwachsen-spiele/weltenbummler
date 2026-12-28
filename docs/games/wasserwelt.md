@@ -1,6 +1,6 @@
 # Die Wasserwelt: Plan
 
-Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W6 (Orte, die antworten), W7 (Muschelrutsche), W8 (Glasbodenboot) und W10b (Muschelboot) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
+Im Repo seit W0 (Tracking #235). **Status: im Bau hinter `WASSER_LIVE` (aus). W0 (Platz und Schalter), W10a (Umbau), W1 (Grundriss), W2 (Riff als Rand), W3 (Wasserbild), W4 (Zuhause), W5 (Tiere), W6 (Orte, die antworten), W7 (Muschelrutsche), W8 (Glasbodenboot), W10b (Muschelboot) und W11 (Öffnen) gebaut.** Die achte Welt, nach der Wüste. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wasserwelt öffnen“ (`wasserwelt-oeffnen.html`, ersetzt den alten Entwurf „Wasser-Welt öffnen“ vom 20.11.2026). Am 23.12.2026 entschieden: alles wie empfohlen. Der Vater sagte am 24.12.2026 „Wasserwelt starten“. Im Code heißt die Gegend `wasser`, im Spiel „Wasserwelt“.
 
 ## Kurz gesagt
 
@@ -39,7 +39,7 @@ Hinter dem Muscheltor liegt ein Strand mit einem Pfahlhaus, davor ein großer, r
 | W8 | Glasbodenboot (**gebaut**, unten) | Schleife mit Halten an den Stegenden, Aussteigen nie ins Wasser, Fenster unter Wasser in 3D und 2D | W1 |
 | W10a | Umbau | Weg und Öffnungsfahrt des Seglers allgemein ins gemeinsame Modul für Pakete; Segler-Tests bleiben grün | Wüste Aufgabe 10 |
 | W10b | Muschelboot | Pendel und Öffnungsfahrt von 7 Bett-Arten, Mess- und Nachbesserungsrunde für enge Kurven | W10a, W1 |
-| W11 | Öffnen | Otter, `GATES`, `CARRIER`, `OPENING`; Muschel auf der Decke, Wellensteine, neue Tor-Geschichte | W10b |
+| W11 | Öffnen (**gebaut**, unten) | Otter, `GATES`, `CARRIER`, `OPENING`; Muschel auf der Decke, Wellensteine, neue Tor-Geschichte | W10b |
 | W12 | Messen und Schalter an | Messen auf Jonas' Tablet, Spec und Doku, `WASSER_LIVE` an | alle, `SAND_LIVE` an |
 
 ## W0: Platz und Schalter (#235, 25.12.2026)
@@ -704,7 +704,7 @@ Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus, ohne Schalter ist d
 ### Gebaut
 
 - **Gemeinsames Pendel für Pakete** (`src/scripts/games/mitwachsen-ride-pendel.ts`, `pendelOf` mit `PendelSpec`): Was der Segler bisher allein konnte (Halt am Portalstein nach der Regel der Stellplätze, Spuren durch das Tor neben der Torplatte, Warteplätze, Wahl der Strecke mit weiten Kurven), liegt jetzt dort; der Segler ist darauf umgezogen, seine Strecken sind in Seeds 1–30, 56, 87, 140, 320, 628, 2026, 123456, 233 und 3714646503 Feld für Feld dieselben (Pendel, Warteplätze, Tempo und alle Fahrten der Öffnung, vor und nach dem Umzug verglichen). Die Fahrzeuge auf der Lichtung meiden einander in der Reihenfolge ihrer Welten (`LICHTUNG_ORDER`: Traktor, Segler, Muschelboot): Jedes rechnet die Plätze der früheren nach ihrer Regel nach (`triesOf`) und meidet sie samt ihrer Linie zum Tor; ein früheres weiß nichts von einem späteren und rückt nie.
-- **Halte** (`worlds/wasser/mitwachsen-muschelboot.ts`): am Strand seitlich neben dem Pfahlhaus (`haltSpots`, `strandOk`): im Kreis der Portale ums Bett (8,5 bis 11,5 Felder), höchstens 3 Reihen vor oder hinter dem Haus (`HOUSE_ROWS`, `HOUSE_GAP`), mehr als 3 Felder vom Weg von der Mündung zum Bett (`MOUTH`, `WAY_GAP`: dort stiege das Kind beim Vorbeigehen ein) und vom Platz des Klangsteins des Muscheltors (W11), ein Platz 3 × 3 auf Sand, eben, ohne Wasser, Wiese, Palme oder Haus daneben, nicht neben Rinne und Becken der Rutsche, Stegen und Brücke; auf der Lichtung am Portalstein der Wasserwelt nach dem gemeinsamen Pendel. Über allen Seeds liegt der Halt in der Wasserwelt dort, wo das Konzept ihn zeichnet: rechts oder links neben dem Pfahlhaus.
+- **Halte** (`worlds/wasser/mitwachsen-muschelboot.ts`): am Strand seitlich neben dem Pfahlhaus (`haltSpots`, `strandOk`): im Kreis der Portale ums Bett (8,5 bis 11,5 Felder), höchstens 3 Reihen vor oder hinter dem Haus (`HOUSE_ROWS`, `HOUSE_GAP`), mehr als 3 Felder vom Weg von der Mündung zum Bett (`MOUTH`, `WAY_GAP`: dort stiege das Kind beim Vorbeigehen ein) vom Platz des Klangsteins des Muscheltors (W11) und vom Strand gleich hinter der Mündung (`LANDING` [-5, -66], der frühere Platz des Klangsteins, W11), ein Platz 3 × 3 auf Sand, eben, ohne Wasser, Wiese, Palme oder Haus daneben, nicht neben Rinne und Becken der Rutsche, Stegen und Brücke; auf der Lichtung am Portalstein der Wasserwelt nach dem gemeinsamen Pendel. Über allen Seeds liegt der Halt in der Wasserwelt dort, wo das Konzept ihn zeichnet: rechts oder links neben dem Pfahlhaus.
 - **Strecke** (`mitwachsen-muschelboot-weg.ts`, `groundOf` aus W10a): nur an Land (Wasser, Stege, Brücke und Planschbecken sind nie befahrbar), durch den Gang und das Muscheltor neben der Torplatte vorbei, den Weltpfad entlang; geglättet und gerundet wie Segler und Traktor, Tempo `pace` 0,8 längs des Bogens, sanft an und gleichmäßig in den Halt (`ease` 8, `even`), in engen Kurven langsamer hin wie zurück, keine feste Dauer.
 - **Fahren** (`mitwachsen-muschelboot-fahrt.ts`, `RIDES` `'muschelboot'`: Pendel, `out` `'bereit'`, `always`, `perch`, Wimpel `'muschel'`; `rules.vehicle`): nur bei offenem Muscheltor, vom ersten Besuch an an beiden Halten, Glitzi lockt bis zur ersten Fahrt (`haltSight`); aussteigen seitlich neben der Schale, quer zur Richtung, in der es steht, lieber nach Osten oder Westen (`besideOf`). Verbunden (`links`) ist die Wasserwelt bei offenem Tor (W11 wird das wie beim Segler an die Fahrt der Öffnung knüpfen).
 - **Fahrt der Öffnung** (`mitwachsen-muschelboot-tor.ts`, `torOf` aus W10a, `muschelTor`): von allen sieben Betten vor der Wasserwelt (Lichtung, Schneebett, Grottenbett, Kachelofen-Bett, Wolkenbett ab dem Fuß der Treppe, Waldbett, Zeltbett der Wüste) gleich neben dem Bett los, aus der Welt des Betts durch ihr Tor hinaus (aus der Grotte durch den Gang, aus der Wüste durch den Sandsteinbogen), über die Lichtung, Halt vor dem Muscheltor auf seiner Spur neben der Torplatte (`holdOf`; dort warten in W11 die Wellensteine), dann durch das Tor bis an den Halt am Strand. Eingebaut als Ereignis wird sie mit den Ottern in W11.
@@ -779,10 +779,74 @@ Die Fahrt der Öffnung prüft mit `straight` jede Reihe und Seite; die Spuren mi
 
 ### Offen
 
-- W11: die Otter, die rosa Muschel auf der Decke, Ereignis und Halt vor dem Muscheltor mit den Wellensteinen (der Halt liegt dank `straight` nicht immer zwei Reihen vor der Platte, sondern auf der Reihe mit dem längsten geraden Stück davor), `links` erst nach der Fahrt der Öffnung.
-- Bauzeit der Strecken (siehe „Gemessen“): Pendel in Seed 7 3,1 s, Fahrt der Öffnung in Seed 9 bis 0,9 s je Bett, deutlich über dem Segler. Mit W11, wenn die Fahrt der Öffnung zum Ereignis wird, beide in freier Zeit vorab bauen (in der Nacht vor der Öffnung, wie das Vorladen am Halt), sonst stockt das Spiel einmal kurz.
+- ~~W11: die Otter, die rosa Muschel auf der Decke, Ereignis und Halt vor dem Muscheltor mit den Wellensteinen, `links` erst nach der Fahrt der Öffnung.~~ Gebaut in W11 (unten).
+- Bauzeit der Strecken (siehe „Gemessen“): Pendel in Seed 7 3,1 s, Fahrt der Öffnung in Seed 9 bis 0,9 s je Bett, deutlich über dem Segler. Seit W11 rechnet das Spiel die Fahrt der Öffnung zum ersten Mal in der Nacht, wenn die Muschel auf der Decke liegt (das Kind schläft); das Vorab-Bauen beim Build bleibt offen (W11, „Offen“).
 - Bildrate beim Fahren auf Jonas' Tablet messen (W12; Messung im Container mit `RIDE=muschelboot` in `scripts/measure-ride.ts`).
 
 ### Tests
 
 `worlds/wasser/mitwachsen-muschelboot.test.ts` (neu: Eintrag, Signal, im Paket, Farben ohne Rot, Rosa wie die Muschelrutsche und weit weg vom Gold, Gold nur am Tritt bis zur ersten Fahrt; Halt neben dem Pfahlhaus und am Portalstein, Strecke nur an Land in den Seeds 1–20 (tief), Stichprobe, 209, 660; nichts außerhalb rückt; Fahren hin und zurück mit der echten Fahr-Engine, seitlich aussteigen, nie ins Wasser; Bild: Halteplätze, goldener Tritt, Glitzi auf der Spitze, Schaufeln drehen sich, Laterne am Abend; Töne), `mitwachsen-muschelboot-lichtung.test.ts` (neu, im Kern, weil es die Pakete von Wald und Wüste braucht: Das Muschelboot rechnet die Plätze von Traktor und Segler nach wie ihre Pakete und meidet sie), `mitwachsen-muschelboot-tor.test.ts` (neu: Wegsuche von allen sieben Betten, Sonderfälle Wolken-, Grotten- und Zeltbett, Halt vor dem Muscheltor, Seed 9), Bogen-Guard `mitwachsen-bogen-guard-muschelboot.test.ts` (neu, eigener Teil des tiefen Laufs wie der des Seglers: Pendel `muschelboot` und Fahrt der Öffnung `muschelboot-tor` mit Halt). Angepasst: `test-bogen-guard.ts` (Fahrten des Muschelboots), die Listen der Fahrzeuge in `mitwachsen-abbau.test.ts`, `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`, `mitwachsen-wasser-rutsche.test.ts`, `mitwachsen-wasser-boot.test.ts`, Entwickler-Schalter `&tor=1` in `mitwachsen-dev.test.ts`. Teile der Pipeline nach der Regel in vitest.config.ts: tiefer Lauf achtundzwanzig Teile (Guard und Wegsuche des Muschelboots je allein, im Container mit einem Worker 173 und 183 s), Lauf mit Abdeckung dreizehn (die Wasserwelt eigener Teil). Browser-Test „Spiel: Muschelboot fährt vom Strand auf die Lichtung und zurück, nur an Land, geschmeidig, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`). Messung `RIDE=muschelboot` in `scripts/measure-ride.ts`.
+
+## W11: Öffnen (#235, 27.12.2026)
+
+Für das Kind ändert sich nichts: `WASSER_LIVE` bleibt aus (W12 gehört dem Vater), ohne Schalter geht das Muscheltor nie auf (`GATES`: `never`), der Abdruck ist derselbe. Zu sehen mit `?entwickler=wasser&otter=1&bett=<bett>` (die Otter sind fällig, die Figur schläft in diesem Bett; Betten `lichtung`, `eis`, `hoehle`, `lava`, `wald`, `sand`, mit `,wolken` auch `wolken`; `&abend=1` schläft sie schon). Muster war die Öffnung der Wüste (Erdmännchen, Sandsegler, Ritual am Sandsteinbogen): wiederverwendet, nicht kopiert.
+
+### Gebaut
+
+- **Bote, Schalter, Träger** (`src/data/games/mitwachsen-wasser.ts`, `mitwachsen.ts`, `mitwachsen-abbau.ts`): Die Otter (`WASSER_BEINGS`, Ton G5/D6, nicht E5/A5 wie die Trage-Wölkchen, huschen) sind der Bote; sie zählen nie in der Leiste. `GATES` hat für `wasser` den Schlüssel `otter` nach `sand`, nur mit `WASSER_LIVE` (sonst `never`). `CARRIER.wasser` = `'otter'`. `OPENING.wasser`: alle acht Arten der Wüste getroffen.
+- **Nacht** (`worlds/wasser/mitwachsen-otter.ts`, Spielstand `mitwachsen-otter-save.ts`): Sind alle Arten der Wüste getroffen und das Muscheltor zu, liegt beim Einschlafen in jedem Bett (alle sieben Bett-Arten) eine große rosa Muschel auf der Decke, mit leisem Schimmer. Das Bett merkt sich der Spielstand (`bett`); schläft das Kind woanders, wandert die Muschel mit.
+- **Morgen**: Beim Aufwachen rauscht die Muschel einmal (Meeresrauschen, `rush`). Neben demselben Bett wartet das Muschelboot (`torOn` in `mitwachsen-muschelboot-fahrt.ts`, Fahrt der Öffnung `muschelTor` aus W10b), darin drei Otter: ein großer, zwei kleine. Sie rollen sich aus dem Boot (`MORNING`), wenden sich zum Kind, klatschen, der große pfeift einmal (G5 → D6) und hüpft zurück ins Boot. Einsteigen geht sofort; Glitzi lockt mit `torSight` (Gold nur am Tritt). Am Wolkenbett wartet das Boot am Fuß der Treppe (Glitzi fliegt das Kind hin, wie bei der Wüste).
+- **Fahrt und Halt**: Das Boot fährt aus der Welt des Betts über die Lichtung bis vor das Muscheltor (`holdOf`), nie auf die Torplatte und nie in den Schatten seines Hauses (`TorSpec.avoid`, siehe „Review“). Dort hüpfen die Otter heraus.
+- **Vier Wellensteine** (`mitwachsen-wellen-platz.ts`, `mitwachsen-wasser-ritual.ts`, Bild `mitwachsen-otter-look.ts`): ein Halbbogen aus vier flachen Steinen gleich neben dem Halt, auf ebenem Boden, nie auf der Strecke, der Torplatte oder einem Weg; liegt das Tor südlich, nicht im Schatten seines Hauses (`shaded`), damit die Kamera sie sieht. Ein Pfeil (oder Tippen) setzt das Kind auf einen Stein: Westen und Osten auf den Nachbarn, sonst auf den nächsten dunklen. Jeder Stein klingt einmal (C5, E5, G5, A5, je nach Stein, nicht nach Reihenfolge) und leuchtet. Jede Reihenfolge zählt, nichts geht schief, ein zweiter Tritt auf einen hellen Stein ist still. Steht das Kind still, tritt es nach 2,5 s von selbst auf den nächsten dunklen Stein (`STEP_ALONE`). Dunkle Steine haben einen goldenen Ring (Aktion) ganz außen um den Stein, helle nicht; ein heller Stein leuchtet mit heller Oberseite und weichem Schein. Die Otter sitzen neben den Steinen und klatschen bei jedem Klang.
+- **Die Wasserwand sinkt**: Leuchten alle vier, spielt die Melodie der Wasserwelt (`WASSER_MELODY`, leise), das Tor geht auf (`openGates`), die Wasserwand sinkt in 3,5 s. Die Otter tauchen kurz (Spritzer), das Boot fährt mit dem Kind durch das Tor bis an den Halt am Strand. Erst danach ist die Wasserwelt verbunden (`links`), die Otter sind `offen`.
+- **Zuhause**: Die Otter wohnen am Strand neben dem Halt des Muschelboots, abends rollen sie sich ein.
+- **Neue Tor-Geschichte** (`mitwachsen-story-texts.ts`, `mitwachsen-stories.ts`): Otter statt Robbe, eine Insel; dazu der Text „Am offenen Muscheltor“ (`wasser-offen`) auf dem Geschichtenstein am Muscheltor.
+- **Entwickler-Schalter** (`mitwachsen-dev.ts`): `&otter=1` mit `&bett=…` für alle sieben Betten, die Wüste dafür schon offen.
+
+### Töne dieser Lieferung
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Aufwachen mit der Muschel | Meeresrauschen, gefiltertes Rauschen (0,012, dann 0,007) | einmal |
+| Otter am Morgen | ein Pfiff G5 → D6 (Sinus, 0,03) | einmal |
+| Wellenstein | C5, E5, G5 oder A5 (Sinus, 0,04), je Stein | einmal je Stein (vier) |
+| Alle vier hell | Melodie der Wasserwelt (×0,15) | einmal |
+| sonst | nichts | – |
+
+Alles pentatonisch, nichts im Takt.
+
+### Gemessen
+
+- Bundle-Gate (`scripts/verify-bundles.ts`): Paket der Wasserwelt 153,2 KB, Grenze nach der Regel gemessen + 10 % auf 168,5 KB (vorher 139,7 KB).
+- Der Geschichtenstein am Muscheltor (`WASSER.gateStone`) liegt jetzt wirklich (vorher gab es keinen Text `wasser-offen`, er stand nur als Platz da). An der alten Stelle [-5, -66] drückte er die Strecke des Boots in allen Seeds in eine engere Kurve (enger als 2,25 Felder, Bogen-Guard rot); jetzt [10, -67], mehr als 7,5 Felder vom Bett und frei vom Weg.
+- Halt des Pendels am Strand (`LANDING` in `mitwachsen-muschelboot.ts`): Mit dem versetzten Stein wurde der alte, bis dahin frei gehaltene Platz [-5, -66] gleich hinter der Mündung zum nächsten Halt am Bett. Von dort lief die Strecke am Strand in enge Bögen, das Boot fuhr gut die halbe Fahrt langsam; in Seed 1 sank das Reisetempo unter die Grenze des Browser-Tests (gemessen 5,9 Felder je s, verlangt mehr als 6). Der Halt bleibt jetzt auch von diesem Platz 3 Felder weg und liegt wieder, wo er seit W10b lag (Seed 1: [40, −168], 6,7 Felder je s, wie auf `main`).
+- Bilder in 2D und 3D (Seed 7, Lichtung; nach dem Review neu): Muschel bei Nacht, Otter am Morgen, Steine im Bild, das Kind auf einem Stein, sinkende Wand, Otter am Strand; im Branch `img/235-wasser-11`.
+
+### Review
+
+- **Halt im Bild** (`TorSpec.avoid` in `mitwachsen-ride-tor.ts`, `shaded` jetzt in `worlds/wasser/mitwachsen-muscheltor-schatten.ts`): Liegt die Wasserwelt nach Süden, hielt das Boot hinter dem Haus des Muscheltors (Seed 7 bei [-2, -2] vom Tor, die Kamera zeigte fast nur die Wand). Jetzt hält es auf seiner Spur weiter draußen, in der ersten Reihe außerhalb des Schattens (höchstens `HOLD_FAR` = 14 Reihen vor der Tür). Liegt dort ein Teich (Seeds 7, 9, 74 und 91 von 1–100 vom Bett der Lichtung), hält es auf dem Weg zur Spur am letzten Feld davor, das nicht im Schatten liegt (`backOf`, höchstens `HOLD_BACK` = 8 Felder). Gemessen über Seeds 1–100 vom Bett der Lichtung (71 davon mit der Wasserwelt im Süden, wo die Reihen des alten Halts immer im Schatten liegen): nirgends mehr ein Halt im Schatten. Der Sandsegler nutzt `avoid` nicht, seine Fahrt bleibt, wie sie war. Geprüft je Bett über die Seeds von `mitwachsen-muschelboot-tor.test.ts`, dort jetzt auch die Wellensteine (gefunden, vier freie Felder, nicht im Schatten, von Westen nach Osten).
+- **Lage der Wellensteine** (`wellenOf`): Am liebsten liegt die Mitte gut im Bild (`FRAME`: quer höchstens 4 Felder vom Halt, 2 nach Norden, 3 nach Süden) und kein Stein hinter einer höheren Stufe gleich südlich (`stepped`); sonst wie bisher. Blumen und Farn dürfen unter einem Stein liegen (`FLAT`, nicht Pilze): Vor dem Muscheltor blüht fast jedes Feld, in Seed 7 lagen die Steine sonst nach dem neuen Halt weit oben unter Baum und Karte. Nur in Seed 123456 (Schneebett) und 221 (Kachelofen-Bett) der Stichprobe gibt es keinen solchen Platz, dort liegt ein Stein hinter einer Stufe.
+- **Wellensteine** (`mitwachsen-otter-model.ts`): Der goldene Rand ist ein schmaler Ring ganz außerhalb des Steins und liegt in der Liste vor ihm (in 2D deckte die Goldplatte vorher den ganzen Stein zu). Ein heller Stein leuchtet: helle Oberseite, weiß-türkise Welle und ein weicher Schein (`halo`) wie die Mitte des Wach-Sterns.
+- **Muschel der Nacht**: neu gebaut, mit Schloss und Ohren, gewölbtem Fächer, fünf Bögen am Rand und fünf hellen Rippen, 0,7 Felder breit (`SHELL_SCALE` 1,6; vorher 0,55 und flach).
+- **Spielstand der Boten** (`mitwachsen-herald-save.ts`): `heraldSave` (Lesen, Schreiben, Bett, neuer Spieltag, „wartet wach“) und `heraldNights` (Abend, Einschlafen) aus den Erdmännchen gezogen; Erdmännchen und Otter nutzen beides, statt einer Kopie.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Rauschen beim Aufwachen:** Die Muschel rauscht einmal, wenn das Kind aufwacht; ein Tippen auf die Muschel hätte im Spiel kein Ziel.
+2. **Steine neben dem Halt**, nicht zwischen Halt und Tor: So stehen sie immer auf freiem, ebenem Boden; liegt das Tor südlich, nicht hinter seinem Haus.
+3. **Von selbst weiter nach 2,5 s:** wie die Güsse an der Wüste; so geht nichts schief, auch wenn das Kind nichts drückt.
+4. **`heave` erweitert** um `lit` (welche Steine leuchten, Bits) und `on` (der Stein unter dem Kind); `n` zählt die hellen Steine wie die Güsse der Wüste.
+5. **Geschichtenstein versetzt** (siehe „Gemessen“).
+6. **Die Otter wohnen am Strand neben dem Halt** des Muschelboots (Konzept: „neben dem Pfahlhaus“); dort sieht das Kind sie nach jeder Fahrt.
+7. **Gemeinsam statt doppelt:** `handsFree` und `torSightOf` liegen jetzt in `mitwachsen-ride-tor.ts`, Segler und Muschelboot nutzen sie.
+8. **`WASSER_BEINGS`:** Die Otter sind eine Art des Kerns wie die Erdmännchen, aber nie in `WASSER_REGION.animals`.
+
+### Offen
+
+- Strecken vorab beim Build rechnen (heute in der Nacht vor der Öffnung, siehe W10b).
+- Bildrate und Ablauf auf Jonas' Tablet messen, Schalter an (W12, Vater).
+- Text der Tor-Geschichte vom Vater freigeben lassen.
+
+### Tests
+
+`mitwachsen-otter.test.ts` (neu, im Kern: Schlüssel und Auslöser, Spielstand, je Bett-Art Nacht und Morgen, früh einsteigen, anderes Bett, spät und am Abend, nicht vor der Wüste, Wolkenbett, je Bett-Art die ganze Fahrt bis an den Halt am Strand, jede Reihenfolge der Steine, Ziel eines Pfeils, Neuladen mitten im Ritual, zu Fuß, Töne und Farben, Lage der Steine für alle Betten und nicht im Schatten des Tors). Angepasst: `mitwachsen-stories.test.ts`, `mitwachsen.test.ts`, `mitwachsen-wasser-live.test.ts` (Tor), `mitwachsen-dev.test.ts` (alle sieben Betten), `mitwachsen-wasser-tiere.test.ts` (Modelle der Otter), Listen der Töne in `sand-toene.test.ts` und `wald-toene.test.ts`.

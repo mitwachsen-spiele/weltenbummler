@@ -23,6 +23,11 @@
 // `rules.herald`, mitwachsen-wasser-orte.ts; Bau mitwachsen-wasser-orte-place.ts; Bild und Ton
 // mitwachsen-wasser-orte-look.ts und mitwachsen-wasser-orte-bild.ts); Glitzi führt hin (`ORTE_SIGHTS`), auch zu
 // Kokospalmen und Seegras.
+// W11 (Öffnen): die Otter als Bote (`rules.herald`, mitwachsen-otter.ts: fällig beim Einschlafen nach allen Arten der
+// Wüste, nachts die rosa Muschel auf der Decke, morgens das Muschelboot mit drei Ottern am selben Bett); das Muschelboot
+// fährt vom Bett bis vor das Muscheltor (mitwachsen-muschelboot-fahrt.ts), dort tritt das Kind auf vier Wellensteine,
+// die Wasserwand sinkt, und das Tor geht auf (`rules.ritual`, mitwachsen-wasser-ritual.ts); Glitzi führt zum Boot am
+// Bett (`torSight`), am nächsten Spieltag wachen die Otter auf (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`).
 // Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
 // Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
@@ -49,7 +54,11 @@ import { buildWasser, placeWasser } from './mitwachsen-wasser';
 import { muschelrutsche } from './mitwachsen-wasser-rutsche';
 import { glasboot } from './mitwachsen-wasser-boot';
 import { haltSight } from '../../mitwachsen-ride-kit';
-import { muschelboot } from './mitwachsen-muschelboot-fahrt';
+import { muschelboot, notDuringTor, torSight } from './mitwachsen-muschelboot-fahrt';
+import { OTTER_RULES } from './mitwachsen-otter';
+import { RITUAL } from './mitwachsen-wasser-ritual';
+import { dawnWasser } from '../../mitwachsen-otter-save';
+import { OTTER_FINE, OTTER_UP } from '../../../../data/games/worlds/wasser/mitwachsen-otter-model';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wasser-orte';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
@@ -59,32 +68,37 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   place: placeWasser,
   // der Leuchtturm antwortet auf Antippen und Dagegenlaufen (W6); nach jedem Schritt die Schwimmer im See, getroffen
   // vom Ufer, von Steg und Brücke (W5; sie brauchen die Welt, die `bump` nicht kennt), und die Orte, die antworten (W6);
-  // die Muschelrutsche (W7) und das Glasbodenboot (W8); das Muschelboot, das Pendel zur Lichtung (W10b)
+  // die Muschelrutsche (W7) und das Glasbodenboot (W8); das Muschelboot, das Pendel zur Lichtung (W10b); die Otter und
+  // die vier Wellensteine am Muscheltor (W11)
   rules: {
     bump: orteBump,
     herald: {
       step: (...a) => {
         SWIM_RULES.step(...a);
         ORTE_RULES.step(...a);
+        OTTER_RULES.step(...a);
       },
-      meet: (...a) => SWIM_RULES.meet(...a) || ORTE_RULES.meet(...a),
+      meet: (...a) => SWIM_RULES.meet(...a) || ORTE_RULES.meet(...a) || OTTER_RULES.meet(...a),
     },
+    ritual: RITUAL,
     vehicle: muschelboot,
     more: [muschelrutsche, glasboot],
   },
   // Glitzi führt zu jeder Art an Land, bis ein Tier von ihr getroffen ist, und zu den Schwimmern ans Ufer (W5), zu den
   // Orten, die antworten (W6), zur Schale der Muschelrutsche (W7), zum Glasbodenboot (W8) und zum Muschelboot (W10b), je
-  // bis zur ersten Fahrt
+  // bis zur ersten Fahrt; während der Öffnung zuerst zum Muschelboot am Bett (W11)
   sights: [
+    torSight(muschelboot),
     ...MEET_SIGHTS,
     ...SWIM_SIGHTS,
     ...ORTE_SIGHTS,
     haltSight(muschelrutsche),
     haltSight(glasboot),
-    haltSight(muschelboot),
+    notDuringTor(haltSight(muschelboot)),
   ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  models: WASSER_FINE_MODELS, // die acht Arten fein (W5)
-  outlines: WASSER_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  dawn: dawnWasser, // am nächsten echten Spieltag wachen die Otter im Muschelboot auf (W11)
+  models: { ...WASSER_FINE_MODELS, otter: OTTER_FINE }, // die acht Arten fein (W5), die Otter (W11)
+  outlines: { ...WASSER_MODELS, otter: OTTER_UP }, // Grundform: Umriss von „Noch nicht“ und der Leiste
 };

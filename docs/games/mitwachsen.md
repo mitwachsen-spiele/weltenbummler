@@ -301,9 +301,13 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor liegt Sand, so weit du gucken kannst, ganz warm von der Sonne. Jetzt ist das Tor offen. Du hast Wasser in die Mulde gegossen, und das Kamel hat getrunken. Nun weiß es wieder, wo die Wasserstelle ist: in der kleinen Oase bei deinem Zeltbett. Die Erdmännchen wohnen gleich nebenan, und hinten am Horizont steht eine große Pyramide.
 
-**Tor zur Wasserwelt** (`wasser`)
+**Tor zur Wasserwelt** (`wasser`, seit #235 W11 angepasst: ein See mit einer Insel statt „kleiner Inseln“, ein Otter statt der Robbe, die in der Eiswelt wohnt)
 
-> Hinter diesem Tor ist überall Wasser, mit kleinen Inseln dazwischen. Die Fische spielen dort gern Fangen, und eine Robbe klatscht dazu mit den Flossen. Wenn du ganz leise bist, kannst du die Wellen hören. Das Tor ist noch zu, aber die Robbe wartet schon auf dich.
+> Hinter diesem Tor ist überall Wasser: ein großer See mit einer Insel in der Mitte. Die Fische spielen dort gern Fangen, und ein Otter klatscht dazu mit den Pfoten. Wenn du ganz leise bist, kannst du die Wellen hören. Das Tor ist noch zu, aber der Otter wartet schon auf dich.
+
+**Am offenen Muscheltor** (`wasser-offen`, zweite Fassung: Klangstein vor dem offenen Muscheltor und an der Ankunft in der Wasserwelt, `WASSER.gateStone`, seit #235 W11, hinter `WASSER_LIVE`; dieselbe Melodie wie die erste Fassung; sie beginnt wie die erste und löst ihr Versprechen ein: Das Kind ist auf die Wellensteine getreten, die Otter wohnen am Pfahlhaus)
+
+> Hinter diesem Tor ist überall Wasser: ein großer See mit einer Insel in der Mitte. Jetzt ist das Tor offen. Du bist auf die vier Wellensteine getreten, und die Wasserwand ist ins Becken gesunken. Die Otter wohnen jetzt am Strand neben deinem Pfahlhaus. Über die Brücke kommst du zur Insel mit dem Leuchtturm, und am langen Steg spielen die Fische Fangen.
 
 **Tor zu den Lavabergen** (`lava`)
 

@@ -14,6 +14,7 @@ import { LOOK, figureParts } from '../../mitwachsen';
 import { FIGURE_LEGS, dress, type Dress } from '../../mitwachsen-fine';
 import { GOLD } from '../../mitwachsen-portals';
 import { MUSCHEL_COLORS } from './mitwachsen-muschelrutsche-model';
+import { OTTER_IN_BOAT } from './mitwachsen-otter-model';
 
 /** Farben des Muschelboots, je Seite und Oberseite, wo es zwei gibt */
 export const MUSCHELBOOT_COLORS = {
@@ -192,11 +193,51 @@ const LANTERN: readonly Part[] = dress(
  */
 export const MUSCHELBOOT_SPARE = { f: TIP_F, r: 0, z: TIP_Z, scale: 0.5 } as const;
 
-/** Wie das Muschelboot gerade aussieht: Stellung der Schaufeln (`turn`, 0 … `WHEEL_STEPS` − 1), Laterne, Figur, goldener Tritt */
-export type MuschelbootLook = { turn?: number; lit?: boolean; rider?: boolean; gold?: boolean };
+/**
+ * Wo die drei Otter im Muschelboot sitzen (#235 W11, Fahrt der Öffnung): wach (`wach`: der große mitten im Perlmutt, die
+ * kleinen hinten an der Spitze), zur Seite gerückt, solange das Kind darin sitzt (`seite`: der große vorn am Bug), oder
+ * eingerollt, wenn sie seit dem Abend schlafen (`schlaeft`)
+ */
+export type OtterSeat = 'wach' | 'seite' | 'schlaeft';
+/** Lage der drei Otter je Sitz: [vorn, rechts] in der Schale */
+const OTTER_AT: Readonly<Record<OtterSeat, readonly (readonly [number, number])[]>> = {
+  wach: [
+    [0.08, 0],
+    [-0.28, 0.16],
+    [-0.28, -0.16],
+  ],
+  seite: [
+    [0.4, 0],
+    [-0.3, 0.19],
+    [-0.3, -0.19],
+  ],
+  schlaeft: [
+    [0.12, 0],
+    [-0.26, 0.15],
+    [-0.26, -0.15],
+  ],
+};
 
-/** Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Stellung, dann die Schalter (der letzte ist das Gold) */
-export const muschelbootKey = (k: MuschelbootLook): string => `${k.turn ?? 0}:${+!!k.lit}${+!!k.rider}${+!!k.gold}`;
+/** Die drei Otter im Boot (`seat`): sitzend oder eingerollt, auf dem Boden der Schale */
+const ottersIn = (seat: OtterSeat): Part[] =>
+  OTTER_AT[seat].flatMap(([f, r], i) =>
+    OTTER_IN_BOAT[seat === 'schlaeft' ? 'curl' : 'sit'][i]!.map(([pf, pr, pz, ...rest]): Part => [
+      pf + f,
+      pr + r,
+      pz + FLOOR - 0.02,
+      ...rest,
+    ]),
+  );
+
+/**
+ * Wie das Muschelboot gerade aussieht: Stellung der Schaufeln (`turn`, 0 … `WHEEL_STEPS` − 1), Laterne, Figur, goldener
+ * Tritt, die Otter (W11)
+ */
+export type MuschelbootLook = { turn?: number; lit?: boolean; rider?: boolean; gold?: boolean; otter?: OtterSeat };
+
+/** Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Stellung, dann die Schalter, zuletzt die Otter */
+export const muschelbootKey = (k: MuschelbootLook): string =>
+  `${k.turn ?? 0}:${+!!k.lit}${+!!k.rider}${+!!k.gold}${k.otter ? `:${k.otter}` : ''}`;
 
 /** Das Muschelboot in diesem Aussehen */
 export const muschelbootParts = (k: MuschelbootLook): Part[] => {
@@ -217,6 +258,7 @@ export const muschelbootParts = (k: MuschelbootLook): Part[] => {
     ...(k.gold ? STEP : PLAIN_STEP),
     ...(k.lit ? LANTERN : []),
     ...(k.rider ? FIGURE : []),
+    ...(k.otter ? ottersIn(k.otter) : []),
   ];
 };
 

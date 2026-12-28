@@ -5,6 +5,7 @@
 // Dopplung über alle Gegenden src/data/games/mitwachsen-arten.test.ts. Wie die Tests der Wüste
 // (worlds/sand/mitwachsen-sand-tiere.test.ts). Bis W12 nur mit dem Schalter gebaut (`tryLive('wasser')`); ohne ihn
 // bleibt die Welt des Kindes, wie sie ist (mitwachsen-wasser-live.test.ts). Ganze Welten: im tiefen Lauf Seeds 1–20.
+import { OTTER_FINE, OTTER_UP } from '../../../../data/games/worlds/wasser/mitwachsen-otter-model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ACTION_GOLD,
@@ -180,8 +181,13 @@ describe('Die acht Tierarten der Wasserwelt', () => {
       expect(SPECIES[id].roost, id).toBeUndefined();
       expect(SPECIES[id].tints, id).toBeUndefined();
     }
-    expect(Object.keys(pack.models ?? {})).toEqual(WASSER_IDS);
-    expect(Object.keys(pack.outlines ?? {})).toEqual(WASSER_IDS);
+    // dazu die Otter, der Bote der Öffnung (#235 W11): ihr Modell fein, die Grundform als Umriss in „Noch nicht“
+    expect(Object.keys(pack.models ?? {})).toEqual([...WASSER_IDS, 'otter']);
+    expect(Object.keys(pack.outlines ?? {})).toEqual([...WASSER_IDS, 'otter']);
+    expect(pack.models?.otter).toBe(OTTER_FINE);
+    expect(pack.outlines?.otter).toBe(OTTER_UP);
+    expect(SPECIES.otter.parts).toBe(OTTER_FINE);
+    expect(SPECIES.otter.outline).toBe(OTTER_UP);
   });
 });
 

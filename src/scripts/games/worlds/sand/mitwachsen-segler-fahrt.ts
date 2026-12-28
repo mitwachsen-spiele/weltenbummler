@@ -17,7 +17,7 @@ import { bendFor } from '../../../../lib/games/bend';
 import { keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { ERD_GATE, erdBett, erdOf, withErd } from '../../mitwachsen-erdmaennchen-save';
 import type { Ride } from '../../mitwachsen-pack-types';
-import { parked } from '../../mitwachsen-ride-kit';
+import { handsFree, notDuring, torSightOf } from '../../mitwachsen-ride-tor';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { Rider, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
@@ -48,25 +48,8 @@ export const torBed = (s: Pick<Rider, 'packs'>): RegionId | undefined => {
   return bett && BEDS.includes(bett) ? bett : undefined;
 };
 
-/** Was die Figur tragen kann (wie `State`): Auf der Fahrt der Öffnung legt sie es in den Segler, die Hände werden frei */
-type Hands = {
-  basket?: boolean;
-  shrooms?: boolean;
-  apples?: boolean;
-  bucket?: boolean;
-  fish?: boolean;
-  fruit?: unknown;
-};
-
-/** Die Hände frei: Korb, Pilze, Äpfel, Eimer, Netz und Früchte liegen jetzt im Segler (nicht gespeichert, wie das Tragen) */
-export function handsFree(s: Hands) {
-  if (s.basket) s.basket = false;
-  if (s.shrooms) s.shrooms = false;
-  if (s.bucket) s.bucket = false;
-  if (s.fish) s.fish = false;
-  delete s.apples;
-  delete s.fruit;
-}
+/** Die Hände frei: Korb, Pilze, Äpfel, Eimer, Netz und Früchte liegen jetzt im Segler (seit #235 W11 gemeinsam) */
+export { handsFree };
 
 /**
  * Wo die Figur am Halt `end` am liebsten aussteigt (`Vehicle.exit`, die besten zuerst; die Engine nimmt das erste freie,
@@ -127,31 +110,14 @@ export const segler: Vehicle = {
   },
 };
 
+/** Das Ereignis der Öffnung, wie Glitzi es braucht (`torSightOf`) */
+const TOR_EVENT = { id: 'sand:segler-tor', gate: GATE, on: torOn, asleep: torAsleep } as const;
+
 /**
  * Glitzi (der Funkelfreund, wenn sie nicht da ist) führt zum Sandsegler am Bett, solange das Ereignis gilt, er wach dort
- * steht und die Figur nicht von selbst hingeht; Vorrang vor allem anderen in der Gegend: Er ist der nächste Schritt. Der
- * Ruf ist sein Anstoß-Ton. Kein Zeichen auf der Karte (wie der Traktor, worlds/wald/mitwachsen-traktor-tor.ts)
+ * steht und die Figur nicht von selbst hingeht (`torSightOf` im gemeinsamen Modul, seit #235 W11)
  */
-export function torSight(v: Vehicle): Sight {
-  const id = v.spec.id;
-  return {
-    id: 'sand:segler-tor',
-    cells: (world, s) => {
-      if (!torOn(s) || torAsleep(s) || s.openGates.includes(GATE)) return [];
-      const r = v.route(world, s);
-      const at = r && !s.dozing?.includes(id) && parked(v.spec, r, s, world);
-      return at ? [at.seat] : [];
-    },
-    done: (s) => !torOn(s),
-    call: (_, [x, y]) => ({ type: 'ride', what: 'nudge', id, x, y }),
-    color: v.spec.color,
-    marks: () => [],
-    first: true,
-  };
-}
+export const torSight = (v: Vehicle): Sight => torSightOf(v, TOR_EVENT);
 
 /** Die Sehenswürdigkeit `sight` lockt nicht, solange das Ereignis gilt (der Halt des Pendels: Erst kommt `torSight`) */
-export const notDuringTor = (sight: Sight): Sight => ({
-  ...sight,
-  cells: (world, s) => (torOn(s) ? [] : sight.cells(world, s)),
-});
+export const notDuringTor = (sight: Sight): Sight => notDuring(sight, torOn);

@@ -6,62 +6,53 @@
 // der Oase (`kommt`) und liegt dort (`liegt`), bis zum nächsten Spieltag) und `bett`, das Bett, an dem morgens der Sandsegler mit ihnen wartet (das zuletzt
 // beschlafene, seit sie fällig sind). Liegt im Kern, nicht im Paket, weil zwei Pakete ihn lesen: die Wüste (Segler,
 // Erdmännchen, Ritual) und die Wolkenwelt (Glitzi fliegt das Kind vom Wolkenbett zum Fuß der Treppe, wo der Segler wach
-// wartet, `erdWaits` über `waitsAtFoot` in mitwachsen-foot.ts); Pakete importieren einander nicht. Nach dem Muster des
-// alten Spechts (mitwachsen-specht-save.ts), wie dieser nur von Paketen importiert, nie vom Kern. Kein neues Format des
+// wartet, `erdWaits` über `waitsAtFoot` in mitwachsen-foot.ts); Pakete importieren einander nicht. Seit #235 W11 auf dem
+// gemeinsamen Spielstand der Boten (`heraldSave` in mitwachsen-herald-save.ts, auch für die Otter der Wasserwelt), wie
+// der alte Specht (mitwachsen-specht-save.ts) nur von Paketen importiert, nie vom Kern. Kein neues Format des
 // Spielstands (`VERSION` bleibt): Ältere Stände ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein
 // unbekanntes Bett fällt weg, andere Felder bleiben, wie sie sind.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Öffnung)
 
-import { REGION_IDS, keyInPlay, type GateId, type RegionId } from '../../data/games/mitwachsen';
+import type { GateId, RegionId } from '../../data/games/mitwachsen';
+import { heraldSave, type HeraldStage, type Packs } from './mitwachsen-herald-save';
 
 /** Das Tor, das sie mit dem Kind öffnen */
 export const ERD_GATE = 'sand' as const;
 
 /** Wie weit die Erdmännchen sind */
-export type ErdStage = 'faellig' | 'offen';
+export type ErdStage = HeraldStage;
 /** Das Kamel aus der Tor-Geschichte nach der Fahrt hinein: trottet zum Wasserloch (`kommt`), liegt dort (`liegt`) */
 export type Kamel = 'kommt' | 'liegt';
 export type Erd = { stage: ErdStage; schlaeft?: true; kamel?: Kamel };
-const STAGES: readonly ErdStage[] = ['faellig', 'offen'];
 const KAMEL: readonly Kamel[] = ['kommt', 'liegt'];
 
-type Packs = Readonly<Record<string, unknown>>;
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const sandOf = (packs: Packs) => (isRecord(packs.sand) ? packs.sand : {});
-const withSand = (packs: Packs, more: Record<string, unknown>) => ({ ...packs, sand: { ...sandOf(packs), ...more } });
+/** Ihr Spielstand (`heraldSave`): `kamel` kennen nur sie, es fällt am neuen Spieltag weg */
+export const ERD_SAVE = heraldSave<Erd>({
+  pack: 'sand',
+  key: 'erdmaennchen',
+  gate: ERD_GATE,
+  extras: (p) => ((KAMEL as readonly unknown[]).includes(p.kamel) ? { kamel: p.kamel as Kamel } : {}),
+  awake: (e) => ({ stage: e.stage }),
+});
 
 /** Ihr Eintrag (`packs.sand.erdmaennchen`); undefined: noch nicht da, kaputt oder unbekannte Stufe */
-export function erdOf(packs: Packs): Erd | undefined {
-  const p = sandOf(packs).erdmaennchen;
-  if (!isRecord(p) || !(STAGES as readonly unknown[]).includes(p.stage)) return undefined;
-  return {
-    stage: p.stage as ErdStage,
-    ...(p.schlaeft === true && { schlaeft: true as const }),
-    ...((KAMEL as readonly unknown[]).includes(p.kamel) && { kamel: p.kamel as Kamel }),
-  };
-}
+export const erdOf = (packs: Packs): Erd | undefined => ERD_SAVE.of(packs);
 
 /** Neuer Zustand der Pakete mit diesem Eintrag; andere Felder von `packs.sand` und alle Pakete bleiben */
-export const withErd = (packs: Packs, erd: Erd): Record<string, unknown> => withSand(packs, { erdmaennchen: erd });
+export const withErd = (packs: Packs, erd: Erd): Record<string, unknown> => ERD_SAVE.with(packs, erd);
 
 /** Bett, an dem morgens der Sandsegler wartet (`packs.sand.bett`); undefined: keins gemerkt, kaputt oder unbekannt */
-export function erdBett(packs: Packs): RegionId | undefined {
-  const bett = sandOf(packs).bett;
-  return (REGION_IDS as readonly unknown[]).includes(bett) ? (bett as RegionId) : undefined;
-}
+export const erdBett = (packs: Packs): RegionId | undefined => ERD_SAVE.bett(packs);
 
 /** Neuer Zustand der Pakete mit diesem Bett */
-export const withErdBett = (packs: Packs, bett: RegionId): Record<string, unknown> => withSand(packs, { bett });
+export const withErdBett = (packs: Packs, bett: RegionId): Record<string, unknown> => ERD_SAVE.withBett(packs, bett);
 
 /**
  * Ein neuer echter Spieltag (`WorldPack.dawn`): Kamen sie zur „ins Bett“-Zeit schlafend, wachen sie auf (`schlaeft`
  * fällt weg); das Kamel liegt nicht mehr am Wasserloch (`kamel` fällt weg, es ist wieder eins der Kamele der Oase);
  * sonst bleibt der Zustand, wie er ist (dasselbe Objekt)
  */
-export function dawnSand(packs: Packs): Packs {
-  const p = erdOf(packs);
-  return p?.schlaeft || p?.kamel ? withErd(packs, { stage: p.stage }) : packs;
-}
+export const dawnSand = (packs: Packs): Packs => ERD_SAVE.dawn(packs);
 
 /**
  * Wartet der Sandsegler mit den Erdmännchen wach (das Ereignis der Öffnung)? Sie sind fällig, nicht seit dem Abend
@@ -69,7 +60,4 @@ export function dawnSand(packs: Packs): Packs {
  * Spiel (`keyInPlay`: nur mit dem Schalter `SAND_LIVE`, nach der Wald-Welt) und das Sandtor zu. Dann fliegt Glitzi das
  * Kind vom Wolkenbett nur bis zum Fuß der Treppe (Paket der Wolkenwelt), wo der Segler wartet
  */
-export function erdWaits(packs: Packs, open: readonly GateId[]): boolean {
-  const p = erdOf(packs);
-  return p?.stage === 'faellig' && !p.schlaeft && !open.includes(ERD_GATE) && keyInPlay(ERD_GATE, open);
-}
+export const erdWaits = (packs: Packs, open: readonly GateId[]): boolean => ERD_SAVE.waits(packs, open);
