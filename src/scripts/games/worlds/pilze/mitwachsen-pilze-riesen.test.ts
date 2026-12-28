@@ -17,10 +17,11 @@ import { BODY, SEE, bodySeen, boxRect, covers, overlap, seeCut, type Seen } from
 import type { Cell } from '../../mitwachsen-cell';
 import { mapColor } from '../../mitwachsen-map';
 import type { Box } from '../../mitwachsen-view';
-import type { World } from '../../mitwachsen-world';
+import { kesselPlace, type World } from '../../mitwachsen-world';
 import { PILZE_PACK, worldOf } from '../../test-worlds';
-import { pilzPlan, walkable, type PlanCell } from './mitwachsen-pilze';
+import { pilzPlan, placePilze, walkable, type PlanCell } from './mitwachsen-pilze';
 import { kleinOf } from './mitwachsen-pilze-riesen';
+import { hutAt, hutOf } from './mitwachsen-pilzwall';
 import {
   HUT_LAGEN,
   RIESEN_WIDE,
@@ -45,6 +46,7 @@ const EPS = 1e-9;
 type V3 = readonly [number, number, number];
 const key = (u: number, v: number) => `${u},${v}`;
 const plan = pilzPlan();
+const placeOf = (seed: number) => kesselPlace(seed, PILZE_PACK) as ReturnType<typeof placePilze>;
 const cells = [...plan.values()];
 const at = (u: number, v: number) => plan.get(key(u, v));
 const riesen = cells.filter((c) => c.kind === 'riese');
@@ -68,7 +70,7 @@ const cellOf = (size: number, hut: HutFarbe, h = 1): Cell => ({
 
 describe('Pilzwald, Riesenpilze im Grundriss', () => {
   it('so dicht wie die Pilz-Probe aus PZ0, nicht dichter: gut 50 Stiele, je einer auf mindestens 36 begehbaren Feldern', () => {
-    expect(riesen.length).toBeGreaterThanOrEqual(50); // gemessen 59
+    expect(riesen.length).toBeGreaterThanOrEqual(50); // gemessen 58 (59 vor dem freien Kreis ums Pilzbett)
     expect(riesen.length).toBeLessThanOrEqual(75);
     const land = cells.filter(walkable).length;
     expect(land / riesen.length).toBeGreaterThanOrEqual(36);
@@ -88,6 +90,9 @@ describe('Pilzwald, Riesenpilze im Grundriss', () => {
         }
     expect(bad).toEqual([]);
     expect(riesen.every((r) => !r.place && !r.keep && r.zone !== 'mitte')).toBe(true);
+    // um das Pilzbett keiner (Bildrate am Pilzbett, PZ4): dort ist der Schirmpilz der Riesenpilz
+    const [bu, bv] = PILZE.bed;
+    expect(Math.min(...riesen.map((r) => Math.hypot(r.u - bu, r.v - bv)))).toBeGreaterThan(PILZE.riesen.bed);
   });
 
   it('je zwei Stiele mindestens vier Felder auseinander (auch schräg): Die Hüte berühren einander nie', () => {
@@ -110,16 +115,39 @@ describe('Pilzwald, Riesenpilze im Grundriss', () => {
     expect(mean('blau', 'u')).toBeGreaterThan(cx);
     expect(mean('orange', 'v')).toBeGreaterThan(cy);
   });
+
+  it('Farben je Zone (Konzept, Teil I „Risiken“): rot an der Hüpfhutwiese, blau am Tauteich, orange am Tanzkreis', () => {
+    // die Riesenpilze rings um die Zone (bis vier Felder vor ihrem Rand, Teich: fünf): die meisten in ihrer Farbe, der
+    // nächste immer
+    const round =
+      ({ at: [u, v], r }: { at: readonly [number, number]; r: number }) =>
+      (c: PlanCell) =>
+        Math.hypot(c.u - u, c.v - v) - r - 4;
+    const { at, rx, ry } = PILZE.pond;
+    const zones: [string, (c: PlanCell) => number, HutFarbe][] = [
+      ['huepfhuete', round(PILZE.places.huepfhuete), 'rot'],
+      ['tanzkreis', round(PILZE.places.tanzkreis), 'orange'],
+      ['tauteich', (c) => Math.hypot((c.u - at[0]) / (rx + 5), (c.v - at[1]) / (ry + 5)) - 1, 'blau'],
+    ];
+    for (const [name, off, farbe] of zones) {
+      const ring = riesen.filter((c) => off(c) <= 0);
+      expect(ring.length, name).toBeGreaterThanOrEqual(2);
+      expect(ring.filter((c) => c.riese!.hut === farbe).length * 2, name).toBeGreaterThan(ring.length);
+      const next = [...riesen].sort((a, b) => off(a) - off(b))[0]!;
+      expect(next.riese!.hut, name).toBe(farbe);
+    }
+  });
 });
 
 describe('Pilzwald, kleine Pilze im Grundriss', () => {
-  it('sparsam auf freiem Moos, nie auf Weg, Zuhause, Plätzen, Stielen oder neben einem Erdbeerbusch; ein bis drei je Feld', () => {
+  it('sparsam auf freiem Moos, nie auf Weg, Zuhause, Vorplatz, Plätzen, Stielen oder neben einem Erdbeerbusch; ein bis drei je Feld', () => {
     const land = cells.filter(walkable).length;
-    expect(kleine.length / land).toBeGreaterThan(0.04); // gemessen gut 7 %
+    expect(kleine.length / land).toBeGreaterThan(0.04); // gemessen gut 6 % (vor dem leeren Vorplatz gut 7 %)
     expect(kleine.length / land).toBeLessThan(0.11); // Lava-Welt 7,5 %, Probe „dicht“ 11 %
     for (const c of kleine) {
       expect(c.kind, key(c.u, c.v)).toBe('floor');
       expect(!c.place && !c.keep, key(c.u, c.v)).toBe(true);
+      expect(c.zone, key(c.u, c.v)).not.toBe('vorplatz'); // im Bild am Pilzbett: dort zählt die Bildrate
       expect(c.klein!.count).toBeGreaterThanOrEqual(1);
       expect(c.klein!.count).toBeLessThanOrEqual(3);
       for (const [du, dv] of [
@@ -177,10 +205,13 @@ describe('Pilzwald, Riesenpilze und kleine Pilze im Bild', () => {
     }
   });
 
-  it('Hut in drei gestuften Lagen, unten die Lamellen; alles am Hut und der Stiel durchscheinend (`see`), nur die Knolle fest', () => {
+  it('Hut in drei gestuften Lagen, unten die Lamellen; alles am Hut und der Stiel durchscheinend (`see`), nur die Knolle fest; Schatten werfen nur Stiel und Knolle', () => {
     const c = cellOf(1, 'blau');
     const hut = hutBoxes(c, 0, 0);
     expect(hut.every((b) => b[8] === 'see')).toBe(true);
+    // der Hut ohne echten Schatten wie die Krone der Dattelpalme (Bildrate am Pilzbett), Stiel und Knolle mit
+    expect([...hut, ...hutBoxes(cellOf(2, 'rot'), 0, 0)].every((b) => b[9]?.noShadow)).toBe(true);
+    expect(stielBoxes(c, 0, 0).some((b) => b[9]?.noShadow)).toBe(false);
     const zs = new Set(hut.map((b) => +b[2].toFixed(3)));
     expect(zs.size).toBe(HUT_LAGEN.length + 1); // Lamellen und drei Lagen
     const stiel = stielBoxes(c, 0, 0);
@@ -284,6 +315,16 @@ describe.each([1, 2, 309])('Pilzwald, Riesenpilze gebaut (Seed %i)', (seed) => {
       }
     expect(n).toBeGreaterThan(kleine.length * 0.9);
     expect(n).toBeLessThanOrEqual(kleine.length);
+  });
+
+  it('die Hutfarbe übersteht den Bau: jeder Riesenpilz der Welt trägt die Farbe seiner Lage im Grundriss', () => {
+    const place = placeOf(seed);
+    for (const r of riesen) {
+      const c = w.cell(...place.at(r.u, r.v));
+      expect(c.deco, key(r.u, r.v)).toBe('riesenpilz');
+      expect(hutOf(c), key(r.u, r.v)).toBe(hutAt([r.u, r.v], r.u, r.v));
+      expect(hutOf(c), key(r.u, r.v)).toBe(r.riese!.hut);
+    }
   });
 
   /** Felder unter dem Hut und gleich dahinter, auf denen man steht */

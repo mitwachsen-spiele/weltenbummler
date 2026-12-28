@@ -4,8 +4,11 @@
 // Abstand der Bilder und die Zeit im Zeichnen (scripts/measure-still-kit.ts): am Zeltbett der Wüste
 // (`?entwickler=sand`, die Messlatte des Konzepts: „3D am Pilzbett mindestens so schnell wie am Zeltbett der Wüste“), am
 // Bett der Lichtung ohne Probe (`?entwickler=pilze`), mit dem Hain in geplanter Dichte (`&probe=pilze`) und doppelt so
-// dicht mit kleinen Pilzen (`&probe=dicht`; worlds/pilze/mitwachsen-pilze-probe.ts). Aufruf: `taskset -c 0,1 node
-// scripts/measure-pilze.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal; `PROBES=pilze,dicht` wählt.
+// dicht mit kleinen Pilzen (`&probe=dicht`; worlds/pilze/mitwachsen-pilze-probe.ts). Seit PZ4 (echte Riesenpilze und
+// kleine Pilze der Fläche, ohne Probe) zwei Stellen mehr: `dicht-echt` stellt die Figur ins dichteste Stück Riesenpilze
+// (die meisten Stiele im Umkreis 8 ums Feld), `unter` gleich vor den Stiel des Riesenpilzes, der dem Bett am nächsten
+// steht, unter seinen Hut. Aufruf: `taskset -c 0,1 node scripts/measure-pilze.ts` (2 CPUs wie gates:ci); `RUNS=2` misst
+// jede Probe zweimal; `PROBES=pilze,dicht` wählt, `PROBES=zelt,,dicht-echt,unter` ist die Messung aus PZ4.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die See-Probe der
 // Wasserwelt (scripts/measure-wasser.ts, #235 W0).
 import { chromium, type Page } from '@playwright/test';
@@ -16,13 +19,66 @@ const BASE = `http://localhost:${PORT}`;
 const TWO_D = !!process.env.TWO_D;
 const RUNS = Number(process.env.RUNS ?? 1);
 const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled.three';
-/** Was gemessen wird: `zelt` das Zeltbett der Wüste, leer der Pilzwald ohne Probe, sonst die Probe */
+/**
+ * Was gemessen wird: `zelt` das Zeltbett der Wüste, leer der Pilzwald ohne Probe am Bett, `dicht-echt` und `unter` der
+ * Pilzwald ohne Probe an einer Stelle der Fläche (`SPOTS`), sonst die Probe am Bett
+ */
 const PROBES = (process.env.PROBES ?? 'zelt,,pilze,dicht').split(',');
 const STILL_MS = 12_000;
 
+/** Stellen in der Fläche des Pilzwalds (PZ4): Dort steht die Figur beim Messen statt am Bett */
+const SPOTS = ['dicht-echt', 'unter'];
+
 /** Die Adresse je Probe */
 const urlOf = (probe: string) =>
-  probe === 'zelt' ? `${BASE}/?entwickler=sand` : `${BASE}/?entwickler=pilze${probe ? `&probe=${probe}` : ''}`;
+  probe === 'zelt'
+    ? `${BASE}/?entwickler=sand`
+    : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
+
+type Game = {
+  world: {
+    homes: { pilze: { bed: [number, number] } };
+    cell(x: number, y: number): { deco?: string | null; solid: boolean; ground: string };
+    realm(x: number, y: number): string;
+  };
+  state: { tick: number };
+  lift?: () => void;
+};
+
+/**
+ * Die Figur an die Stelle `spot` stellen (`dicht-echt`: Feld mit den meisten Stielen im Umkreis 8; `unter`: gleich vor
+ * dem Stiel, der dem Bett am nächsten steht); liefert die Stelle und, bei `dicht-echt`, die Zahl der Stiele
+ */
+async function standAt(page: Page, spot: string) {
+  return page.locator('larmic-mitwachsen').evaluate((node, spot) => {
+    const el = node as unknown as Game & { state: Record<string, unknown> };
+    const w = el.world;
+    const [bx, by] = w.homes.pilze.bed;
+    const stand = (x: number, y: number) => {
+      const c = w.cell(x, y);
+      return w.realm(x, y) === 'pilze' && !c.solid && c.ground !== 'water';
+    };
+    const stems: [number, number][] = [];
+    for (let y = by - 90; y <= by + 90; y++)
+      for (let x = bx - 90; x <= bx + 90; x++) if (w.cell(x, y).deco === 'riesenpilz') stems.push([x, y]);
+    let best: [number, number, number] = [bx, by + 1, 0];
+    if (spot === 'unter') {
+      const near = (p: [number, number]) => Math.hypot(p[0] - bx, p[1] - by);
+      const s = stems.sort((a, b) => near(a) - near(b))[0];
+      if (s) best = [s[0], s[1] - 1, 0];
+    } else
+      for (let y = by - 90; y <= by + 90; y++)
+        for (let x = bx - 90; x <= bx + 90; x++) {
+          if (!stand(x, y)) continue;
+          const n = stems.filter(([sx, sy]) => Math.hypot(sx - x, sy - y) <= 8).length;
+          if (n > best[2]) best = [x, y, n];
+        }
+    const player = { x: best[0], y: best[1], dir: 's' };
+    el.state = { ...el.state, followers: [], sleeping: false, wokeAt: el.state.tick, still: 0, player };
+    el.lift?.();
+    return best;
+  }, spot);
+}
 
 /** Ein Lauf im Stand am Bett, mit oder ohne Probe */
 async function run(page: Page, probe: string) {
@@ -35,6 +91,10 @@ async function run(page: Page, probe: string) {
     .evaluate((node) =>
       (node as unknown as { apply(c: { type: 'move'; dir: string }): void }).apply({ type: 'move', dir: 's' }),
     ); // aufwachen
+  if (SPOTS.includes(probe)) {
+    console.log(probe, await standAt(page, probe));
+    await page.waitForTimeout(TWO_D ? 2500 : 6000); // die Ansicht kommt an der neuen Stelle an
+  }
   return still(page, STILL_MS);
 }
 

@@ -17,6 +17,7 @@ export type FillCell = {
   u: number;
   v: number;
   kind: string;
+  zone?: string;
   place?: string;
   keep?: true;
 };
@@ -45,11 +46,11 @@ function roomy(plan: ReadonlyMap<string, FillCell>, u: number, v: number): boole
 /**
  * Die Riesenpilze im Grundriss `plan` (Moos, Wege, Plätze schon gelegt): je Block von `PILZE.riesen.every` × `every`
  * Feldern höchstens einer, auf dem ersten Feld des Blocks in fester Reihenfolge (gewürfelt je Feld), das frei genug ist:
- * ringsum freies Moos (`roomy`) und mindestens `apart` Felder (auch schräg) von jedem anderen Stiel. Größe je Stelle
- * fest, Hutfarbe nach Gegend wie der Pilzwall
+ * ringsum freies Moos (`roomy`), mehr als `bed` Felder vom Pilzbett und mindestens `apart` Felder (auch schräg) von
+ * jedem anderen Stiel. Größe je Stelle fest, Hutfarbe nach Gegend wie der Pilzwall
  */
 export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
-  const { every, apart, sizes } = PILZE.riesen;
+  const { every, apart, sizes, bed } = PILZE.riesen;
   const { centre, shape, rim } = PILZE;
   const out: Riese[] = [];
   const u0 = centre[0] - shape.rx - rim.side,
@@ -62,7 +63,10 @@ export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
       for (let v = gv; v < gv + every; v++) for (let u = gu; u < gu + every; u++) block.push([u, v]);
       block.sort((a, b) => hash(SALT, ...a, 1) - hash(SALT, ...b, 1));
       const spot = block.find(
-        ([u, v]) => roomy(plan, u, v) && out.every((r) => Math.max(Math.abs(r.u - u), Math.abs(r.v - v)) >= apart),
+        ([u, v]) =>
+          Math.hypot(u - PILZE.bed[0], v - PILZE.bed[1]) > bed &&
+          roomy(plan, u, v) &&
+          out.every((r) => Math.max(Math.abs(r.u - u), Math.abs(r.v - v)) >= apart),
       );
       if (!spot) continue;
       const [u, v] = spot;
@@ -72,16 +76,16 @@ export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
 }
 
 /**
- * Die kleinen Pilze im Grundriss `plan` mit den Riesenpilzen `riesen`: auf Moos ohne Platz und Zuhause, nie neben einem
- * Erdbeerbusch oder auf einem Stiel; ein Anteil `share` der Felder, am Fuß eines Riesenpilzes (bis `near` Felder um den
- * Stiel) `giant` in seiner Hutfarbe, vor dem Pilzwall `wall`
+ * Die kleinen Pilze im Grundriss `plan` mit den Riesenpilzen `riesen`: auf Moos ohne Platz und Zuhause, nicht auf dem
+ * Vorplatz (`bare`, im Bild am Pilzbett), nie neben einem Erdbeerbusch oder auf einem Stiel; ein Anteil `share` der
+ * Felder, am Fuß eines Riesenpilzes (bis `near` Felder um den Stiel) `giant` in seiner Hutfarbe, vor dem Pilzwall `wall`
  */
 export function kleinOf(plan: ReadonlyMap<string, FillCell>, riesen: readonly Riese[]): Klein[] {
-  const { share, giant, wall, near } = PILZE.klein;
+  const { share, giant, wall, near, bare } = PILZE.klein;
   const stems = new Map(riesen.map((r) => [key(r.u, r.v), r]));
   const out: Klein[] = [];
   for (const c of plan.values()) {
-    if (c.kind !== 'floor' || c.place || c.keep || stems.has(key(c.u, c.v))) continue;
+    if (c.kind !== 'floor' || c.place || c.keep || c.zone === bare || stems.has(key(c.u, c.v))) continue;
     const around = EIGHT.map(([du, dv]) => plan.get(key(c.u + du, c.v + dv)));
     if (around.some((n) => n?.kind === 'beere')) continue;
     const foot = riesen.find((r) => Math.max(Math.abs(r.u - c.u), Math.abs(r.v - c.v)) <= near);

@@ -30,9 +30,9 @@ const FASER: Fine = { skin: 'haar' };
 /** Kleine Pilze: ohne Schattenwurf und helle Oberkante (winzig, nur Füllung; Bildrate) */
 const KLEIN: Fine = { plain: true, noShadow: true };
 /**
- * Was über der untersten Lage des Huts liegt (Lamellen, obere Lagen, Tupfen), wirft in 3D keinen Schatten: Den Schatten
- * auf dem Moos wirft schon die unterste, breiteste Lage. So bleibt der Schatten, und die Bildrate am Pilzbett hält das
- * Zeltbett der Wüste (gemessen, docs/games/pilzwelt.md)
+ * Der Hut (Lamellen, Lagen, Tupfen) wirft in 3D keinen echten Schatten, wie die Krone der Dattelpalme: Stiel und Knolle
+ * werfen ihn. Die Schattenkarte der großen Hüte kostete am Pilzbett gut 2 % der Bildrate; ohne sie hält das 3D dort das
+ * Zeltbett der Wüste (gemessen, docs/games/pilzwelt.md, PZ4)
  */
 const OHNE_SCHATTEN: Fine = { noShadow: true };
 /** Dicke der Plättchen auf einer Fläche (Tupfen) */
@@ -116,7 +116,7 @@ export function hutBoxes(c: Cell, x: number, y: number): Box[] {
     const r = half * (1 - inset);
     // die Kuppe heller; beim roten Hut bleibt sie rot, die Tupfen tragen das Weiß (wie beim Fliegenpilz)
     const tone: Tone = i < HUT_LAGEN.length - 1 || farbe === 'rot' ? hut.cap : hut.kuppe;
-    out.push(...rounded(mx - r, my - r, z, 2 * r, 2 * r, h, [cut * r, cut * r], tone, i ? OHNE_SCHATTEN : undefined));
+    out.push(...rounded(mx - r, my - r, z, 2 * r, 2 * r, h, [cut * r, cut * r], tone, OHNE_SCHATTEN));
     z += h;
     tops.push(z);
   });

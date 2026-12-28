@@ -143,14 +143,16 @@ export const PILZE = {
    * liegt: kein Weg, kein Wasser, kein Pilzwall, kein Busch, nichts aus dem Zuhause, keiner der Plätze späterer
    * Lieferungen (Konzept, Teil I „Risiken“: „Mitte und Wege frei“). So reicht kein Hut über einen Weg, und kein Stiel
    * stellt einen Durchgang zu. Zwei Stiele stehen mindestens `apart` Felder auseinander (auch schräg): Die Hüte
-   * berühren einander nie. Drei Größen (`sizes`): Unterkante des Huts über dem Boden (die Figur ist 1,5 hoch und geht
-   * darunter durch), halbe Breite des Huts in Feldern um die Mitte des Stiels (unter `free`: Der Hut bleibt über dem
+   * berühren einander nie. Bis `bed` Felder ums Pilzbett keiner: Dort ist der Schirmpilz der Riesenpilz, und das 3D hält
+   * am Pilzbett die Bildrate des Zeltbetts der Wüste (gemessen in PZ4, docs/games/pilzwelt.md). Drei Größen (`sizes`):
+   * Unterkante des Huts über dem Boden (die Figur ist 1,5 hoch und geht darunter durch), halbe Breite des Huts in Feldern um die Mitte des Stiels (unter `free`: Der Hut bleibt über dem
    * freien Moos) und Breite des Stiels
    */
   riesen: {
     every: 6,
     free: 2,
     apart: 4,
+    bed: 12,
     sizes: [
       { base: 1.9, half: 1.25, stalk: 0.42 },
       { base: 2.2, half: 1.55, stalk: 0.5 },
@@ -161,9 +163,11 @@ export const PILZE = {
    * Die kleinen Pilze (Konzept: „viele kleine Pilze“; Probe PZ0: „kleine Pilze nur als Füllung und sparsam“): flach und
    * begehbar, ein bis drei je Feld, auf freiem Moos. Ein Anteil `share` der Felder, am Fuß eines Riesenpilzes (bis
    * `near` Felder um seinen Stiel) `giant`, vor dem Pilzwall (Nachbar ein Feld des Pilzwalls) `wall`; nie auf Weg,
-   * Zuhause, Klangstein oder in den Plätzen späterer Lieferungen, nie neben einem Erdbeerbusch
+   * Zuhause, Klangstein oder in den Plätzen späterer Lieferungen, nie neben einem Erdbeerbusch. In der Zone `bare` keine:
+   * Der Vorplatz liegt im Bild am Pilzbett, dort hält das 3D die Bildrate des Zeltbetts der Wüste (Konzept, Teil I
+   * „Leistung“; gemessen in PZ4, docs/games/pilzwelt.md)
    */
-  klein: { share: 0.03, giant: 0.14, wall: 0.1, near: 2 },
+  klein: { share: 0.03, giant: 0.14, wall: 0.1, near: 2, bare: 'vorplatz' },
 } as const;
 
 /** Kennung eines Platzes im Pilzwald (`PILZE.places`) */
