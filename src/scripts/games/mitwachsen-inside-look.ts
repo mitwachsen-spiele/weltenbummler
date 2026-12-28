@@ -87,9 +87,25 @@ export type InsideNote = {
    * Wolkenwegen: das Muster kostete dort in 3D die meiste Zeit je Bild, man sieht es von weitem ohnehin nicht)
    */
   readonly plain?: true;
+  /**
+   * #255 X5c: Muster des Bodens hier statt `skins.floor` (das Wolkenschloss: Wolke auf den Wegen, Platten aus
+   * Wolkenstein im Schloss); ohne das Muster des Aussehens
+   */
+  readonly skin?: Skin;
 };
 /** Note je Boden-Feld (keine: die Farben des Aussehens) */
 export type NoteAt = (x: number, y: number) => InsideNote | undefined;
+
+/**
+ * #255 X5c: eine Wand mit eigener Farbe und eigenem Muster (das Wolkenschloss: der weiche Wulst aus Wolke an den Wegen,
+ * Mauern aus Wolkenstein im Schloss, je Turm getönt); fehlt ein Wert, gilt der des Aussehens
+ */
+export type WallNote = { readonly color?: string; readonly top?: string; readonly skin?: Skin };
+/** Note je Wand-Feld (keine: Farben und Muster des Aussehens) */
+export type WallAt = (x: number, y: number) => WallNote | undefined;
+
+/** #255 X5c Review: Teile einer Kulisse nur für 3D (`InsideLook3D.backdrop`) und an welchen Feldern der Figur sie steht */
+export type Backdrop = { readonly parts: readonly Part[]; readonly seen: (x: number, y: number) => boolean };
 
 /**
  * Was ein Paket für seine Ansicht drinnen bringt: Farben und Muster (`InsideLook`, dazu Treppe, Tür und das Dunkel),
@@ -125,6 +141,28 @@ export type InsideLook3D = InsideLook & {
   things?(world: World, grid: LookGrid): Part[];
   /** P7: die Note je Ort (Etage, Flügel), aus den Daten des Pakets; ohne überall die Farben des Aussehens */
   notes?(world: World, grid: LookGrid): NoteAt;
+  /** #255 X5c: die Note je Wand-Feld (Farbe, Muster), aus den Daten des Pakets; ohne überall die des Aussehens */
+  walls?(world: World, grid: LookGrid): WallAt;
+  /**
+   * #255 X5c Review: Kulissen weit hinter den Wänden (das Wolkenschloss: das Schloss über den Wolkenwegen, seine Türme
+   * über dem Hof), nur in 3D, denn von oben braucht es keinen Horizont, und sie deckten dort Boden und Wände. Je Kulisse
+   * `seen`: an welchen Feldern der Figur sie zu sehen ist (nicht in dem, was sie zeigt, sonst stünde dort ein falsches
+   * Abbild). Ohne keine
+   */
+  backdrop?(world: World, grid: LookGrid): readonly Backdrop[];
+  /**
+   * #255 X5c Review: Dinge oben auf Wand-Feldern (Zinnen) zählen für die Kamera zur Wand (`crownsOf`,
+   * mitwachsen-inside-camera.ts): Das Auge über der Schulter bleibt über ihnen, und zwischen Auge und Figur fallen sie
+   * mit der Wand weg. Ohne: wie bisher (die Kamera kennt nur die Wände)
+   */
+  readonly crowned?: true;
+  /**
+   * #255 X5c Review: Auch das Mauerwerk hinter den Wänden am Gang fällt mit feinen Wänden weg, wenn es zwischen Auge und
+   * Figur steht (wie mit einfachen Wänden). Das Wolkenschloss: hinter seiner zwei Felder dicken Mauer liegt tiefer Himmel,
+   * dort steht das Auge knapp über der Mauer, und die zweite Reihe verdeckte sonst die Figur. Ohne: wie bisher (fein bleibt
+   * es stehen)
+   */
+  readonly cutBehind?: true;
   /** P7: Farbe der Sandverwehungen in den Ecken; ohne keine */
   readonly drift?: string;
   /** P8: das Dunkel der Ansicht von oben (2D), als Werte (`InsideDark`); ohne kein Dunkel */
@@ -253,7 +291,8 @@ export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean, note
   for (const [x, y] of grid.floors) {
     const c = grid.cell(x, y);
     const here = note?.(x, y);
-    const f: Fine | undefined = fine && !here?.plain ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
+    const f: Fine | undefined =
+      fine && !here?.plain ? { skin: here?.skin ?? floorSkinAt(look, x, y), plain: true } : undefined;
     const top = toneAt(look, here, x, y, !c.ramp && inRoom(grid, x, y));
     const side = here?.side ?? floor;
     if (c.ramp) {
@@ -284,14 +323,50 @@ export function wallsNear(grid: LookGrid, reach = 1): [number, number][] {
   return out;
 }
 
-/** Wände: ein Block je Wand-Feld neben dem Gang (bis `reach`, `wallsNear`), von der Unterkante bis zu seiner Oberkante */
-export function wallParts(grid: LookGrid, look: InsideLook, fine: boolean, reach = 1): Part[] {
-  const f = fineOf(fine, look.skins.wall);
+/**
+ * Wände: ein Block je Wand-Feld neben dem Gang (bis `reach`, `wallsNear`), von der Unterkante bis zu seiner Oberkante;
+ * seit #255 X5c mit der Note des Pakets je Wand-Feld (`wallAt`: Farbe, Muster), sonst der des Aussehens
+ */
+export function wallParts(grid: LookGrid, look: InsideLook, fine: boolean, reach = 1, wallAt?: WallAt): Part[] {
   const { wall, wallTop } = look.colors;
   return wallsNear(grid, reach).map(([x, y]): Part => {
     const h = grid.cell(x, y).h;
-    return [x, y, look.bottom, 1, 1, h - look.bottom, wall, wallTop, undefined, f];
+    const n = wallAt?.(x, y);
+    const f = fineOf(fine, n?.skin ?? look.skins.wall);
+    return [x, y, look.bottom, 1, 1, h - look.bottom, n?.color ?? wall, n?.top ?? n?.color ?? wallTop, undefined, f];
   });
+}
+
+/** Die Gegenrichtung je Richtung */
+export const BACK: Readonly<Record<Dir, Dir>> = { n: 's', s: 'n', e: 'w', w: 'e' };
+
+/**
+ * Die Nachbarn eines Felds, die im Gitter Boden sind, je mit der Richtung von dort zurück zum Feld (#255 X5c aus der
+ * Glutküche hierher, für Dinge in der Wand, die man vom Gang aus sieht)
+ */
+export function floorsBeside(grid: LookGrid, x: number, y: number): { x: number; y: number; to: Dir }[] {
+  const out: { x: number; y: number; to: Dir }[] = [];
+  for (const d of CLOCK) {
+    const [nx, ny] = [x + STEP[d][0], y + STEP[d][1]];
+    if (!grid.cell(nx, ny).wall) out.push({ x: nx, y: ny, to: BACK[d] });
+  }
+  return out;
+}
+
+/**
+ * Ein Quader quer über die Felder `cells` an ihrer Seite `to` (Richtung von den Feldern in die Wand): Rand und ob er
+ * quer zu x liegt (`flat`); #255 X5c aus der Glutküche hierher
+ */
+export function across(cells: readonly (readonly [number, number])[], to: Dir) {
+  const xs = cells.map(([x]) => x);
+  const ys = cells.map(([, y]) => y);
+  return {
+    x0: Math.min(...xs),
+    x1: Math.max(...xs) + 1,
+    y0: Math.min(...ys),
+    y1: Math.max(...ys) + 1,
+    flat: !STEP[to][0],
+  };
 }
 
 /**

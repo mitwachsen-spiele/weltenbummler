@@ -319,9 +319,8 @@ export const RULES: Rule[] = [
         after: /\/(three|mitwachsen-3d|welt-wolkenschloss)\.[\w-]+\.js$/,
       },
     ],
-    // Gemessen 70,1 KB (27.12.2026, #255 X5b: Wolkenwege, Regeln, Sprung, Pendel- und Aufzug-Wölkchen, samt dem Neutralen
-    // drinnen), neue Zeile: Grenze nach gemessen + 10 % wie bei jeder neuen Zeile
-    budget: 77.1 * 1024,
+    // Gemessen 82,8 KB (28.12.2026, #255 X5c), Grenze gemessen + 10 %
+    budget: 91.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

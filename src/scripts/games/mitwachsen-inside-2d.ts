@@ -91,7 +91,7 @@ export function topParts(world: World, way: InsideWay, grid: LookGrid, look: Ins
   const drift = look.drift;
   return [
     ...floorParts(grid, look, fine, note),
-    ...wallParts(grid, look, fine, look.wallReach),
+    ...wallParts(grid, look, fine, look.wallReach, look.walls?.(world, grid)),
     ...bandParts(grid, look, fine, note),
     ...(drift ? cornersOf(grid).flatMap((c) => driftParts(grid, c, drift)) : []),
     ...stairParts(grid, way, look, look.stair),

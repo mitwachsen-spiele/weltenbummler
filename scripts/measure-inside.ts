@@ -18,7 +18,8 @@
 // vor den Fünkchen; seit X4c in der Backstube vor dem Plätzchen-Ofen und im Speisesaal an der Tafel
 // (`SPOTS=backstube,saal`).
 // Wolkenschloss (#255 X5b, Zone 1): auf der breiten Wolke an der Tür, auf dem Weg zwischen den Lücken, im Kissengarten
-// und auf der Regenbogenbrücke vor dem Tor (weite Sicht über den Dunst).
+// und auf der Regenbogenbrücke vor dem Tor (weite Sicht über den Dunst); seit X5c im Schlosshof, im Gästezimmer, im
+// rosa und im lila Turm (`SPOTS=hof,gaeste,turm,lila`).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -135,7 +136,9 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // das Wolkenschloss (#255 X5b), Zone 1: die breite Wolke an der Tür (Plan 13, 25, Blick zu den Wegen und zum Schloss),
   // der Weg zwischen den Lücken (13, 13), der Kissengarten (23, 13) und die Regenbogenbrücke vor dem Tor (13, 3); die Tür
   // drinnen liegt im Plan bei (13, 29), die Zonen liegen in jedem Seed gleich im Platz weit weg. Im Gehen springt die
-  // Figur an den Kanten geradeaus über die Lücken
+  // Figur an den Kanten geradeaus über die Lücken. Seit X5c Zone 2, mitten im Schlosshof (Blick nach Norden, die Türme
+  // dahinter) und am Absatz des Tors mit Blick über das Gästezimmer zum Himmelbett, und Zone 3, im rosa Turm (Blick über
+  // die Mitte des Sternenzimmers zum Sternbild) und im lila Turm vor der Windharfe
   wolkenschloss: {
     url: '?entwickler=wolken&innen=1',
     region: 'wolkenschloss',
@@ -144,6 +147,10 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       weg: { dx: 0, dy: -16, dir: 'n' },
       garten: { dx: 10, dy: -16, dir: 'w' },
       bruecke: { dx: 0, dy: -26, dir: 'n' },
+      hof: { dx: 39, dy: -17, dir: 'n' },
+      gaeste: { dx: 37, dy: -1, dir: 'w' },
+      turm: { dx: -5, dy: -45, dir: 'n' },
+      lila: { dx: 12, dy: -48, dir: 'n' },
     },
   },
 };

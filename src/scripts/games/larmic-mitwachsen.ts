@@ -987,6 +987,7 @@ class LarmicMitwachsen extends HTMLElement {
       calm,
       evening: eve,
       night,
+      plan: !this.r3d, // von oben in 2D (#255 X5c Review)
     };
     // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern; ein Mitfahrer
     // (Glitzi im Zug) sitzt im Wagen mit Platz für ihn (`withPillion`)

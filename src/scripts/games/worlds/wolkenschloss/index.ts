@@ -11,7 +11,11 @@
 // Regeln drinnen (Tür hinein und hinaus, Raus-Knopf, Mond-Knopf; alles neutral; bis Schritt c ohne Bett drinnen, der
 // Mond-Knopf führt ins Wolkenbett draußen), der Sprung geradeaus über die zwei Lücken und die Pendel-Wölkchen für alle,
 // die nicht springen mögen (`withSprung`), und das erste Wesen: das große Aufzug-Wölkchen an der Tür.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wolkenschloss: Tür und Zone 1 (#255 X5b)“)
+// Schritt c (Zonen 2 und 3): der Schlosshof mit dem Himmelbett im Gästezimmer (Mond-Knopf, Schlaf und Neustart dort) und
+// die zwei Türme, Tor und Wendeltreppe offen; die Pusteln auf den Simsen (sie pusten sich in eine Form, wenn Jonas
+// stehen bleibt, `withPusteln`), das kleine Aufzug-Wölkchen in der Torhalle, die Windharfe und das Sternbild.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Wolkenschloss: Tür und Zone 1 (#255 X5b)“ und „Wolkenschloss:
+// Zonen 2 und 3 (#255 X5c)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
 import type { HeraldRules } from '../../mitwachsen-herald';
@@ -28,7 +32,7 @@ import { buildWolkenschloss } from './mitwachsen-wolkenschloss-bau';
 import { WOLKENSCHLOSS_LOOK } from './mitwachsen-wolkenschloss-look';
 import { withSprung } from './mitwachsen-wolkenschloss-sprung';
 import { sprungBodies, sprungScore } from './mitwachsen-wolkenschloss-sprung-look';
-import { WOLKENSCHLOSS_WESEN } from './mitwachsen-wolkenschloss-wesen';
+import { WOLKENSCHLOSS_WESEN, withPusteln } from './mitwachsen-wolkenschloss-wesen';
 import { wolkenschlossWesenBodies, wolkenschlossWesenScore } from './mitwachsen-wolkenschloss-wesen-look';
 
 /**
@@ -47,9 +51,9 @@ export const view: View2D = {
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wolkenschloss',
   inside: (seed, slot, map) => buildWolkenschloss(seed, slot, map),
-  // die Regeln drinnen (neutral): Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Wolkenbett; Tiere warten draußen;
-  // zuerst der Sprung und das Pendel-Wölkchen, dann die Wesen (antworten, kommen nie auf Jonas zu)
-  rules: { bump: () => false, inside: withSprung(withBeings(INSIDE_RULES, WOLKENSCHLOSS_WESEN)) },
+  // die Regeln drinnen (neutral): Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Himmelbett; Tiere warten draußen;
+  // zuerst der Sprung und das Pendel-Wölkchen, dann die Wesen (antworten, kommen nie auf Jonas zu), dazu die Pusteln
+  rules: { bump: () => false, inside: withSprung(withPusteln(withBeings(INSIDE_RULES, WOLKENSCHLOSS_WESEN))) },
   view,
   // die eigene Ansicht drinnen über der Schulter, erst mit der 3D-Ansicht: `_astro/welt-wolkenschloss-3d.<hash>.js`
   view3d: () => import('./view-3d').then((m) => m.view3d),

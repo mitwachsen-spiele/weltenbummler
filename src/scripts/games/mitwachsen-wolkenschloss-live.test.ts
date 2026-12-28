@@ -135,10 +135,11 @@ describe('mit dem Schalter: das Aufzug-Wölkchen am Rand der Kuschelwolke, das S
       expect(Math.max(Math.abs(g[0] - bed[0]), Math.abs(g[1] - bed[1]))).toBeLessThanOrEqual(10);
     const keep = [...after.homes.wolken.wake, after.homes.wolken.food, after.homes.wolken.water].map(key);
     for (const p of way.porch) expect(keep).not.toContain(key(p));
-    // gebaut wird das Schloss in seinem Platz; bis Schritt c ohne Bett drinnen: das Zuhause ist das Wolkenbett draußen
+    // gebaut wird das Schloss in seinem Platz; seit Schritt c mit dem Himmelbett drinnen (das Wolkenbett bleibt draußen)
     const a = FAR_SLOTS.wolkenschloss.area;
-    expect(way.landing.every(([x, y]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1)).toBe(true);
-    expect(after.homes.wolkenschloss.bed).toEqual(bed);
+    const inSlot = ([x, y]: readonly [number, number]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1;
+    expect(way.landing.every(inSlot)).toBe(true);
+    expect(inSlot(after.homes.wolkenschloss.bed)).toBe(true);
     // das Bild nimmt dieselbe Tür
     expect(aufzugOf(after)).toMatchObject({ gate: way.gate, porch: way.porch });
   });
