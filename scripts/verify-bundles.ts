@@ -383,7 +383,7 @@ export const RULES: Rule[] = [
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 16,1 KB (16 517 Bytes, 28.12.2026, PZ3: das Zuhause; über der Grenze von 12,3 KB aus PZ2): Grenze nach
+    // Gemessen 16,1 KB (16 441 Bytes, 28.12.2026, PZ3: das Zuhause, auf main mit Biberbau X6e; über der Grenze von 12,3 KB aus PZ2): Grenze nach
     // gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder Lieferung nach der
     // Regel)
     budget: 17.8 * 1024,

@@ -6,7 +6,7 @@
 // Wasserschale; Tröge voll, bis die Tiere sie leeren; nie ein Pilz in den Korb), Nachwachsen (wie Datteln und
 // Kokosnüsse: `FRUIT_REGROW` wache Takte, einer nach dem anderen, nachts nichts, übersteht das Neuladen, getrennt von
 // Oase und Wasserwelt; 3D baut das Stück neu), Schlafen im Pilzbett, das Bild in 2D und 3D (dieselben Quader, der Hut
-// über dem ganzen Unterstand bis über das Kopfende, drei gestufte Lagen, durchscheinend; Schuppen sichtbar; Busch voll und
+// über dem ganzen Unterstand und dem Bett, drei gestufte Lagen, durchscheinend; Schuppen sichtbar; Busch voll und
 // gepflückt; Tröge; Pilzbett; Rot nur als Erdbeerrot, nie Fliegenpilzrot; kein Gold), Korb der Figur, Funken.
 // Bis PZ15 nur mit Schalter (`tryLive('pilze')`); die Welt des Kindes prüft mitwachsen-pilz-live.test.ts.
 // Muster: worlds/wasser/mitwachsen-wasser-home.test.ts (#235 W4).
@@ -396,7 +396,7 @@ describe('Zuhause am Pilzbett: Bild', () => {
     for (const col of BERRY_RED) expect(deltaE(col, FLIEGENPILZROT), col).toBeGreaterThanOrEqual(10);
   });
 
-  it('der Schirmpilz: Hut über dem ganzen Unterstand bis über das Kopfende, drei gestufte Lagen, durchscheinend (`see`); der Stiel bleibt fest im Bild', () => {
+  it('der Schirmpilz: Hut über dem ganzen Unterstand und dem Bett bis über das Fußende, drei gestufte Lagen, durchscheinend (`see`); der Stiel bleibt fest im Bild', () => {
     const { w } = forest();
     const home = w.homes.pilze;
     const stem = home.shelterStem;
@@ -413,10 +413,12 @@ describe('Zuhause am Pilzbett: Bild', () => {
     expect(Math.min(...hat.map((b) => b[0]))).toBeLessThanOrEqual(x0);
     expect(Math.max(...hat.map((b) => b[0] + b[3]))).toBeGreaterThanOrEqual(x1 + 1);
     expect(Math.min(...hat.map((b) => b[1]))).toBeLessThanOrEqual(y0);
-    // vorn bis über das Kopfende des Betts, aber nicht über die Decke
-    expect(Math.max(...hat.map((b) => b[1] + b[4]))).toBeGreaterThan(by);
-    expect(Math.max(...hat.map((b) => b[1] + b[4]))).toBeLessThanOrEqual(by + 0.25);
+    // das Bett liegt unter dem Hut: vorn bis über sein Fußende (`SCHIRM.front` Felder davor), aber nicht bis an die Tröge
+    expect(Math.max(...hat.map((b) => b[1] + b[4]))).toBeGreaterThanOrEqual(by + 1);
+    expect(Math.max(...hat.map((b) => b[1] + b[4]))).toBeCloseTo(by + 1 + SCHIRM.front + SCHIRM.over, 1); // vorn die Schuppen auf der Kante
+    expect(Math.max(...hat.map((b) => b[1] + b[4]))).toBeLessThan(Math.min(home.food[1], home.water[1]));
     expect(Math.min(...hat.map((b) => b[0]))).toBeLessThanOrEqual(bx);
+    expect(Math.max(...hat.map((b) => b[0] + b[3]))).toBeGreaterThanOrEqual(bx + 1);
     // drei gestufte Lagen (je drei Quader: Mitte und zwei Seiten mit abgeschnittenen Ecken, die einander nicht
     // überlappen), jede kleiner als die darunter und genau auf ihr; der Buckel oben braun
     const tones = new Set<string>([PILZE_COLORS.schirm.hut[0], PILZE_COLORS.schirm.buckel[0]]);

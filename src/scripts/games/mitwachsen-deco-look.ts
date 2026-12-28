@@ -35,9 +35,10 @@ export const lilyBoxes = (x: number, y: number): Box[] => [
 
 /**
  * Ring um einen Stiel aus vier Quadern (hinten, links, rechts, vorn), die außen an den Stiel stoßen, statt ihn zu
- * umschließen: `ring` ist der äußere Umriss, `wall` die Breite des Rings rundum
+ * umschließen: `ring` ist der äußere Umriss, `wall` die Breite des Rings rundum. Auch der Ring am Stiel des Schirmpilzes
+ * im Pilzwald (worlds/pilze/mitwachsen-pilze-home-look.ts)
  */
-function collar(ring: Box, wall: number): Box[] {
+export function collar(ring: Box, wall: number): Box[] {
   const [x, y, z, w, d, ...rest] = ring;
   const piece = (px: number, py: number, pw: number, pd: number): Box => [px, py, z, pw, pd, ...rest];
   return [

@@ -273,8 +273,8 @@ export function buildPilze(
  * Zuhause am Pilzbett (PZ3, Konzept „Zuhause: das Pilzbett“; wie das Pfahlhaus der Wasserwelt): eine Wiese aus Moos um
  * das Bett, links der Futtertrog aus einem hohlen Pilzhut (`huttrog`: Walderdbeeren), rechts die Wasserschale aus einem
  * hohlen Hut (`hutschale`), hinter dem Bett der Unterstand (`roof`, dort stehen die Tiere bei Regen) und in seiner Mitte
- * der Stiel des Schirmpilzes (`schirmpilz`, fest, `shelterStem`; er trägt im Bild den Hut über dem ganzen Unterstand bis
- * über das Kopfende des Betts, mitwachsen-pilze-home-look.ts). Alles im Raster der Karte ans Bett gelegt
+ * der Stiel des Schirmpilzes (`schirmpilz`, fest, `shelterStem`; er trägt im Bild den Hut über dem ganzen Unterstand und
+ * dem Bett, mitwachsen-pilze-home-look.ts). Alles im Raster der Karte ans Bett gelegt
  * (`HOMES.pilze`); die Erdbeerbüsche liegen im Grundriss außerhalb dieses Kreises (`PILZE.berries`). Das Moos liegt nur
  * auf dem Moos des Grundrisses: Pilzwall, Erdpfad und der Weg vom Gang bleiben, wie sie sind
  */

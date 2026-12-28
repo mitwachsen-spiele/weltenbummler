@@ -2,10 +2,10 @@
 // Nr. 1 „Pilzbett unter dem Schirmpilz (cremeweißer Hut mit braunen Schuppen). Tröge, Erdbeerbüsche“), gleich für 2D und
 // 3D (Quader `Box`, Entwurf „Feine Grafik“):
 // - Schirmpilz: ein schlanker, hoher Stiel mit Knolle, hellbrauner Natterung und Ring in der Mitte des Unterstands
-//   (`shelterStem`, das einzige feste Feld), darauf ein flacher, cremeweißer Hut über dem ganzen Unterstand bis über das
-//   Kopfende des Betts, in drei gestuften Lagen (Konzept, Teil I: „jeder Hut nur drei gestufte Lagen“), oben der braune
+//   (`shelterStem`, das einzige feste Feld), darauf ein flacher, cremeweißer Hut über dem ganzen Unterstand und dem Bett
+//   bis ein Feld vor sein Fußende, in drei gestuften Lagen (Konzept, Teil I: „jeder Hut nur drei gestufte Lagen“), oben der braune
 //   Buckel, ringsum braune Schuppen, unten die Lamellen. Der Hut ist `see`: durchscheinend, solange die Figur zu Hause ist
-//   (`openRoof`, wie der Riesenpilz der Lichtung).
+//   (`openRoof`) und in 3D auch, wenn er zwischen Kamera und Figur steht, wie der Riesenpilz der Lichtung; sonst fest.
 // - Erdbeerbusch: ein niedriger Busch aus dreizähligen Blättern mit kleinen weißen Blüten; solange Walderdbeeren daran
 //   hängen (`packs.pilze.fruechte`, mitwachsen-apfel-zeit.ts) leuchten sie vorn rot heraus, gepflückt nur zwei kleine,
 //   noch grüne Beeren.
@@ -23,6 +23,7 @@ import { isBerryPicked } from '../../mitwachsen-apfel-zeit';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Realms } from '../../mitwachsen-home';
 import type { Box, DecoAt, Spot } from '../../mitwachsen-view';
+import { collar } from '../../mitwachsen-deco-look';
 
 const S = PILZE_COLORS.schirm,
   T = PILZE_COLORS.trog;
@@ -49,30 +50,22 @@ const q = (
 /* ---------- Schirmpilz ---------- */
 
 /**
- * Maße des Schirmpilzes (Blöcke, Felder): so weit ragt der Hut über den Unterstand (wie `PILZ_OVER` der Lichtung; vorn
- * liegt er so über dem Kopfende des Betts), Unterkante des Huts über dem Boden, je Lage Höhe, wie weit sie quer und nach
+ * Maße des Schirmpilzes (Blöcke, Felder): so weit ragt der Hut über seine Felder (wie `PILZ_OVER` der Lichtung),
+ * Unterkante des Huts über dem Boden (niedriger als der Riesenpilz der Lichtung, so liegt das Bett auch im Bild von schräg
+ * oben unter dem Hut), so viele Felder reicht er vor das Fußende des Betts, je Lage Höhe, wie weit sie quer und nach
  * hinten einrückt und wie weit ihre Ecken abgeschnitten sind (so wirkt der Hut rund), Höhe des Rings am Stiel
  */
 export const SCHIRM = {
   over: 0.2,
-  base: 2.9,
+  base: 1.8,
+  front: 1,
   layers: [
     { h: 0.3, inset: [0, 0], cut: [0.6, 0.5] },
     { h: 0.28, inset: [0.9, 0.5], cut: [0.5, 0.3] },
     { h: 0.24, inset: [2.4, 1.1], cut: [0.3, 0.2] },
   ],
-  ring: 2.05,
+  ring: 1.3,
 } as const;
-
-/** Ein Ring um den Stiel aus vier Quadern, die außen an ihn stoßen (wie der Kragen des Riesenpilzes der Lichtung) */
-function collar(x: number, y: number, z: number, w: number, wall: number, h: number, tone: Tone): Box[] {
-  return [
-    q(x, y, z, w, wall, h, tone, FASER),
-    q(x, y + w - wall, z, w, wall, h, tone, FASER),
-    q(x, y + wall, z, wall, w - 2 * wall, h, tone, FASER),
-    q(x + w - wall, y + wall, z, wall, w - 2 * wall, h, tone, FASER),
-  ];
-}
 
 /**
  * Eine Lage des Huts mit abgeschnittenen Ecken aus drei Quadern, die einander nicht überlappen (in 3D kein Flackern, in
@@ -97,7 +90,7 @@ function rounded(
 
 /**
  * Lage der Schuppen auf dem Hut: welche Lage (0 Rand, 1 Mitte), quer und nach vorn ab der hinteren linken Ecke des Huts
- * (Felder; der Hut ist 7,4 × 3,4 groß, `HOMES.pilze.shelter` mit `SCHIRM.over`). Jede liegt auf ihrer Lage im Streifen,
+ * (Felder; der Hut ist 7,4 × 5,4 groß: `HOMES.pilze.shelter`, das Bett und `SCHIRM.front` mit `SCHIRM.over`). Jede liegt auf ihrer Lage im Streifen,
  * den die nächste nicht deckt (Test)
  */
 export const SCALES = [
@@ -106,47 +99,50 @@ export const SCALES = [
   [0, 3.7, 0.14],
   [0, 5.1, 0.1],
   [0, 6.3, 0.12],
-  [0, 0.8, 3.02],
-  [0, 2.0, 3.04],
-  [0, 3.5, 3.0],
-  [0, 4.9, 3.04],
-  [0, 6.2, 3.02],
-  [0, 0.2, 1.3],
-  [0, 6.9, 1.8],
+  [0, 0.8, 5.02],
+  [0, 2.0, 5.04],
+  [0, 3.5, 5.0],
+  [0, 4.9, 5.04],
+  [0, 6.2, 5.02],
+  [0, 0.2, 2.3],
+  [0, 6.9, 2.8],
   [1, 1.6, 0.7],
   [1, 3.2, 0.66],
   [1, 4.8, 0.72],
-  [1, 1.9, 2.45],
-  [1, 3.5, 2.5],
-  [1, 5.3, 2.44],
-  [1, 1.0, 1.5],
-  [1, 6.1, 1.6],
+  [1, 1.9, 4.45],
+  [1, 3.5, 4.5],
+  [1, 5.3, 4.44],
+  [1, 1.0, 2.5],
+  [1, 6.1, 2.6],
 ] as const;
 
 /**
  * Der Schirmpilz am Pilzbett, gezeichnet vom Feld seines Stiels (`shelterStem`): Knolle, schlanker Stiel mit Natterung
- * und Ring, darüber der Hut über dem ganzen Unterstand (`world.homes.pilze.shelter`, `SCHIRM.over` darüber hinaus): unten
+ * und Ring, darüber der Hut über dem ganzen Unterstand (`world.homes.pilze.shelter`) und dem Bett davor (vorn
+ * `SCHIRM.front` Felder vor das Fußende, ringsum `SCHIRM.over` darüber hinaus; nur das Bild, die Felder des Unterstands
+ * bleiben dieselben): unten
  * die Lamellen, zwei gestufte Lagen in Cremeweiß mit abgeschnittenen Ecken, oben als dritte der braune Buckel, darauf
  * braune Schuppen, vorn am Rand drei Schuppen auf der Kante. Alles am Hut ist `see` (durchscheinend, solange die Figur zu
  * Hause ist), der Stiel nicht
  */
 export function schirmBoxes(world: Realms, c: Cell, x: number, y: number): Box[] {
   const h = c.h;
-  const { x0, y0, x1, y1 } = world.homes.pilze.shelter;
-  const { over, base, layers, ring } = SCHIRM;
-  const [cx0, cy0, cx1, cy1] = [x0 - over, y0 - over, x1 + 1 + over, y1 + 1 + over];
+  const { shelter, bed } = world.homes.pilze;
+  const { over, base, front, layers, ring } = SCHIRM;
+  // vorn ein Feld über das Fußende des Betts hinaus: Das Bett liegt auch im Bild (von schräg oben) unter dem Hut
+  const [cx0, cy0, cx1, cy1] = [shelter.x0 - over, shelter.y0 - over, shelter.x1 + 1 + over, bed[1] + 1 + front + over];
   const [w, d] = [cx1 - cx0, cy1 - cy0];
   const out: Box[] = [
     q(x + 0.27, y + 0.27, h, 0.46, 0.46, 0.22, S.stiel, FASER), // Knolle am Fuß
     q(x + 0.36, y + 0.36, h + 0.22, 0.28, 0.28, base - 0.22, S.stiel, FASER), // schlanker Stiel
     // Natterung: hellbraune Bänder vorn und an den Seiten, im Wechsel versetzt
-    ...[0.45, 0.8, 1.15, 1.5, 1.85, 2.4].flatMap((z, i) => [
+    ...[0.3, 0.55, 0.8, 1.05, 1.5].flatMap((z, i) => [
       q(x + 0.36 + (i % 2) * 0.08, y + 0.64, h + z, 0.2, PLATE, 0.07, S.natter),
       q(x + 0.355, y + 0.4 + (i % 2) * 0.1, h + z + 0.08, PLATE, 0.14, 0.06, S.natter),
       q(x + 0.64, y + 0.46 - (i % 2) * 0.06, h + z + 0.04, PLATE, 0.14, 0.06, S.natter),
     ]),
-    ...collar(x + 0.29, y + 0.29, h + ring, 0.42, 0.07, 0.1, S.ring), // Ring am Stiel
-    ...collar(x + 0.31, y + 0.31, h + ring - 0.1, 0.38, 0.05, 0.1, S.ring), // er hängt ein Stück herab
+    ...collar(q(x + 0.29, y + 0.29, h + ring, 0.42, 0.42, 0.1, S.ring, FASER), 0.07), // Ring am Stiel (wie der Kragen
+    ...collar(q(x + 0.31, y + 0.31, h + ring - 0.1, 0.38, 0.38, 0.1, S.ring, FASER), 0.05), // der Lichtung), hängt herab
     ...rounded(cx0 + 0.15, cy0 + 0.15, h + base - 0.05, w - 0.3, d - 0.3, 0.05, [0.6, 0.5], S.lamellen), // Lamellen
   ];
   let z = h + base;

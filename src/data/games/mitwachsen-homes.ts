@@ -213,7 +213,7 @@ export const HOMES: Record<RegionId, HomePlan> = {
   },
   // Pilzbett des Pilzwalds (#298, Platz aus PZ0, gebaut mit PZ3): Bett unter dem großen Schirmpilz, links ein Futtertrog
   // aus einem hohlen Pilzhut (Walderdbeeren), rechts eine Wasserschale aus einem hohlen Hut; der Stiel des Schirmpilzes
-  // steht in der Mitte des Unterstands wie der Riesenpilz der Lichtung, sein Hut reicht bis über das Kopfende des Betts
+  // steht in der Mitte des Unterstands wie der Riesenpilz der Lichtung, sein Hut reicht über das Bett bis vor sein Fußende
   // (Konzept „Pilzwelt öffnen“, „Zuhause: das Pilzbett“; worlds/pilze/)
   pilze: {
     wake: WAKE,
