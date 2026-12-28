@@ -759,6 +759,14 @@ class LarmicMitwachsen extends HTMLElement {
     this.rausHeld.press(this.opening === this.live, () => this.apply({ type: 'raus' }));
   }
 
+  /**
+   * #255 X5b: Ein Wesen drinnen bittet bei reduzierter Bewegung um kurzes Abblenden (`fade`, der Sprung im Wolkenschloss:
+   * statt des Bogens steht die Figur gleich drüben); sonst zeigt das Bild die Bewegung selbst
+   */
+  private packFade(e: PackOnly) {
+    if (e.type === 'innenwesen' && e.fade && this.reduced.matches) fadeWarm(this.fadeUi, e.fade);
+  }
+
   /** Tür und Treppe eines Innenraums (#234 P5): warm abblenden (reduzierte Bewegung: harter Schnitt), Ton, speichern */
   private inside(e: InsideEvent) {
     fadeWarm(this.fadeUi, this.reduced.matches ? 0 : e.fade);
@@ -1229,7 +1237,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (reshapes(e)) this.gl3d?.rebuild([chunkOf(e.x, e.y).join(',')]); // leer, wieder voll, gewachsen
     if (packed(e)) this.sfx.score(packScore(this.renderer.views.values(), e)); // Töne aus dem Paket der Welt des Ereignisses
     this.greetsOf(e, now); // am Gezeitenbecken der Wasserwelt (#235 W6): Seestern und Krabbe zeigen still ihren Trick
-    if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
+    if (packOnly(e)) return this.packFade(e); // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
     if (e.type === 'wesen') {

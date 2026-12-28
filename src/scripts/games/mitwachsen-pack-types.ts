@@ -234,8 +234,9 @@ export type PackEvent =
   | { type: 'wesen'; x: number; y: number; who: string }
   // Ein Wesen drinnen (#234 P9, neutral in mitwachsen-inside-wesen.ts, `BeingEvent`): Die Figur lief hinein, es
   // antwortet (`act` 'antwort'), oder sie kam in diesem Besuch zum ersten Mal nah (`nah`, Pyramide: Sand rieselt vor der Mumie);
-  // `who` seine Art aus dem Paket, x, y sein Feld; Bild und Ton aus dem Paket
-  | { type: 'innenwesen'; x: number; y: number; who: string; act: 'antwort' | 'nah' }
+  // `who` seine Art aus dem Paket, x, y sein Feld; Bild und Ton aus dem Paket. `fade` (#255 X5b, ms): Bei reduzierter
+  // Bewegung blendet die Spielseite kurz ab (der Sprung im Wolkenschloss: statt des Bogens steht die Figur gleich drüben)
+  | { type: 'innenwesen'; x: number; y: number; who: string; act: 'antwort' | 'nah'; fade?: number }
   // Orte der Wald-Welt, die antworten (#147 Aufgabe 5, worlds/wald/mitwachsen-wald-orte.ts): unter dem Wurzelbogen
   // hindurch, in einen Laubhaufen, ein Rindenschiffchen schwimmt los (`boat` `ab`; `voll`: der Bach ist voll, der Stapel wackelt
   // nur) bzw. landet am Biberteich (`an`, x, y: der Landeplatz), ein Klangholz klingt (Ton `n` 0 … 4), eine Baumscheibe

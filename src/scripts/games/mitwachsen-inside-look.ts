@@ -65,6 +65,11 @@ export type InsideLook = {
   readonly bottom: number;
   /** Töne der Bodenplatten (Oberseite), je Feld fest gewählt (P7: nicht alle Platten gleich); ohne nur `floorTop` */
   readonly floorTones?: readonly string[];
+  /**
+   * #255 X5b: kein Band an den Wänden (das Wolkenschloss: Sein Wulst am Rand ist niedriger als das Band, es schwebte
+   * sonst über ihm); ohne gibt es das Band wie bisher
+   */
+  readonly noBand?: true;
 };
 
 /**
@@ -77,6 +82,11 @@ export type InsideNote = {
   readonly mosaic?: string;
   /** #255 X1e: Farbe der Seiten des Bodens (Stufenkanten), sonst die des Aussehens */
   readonly side?: string;
+  /**
+   * #255 X5b: der Boden hier ohne feines Muster, auch mit feinen Wänden (weite Flächen wie der Dunst unter den
+   * Wolkenwegen: das Muster kostete dort in 3D die meiste Zeit je Bild, man sieht es von weitem ohnehin nicht)
+   */
+  readonly plain?: true;
 };
 /** Note je Boden-Feld (keine: die Farben des Aussehens) */
 export type NoteAt = (x: number, y: number) => InsideNote | undefined;
@@ -108,6 +118,7 @@ export type InsideLook3D = InsideLook & {
      */
     readonly nearColor?: string;
   };
+  /** Abstand der Laternen (Felder); 0: keine (#255 X5b, das Wolkenschloss: hier gibt es nichts zu erhellen) */
   readonly lanternGap: number;
   /** so viele Felder Mauerwerk neben den Gängen werden gezeichnet (steil von oben kein Blick ins Leere) */
   readonly wallReach: number;
@@ -241,8 +252,8 @@ export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean, note
   const { floor } = look.colors;
   for (const [x, y] of grid.floors) {
     const c = grid.cell(x, y);
-    const f: Fine | undefined = fine ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
     const here = note?.(x, y);
+    const f: Fine | undefined = fine && !here?.plain ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
     const top = toneAt(look, here, x, y, !c.ramp && inRoom(grid, x, y));
     const side = here?.side ?? floor;
     if (c.ramp) {
@@ -302,6 +313,7 @@ export function faceBox(x: number, y: number, d: Dir, depth: number, width = 1):
  */
 export function bandParts(grid: LookGrid, look: InsideLook, fine = false, note?: NoteAt): Part[] {
   const out: Part[] = [];
+  if (look.noBand) return out;
   const frieze = fine && look.skins.band ? ({ skin: look.skins.band, plain: true } as const) : null;
   for (const [x, y] of grid.floors) {
     const h = grid.cell(x, y).h;
@@ -412,6 +424,7 @@ export function lanternSpots(
   first: readonly (readonly [number, number])[] = [],
 ): Lantern[] {
   const out: Lantern[] = [];
+  if (gap <= 0) return out; // #255 X5b: keine Laternen
   const free = (x: number, y: number) => out.every((l) => Math.max(Math.abs(l.x - x), Math.abs(l.y - y)) >= gap);
   const wallOf = (x: number, y: number) => CLOCK.find((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
   for (const [x, y] of [...first, ...grid.floors]) {

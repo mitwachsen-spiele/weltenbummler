@@ -99,6 +99,52 @@ function needUp(grid: InsideGrid, pose: InsidePose, d: number, base: number): nu
   return up;
 }
 
+/**
+ * #255 X5b: Kamera-Hinweis eines Körpers, der die Figur ohne Fahrt trägt (`RideBody.cam`, der Sprung im Wolkenschloss):
+ * Die Kamera rechnet vom Boden `floor` aus (der gerade Weg von der Kante zum Ziel, nicht der Bogen, der Horizont wippt
+ * nicht mit), hebt sich `lift` Felder und zieht `back` Felder zurück. Sie dreht und rollt dabei nie
+ */
+export type CamHint = { readonly floor: number; readonly lift: number; readonly back: number };
+/** So lange (ms) gleitet die Kamera nach dem Hinweis zurück in die gewohnte Lage (Hub-Seite: „in einer halben Sekunde“) */
+export const CAM_GLIDE_MS = 500;
+/** Wie weit die Kamera gerade gehoben und zurückgezogen ist, von wo sie zurückgleitet und seit wann (ms) */
+export type CamGlide = {
+  readonly lift: number;
+  readonly back: number;
+  readonly from: { readonly lift: number; readonly back: number };
+  readonly since: number;
+};
+export const CAM_REST: CamGlide = { lift: 0, back: 0, from: { lift: 0, back: 0 }, since: -Infinity };
+
+/**
+ * Ein Bild der gehobenen Kamera: Mit Hinweis steht sie, wie er sagt; ohne gleitet sie in `CAM_GLIDE_MS` sanft (ohne
+ * Ruck am Anfang und Ende) in die gewohnte Lage zurück. Bei reduzierter Bewegung hebt sie sich nie
+ */
+export function glideCam(g: CamGlide, hint: CamHint | undefined, now: number, reduced: boolean): CamGlide {
+  if (reduced) return CAM_REST;
+  if (hint) return { lift: hint.lift, back: hint.back, from: { lift: hint.lift, back: hint.back }, since: now };
+  if (!g.lift && !g.back) return g;
+  const t = Math.max(0, Math.min(1, (now - g.since) / CAM_GLIDE_MS));
+  const k = 1 - t * t * (3 - 2 * t);
+  if (k <= 0) return CAM_REST;
+  return { ...g, lift: g.from.lift * k, back: g.from.back * k };
+}
+
+/**
+ * Die Ansicht über der Schulter (`viewOf` mit `cam`) mit der gehobenen Kamera (`glideCam`) dazu: Nur das Auge steigt und
+ * rückt zurück, das Ziel bleibt (so neigt sich der Blick nur ein wenig, er dreht und rollt nie). Zurück nur so weit, wie
+ * das Auge dort nicht in einer Wand steckt
+ */
+export function liftedView(grid: InsideGrid, pose: InsidePose, cam: Shoulder, g: CamGlide): InsideView {
+  const view = viewOf(grid, pose, 'schulter', cam);
+  if (!g.lift && !g.back) return view;
+  const up = cam.up + g.lift;
+  const back = eyeFloor(grid, pose, cam.back + g.back) <= up ? g.back : 0;
+  const [fx, fz] = forward(pose.quarter);
+  const [x, y, z] = view.eye;
+  return { ...view, eye: [x - fx * back, y + g.lift, z - fz * back] };
+}
+
 /** Was die Schulter-Kamera beachtet: `roof` Höhe einer Decke über dem Boden der Figur (Test-Gang mit Decke), `cut` wie
  * viele Wand-Felder höchstens durchsichtig werden dürfen (0: keine, dann ohne Grenze der Steilheit wie im Test-Gang) */
 export type ShoulderOpts = { roof?: number; cut?: number };

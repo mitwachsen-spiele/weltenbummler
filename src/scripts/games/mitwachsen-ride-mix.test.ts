@@ -182,6 +182,25 @@ describe('Schlitten und Zug in einem Spiel: jedes Fahrzeug antwortet nur auf sei
     const list = [own];
     expect(ownSeat(list, 'hoehle')).toBe(list); // nichts zu tun: dieselbe Liste
   });
+
+  it('#255 X5b: ein Körper, der die Figur ohne Fahrt trägt (`carry`, der Sprung im Wolkenschloss), bleibt nur ohne Fahrt', () => {
+    const hop: RideBody = {
+      id: 'innen:sprung',
+      key: 'h',
+      x: 2,
+      y: 2,
+      z: 3,
+      dir: 'n',
+      parts: [],
+      seat: true,
+      carry: true,
+    };
+    const own: RideBody = { id: 'ride:hoehle:mitte', key: 'm', x: 5, y: 5, z: 1, dir: 'n', parts: [], seat: true };
+    const list = [hop];
+    expect(ownSeat(list, undefined)).toBe(list);
+    expect(seatOf(ownSeat([hop], undefined))).toEqual(hop);
+    expect(seatOf(ownSeat([hop, own], 'hoehle'))).toEqual(own); // während einer Fahrt trägt nur ihr Fahrzeug
+  });
 });
 
 describe('Zug und Grubenbähnchen Funkel in der Grotte: zwei Gleise, jedes Fahrzeug antwortet nur auf seine Fahrt', () => {

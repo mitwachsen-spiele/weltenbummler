@@ -93,6 +93,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // die Glutküche (#255 X4b), der Geheimort der Lava-Welt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
   // `?entwickler=lava&innen=1`
   glutkueche: () => import('./worlds/glutkueche').then((m) => m.pack),
+  // das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
+  // `?entwickler=wolken&innen=1`
+  wolkenschloss: () => import('./worlds/wolkenschloss').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12): bis W11 nur per Entwickler-Schalter
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */

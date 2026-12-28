@@ -218,6 +218,7 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     garten: 'wolken', // Geheimort der Grotte (#255 X1b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
     eisgrotte: 'wolken', // Geheimort der Eis-Welt (#255 X3b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
     glutkueche: 'wolken', // Geheimort der Lava-Welt (#255 X4b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
+    wolkenschloss: 'wolken', // Geheimort der Wolkenwelt (#255 X5b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
     wasser: 'wolken', // Wasserwelt (#235 W0): ohne Schalter ohne Platz, ihr Bett ist das der Lichtung
   };
   /** Liegt das Feld im Gang des Wolkentors (hinter der Tür bis zu seinem Ende, quer höchstens `GATE_HALF`)? */

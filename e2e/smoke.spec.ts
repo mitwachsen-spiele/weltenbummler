@@ -3875,6 +3875,116 @@ test(
   },
 );
 
+// Wolkenschloss (#255 X5b, Plan docs/games/wolkenschloss.md), hinter `WOLKENSCHLOSS_LIVE`; der Test geht über den
+// Entwickler-Schalter `?entwickler=wolken&innen=1`: Pakete von Wolkenwelt und Wolkenschloss (`welt-wolkenschloss`) kommen,
+// die Figur wacht im Wolkenbett auf (drinnen gibt es bis Schritt c kein Bett), das Aufzug-Wölkchen am Rand der
+// Kuschelwolke ist wach. Vom Boden davor hinein: Die Wolkenwege zeichnen in 2D und 3D ohne Fehler, an der ersten
+// goldenen Kante geradeaus über die Lücke (der Bogen hält die Figur fest, danach steht sie drüben), das Pendel-Wölkchen
+// trägt über die zweite Lücke; der goldene Raus-Knopf bringt sie mit einem Tippen vor das Wölkchen; gespeichert wird
+// nichts
+test('Spiel: Wolkenschloss, hinein, Sprung, Pendel-Wölkchen, Raus, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Way = { porch: [number, number][]; inner: [number, number][]; landing: [number, number][]; outward: string };
+  type Game = {
+    world: {
+      worlds: string[];
+      realm(x: number, y: number): string;
+      cell(x: number, y: number): { solid: boolean; ground: string; h: number; deco: string | null };
+      homes: Record<string, { bed: [number, number] }>;
+      insides: Map<string, Way>;
+    };
+    state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown>; tick: number };
+    apply(cmd: { type: string; dir?: string }): void;
+    r3d: unknown;
+    gl3d: { within: unknown } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken&innen=1' });
+  const webgl = await expectView(page);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const way = el.world.insides.get('wolkenschloss')!;
+    return {
+      worlds: el.world.worlds.includes('wolkenschloss'),
+      realm: el.world.realm(el.state.player.x, el.state.player.y),
+      puff: way.porch.every(([px, py]) => !el.world.cell(px, py).solid),
+    };
+  });
+  expect(where).toEqual({ worlds: true, realm: 'wolken', puff: true });
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  // vom Boden vor dem Aufzug-Wölkchen hinein (es ist wach)
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const way = el.world.insides.get('wolkenschloss')!;
+    const [px, py] = way.porch[0]!;
+    const into = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward as 'n' | 's' | 'e' | 'w'];
+    el.state = { ...el.state, player: { x: px, y: py, dir: into } };
+    el.apply({ type: 'move', dir: into }); // draußen gelten die Himmelsrichtungen, auch in 3D
+  });
+  await expect
+    .poll(() =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        const way = el.world.insides.get('wolkenschloss')!;
+        return { realm: el.world.realm(x, y), landing: way.landing.some(([a, b]) => a === x && b === y) };
+      }),
+    )
+    .toEqual({ realm: 'wolkenschloss', landing: true });
+  const raus = page.getByRole('button', { name: 'Raus' });
+  await expect(raus).toBeVisible();
+  const drawn = async () => {
+    await render(page);
+    return game.evaluate((node) => {
+      const el = node as unknown as Game;
+      if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+      const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+      const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+      const colors = new Set<number>();
+      for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+      return colors.size > 8;
+    });
+  };
+  await expect.poll(drawn).toBe(true);
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // an die erste goldene Kante (Plan 13, 20; die Tür drinnen liegt im Plan bei 13, 29), geradeaus springen: drüben
+  // (13, 17), 3 Felder weiter nach Norden; über die Schulter heißt der Pfeil nach oben „vor“
+  const hop = async (dx: number, dy: number) =>
+    game.evaluate(
+      (node, [ddx, ddy]) => {
+        const el = node as unknown as Game;
+        const [ix, iy] = el.world.insides.get('wolkenschloss')!.inner[0]!;
+        el.state = { ...el.state, player: { x: ix + ddx, y: iy + ddy, dir: 'n' } };
+        el.apply({ type: 'move', dir: 'n' });
+        return el.state.player.y - (iy + ddy);
+      },
+      [dx, dy] as const,
+    );
+  expect(await hop(0, -9)).toBe(-3);
+  await ticks(page, 3); // mitten im Bogen
+  await expect.poll(drawn).toBe(true);
+  await ticks(page, 10);
+  // das Pendel-Wölkchen an der zweiten Lücke (Plan 10, 11 nach 10, 8)
+  expect(await hop(-3, -18)).toBe(-3);
+  await ticks(page, 10);
+  await expect.poll(drawn).toBe(true);
+  await ticks(page, 30);
+  await raus.dispatchEvent('pointerdown');
+  const out = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return {
+      realm: el.world.realm(x, y),
+      porch: el.world.insides.get('wolkenschloss')!.porch.some(([a, b]) => a === x && b === y),
+    };
+  });
+  expect(out).toEqual({ realm: 'wolken', porch: true });
+  await ticks(page, 10);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach

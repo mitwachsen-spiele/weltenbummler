@@ -171,6 +171,20 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // der warme Ofen über dem Kopfende
     shelterStem: [0, -2],
   },
+  wolkenschloss: {
+    // Das Gästezimmer des Wolkenschlosses mit dem Himmelbett (#255 X5, Plan docs/games/wolkenschloss.md): gleich hinter
+    // dem Tor im Schlosshof, gebaut mit Schritt c. Bis dahin (Schritt b) hat das Schloss kein Bett drinnen: Sein Zuhause ist
+    // das der Wolkenwelt (`homeIn`, mitwachsen-ferne.ts), man schläft und wacht im Wolkenbett nah am Aufzug-Wölkchen.
+    // Keine Tiere wohnen drinnen: nur der Platz ums Bett (wie die Bettkammer der Pyramide)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0, // kein Portal drinnen: Hinein und hinaus geht es mit dem Aufzug-Wölkchen
+    meadow: 2,
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // der Himmel des Himmelbetts über dem Kopfende
+    shelterStem: [0, -2],
+  },
   // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
   // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
   // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)

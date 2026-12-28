@@ -40,6 +40,7 @@ import { feastBodies, feastFx } from './mitwachsen-fest-look';
 import { driftBodies, kiteBodies, kitePole } from './mitwachsen-himmel';
 import { blaseBodies, blaseDeco, blaseFx, stoneScore } from './mitwachsen-blase-look';
 import { ShowerSound, regenBodies, starsNight } from './mitwachsen-regen-look';
+import { aufzugBodies } from './mitwachsen-wolkenschloss-tuer-look';
 
 /** Töne des Sonnenregens: „tipp-tipp“ beim Beginn, „Hatschi!“ und Regenbogen am Ende (je Schauer einmal) */
 const shower = new ShowerSound();
@@ -102,6 +103,7 @@ export const view: View2D = {
     ...blaseBodies(state, world, at), // die Glitzerblase und ihr Regenbogenring (#27)
     ...regenBodies(state, world, at), // Sonnenregen, kleiner Regenbogen, Sterne am Regenbogendach (#28)
     ...wingBodies(state, world), // im Kachelofen-Bett der Lava-Welt deckt er sich mit einem Flügel zu (#96, Aufgabe 10)
+    ...aufzugBodies(state, world, at), // das Aufzug-Wölkchen zum Wolkenschloss (#255 X5b), nur mit `WOLKENSCHLOSS_LIVE`
   ],
   // die Festfahrt ist Glitzis Fest: vor seinen gewohnten Tönen
   rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e) ?? blaseFx(e, state),

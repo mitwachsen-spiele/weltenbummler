@@ -56,6 +56,7 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
       'garten', // #255 X1b: der Garten oben, eine Gegend in der Grotte an der Stelle weit weg
       'eisgrotte', // #255 X3b: die Eisgrotte, eine Gegend in der Eis-Welt an der Stelle weit weg
       'glutkueche', // #255 X4b: die Glutküche, eine Gegend in der Lava-Welt an der Stelle weit weg
+      'wolkenschloss', // #255 X5b: das Wolkenschloss, eine Gegend in der Wolkenwelt an der Stelle weit weg
       'wasser', // seit #235 W0
       'hoehle',
     ]); // seit #217 Aufgabe 0 mit der Wüste, seit #234 P3 mit der Pyramide von innen

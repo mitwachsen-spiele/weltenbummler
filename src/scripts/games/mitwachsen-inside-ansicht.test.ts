@@ -8,6 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
 import type { Dir, Part } from '../../lib/games/front';
 import {
+  CAM_GLIDE_MS,
+  CAM_REST,
   CUT_SLOTS,
   SHOULDER,
   blockers,
@@ -15,6 +17,8 @@ import {
   cutOf,
   follow,
   forward,
+  glideCam,
+  liftedView,
   shoulderOf,
   standZ,
   steepest,
@@ -467,6 +471,20 @@ describe('Stücke für die Ansicht: dasselbe Bild (#255 X1e, `chunkMesh`)', () =
     }
   });
 
+  it('#255 X5b: ohne Teile eine leere Gruppe, ohne Warnung in der Konsole', () => {
+    const warn = console.warn;
+    const error = console.error;
+    const said: unknown[] = [];
+    console.warn = console.error = (...a: unknown[]) => said.push(a);
+    try {
+      expect(chunkMesh([], new MeshBasicMaterial()).children).toEqual([]);
+    } finally {
+      console.warn = warn;
+      console.error = error;
+    }
+    expect(said).toEqual([]);
+  });
+
   it('feine oder einfache Wände und Ausblenden: `visible` an der Gruppe gilt für jedes Mesh darin', () => {
     const parts: Part[] = Array.from({ length: 120 }, (_, i): Part => [
       (i * 5) % 70,
@@ -493,5 +511,45 @@ describe('Stücke für die Ansicht: dasselbe Bild (#255 X1e, `chunkMesh`)', () =
     let meshes = 0;
     g.traverse((o) => o instanceof Mesh && meshes++);
     expect(meshes).toBe(g.children.length);
+  });
+});
+
+describe('gehobene Kamera eines Körpers, der die Figur trägt (#255 X5b, `CamHint`)', () => {
+  const flat: InsideGrid = () => ({ wall: false, h: 1 });
+  const hint = { floor: 1, lift: 1, back: 1 };
+
+  it('mit Hinweis gehoben und zurückgezogen; danach gleitet sie in einer halben Sekunde sanft und stetig zurück', () => {
+    let g = glideCam(CAM_REST, hint, 1000, false);
+    expect(g).toMatchObject({ lift: 1, back: 1 });
+    let last = g.lift;
+    for (let t = 1000; t <= 1000 + CAM_GLIDE_MS + 50; t += 25) {
+      g = glideCam(g, undefined, t, false);
+      expect(g.lift).toBeLessThanOrEqual(last);
+      expect(last - g.lift).toBeLessThan(0.12); // kein Satz von Bild zu Bild
+      last = g.lift;
+    }
+    expect(g).toEqual(CAM_REST);
+    // reduzierte Bewegung: nie gehoben
+    expect(glideCam(CAM_REST, hint, 0, true)).toEqual(CAM_REST);
+  });
+
+  it('dreht und rollt nie: nur das Auge steigt ein Feld und rückt ein Feld zurück, genau hinter der Figur', () => {
+    for (const quarter of [0, 1, 2, 3]) {
+      const pose: InsidePose = { x: 4, y: 4, z: 1, quarter };
+      const cam = shoulderOf(flat, pose);
+      const a = viewOf(flat, pose, 'schulter', cam);
+      const b = liftedView(flat, pose, cam, glideCam(CAM_REST, hint, 0, false));
+      const [fx, fz] = forward(quarter);
+      expect(b.eye[1]).toBeCloseTo(a.eye[1] + 1);
+      // ein Feld weiter zurück, quer dazu genau wie vorher (kein Schwenk); Ziel und Blickwinkel bleiben (kein Drehen)
+      expect((a.eye[0] - b.eye[0]) * fx + (a.eye[2] - b.eye[2]) * fz).toBeCloseTo(1);
+      expect((b.eye[0] - a.eye[0]) * fz - (b.eye[2] - a.eye[2]) * fx).toBeCloseTo(0);
+      expect(b.look).toEqual(a.look);
+      expect(b.fov).toBe(a.fov);
+    }
+    // ohne Hebung dieselbe Ansicht
+    const pose: InsidePose = { x: 4, y: 4, z: 1, quarter: 0 };
+    const cam = shoulderOf(flat, pose);
+    expect(liftedView(flat, pose, cam, CAM_REST)).toEqual(viewOf(flat, pose, 'schulter', cam));
   });
 });

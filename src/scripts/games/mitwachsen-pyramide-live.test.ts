@@ -67,6 +67,7 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
       'garten',
       'eisgrotte',
       'glutkueche',
+      'wolkenschloss',
       'wasser',
       'hoehle',
     ]);

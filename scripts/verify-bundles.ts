@@ -304,6 +304,27 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Wolkenschloss',
+    pages: /^index\.html$/,
+    // Das Wolkenschloss (#255 X5, der Geheimort der Wolkenwelt an der Stelle weit weg): seit Schritt b die Wolkenwege mit
+    // Aussehen, Regeln drinnen, Sprung und Pendel-Wölkchen und dem Aufzug-Wölkchen (das Neutrale aus mitwachsen-inside*.ts
+    // teilt es mit Pyramide, Garten, Eisgrotte und Glutküche), nur mit `WOLKENSCHLOSS_LIVE` oder
+    // `?entwickler=wolken&innen=1`; kein Bedarf holt es. Das Aufzug-Wölkchen draußen liegt im Paket der Wolkenwelt
+    parts: [
+      { chunks: /\/welt-wolkenschloss\.[\w-]+\.js$/ },
+      // 3D-Teil: die eigene Ansicht drinnen über der Schulter und von oben (neutral aus mitwachsen-inside-3d.ts); kommt
+      // erst nach der 3D-Ansicht und dem Paket
+      {
+        chunks: /\/welt-wolkenschloss-3d\.[\w-]+\.js$/,
+        after: /\/(three|mitwachsen-3d|welt-wolkenschloss)\.[\w-]+\.js$/,
+      },
+    ],
+    // Gemessen 70,1 KB (27.12.2026, #255 X5b: Wolkenwege, Regeln, Sprung, Pendel- und Aufzug-Wölkchen, samt dem Neutralen
+    // drinnen), neue Zeile: Grenze nach gemessen + 10 % wie bei jeder neuen Zeile
+    budget: 77.1 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Wasser',
     pages: /^index\.html$/,
     parts: [

@@ -8,7 +8,7 @@ import { tryInside, tryLive, withoutInside } from '../../../../data/games/mitwac
 import type { Projection } from '../../../../lib/games/front';
 import { brightness, mixRgb, rgbOf, type MaskCanvas } from '../../mitwachsen-dark';
 import { InsideTop, boxOf, topHoles, topParts, warmSpots } from '../../mitwachsen-inside-2d';
-import { INSIDE_TOP, InsideEye, topView } from '../../mitwachsen-inside-3d';
+import { INSIDE_TOP, InsideEye, topView } from '../../mitwachsen-inside-eye';
 import { blockers, cutOf, shoulderOf, viewOf } from '../../mitwachsen-inside-camera';
 import { steerInside } from '../../mitwachsen-inside-steer';
 import { insideGrid, lanternSpots, wallsNear, type LookGrid } from '../../mitwachsen-inside-look';

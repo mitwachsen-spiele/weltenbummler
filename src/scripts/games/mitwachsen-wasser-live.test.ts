@@ -99,6 +99,7 @@ describe('Schalter WASSER_LIVE (W0)', () => {
       'garten',
       'eisgrotte',
       'glutkueche',
+      'wolkenschloss',
       'wasser',
       'hoehle',
     ]);

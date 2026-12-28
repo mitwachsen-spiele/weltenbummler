@@ -100,8 +100,10 @@ export function chunkParts(parts: readonly Part[], size: number = CHUNK): Part[]
 
 /**
  * Teile als Gruppe, ein Mesh je Stück von `size` × `size` Feldern (`chunkParts`, #255 X1e): Three.js zeichnet nur die
- * Stücke im Bild. Sichtbar schalten (feine oder einfache Wände) und Wegräumen gehen über die Gruppe
+ * Stücke im Bild. Sichtbar schalten (feine oder einfache Wände) und Wegräumen gehen über die Gruppe. Ohne Teile eine
+ * leere Gruppe (#255 X5b: Die Wolkenwege haben kein Mauerwerk dahinter; `Group.add()` ohne Kind warnt in der Konsole)
  */
 export function chunkMesh(parts: readonly Part[], material: Material, size: number = CHUNK): Group {
-  return new Group().add(...chunkParts(parts, size).map((c) => new Mesh(modelGeometry(c).geo, material)));
+  const meshes = chunkParts(parts, size).map((c) => new Mesh(modelGeometry(c).geo, material));
+  return meshes.length ? new Group().add(...meshes) : new Group();
 }

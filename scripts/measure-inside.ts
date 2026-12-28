@@ -1,9 +1,9 @@
 // Messung (kein Gate): Bildrate drinnen in einem Innenraum, seit #255 X1b für jeden Ort (`ORT=pyramide`, Vorgabe,
-// `ORT=garten`, seit #255 X3b `ORT=eisgrotte`, seit #255 X4b `ORT=glutkueche`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
+// `ORT=garten`, seit #255 X3b `ORT=eisgrotte`, seit #255 X4b `ORT=glutkueche`, seit #255 X5b `ORT=wolkenschloss`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
 // kommen vom Tablet (Anleitung docs/games/pyramide-messen.md, für den Garten docs/games/garten-oben.md). Öffnet die
 // fertige Seite (dist/, vorher `npm run build`) mit dem Entwickler-Schalter des Orts (`?entwickler=sand&innen=1` die
 // Pyramide, `?entwickler=hoehle&innen=1` der Garten oben, dessen Tür dabei wach ist, `?entwickler=eis&innen=1` die
-// Eisgrotte, `?entwickler=lava&innen=1` die Glutküche) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
+// Eisgrotte, `?entwickler=lava&innen=1` die Glutküche, `?entwickler=wolken&innen=1` das Wolkenschloss) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
 // WebGL in 2D), Seed 1, Tablet-Größe 1024 × 768, und misst an den Stellen des Orts (`PLACES`) je 10 s im Stand und 10 s
 // im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand eine Vierteldrehung nach rechts). Pyramide: in der Halle hinter
 // der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
@@ -17,6 +17,8 @@
 // Glutküche (#255 X4b, Zone 1): im Raum an der Ofenklappe, im Gang (2), im Gang mit der Topf-Orgel und in der Gästestube
 // vor den Fünkchen; seit X4c in der Backstube vor dem Plätzchen-Ofen und im Speisesaal an der Tafel
 // (`SPOTS=backstube,saal`).
+// Wolkenschloss (#255 X5b, Zone 1): auf der breiten Wolke an der Tür, auf dem Weg zwischen den Lücken, im Kissengarten
+// und auf der Regenbogenbrücke vor dem Tor (weite Sicht über den Dunst).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -128,6 +130,20 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       backstube: { dx: 34, dy: -18, dir: 'n' },
       saal: { dx: 2, dy: -50, dir: 'n' },
       halle: { dx: 51, dy: -52, dir: 'n' },
+    },
+  },
+  // das Wolkenschloss (#255 X5b), Zone 1: die breite Wolke an der Tür (Plan 13, 25, Blick zu den Wegen und zum Schloss),
+  // der Weg zwischen den Lücken (13, 13), der Kissengarten (23, 13) und die Regenbogenbrücke vor dem Tor (13, 3); die Tür
+  // drinnen liegt im Plan bei (13, 29), die Zonen liegen in jedem Seed gleich im Platz weit weg. Im Gehen springt die
+  // Figur an den Kanten geradeaus über die Lücken
+  wolkenschloss: {
+    url: '?entwickler=wolken&innen=1',
+    region: 'wolkenschloss',
+    spots: {
+      wolke: { dx: 0, dy: -4, dir: 'n' },
+      weg: { dx: 0, dy: -16, dir: 'n' },
+      garten: { dx: 10, dy: -16, dir: 'w' },
+      bruecke: { dx: 0, dy: -26, dir: 'n' },
     },
   },
 };

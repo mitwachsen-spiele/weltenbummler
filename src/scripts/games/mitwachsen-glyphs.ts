@@ -68,6 +68,7 @@ export const SPARKS = {
   garten: ['#bfe8cf', '#ffffff', '#d8c8f0'], // … im Garten oben (#255 X1b; kein Tier der Leiste): Mint, Weiß und Lila wie die Grotte, kein Gold
   eisgrotte: ['#bfe6ff', '#ffffff', '#8fe8e0'], // … in der Eisgrotte (#255 X3b; kein Tier der Leiste): Eisblau, Weiß und Türkis, kein Gold
   glutkueche: ['#ffd9b0', '#ffffff', '#f2a27a'], // … in der Glutküche (#255 X4b; kein Tier der Leiste): Honig, Weiß und Terrakotta, kein Gold
+  wolkenschloss: ['#ffffff', '#cfe6ff', '#f7d3e6'], // … im Wolkenschloss (#255 X5b; kein Tier der Leiste): Wolkenweiß, Himmelblau und Rosa, kein Gold
   wasser: ['#a6dcfb', '#ffffff', '#f6c0c8'], // … am Pfahlhaus der Wasserwelt (#235): Glanz, Weiß und Muschelrosa wie das Muscheltor
   // Funken der Feuerwesen der Lava-Welt beim ersten Treffen (#137 Aufgabe 5): Gelb, Orange, Rot, sie verglühen
   feuer: ['#ffe46a', '#ff8a2a', '#e2402c', '#fff0b8'],

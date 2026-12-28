@@ -35,7 +35,7 @@ export function starStep(now: number, still: boolean, shift = 0): 0 | 1 | 2 {
 }
 
 /** Ein Quader um die Mitte (0, 0, `z`), `w` quer, `d` tief, `h` hoch, als Teil eines Körpers mit Blick nach Norden */
-const box = (w: number, d: number, h: number, z: number, color: string, fine: Fine): Part => [
+const box = (w: number, d: number, h: number, z: number, color: string, fine: Fine, top = color): Part => [
   -d / 2,
   -w / 2,
   z - h / 2,
@@ -43,7 +43,7 @@ const box = (w: number, d: number, h: number, z: number, color: string, fine: Fi
   w,
   h,
   color,
-  color,
+  top,
   undefined,
   fine,
 ];
@@ -52,17 +52,19 @@ const box = (w: number, d: number, h: number, z: number, color: string, fine: Fi
  * Teile des Wach-Sterns um seine Mitte auf Höhe `z` über dem Fuß des Körpers: eine helle Mitte und sechs Arme entlang
  * der drei Achsen, so liest er sich aus jeder Richtung als Stern, in 2D von oben wie in 3D über der Schulter; nur die
  * Mitte leuchtet weich, die Arme bleiben scharf. Funkeln:
- * Die Arme wachsen und schrumpfen mit der Stufe (`starStep`)
+ * Die Arme wachsen und schrumpfen mit der Stufe (`starStep`). `edge` (#255 X5b, vor weißem Grund wie den Wolken): Die
+ * Seiten der Arme in dieser Farbe, obenauf bleiben sie weiß; so hebt sich der weiße Stern als Umriss vom Weiß ab
  */
-export function sternParts(step: 0 | 1 | 2, z = 0): Part[] {
+export function sternParts(step: 0 | 1 | 2, z = 0, edge?: string): Part[] {
   const arm = STERN_SIZE.arm[step];
   const t = STERN_SIZE.thick;
   const c = STERN_SIZE.core;
+  const side = edge ?? STERN_COLORS.arm;
   return [
     box(c, c, c, z, STERN_COLORS.core, GLOW),
-    box(2 * arm, t, t, z, STERN_COLORS.arm, SHARP), // quer
-    box(t, 2 * arm, t, z, STERN_COLORS.arm, SHARP), // tief
-    box(t, t, 2 * arm, z, STERN_COLORS.arm, SHARP), // hoch
+    box(2 * arm, t, t, z, side, SHARP, STERN_COLORS.arm), // quer
+    box(t, 2 * arm, t, z, side, SHARP, STERN_COLORS.arm), // tief
+    box(t, t, 2 * arm, z, side, SHARP, STERN_COLORS.arm), // hoch
   ];
 }
 
