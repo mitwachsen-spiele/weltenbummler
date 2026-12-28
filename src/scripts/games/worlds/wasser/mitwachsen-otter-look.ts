@@ -60,6 +60,8 @@ export const SHELL_WAIT = 10;
 export const SHELL_TICKS = 20;
 /** So hoch über der Decke beginnt sie */
 const SHELL_FROM = 0.5;
+/** So groß liegt die Muschel auf der Decke (das Modell `MUSCHEL_NACHT` ist 0,44 Felder breit) */
+export const SHELL_SCALE = 1.6;
 /** So viele Takte dauert ein Hüpfer der Otter oder des Kinds (aus dem Boot, auf einen Stein, zurück) */
 export const HOP = 5;
 /** Offen: so viele Takte nach dem Öffnen tauchen die Kleinen wieder auf, klatschen bis `CLAP_TO`, hüpfen bis `BACK` zurück */
@@ -70,8 +72,11 @@ const BACK = 26;
 export const KIND_ID = `ride:${MUSCHELBOOT}:kind`;
 /** Die Figur auf den Steinen (dieselbe wie im Boot, hier mit Beinen) */
 const KIND = figureParts(LOOK);
-/** Die rosa Muschel: gut ein Drittel eines Bettplatzes breit */
-const SHELL = scaled(MUSCHEL_NACHT, 1.4);
+/**
+ * Die rosa Muschel: gut zwei Drittel eines Bettplatzes breit (Review W11, vorher ein Drittel und nachts kaum zu sehen;
+ * wie die große Sandrose der Wüste, `SANDROSE_NACHT`)
+ */
+const SHELL = scaled(MUSCHEL_NACHT, SHELL_SCALE);
 /** Höhe der Oberseite eines Wellensteins (darauf steht das Kind) */
 const STONE_TOP = 0.11;
 /** Wo die drei am Strand neben dem Halt am Pfahlhaus wohnen ([quer, nach Süden] in Feldern vom Halt) */
@@ -337,14 +342,15 @@ function ritualBodies(state: State, world: World, at: RideAt, h: H): RideBody[] 
   for (let i = 0; i < w.stones.length; i++) {
     const lit = isLit(p, i);
     const z = h(...w.cells[i]!);
+    // der goldene Rand: hier kann das Kind etwas tun (an den dunklen; leuchten alle, ist es vorbei). Ein Ring um den
+    // Stein, vor ihm in der Liste: In 2D malt der Stein darüber, nichts deckt ihn zu
+    if (gold && !lit)
+      out.push(body(`wasser:stein:rand:${i}`, 'wasser:stein:gold', w.stones[i]!, z, 's', WELLE_GOLD, { foot: 0 }));
     out.push(
       body(`wasser:stein:${i}`, `wasser:stein:${+lit}`, w.stones[i]!, z, 's', lit ? WELLENSTEIN_LIT : WELLENSTEIN, {
         foot: 0,
       }),
     );
-    // der goldene Rand: hier kann das Kind etwas tun (an den dunklen; leuchten alle, ist es vorbei)
-    if (gold && !lit)
-      out.push(body(`wasser:stein:rand:${i}`, 'wasser:stein:gold', w.stones[i]!, z, 's', WELLE_GOLD, { foot: 0 }));
   }
   for (let i = 0; i < 3; i++) out.push(...otterAtStones(i, p, w, g.mid, at, h));
   out.push(...kindBodies(state, p, w, at, h));

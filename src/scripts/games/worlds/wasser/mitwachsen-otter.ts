@@ -18,11 +18,12 @@
 // steht an seinem Halt am Pfahlhaus; dort wohnen die Otter danach am Strand.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Öffnung)
 
-import { animalId, keyInPlay, type RegionId } from '../../../../data/games/mitwachsen';
+import { animalId, keyInPlay } from '../../../../data/games/mitwachsen';
 import { OPENING, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import { FLOWN } from '../../mitwachsen-foot';
-import { OTTER_GATE, otterBett, otterOf, withOtter, withOtterBett, type Otter } from '../../mitwachsen-otter-save';
+import { heraldNights } from '../../mitwachsen-herald-save';
+import { OTTER_GATE, OTTER_SAVE, otterBett, otterOf, withOtter, type Otter } from '../../mitwachsen-otter-save';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { MUSCHELBOOT } from './mitwachsen-muschelboot';
@@ -135,32 +136,18 @@ function whistles(s: Heralded, world: World, seat: readonly [number, number]): b
   return world.realm(s.player.x, s.player.y) === world.realm(seat[0], seat[1]);
 }
 
-/** Wird es Abend, bevor das Kind eingestiegen ist, rollen sie sich im Boot zusammen (gleich gespeichert), es schläft */
-function evening(s: Heralded, saved: Otter, [x, y]: readonly [number, number], events: Events) {
-  if (!s.late || saved.schlaeft || s.ride) return;
-  s.packs = withOtter(s.packs, { ...saved, stage: 'faellig', schlaeft: true });
-  events.push({ type: 'herald', what: 'nap', id: OTTER, x, y, persist: true });
-}
-
 /**
- * Beim Einschlafen in einem Bett: Können sie kommen, werden sie fällig (zur „ins Bett“-Zeit schlafend; das Bild legt die
- * Muschel auf die Decke, `appear` gleich gespeichert); sind sie schon fällig, merken sie dieses Bett (morgens wartet
- * das Boot dort). In einem Bett ohne Platz für das Boot bleibt alles, wie es war
+ * Abend (`evening`: rollen sich im Boot zusammen, gleich gespeichert) und Einschlafen (`sleepIn`: fällig werden bzw. das
+ * neue Bett merken) wie bei jedem Boten mit Fahrzeug am Bett (`heraldNights` in mitwachsen-herald-save.ts)
  */
-function sleepIn(s: Heralded, world: World, events: Events) {
-  const realm: RegionId = world.realm(s.player.x, s.player.y);
-  const saved = otterOf(s.packs);
-  if (s.openGates.includes(GATE) || saved?.stage === 'offen' || (!saved && !otterWanted(s))) return;
-  if (!BEDS.includes(realm) || !world.homes[realm] || !seatAt(world, realm)) return;
-  const otter: Otter = {
-    stage: 'faellig',
-    ...((s.late || saved?.schlaeft) && { schlaeft: true }),
-    ...(saved?.rauschte && { rauschte: true }),
-  };
-  s.packs = withOtterBett(withOtter(s.packs, otter), realm);
-  const [x, y] = world.homes[realm].bed;
-  events.push({ type: 'herald', what: saved ? 'nap' : 'appear', id: OTTER, x, y, persist: true });
-}
+const { evening, sleepIn } = heraldNights({
+  save: OTTER_SAVE,
+  id: OTTER,
+  gate: GATE,
+  beds: BEDS,
+  seatAt,
+  wanted: otterWanted,
+});
 
 /** Die Regeln der Otter für `step` (`WorldRules.herald`); sie sind keine Wesen, in sie läuft niemand */
 export const OTTER_RULES: HeraldRules = { step: otterStep, meet: () => false };

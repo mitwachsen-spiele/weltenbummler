@@ -6,7 +6,8 @@
 // Tor bis an seinen Halt am Strand. Sonderfälle mit eigenem Fall: das Wolkenbett (Räder kommen nicht über die
 // Regenbogentreppe: am Fuß der Treppe), das Grottenbett (durch den Gang hinaus wie der Segler), das Zeltbett (aus der
 // Wüste durch den Sandsteinbogen). Der Halt liegt zwei Reihen vor der Platte, eine oder neben ihr: dort, wo davor das
-// längste gerade Stück liegt (`STRAIGHT`, Nachbesserung für enge Kurven). Seed 9: ein Teich zu beiden Seiten vor der
+// längste gerade Stück liegt (`STRAIGHT`, Nachbesserung für enge Kurven); liegt die Wasserwelt nach Süden, nie im
+// Schatten des Muscheltors (#235 W11), sondern weiter draußen auf der Spur. Daneben die vier Wellensteine (`wellenOf`). Seed 9: ein Teich zu beiden Seiten vor der
 // Torplatte, man kommt nur von der Seite ans Tor. Stichprobe, im tiefen Lauf Seeds 1–20; die Messung über Seeds 1–100 (700 Fahrten) steht im Plan
 // (docs/games/wasserwelt.md, „W10b: Muschelboot“). Glätte Bild für Bild prüft der Bogen-Guard (`muschelboot-tor`,
 // mitwachsen-bogen-guard-muschelboot.test.ts). Bis W12 nur mit Schalter (`tryLive('wasser')`).
@@ -15,7 +16,7 @@ import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { BED_ORDER } from '../../mitwachsen-bedside';
 import { gateAt } from '../../mitwachsen-ride-ground';
-import { HOLD_BESIDE } from '../../mitwachsen-ride-tor';
+import { HOLD_BACK, HOLD_BESIDE } from '../../mitwachsen-ride-tor';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import type { World } from '../../mitwachsen-world';
 import {
@@ -37,8 +38,10 @@ import {
   worldOf,
 } from '../../test-worlds';
 import { MUSCHELBOOT_SPEC, muschelbootRoute } from './mitwachsen-muschelboot';
+import { STONES, freeAt, shaded, stepped, wellenOf } from './mitwachsen-wellen-platz';
 import {
   BEDS,
+  HOLD_FAR,
   HOLD_GAP,
   HOLD_NEAR,
   HOLD_ROW,
@@ -65,6 +68,7 @@ afterAll(() => {
 });
 
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 /** Die Welt eines Seeds mit allen Paketen wie im Spiel (Gleis gebaut, Gang gegraben) samt Wüste und Wasserwelt */
 const worldFor = (seed: number) =>
@@ -93,7 +97,7 @@ describe('Muschelboot: Wegsuche von jedem Bett (Fahrt der Öffnung, #235 W10b)',
   });
 
   it.each(SEEDS)(
-    'Seed %i: von jedem Bett Platz und Fahrt, nur an Land, über keine Torplatte, mit Halt vor dem Muscheltor',
+    'Seed %i: von jedem Bett Platz und Fahrt, nur an Land, über keine Torplatte, mit Halt vor dem Muscheltor im Bild und den Wellensteinen daneben',
     (seed) => {
       const w = worldFor(seed);
       const halt = muschelbootRoute(w)?.stops.home;
@@ -146,12 +150,30 @@ describe('Muschelboot: Wegsuche von jedem Bett (Fahrt der Öffnung, #235 W10b)',
         expect(hold).toBeGreaterThan(0);
         expect(hold).toBeLessThan(r.path.length - 1);
         const at = r.path[hold]!;
-        expect(
-          [HOLD_ROW, HOLD_NEAR, HOLD_BESIDE].flatMap((t) => [key(gateAt(g, t, 2)), key(gateAt(g, t, -2))]),
-          bett,
-        ).toContain(key(at));
+        // liegt die Wasserwelt nach Süden, nie im Schatten des Muscheltors (#235 W11): dann weiter draußen auf der Spur
+        // (geht das wegen eines Teichs nicht, auf dem Weg zur Spur höchstens `HOLD_BACK` Felder davor; der Bogen kann die
+        // Ecke in die Spur abkürzen, darum zählt die Spur bis an die Tür)
+        const rows = g.out[1] < 0 ? [HOLD_ROW, HOLD_NEAR, HOLD_BESIDE] : range(-HOLD_FAR, 0);
+        const lane = new Set(rows.flatMap((t) => [key(gateAt(g, t, 2)), key(gateAt(g, t, -2))]));
+        const onLane = r.path.findIndex((p, i) => i >= hold && lane.has(key(p)));
+        expect(onLane, bett).toBeGreaterThanOrEqual(hold);
+        expect(onLane - hold, bett).toBeLessThanOrEqual(g.out[1] < 0 ? 0 : HOLD_BACK);
+        expect(shaded(g, at), `${bett}: Halt im Bild, nicht hinter dem Muscheltor`).toBe(false);
         expect(w.cell(...at).plate).toBeUndefined();
         expect(w.realm(...at)).toBe('lichtung');
+        // die vier Wellensteine (#235 W11): gleich neben dem Halt, frei, nicht im Schatten, von Westen nach Osten
+        const wl = wellenOf(w, r);
+        expect(wl, bett).toBeDefined();
+        expect(wl!.hold).toBe(hold);
+        expect(new Set(wl!.cells.map(key)).size, bett).toBe(STONES);
+        for (const c of wl!.cells) {
+          expect(freeAt(w, r, c), `${bett}: ${key(c)} frei`).toBe(true);
+          expect(shaded(g, c), `${bett}: ${key(c)} im Bild`).toBe(false);
+          // nicht hinter einer höheren Stufe, wo es dafür im Bild einen Platz gibt: im Seed der Bilder (7) von jedem Bett;
+          // in Seed 123456 (Schneebett) und 221 (Kachelofen-Bett) gibt es keinen, dort liegt ein Stein hinter einer Stufe
+          if (seed === 7) expect(stepped(w, c), `${bett}: ${key(c)} nicht hinter einer Stufe`).toBe(false);
+        }
+        expect(wl!.stones.map((p) => p[0])).toEqual([...wl!.stones.map((p) => p[0])].sort((a, b) => a - b));
       }
       expect(missing).toEqual([]);
     },

@@ -3,10 +3,10 @@
 // Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein): die drei Otter (ein großer, zwei kleine; braun mit heller Brust
 // und Schnauze, kleine runde Ohren, langer runder Schwanz) aufrecht (`OTTER_UP`, auch ihr Umriss in „Noch nicht“), beim
 // Klatschen mit den Pfoten vor der Brust zusammen (`clap`), sitzend im Muschelboot (`sit`), eingerollt im Schlaf (`curl`)
-// und schwimmend, nur Kopf und Schultern über dem Wasser (`swim`); die kleine rosa Jakobsmuschel der Nacht auf der
+// und schwimmend, nur Kopf und Schultern über dem Wasser (`swim`); die große rosa Jakobsmuschel der Nacht auf der
 // Bettdecke (`MUSCHEL_NACHT`, in der Mitte ein sanfter Glanz, sonst sähe man sie nachts nicht); die vier Wellensteine vor
-// dem Muscheltor (flache, runde helle Steine mit einer Welle obenauf), dunkel, leuchtend (`lit`: die Welle leuchtet
-// hell türkis, sanft schimmernd) und, solange das Kind auf sie treten kann, mit goldenem Rand (Aktion); Spritzer, wenn die
+// dem Muscheltor (flache, runde helle Steine mit einer Welle obenauf), dunkel, leuchtend (`lit`: Oberseite und Welle
+// hell türkis, darüber ein weicher Schein) und, solange das Kind auf sie treten kann, mit goldenem Rand (Aktion); Spritzer, wenn die
 // kleinen Otter ins Becken tauchen. Kein Rot, Gold nur am Rand der Wellensteine; alles rund, nichts Spitzes.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Öffnung)
 
@@ -139,38 +139,75 @@ export const OTTER_IN_BOAT: Readonly<Record<'sit' | 'curl', readonly (readonly P
   curl: OTTER_BOAT_SIZES.map((k) => fine(scaled(CURL, k))),
 };
 
+/** Mitten (quer) der fünf Rippen und Bögen am Rand der Muschel der Nacht */
+const RIBS = [-0.16, -0.08, 0, 0.08, 0.16] as const;
+
 /**
- * Die rosa Jakobsmuschel der Nacht auf der Bettdecke (Konzept: „Sie passt zum Muschelbogen des Tores“): ein flacher
- * Fächer aus fünf Rippen, nach vorn breiter, hinten zwei kleine Ohren am Schloss; in der Mitte ein heller Glanz, der
- * sanft schimmert (`halo`). Rosa, nicht rot; liegt flach
+ * Die rosa Jakobsmuschel der Nacht auf der Bettdecke (Konzept: „Sie passt zum Muschelbogen des Tores“; Review W11:
+ * größer und deutlich als Muschel zu lesen, wie die große Sandrose der Wüste): hinten das Schloss mit zwei eckigen
+ * Ohren, davor ein gewölbter Fächer, nach vorn breiter, vorn fünf runde Bögen am Rand; fünf helle, erhabene Rippen laufen
+ * vom Schloss in die Bögen, dazwischen dunklere Rillen. In der Mitte ein heller Glanz, der sanft schimmert (`halo`).
+ * Rosa, nicht rot; 0,44 Felder breit, liegt flach
  */
 export const MUSCHEL_NACHT: readonly Part[] = dress(
   [
-    [-0.16, -0.06, 0, 0.06, 0.12, 0.03, C.shellDeep, C.shell], // Schloss mit zwei Ohren
-    ...both([-0.17, 0.04, 0, 0.05, 0.05, 0.025, C.shellDeep, C.shell]),
-    [-0.1, -0.12, 0, 0.1, 0.24, 0.05, C.shellDeep, C.shell], // Fächer, nach vorn breiter …
-    [0.0, -0.17, 0, 0.1, 0.34, 0.06, C.shellDeep, C.shell],
-    [0.1, -0.2, 0, 0.08, 0.4, 0.055, C.shellDeep, C.shell],
-    [0.18, -0.17, 0, 0.04, 0.34, 0.045, C.shellDeep, C.shell], // … mit rundem Rand
-    ...[-0.15, -0.07, 0.01, 0.09].map((r): Part => [-0.08, r, 0.05, 0.26, 0.03, 0.02, C.rib, C.rib]), // helle Rippen
-    [0.0, -0.025, 0.065, 0.06, 0.05, 0.02, C.shine, C.shine], // der Glanz in der Mitte
+    [-0.22, -0.05, 0, 0.06, 0.1, 0.04, C.shellDeep, C.shell], // Schloss …
+    ...both([-0.23, 0.05, 0, 0.07, 0.07, 0.03, C.shellDeep, C.shell]), // … mit zwei Ohren
+    [-0.16, -0.1, 0, 0.08, 0.2, 0.06, C.shellDeep, C.shellDeep], // Fächer, nach vorn breiter und gewölbt …
+    [-0.08, -0.15, 0, 0.08, 0.3, 0.08, C.shellDeep, C.shellDeep],
+    [0.0, -0.19, 0, 0.08, 0.38, 0.09, C.shellDeep, C.shellDeep],
+    [0.08, -0.21, 0, 0.07, 0.42, 0.08, C.shellDeep, C.shellDeep],
+    // … vorn fünf runde Bögen am Rand
+    ...RIBS.map((r): Part => [0.15, r - 0.035, 0, 0.05, 0.07, 0.065, C.shellDeep, C.shell]),
+    // die Rippen: hell und erhaben, außen kürzer (der Fächer ist hinten schmal)
+    ...RIBS.map((r): Part => {
+      const from = Math.abs(r) > 0.1 ? 0.0 : Math.abs(r) > 0.04 ? -0.08 : -0.16;
+      const top = Math.abs(r) > 0.1 ? 0.08 : 0.09;
+      return [from, r - 0.022, 0, 0.2 - from, 0.044, top + 0.012, C.shell, C.shellTop];
+    }),
+    [0.0, -0.03, 0.1, 0.06, 0.06, 0.02, C.shine, C.shine], // der Glanz in der Mitte
   ],
   OTTER_DRESS,
 );
 
-/** Ein Wellenstein: flach und rund (zwei gekreuzte Quader), obenauf eine Welle; `lit`: sie leuchtet hell türkis */
+/** So weit (Felder, von der Mitte) reicht ein Wellenstein höchstens: Sein goldener Rand liegt ganz außerhalb */
+export const STONE_HALF = 0.3;
+
+/**
+ * Ein Wellenstein: flach und rund (zwei gekreuzte Quader), obenauf eine Welle. `lit`: Er leuchtet (Review W11, vorher
+ * wechselte nur die Farbe der kleinen Welle): Seine Oberseite wird hell türkis, die Welle weiß-türkis, und über ihr
+ * liegt ein weicher Schein (`halo`, wie die Mitte des Wach-Sterns), in 2D wie in 3D
+ */
 export function wellensteinParts(lit: boolean): Part[] {
-  const [wave, glow] = lit ? [C.waveLit, C.waveGlow] : [C.wave, C.wave];
+  const [wave, crest] = lit ? [C.waveLit, C.waveGlow] : [C.wave, C.wave];
+  const S = STONE_HALF;
   return dress(
     [
-      [-0.3, -0.21, 0, 0.6, 0.42, 0.09, C.stoneDeep, C.stoneTop],
-      [-0.21, -0.3, 0, 0.42, 0.6, 0.09, C.stoneDeep, C.stoneTop],
-      [-0.16, -0.16, 0.09, 0.32, 0.32, 0.02, C.stone, C.stoneTop],
+      [-S, -0.21, 0, 2 * S, 0.42, 0.09, C.stoneDeep, lit ? C.waveLit : C.stoneTop],
+      [-0.21, -S, 0, 0.42, 2 * S, 0.09, C.stoneDeep, lit ? C.waveLit : C.stoneTop],
+      [-0.16, -0.16, 0.09, 0.32, 0.32, 0.02, lit ? C.waveLit : C.stone, lit ? C.waveGlow : C.stoneTop],
       // die Welle: auf und ab, drei Bögen quer über den Stein
-      [-0.16, -0.03, 0.11, 0.08, 0.06, 0.02, wave, wave],
-      [-0.08, -0.06, 0.11, 0.08, 0.06, 0.03, wave, glow],
-      [0.0, -0.03, 0.11, 0.08, 0.06, 0.02, wave, wave],
-      [0.08, -0.06, 0.11, 0.08, 0.06, 0.03, wave, glow],
+      [-0.16, -0.03, 0.11, 0.08, 0.06, 0.02, wave, crest],
+      [-0.08, -0.06, 0.11, 0.08, 0.06, 0.03, wave, crest],
+      [0.0, -0.03, 0.11, 0.08, 0.06, 0.02, wave, crest],
+      [0.08, -0.06, 0.11, 0.08, 0.06, 0.03, wave, crest],
+      // der Schein über dem leuchtenden Stein: schimmert weich (`halo`), wirft keinen Schatten
+      ...(lit
+        ? [
+            [
+              -0.1,
+              -0.1,
+              0.14,
+              0.2,
+              0.2,
+              0.03,
+              C.waveGlow,
+              C.waveGlow,
+              undefined,
+              { halo: true, noShadow: true },
+            ] as Part,
+          ]
+        : []),
     ],
     OTTER_DRESS,
   );
@@ -178,11 +215,20 @@ export function wellensteinParts(lit: boolean): Part[] {
 export const WELLENSTEIN: readonly Part[] = wellensteinParts(false);
 export const WELLENSTEIN_LIT: readonly Part[] = wellensteinParts(true);
 
-/** Goldener Rand um einen Wellenstein, solange das Kind auf ihn treten kann (Aktion), flach auf dem Boden */
-export const WELLE_GOLD: readonly Part[] = [
-  [-0.36, -0.24, 0, 0.72, 0.48, 0.02, GOLD.side, GOLD.top],
-  [-0.24, -0.36, 0, 0.48, 0.72, 0.02, GOLD.side, GOLD.top],
-];
+/**
+ * Goldener Rand um einen Wellenstein, solange das Kind auf ihn treten kann (Aktion), flach auf dem Boden: ein schmaler
+ * Ring aus vier Leisten ganz außerhalb des Steins (Review W11: vorher zwei Platten unter ihm, in 2D deckten sie ihn ganz
+ * zu), wie der Rand der trockenen Mulde der Wüste (`MULDE_GOLD`)
+ */
+export const WELLE_GOLD: readonly Part[] = (() => {
+  const [i, o] = [STONE_HALF + 0.04, STONE_HALF + 0.1]; // innen, außen
+  return [
+    [-o, -o, 0, 2 * o, o - i, 0.02, GOLD.side, GOLD.top],
+    [-o, i, 0, 2 * o, o - i, 0.02, GOLD.side, GOLD.top],
+    [-o, -i, 0, o - i, 2 * i, 0.02, GOLD.side, GOLD.top],
+    [i, -i, 0, o - i, 2 * i, 0.02, GOLD.side, GOLD.top],
+  ];
+})();
 
 /** Ein Spritzer, wenn ein kleiner Otter ins Becken taucht */
 export const SPRITZER: readonly Part[] = [[-0.04, -0.04, 0, 0.08, 0.08, 0.08, C.splash, C.splashTop]];

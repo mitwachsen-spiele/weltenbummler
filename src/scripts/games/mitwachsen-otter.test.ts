@@ -15,7 +15,14 @@ import { WASSER_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
 import { WASSER_MELODY } from '../../data/games/mitwachsen-stories';
 import { GOLD } from '../../data/games/mitwachsen-portals';
-import { OTTER_COLORS } from '../../data/games/worlds/wasser/mitwachsen-otter-model';
+import {
+  MUSCHEL_NACHT,
+  OTTER_COLORS,
+  STONE_HALF,
+  WELLENSTEIN,
+  WELLENSTEIN_LIT,
+  WELLE_GOLD,
+} from '../../data/games/worlds/wasser/mitwachsen-otter-model';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { OPENING } from './mitwachsen-guide';
 import { wasserWanted } from './mitwachsen-pack';
@@ -54,6 +61,7 @@ import { MORNING, OTTER, ROLL_FROM, morningAt, otterWanted, rollAt } from './wor
 import {
   KIND_ID,
   OTTER_SONG,
+  SHELL_SCALE,
   RUSH,
   STONE_NOTES,
   WHISTLE,
@@ -617,6 +625,28 @@ describe('Mit dem Muschelboot zum Muscheltor: von jedem Bett bis ans Pfahlhaus',
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
       expect(r! - Math.max(g!, b!), `${c} ist kein Rot`).toBeLessThan(90);
     }
+  });
+
+  it('ein Wellenstein leuchtet sichtbar (Schein), sein goldener Ring liegt ganz außerhalb; die Muschel ist groß', () => {
+    const halo = (parts: typeof WELLENSTEIN) => parts.filter((p) => p[9]?.halo);
+    expect(halo(WELLENSTEIN)).toEqual([]);
+    expect(halo(WELLENSTEIN_LIT).length).toBeGreaterThan(0);
+    // auch die Oberseite wechselt, nicht nur die kleine Welle
+    const tops = (parts: typeof WELLENSTEIN) => parts.slice(0, 3).map((p) => p[7]);
+    expect(tops(WELLENSTEIN_LIT)).not.toEqual(tops(WELLENSTEIN));
+    // der Stein reicht bis `STONE_HALF`, jede Leiste des Rings liegt ganz außerhalb davon
+    for (const [f, r, , l, w] of WELLENSTEIN) {
+      expect(Math.max(Math.abs(f), Math.abs(f + l), Math.abs(r), Math.abs(r + w))).toBeLessThanOrEqual(STONE_HALF);
+    }
+    for (const [f, r, , l, w] of WELLE_GOLD) {
+      const outside = f >= STONE_HALF || f + l <= -STONE_HALF || r >= STONE_HALF || r + w <= -STONE_HALF;
+      expect(outside, `${f},${r}`).toBe(true);
+    }
+    // die Muschel der Nacht: gut zwei Drittel eines Bettplatzes breit, mit Rippen
+    const across = Math.max(...MUSCHEL_NACHT.map((p) => p[1] + p[4])) - Math.min(...MUSCHEL_NACHT.map((p) => p[1]));
+    expect(across * SHELL_SCALE).toBeGreaterThanOrEqual(0.6);
+    expect(across * SHELL_SCALE).toBeLessThanOrEqual(0.8);
+    expect(MUSCHEL_NACHT.filter((p) => p[6] === OTTER_COLORS.shell)).toHaveLength(5);
   });
 
   it('die Wand sinkt erst, wenn alle vier leuchten; reduziert springt sie; die Steine liegen frei neben dem Halt', () => {

@@ -54,6 +54,8 @@ export const HOLD_NEAR = HOLD_ROW + 1;
  * zu beiden Seiten vor der Torplatte, man kommt nur von der Seite an das Tor): in der Reihe der Platte, neben ihr
  */
 export const HOLD_BESIDE = HOLD_NEAR + 1;
+/** So weit (Reihen vor der Tür) hält es mit `TorSpec.avoid` höchstens draußen auf seiner Spur */
+export const HOLD_FAR = 14;
 
 /**
  * Was es auf der Fahrt der Öffnung zur Not überfährt (Aufpreis `DETOUR`): Schilf und den Rand einer Plattform im Kreis
@@ -94,6 +96,14 @@ export type TorSpec = {
    * Fahrt. Ohne: die erste Reihe, auf der eine Spur geht, und dort die kürzere Fahrt (der Segler, wie bisher)
    */
   readonly straight?: number;
+  /**
+   * Wo es vor seinem Tor nicht hält (#235 W11, das Muschelboot: im Schatten des Muscheltors, `shaded` in
+   * worlds/wasser/mitwachsen-muscheltor-schatten.ts; dort wartet das Kind mit den Ottern, das Bild muss es zeigen). Liegt
+   * das Feld des Halts einer Reihe darin, hält es auf derselben Spur weiter draußen, in der ersten Reihe davor, die nicht
+   * darin liegt (höchstens `HOLD_FAR` Reihen vor der Tür). Geht so keine Spur, die Reihen wie ohne, und es hält auf dem
+   * Weg dorthin am letzten Feld davor, das nicht darin liegt (`backOf`, höchstens `HOLD_BACK` Felder davor)
+   */
+  readonly avoid?: (g: GatePlace, p: Point) => boolean;
 };
 
 /** Die Fahrt der Öffnung eines Fahrzeugs (`torOf`): alles je Welt und Bett gemerkt */
@@ -247,14 +257,44 @@ function routeIn(m: Memo, world: World, bett: RegionId, halt: Point | undefined)
  * Seine Spuren durch sein Tor für die Fahrt der Öffnung, je Seite der Torplatte eine, von der Lichtung in den Gang:
  * gerade neben der Platte vorbei (quer `BESIDE`), von `APPROACH` Reihen vor dem Halt (liegt dort etwas im Weg, näher,
  * mindestens am Halt) bis so tief in den Gang wie es geht (höchstens bis zur Mündung); dazu der Index des Halts. Der
- * Halt liegt in `HOLD_ROW`, wo das auf keiner Seite geht, in `HOLD_NEAR`, sonst neben der Platte (`HOLD_BESIDE`)
+ * Halt liegt in `HOLD_ROW`, wo das auf keiner Seite geht, in `HOLD_NEAR`, sonst neben der Platte (`HOLD_BESIDE`); mit
+ * `TorSpec.avoid` nicht dort, wo es nicht halten soll, sondern weiter draußen
  */
 function lanesIn(m: Memo, world: World, road: Road, g: GatePlace): { cells: Point[]; hold: number }[] {
+  const avoid = m.avoid;
+  if (avoid) {
+    // mit `avoid`: je Reihe und Seite dort, sonst eine Reihe weiter draußen, bis das Feld nicht darin liegt
+    const away = (row: number, u: number) => {
+      let t = row;
+      while (avoid(g, gateAt(g, t, u)) && t > -HOLD_FAR) t--;
+      return avoid(g, gateAt(g, t, u)) ? undefined : t;
+    };
+    const out = lanesBy(m, world, road, g, away);
+    if (out.length) return out;
+  }
+  return lanesBy(m, world, road, g, (row) => row);
+}
+
+/** Die Spuren mit dem Halt in Reihe `rowOf(row, u)` (undefined: keine) je Reihe von `lanesIn` und Seite, jede einmal */
+function lanesBy(
+  m: Memo,
+  world: World,
+  road: Road,
+  g: GatePlace,
+  rowOf: (row: number, u: number) => number | undefined,
+): { cells: Point[]; hold: number }[] {
+  const seen = new Set<string>();
+  const at = (row: number) =>
+    [BESIDE, -BESIDE].flatMap((u) => {
+      const t = rowOf(row, u);
+      if (t === undefined || seen.has(`${t},${u}`)) return [];
+      seen.add(`${t},${u}`);
+      return laneAt(m, world, road, g, t, u) ?? [];
+    });
   const rows = [HOLD_ROW, HOLD_NEAR, HOLD_BESIDE];
-  if (m.straight !== undefined)
-    return rows.flatMap((row) => [BESIDE, -BESIDE].flatMap((u) => laneAt(m, world, road, g, row, u) ?? []));
+  if (m.straight !== undefined) return rows.flatMap(at);
   for (const row of rows) {
-    const out = [BESIDE, -BESIDE].flatMap((u) => laneAt(m, world, road, g, row, u) ?? []);
+    const out = at(row);
     if (out.length) return out;
   }
   return [];
@@ -294,7 +334,7 @@ function build(m: Memo, world: World, bett: RegionId, halt: Point): RideRoute | 
     if (best && slow === 0 && enough(lane.hold) < enough(straight)) continue;
     const a = lane.cells[0]!;
     for (const stub of m.ground.stubsOf(world, seat, out[0] ?? a, road)) {
-      const r = viaStub(m, world, halt, road, lane, out, stub);
+      const r = viaStub(m, world, g, halt, road, lane, out, stub);
       if (!r) continue;
       const over = m.straight === undefined ? 0 : Math.max(0, crawlOf(m, r) - HOLD_CRAWL);
       // die kürzere Fahrt; bei gleicher Länge die Spur mit dem längeren geraden Stück vor dem Halt (Seed 16 des
@@ -345,10 +385,33 @@ function crawlOf(m: Memo, r: RideRoute): number {
   return motionOf(b, frames, false, at).settle;
 }
 
+/** So viele Felder vor dem Halt auf der Spur sucht es mit `TorSpec.avoid` höchstens nach einem anderen Halt (`backOf`) */
+export const HOLD_BACK = 8;
+
+/**
+ * Der Halt auf `grid` mit `TorSpec.avoid` (#235 W11): Liegt das Feld des Halts `at` dort, wo es nicht halten soll (vor
+ * dem Muscheltor ein Teich, der Halt weiter draußen auf der Spur geht nicht, `lanesIn`), hält es auf dem Weg dorthin am
+ * letzten Feld davor, das nicht darin liegt: höchstens `HOLD_BACK` Felder davor, nicht auf dem geraden Stück am Bett
+ * (ab `from`), in derselben Gegend, auf keiner Torplatte. Sonst bleibt der Halt, wo er ist
+ */
+function backOf(m: Memo, world: World, g: GatePlace, grid: readonly Point[], at: number, from: number): number {
+  const avoid = m.avoid;
+  const cell = grid[at];
+  if (!avoid || !cell || !avoid(g, cell)) return at;
+  const realm = world.realm(...cell);
+  for (let i = at - 1; i >= Math.max(from, at - HOLD_BACK); i--) {
+    const p = grid[i]!;
+    if (world.realm(...p) !== realm || world.cell(...p).plate) return at;
+    if (!avoid(g, p)) return i;
+  }
+  return at;
+}
+
 /** Die Fahrt der Öffnung vom Platz am Bett über das gerade Stück `stub` und die Spur `lane` (null, wenn es so nicht geht) */
 function viaStub(
   m: Memo,
   world: World,
+  g: GatePlace,
   halt: Point,
   road: Road,
   lane: { cells: Point[]; hold: number },
@@ -381,7 +444,8 @@ function viaStub(
   if (second.length < 2) return null;
   const grid = [...stub, ...first.slice(1), ...straight.slice(1), ...second.slice(1)];
   if (new Set(grid.map((p) => key(...p))).size !== grid.length) return null; // es kreuzt seinen eigenen Weg nie
-  const at = stub.length - 1 + first.length - 1 + lane.hold; // Index des Halts in `grid`
+  // Index des Halts in `grid`; mit `TorSpec.avoid` zur Not ein Stück davor (`backOf`)
+  const at = backOf(m, world, g, grid, stub.length - 1 + first.length - 1 + lane.hold, stub.length);
   // der Halt: das Feld der Spur in der Reihe `HOLD_ROW`, auf dem Bogen. Zuerst frei geglättet (die Spur ist gerade, so
   // bleibt der Bogen dort weit); liegt der Halt dann nicht auf ihm, schmal um den Halt (`pin`)
   const holdCell = grid[at]!;
