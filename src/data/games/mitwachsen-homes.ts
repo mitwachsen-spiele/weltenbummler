@@ -211,18 +211,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // im Pfahlhaus gleich hinter dem Bett
     shelterStem: [0, -4], // Rückwand des Pfahlhauses
   },
-  // Pilzbett des Pilzwalds (#298, Platzhalter aus PZ0; das Zuhause baut PZ3): Bett unter dem großen Schirmpilz, links ein
-  // Futtertrog aus einem hohlen Pilzhut (Walderdbeeren), rechts ein Wassertrog, der Stiel des Schirmpilzes hinter dem
-  // Bett trägt den Hut als Unterstand (Konzept „Pilzwelt öffnen“, „Zuhause: das Pilzbett“)
+  // Pilzbett des Pilzwalds (#298, Platz aus PZ0, gebaut mit PZ3): Bett unter dem großen Schirmpilz, links ein Futtertrog
+  // aus einem hohlen Pilzhut (Walderdbeeren), rechts eine Wasserschale aus einem hohlen Hut; der Stiel des Schirmpilzes
+  // steht in der Mitte des Unterstands wie der Riesenpilz der Lichtung, sein Hut reicht über das Bett bis vor sein Fußende
+  // (Konzept „Pilzwelt öffnen“, „Zuhause: das Pilzbett“; worlds/pilze/)
   pilze: {
     wake: WAKE,
     clear: 2,
     portalRing: 9, // im Kreis steht später Schnirkels Halt (PZ10)
     meadow: 6,
-    food: [-4, 3], // Trog für Walderdbeeren
-    water: [4, 3], // Wassertrog
+    food: [-4, 3], // Futtertrog aus einem hohlen Pilzhut: Walderdbeeren
+    water: [4, 3], // Wasserschale aus einem hohlen Pilzhut
     shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // unter dem Hut des Schirmpilzes gleich hinter dem Bett
-    shelterStem: [0, -4], // Stiel des Schirmpilzes
+    shelterStem: [0, -2], // Stiel des Schirmpilzes in der Mitte des Unterstands (bis PZ3 hinter ihm, [0, −4])
   },
   hoehle: {
     wake: WAKE,

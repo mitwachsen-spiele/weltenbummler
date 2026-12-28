@@ -76,6 +76,8 @@ const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'oasenbecken',
   'treibholztrog', // Tröge aus Treibholz am Pfahlhaus der Wasserwelt (#235 W4)
   'treibholzwanne',
+  'huttrog', // Futtertrog und Wasserschale aus hohlen Pilzhüten am Pilzbett (#298 PZ3)
+  'hutschale',
 ]);
 
 /**
@@ -192,11 +194,17 @@ const WASSER_DECO: Partial<Record<Deco, string>> = {
 /**
  * Farben des Pilzwalds auf der Karte (#298 PZ1): der Pilzwall am Rand seit PZ2 im dunklen Lila seiner Moosbank (klein
  * wären die bunten Hüte vom Moos kaum als Rand zu lesen; 3 : 1 gegen das Moos), der Stiel des Weltenpilzes hell (oben
- * gleich `PILZE_COLORS.bank` und `.stem`). Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt
- * (worlds/pilze/mitwachsen-pilze.test.ts hält sie gleich)
+ * gleich `PILZE_COLORS.bank` und `.stem`); seit PZ3 der Stiel des Schirmpilzes am Pilzbett cremeweiß wie sein Hut
+ * (`PILZE_COLORS.schirm.hut`) und die Erdbeerbüsche waldgrün wie ihre Blätter (`ERDBEER_FRUIT.blatt`). Die Werte stehen
+ * hier, weil der Kern die Daten des Pakets nicht lädt (worlds/pilze/mitwachsen-pilze.test.ts hält sie gleich)
  */
-export const PILZE_MAP = { wall: '#241a38', stem: '#f3efe6' } as const;
-const PILZE_DECO: Partial<Record<Deco, string>> = { pilzwall: PILZE_MAP.wall, weltenpilz: PILZE_MAP.stem };
+export const PILZE_MAP = { wall: '#241a38', stem: '#f3efe6', schirm: '#f6f0e4', busch: '#4f9a48' } as const;
+const PILZE_DECO: Partial<Record<Deco, string>> = {
+  pilzwall: PILZE_MAP.wall,
+  weltenpilz: PILZE_MAP.stem,
+  schirmpilz: PILZE_MAP.schirm,
+  erdbeerbusch: PILZE_MAP.busch,
+};
 
 /** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten-, Wasserwelt oder des Pilzwalds (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege, Weltenpilz); sonst undefined */
 const worldColor = (c: Cell): string | undefined =>

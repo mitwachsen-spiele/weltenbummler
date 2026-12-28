@@ -52,8 +52,8 @@ export const PILZE = {
    * Das Pilzbett unter dem Schirmpilz am Vorplatz, links des Hauptwegs (Skizze Nr. 1; Konzept: 8 bis 12 Schritte gerade
    * hinter dem Gang). Von der Mündung 9 Schritte bis neben das Bett (Test), vom Ende des Gangs gerade dahinter 17 bis 20
    * (mitwachsen-pilze-weg.test.ts); näher an die Mündung geht nicht, ohne dass in einer Lage des Gangs ein Trog auf dem
-   * Hauptweg oder in der Mündung oder Stiel und Hut des Schirmpilzes am Pilzwall stehen. Schirmpilz, Tröge und Walderdbeeren baut PZ3; bis
-   * dahin stehen dort Bett, Moos und zwei Tröge
+   * Hauptweg oder in der Mündung oder Stiel und Hut des Schirmpilzes am Pilzwall stehen. Schirmpilz und Tröge liegen im
+   * Raster der Karte ums Bett (`HOMES.pilze`, PZ3), die Erdbeerbüsche im Grundriss (`berries`)
    */
   bed: [-5, -32] as Spot,
   home: 6.5,
@@ -91,6 +91,23 @@ export const PILZE = {
     beerenwest: { at: [-20, -20] as Spot, r: 3 },
     beerenost: { at: [19, -20] as Spot, r: 3 },
   },
+  /**
+   * Die Erdbeerbüsche (PZ3, Konzept Nr. 10: „Walderdbeeren an mehreren Stellen: das Futter der Welt“; Skizze Nr. 1:
+   * „Tröge, Erdbeerbüsche“ am Pilzbett): zwei auf dem Vorplatz links vom Pilzbett, gleich außerhalb des Kreises des
+   * Zuhauses, und je drei in den Plätzen `beerenwest` und `beerenost`. Fest wie ein Busch der Lichtung; Hineinlaufen legt
+   * Walderdbeeren in den Korb, sie wachsen langsam nach wie Äpfel, Datteln und Kokosnüsse (eine Schlange,
+   * `packs.pilze.fruechte`). Keine zwei nebeneinander: Zwischen ihnen bleibt Moos, keine Sackgasse (Test)
+   */
+  berries: [
+    [-13, -30],
+    [-12, -25],
+    [-21, -19],
+    [-18, -21],
+    [-21, -22],
+    [21, -19],
+    [18, -21],
+    [21, -22],
+  ] as readonly Spot[],
   /** Platz des Klangsteins des Pilztors (zweite Fassung der Tor-Geschichte, PZ11): am Vorplatz gleich hinter der Mündung */
   gateStone: [4, -35] as Spot,
   // ——— Pilzwall am Rand (PZ2, worlds/pilze/mitwachsen-pilzwall.ts und mitwachsen-pilzwall-look.ts) ———
@@ -140,7 +157,35 @@ export const PILZE_COLORS = {
     orange: { cap: ['#e2702e', '#e97f3e'] as const, kuppe: ['#e2702e', '#f3a676'] as const },
   },
   stem: ['#d8cfc0', '#f3efe6'] as const,
+  /**
+   * Das Zuhause am Pilzbett (PZ3): der Schirmpilz (Konzept: „cremeweißer Hut mit braunen Schuppen“): Hut cremeweiß
+   * (`hut`), Lamellen darunter (`lamellen`), Schuppen und Buckel braun (`schuppe`, `buckel`), der schlanke Stiel mit
+   * hellbrauner Natterung (`stiel`, `natter`) und Ring (`ring`); die hohlen Hüte der Tröge (Futtertrog orange wie die Hüte
+   * am Tanzkreis, Wasserschale cremeweiß wie der Schirmpilz; innen dunkler, `innen`), das Wasser darin (`wasser`)
+   */
+  schirm: {
+    hut: ['#ece2cf', '#f6f0e4'] as const,
+    lamellen: ['#dccfb6', '#e6dbc5'] as const,
+    schuppe: ['#7e5a3c', '#8e6848'] as const,
+    buckel: ['#8f6a4a', '#a27a58'] as const,
+    stiel: ['#e6dccb', '#f3efe6'] as const,
+    natter: ['#c7b294', '#d4c0a4'] as const,
+    ring: ['#efe6d6', '#faf5ec'] as const,
+  },
+  trog: {
+    futter: ['#e2702e', '#e97f3e'] as const,
+    schale: ['#e6dccb', '#f3efe6'] as const,
+    innen: ['#6e5a48', '#7c6754'] as const,
+    fuss: ['#d8cbb4', '#e6dccb'] as const,
+    wasser: ['#5ea8d8', '#8fcbee'] as const,
+  },
 };
+
+/**
+ * Das Pilzbett (`bedFrame`, PZ3): Rahmen hell wie ein Pilzstiel mit Holzmuster, die Decke moosgrün (auf ihr sitzt in der
+ * Nacht vor dem Öffnen die kleine Schnecke, PZ11); kein Rot, kein Gold
+ */
+export const PILZ_BED = ['#cbb898', '#e2d4ba', 'holz', '#6f9f5c'] as const;
 
 /** Hutfarbe eines Riesenpilzes */
 export type HutFarbe = keyof typeof PILZE_COLORS.hut;

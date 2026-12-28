@@ -13,8 +13,9 @@
 // den Dattelpalmen und Kaktusfeigen an den Kakteen wachsen genauso langsam nach, eine Frucht nach der anderen (gepflückt
 // in mitwachsen-chores.ts). Die Schlange der Äpfel ist dieselbe wie vorher (Tests unverändert). Seit #235 W4 ein drittes
 // Mal für die Wasserwelt (`packs.wasser.fruechte`): Kokosnüsse an den Kokospalmen und Seegras am Ufer, genauso langsam.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wald-Welt“, Äpfel auf der Krone, „Die Wüstenwelt“, Oase, und
-// „Die Wasserwelt“, Zuhause)
+// Seit #298 PZ3 ein viertes Mal für den Pilzwald (`packs.pilze.fruechte`): Walderdbeeren an den kleinen Büschen.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wald-Welt“, Äpfel auf der Krone, „Die Wüstenwelt“, Oase,
+// „Die Wasserwelt“, Zuhause, und „Der Pilzwald“, Zuhause)
 
 import { fromKey } from '../../lib/games/chunks';
 
@@ -133,3 +134,18 @@ export const shorePicked = STRAND.emptied;
  * Kokosnüsse bzw. steht dort wieder Seegras (Ereignis `regrow` ohne `apple`: 3D baut das Stück neu)
  */
 export const growShore = STRAND.grow;
+
+/** Die Schlange des Pilzwalds (`packs.pilze.fruechte`): Erdbeerbüsche, einer nach dem anderen (#298 PZ3) */
+const WALD_BEEREN = slowQueue('pilze', 'fruechte', FRUIT_REGROW, false);
+
+/** Der Eintrag des Pilzwalds (`packs.pilze.fruechte`); ohne oder kaputt: alle Erdbeerbüsche voll */
+export const erdbeerenOf = WALD_BEEREN.of;
+/** Hängen am Erdbeerbusch auf (x, y) gerade keine Walderdbeeren (gepflückt, noch nicht nachgewachsen)? */
+export const isBerryPicked = WALD_BEEREN.isEmptied;
+/** Die Walderdbeeren auf (x, y) sind gepflückt: Der Busch stellt sich hinten in die Schlange des Pilzwalds */
+export const berryPicked = WALD_BEEREN.emptied;
+/**
+ * Ein wacher Takt für den Pilzwald: Der vorderste gepflückte Erdbeerbusch wächst; nach `FRUIT_REGROW` hängen dort wieder
+ * Walderdbeeren (Ereignis `regrow` ohne `apple`: 3D baut das Stück neu)
+ */
+export const growErdbeeren = WALD_BEEREN.grow;

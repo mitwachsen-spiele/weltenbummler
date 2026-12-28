@@ -219,6 +219,10 @@ export type Deco =
   | 'moewenfels' // Möwenfelsen im See östlich der Insel, um ihn fährt das Glasbodenboot (fest, im Wasser; Höhe im Bild in `note`, Zehntel eines Blocks; #235 W8)
   // Pilzwald (#298; zeichnet nur sein Welt-Paket, seit PZ1 Platzhalter, worlds/pilze/mitwachsen-pilze-look.ts)
   | 'pilzwall' // Pilzwall mit Moosbank am Rand des Pilzwalds (fest; hier endet die Welt; seit PZ2 Riesenpilze Stiel an Stiel mit Moosbank, Höhe in `note`, Hutfarbe in `color`)
+  | 'schirmpilz' // Stiel des Schirmpilzes am Pilzbett (fest, `shelterStem`; trägt im Bild den cremeweißen Hut mit braunen Schuppen über dem Unterstand, #298 PZ3)
+  | 'erdbeerbusch' // kleiner Busch mit Walderdbeeren im Pilzwald: Hineinlaufen legt Walderdbeeren in den Korb, sie wachsen langsam nach (fest, #298 PZ3)
+  | 'huttrog' // Futtertrog aus einem hohlen Pilzhut am Pilzbett (Futter: Walderdbeeren aus dem Korb, fest, #298 PZ3)
+  | 'hutschale' // Wasserschale aus einem hohlen Pilzhut am Pilzbett (Wasser aus dem Eimer, fest, #298 PZ3)
   | 'weltenpilz' // Stiel des Weltenpilzes in der Mitte des Pilzwalds (fest; Platzhalter bis PZ5, dort Rampe und begehbarer Hut)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes

@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss) und PZ2 (Rand Pilzwall) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall) und PZ3 (Zuhause) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -33,7 +33,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ0 | Platz und Schalter (**gebaut**, unten) | Gegend, `PILZ_LIVE` aus, Abdruck-Test, Messung der gerückten Welten über Seeds 1–900, Abstands-Tests der Geheimorte, Pilz-Probe für die Bildrate | #235 W0 |
 | PZ1 | Grundriss `pilzPlan` (**gebaut**, unten) | Vorplatz, Ringweg, Mitte, Zonen, Teich; alles zu Fuß, höchstens 80 Schritte; dazu die offenen Punkte aus PZ0 | PZ0 |
 | PZ2 | Rand Pilzwall (**gebaut**, unten) | mit Moosbank, 2D, 3D und Kontrast | PZ1 |
-| PZ3 | Zuhause | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
+| PZ3 | Zuhause (**gebaut**, unten) | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
 | PZ4 | Pilze und Füllung | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
 | PZ5 | Weltenpilz | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
 | PZ6 | Tiere | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
@@ -143,7 +143,7 @@ Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der
 Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`PILZE` in `src/data/games/worlds/pilze/mitwachsen-pilze.ts`), das Tor im Süden, die Mitte der Fläche bei (0, −1). Der Bau steht in `src/scripts/games/worlds/pilze/mitwachsen-pilze.ts`, angelehnt an Skizze 5 des Plans („Plan von oben“).
 
 - **Fläche:** Ellipse 32 × 37 (aus PZ0), die hinteren Ecken abgeschnitten wie in Wüste und Wasserwelt, um die Lage des Betts: |quer + 5| + (Norden − Mitte) ≤ 46 (`PILZE.corner`). Weiter lägen Felder über 80 Schritte vom Bett. Was abgeschnitten ist, wird Pilzwall; ringsum der **Pilzwall** (`pilzwall`, fest, Gegend `border`), bis PZ2 ein Platzhalter.
-- **Vorplatz** zwischen Mündung und Ringweg: links des Hauptwegs das **Pilzbett** bei (−5, −32) (bis PZ3 Bett, Moos und zwei Tröge, `HOMES.pilze`), rechts **Schnirkels Halt** (Platz `halt` um (6, −31), PZ10), am Hauptweg gleich hinter der Mündung der Platz des **Klangsteins** des Pilztors (4, −35; PZ11). Unten links und rechts die zwei Plätze der **Walderdbeeren** (PZ3).
+- **Vorplatz** zwischen Mündung und Ringweg: links des Hauptwegs das **Pilzbett** bei (−5, −32) (seit PZ3 unter dem Schirmpilz, mit Hut- und Schalentrog, `HOMES.pilze`), rechts **Schnirkels Halt** (Platz `halt` um (6, −31), PZ10), am Hauptweg gleich hinter der Mündung der Platz des **Klangsteins** des Pilztors (4, −35; PZ11). Unten links und rechts die zwei Plätze der **Walderdbeeren** (seit PZ3 je drei Erdbeerbüsche).
 - **Hauptweg** aus Erdpfad (`path`), zwei Felder breit (quer 0 und 1), von der Mündung über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes (Reihe −7); dort der Platz der **Hutklappe** (X7).
 - **Ringweg** aus Erdpfad um die Mitte: zwischen den Ellipsen 18 × 20 und 20 × 22 um (0, 2), zwei Felder breit, ein geschlossener Ring (252 Felder). Wer von der Mitte zum Pilzwall läuft, kreuzt ihn (Test).
 - **Mitte:** der **Stiel des Weltenpilzes** (Kreis mit Halbmesser 2,5 um (0, 2), 21 Felder, fest; bis PZ5 ein heller Block), ringsum Moos im Platz `mitte` (Halbmesser 7) für die Rampe.
@@ -277,3 +277,57 @@ Welt-Paket Pilze 11,2 KB (11 448 Bytes; PZ1: 7,9 KB), über der Grenze 8,7 KB, n
 ### Tests
 
 `worlds/pilze/mitwachsen-pilzwall.test.ts` (Seeds 1, 2, 5, 16: Höhe in `note`, Regel am Rand, im Norden am höchsten, Kamm; vorn niedrig, Stiel und Hut durchscheinend ohne Schattenwurf, die Moosbank fest und niedrig, hinten fest, alles im eigenen Feld, so hoch wie `note`, ohne helle Oberkante; Stiel an Stiel, Moosbank an jeder Seite zu einem Feld, auf dem man steht, am Rand drei, tief zwei Lagen; ein Riesenpilz im Einzelnen; 2D und 3D dieselben Quader, nie golden, Rot nur auf Hüten, `crowns`; Hutfarben nach Gegend, jede auf mehr als einem Fünftel; Kontrast 3 : 1 der Moosbank gegen Moos und Erdpfad in 2D und 3D, Hüte und Stiele allein nicht; die Moosbank nach Osten und Westen im Bild von keinem Hut verdeckt; Böden am Pilzwall nur Moos und Erdpfad; Karte; `WALLED`, nichts Fremdes aufgedeckt; Antwort `pilz`, im Spiel höchstens alle 1,5 s), `worlds/pilze/mitwachsen-pilze.test.ts` (Platzhalter nur noch der Weltenpilz, Karte), `mitwachsen-fog.test.ts` (`WALLED`), die Tests des Riffs (`worlds/wasser/mitwachsen-wasser-riff.test.ts`, unverändert, rechnen jetzt mit den geteilten Teilen aus `mitwachsen-wall.ts`), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D). Bilder (2D und 3D, am Bett, an jeder Seite und vorn am Erdpfad) liegen außerhalb des Repos neben dem Worktree (`pilz-pz2-bilder/`).
+
+## PZ3: Zuhause (#298, 28.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=pilze`: Die Figur wacht im Pilzbett unter einem großen Schirmpilz auf, vorn links der Futtertrog, vorn rechts die Wasserschale, am Vorplatz und in den zwei Plätzen der Walderdbeeren Erdbeerbüsche (Konzept, Teil C „Zuhause“). Muster war das Zuhause der Wasserwelt (W3, #235): Bett, Tröge und Früchte nach den Bausteinen der Lichtung.
+
+### Gebaut
+
+- **Schirmpilz** (`schirmpilz`, fest, im Feld `HOMES.pilze.shelterStem` = (0, −2), in der Mitte des Unterstands): Knolle, schlanker heller Stiel mit brauner Natterung und einem Ring, der ein Stück herabhängt; darüber der Hut über dem ganzen Unterstand (`shelter` −3…3 × −3…−1) und dem Bett, vorn ein Feld vor sein Fußende (`SCHIRM.front`), ringsum 0,2 darüber hinaus, 1,8 über dem Boden (niedriger als der Riesenpilz der Lichtung, so liegt das Bett auch im Bild von schräg oben in 2D und 3D unter dem Hut und in seinem Schatten; nur das Bild, die Felder des Unterstands bleiben dieselben): unten die Lamellen, zwei gestufte Lagen in Cremeweiß und oben der braune Buckel, jede Lage mit abgeschnittenen Ecken (rund wirkend, je drei Quader, die einander nicht überlappen), darauf braune Schuppen und vorn drei auf der Kante (`schirmBoxes` in `worlds/pilze/mitwachsen-pilze-home-look.ts`, Maße `SCHIRM`, Lage der Schuppen `SCALES`).
+- **Durchsicht des Huts:** Alles am Hut ist `see`. Ist die Figur zu Hause, wird er durchscheinend wie die Dächer der anderen Zuhause (`openRoof`, `roofAlpha`, unverändert aus dem Kern); in 3D auch, wenn er zwischen Kamera und Figur steht, wie der Riesenpilz der Lichtung. Sonst ist er fest, auch weiter weg von zu Hause. Die Felder unter ihm sind `roof` (Unterstand bei Regen und Schnee wie auf der Lichtung). Der Stiel bleibt fest im Bild.
+- **Pilzbett:** das Bett der Lichtung mit Rahmen aus hellem Holz und moosgrüner Decke (`PILZ_BED`, `bedFrame` in 2D und 3D).
+- **Futtertrog** (`huttrog`, vorn links bei (−4, 3)) aus einem hohlen orangen Pilzhut (`PILZE_COLORS.trog.futter`, dasselbe Orange wie die orangen Hüte), **Wasserschale** (`hutschale`, vorn rechts bei (4, 3)) aus einem hohlen cremeweißen Hut: je ein Stielstumpf, gerundeter Boden, Wände mit Lippe, vorn die Rippen der Lamellen. Leer dunkel innen; voll zeigt der Trog Walderdbeeren auf Blättern, die Schale Wasser mit Glanz (`BOARDS`, `SHOWS_FULL`, `TROUGHS`, `BOWLS` in `mitwachsen-chores.ts`, wie Tröge der anderen Welten).
+- **Walderdbeeren** (`walderdbeeren`, `ForestFruit` in `src/data/games/mitwachsen-erdbeere.ts`): acht Erdbeerbüsche (`erdbeerbusch`, fest, `PILZE.berries`), zwei am Vorplatz außerhalb des Kreises des Zuhauses, je drei in den zwei Plätzen der Walderdbeeren. Hineinlaufen legt sie in den Korb (`FRUITS`), die Figur bleibt stehen; der Busch zeigt dann nur zwei unreife, helle Beeren. Sie wachsen wie Datteln und Kokosnüsse einer nach dem anderen nach (`slowQueue('pilze', 'fruechte', FRUIT_REGROW)`, `growErdbeeren` in `mitwachsen-apfel-zeit.ts`), nur wach, der Stand in `packs.pilze.fruechte`; Kaputtes fällt weg. Der Korb trägt eine Sorte (`BasketFruit`), Korb in der Hand mit Walderdbeeren (`ERDBEER_BASKET_PARTS`), Funken in Erdbeerrot, Weiß und Waldgrün (`ERDBEER_SPARKS`).
+- **Wasser** holt die Figur am Tauteich mit dem Eimer, wie überall.
+- **Karte:** der Hut cremeweiß (`PILZE_MAP.schirm`), die Büsche grün (`busch`), die Tröge wie auf der Lichtung (`BOARDS`).
+- **Bild in 2D und 3D gleich** (dieselben Quader über `HOME_DECOS` → `homeBoxes`; in 2D `homeFoot` für den Stand auf dem Boden).
+
+### Töne
+
+Keine neuen: Pflücken, Füttern, Gießen und Schlafen klingen wie auf der Lichtung.
+
+### Gemessen
+
+**Bildrate** mit `node scripts/measure-pilze.ts` (`PROBES='zelt,'`, `RUNS=2`, 3D und `TWO_D=1`), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, die Figur am Pilzbett unter dem Schirmpilz (Hut durchscheinend):
+
+| Ansicht | Zeltbett der Wüste (Maß) | Pilzbett mit Schirmpilz |
+| --- | --- | --- |
+| 3D, Bilder je s (`render` ms im Mittel) | 28,8–29,1 (0,50–0,52) | 29,8–30,0 (0,43) |
+| 2D, Bilder je s (`draw` ms im Mittel / höchstens) | 59,9–60,0 (1,97–1,99 / 5,8–6,7) | 59,8–59,9 (1,57–1,65 / 4,4–4,5) |
+
+Das Konzept will 3D am Pilzbett mindestens so schnell wie am Zeltbett: gehalten (PZ2 ohne Hut 37,5; der durchscheinende Hut über Unterstand und Bett kostet Füllung im Software-WebGL, `render` bleibt unter dem des Zeltbetts). Gemessen nach dem Review mit dem tieferen, größeren Hut auf `main` mit Biberbau X6e.
+
+**Seed-Verschiebung: keine.** Der Grundriss ändert nur Felder in der eigenen Welt (Büsche in den Plätzen der Walderdbeeren und am Vorplatz, Stiel des Schirmpilzes), alles nur mit Schalter; ohne Schalter derselbe Abdruck.
+
+### Paketzeile
+
+Welt-Paket Pilze 16,1 KB (16 441 Bytes; PZ2: 11,2 KB), über der Grenze 12,3 KB, nach der Regel gemessen + 10 % = 17,8 KB (`scripts/verify-bundles.ts`; gemessen auf `main` mit Biberbau X6e). Vorab gespeichert ohne Three.js 1 950,0 von 2 057,9 KiB (5,2 % Luft): nicht angehoben (erst unter 3 % Luft). Kern: nicht angehoben (Walderdbeeren als Sorte des Korbs, die Schlange zum Nachwachsen und die Namen der Tröge liegen wie bei Wüste und Wasserwelt im Kern).
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Stiel in der Mitte des Unterstands** (`shelterStem` von (0, −4) auf (0, −2)), wie der Riesenpilz der Lichtung: Ein Schirmpilz trägt seinen Hut in der Mitte; dahinter hätte er die Hälfte des Huts frei schweben lassen. Der Stiel ist fest, unter dem Hut bleiben links und rechts je drei Felder frei.
+2. **Erdbeerrot, nicht Fliegenpilzrot.** Rot gibt es im Pilzwald sonst nur auf Hüten (#c8323a); die Beeren sind heller und rosiger (#d9405c, ΔE ≥ 10 zum Fliegenpilzrot, Test), damit man sie nicht für einen Pilz hält.
+3. **Trog orange, Schale cremeweiß:** zwei hohle Hüte, die man auseinanderhält (Futter warm, Wasser hell wie der Schirmpilz). Kein Gold, Gold bleibt der Aktion.
+4. **Acht Büsche:** zwei gleich am Vorplatz (kurzer Weg für die erste Fütterung, Regel „keine langen Wege“), je drei in den Plätzen der Walderdbeeren; keiner neben einem anderen oder am Pilzwall, jeder von Moos aus erreichbar.
+5. **Wasser nur aus dem Tauteich**, keine eigene Quelle: Er liegt nah am Vorplatz.
+6. **Hut rund durch abgeschnittene Ecken** statt Stufen in vielen Quadern: je Lage drei Quader, die einander nicht überlappen (sonst doppelte Deckkraft beim Durchscheinen).
+
+### Offen
+
+- Mit Jonas ansehen, ob er Trog und Schale als hohle Pilzhüte erkennt und die Walderdbeeren findet.
+- Tiere am Trog kommen mit PZ6; Schnirkel am Bett mit PZ10.
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilze-home.test.ts` (Grundriss: acht Büsche, Abstände, erreichbar; gebaut Seeds 1–20, 309, 729; Pflücken, Korb mit einer Sorte, Füttern, Wasser, Nachwachsen nur wach und nach dem Neuladen, kaputter Spielstand, Schlafen im Pilzbett; Bild: 2D und 3D dieselben Quader, kein Gold, Rot nur Erdbeerrot und das Orange des Trogs, nicht Fliegenpilzrot; Schirmpilz mit Hut über dem Unterstand und dem Bett bis ein Feld vor sein Fußende, drei Lagen ohne Überlappung, Schuppen auf freien Streifen, alles am Hut `see`, Stiel fest; Busch voll und leer, Tröge voll und leer, Bett, Korb, Funken), `worlds/pilze/mitwachsen-pilze.test.ts` (Zuhause mit Trog, Schale, Schirmpilz; Karte), `worlds/pilze/mitwachsen-pilze-plan.test.ts` (Büsche in den Plätzen), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D: Schirmpilz, Trog, Schale, Busch; Pflücken legt Walderdbeeren in den Korb). Bilder (2D und 3D, am Bett, weit weg neun Felder westlich mit dem Hut im Blick, am Busch voll und leer, Tröge voll) liegen außerhalb des Repos neben dem Worktree (`pilz-pz3-bilder/`).
