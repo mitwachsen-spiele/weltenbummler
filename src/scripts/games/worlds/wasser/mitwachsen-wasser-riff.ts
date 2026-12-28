@@ -51,15 +51,6 @@ export function crestAt(v: number): number {
   return south + (north - south) * t * t * (3 - 2 * t);
 }
 
-/** Reihen (auch schräg) bis zum nächsten Feld der Wasserwelt, auf dem man steht, höchstens `DEEP` + 1 */
-function depthOf(world: RiffWorld, x: number, y: number): number {
-  for (let d = 1; d <= DEEP; d++)
-    for (let dy = -d; dy <= d; dy++)
-      for (let dx = -d; dx <= d; dx++)
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === d && standsIn(world, x + dx, y + dy)) return d;
-  return DEEP + 1;
-}
-
 /** Steht man auf dem Feld (x, y) der Wasserwelt? */
 export const standsIn = (world: RiffWorld, x: number, y: number) =>
   standable(world.cell(x, y)) && world.realm(x, y) === 'wasser';
@@ -79,7 +70,7 @@ export const frontOf = (world: RiffWorld, x: number, y: number) =>
 export function riffHeightAt(world: RiffWorld, c: Cell, x: number, y: number, v: number): number {
   const { foot, bump, slope } = WASSER.riff;
   const crest = crestAt(v);
-  const d = depthOf(world, x, y);
+  const d = wall.depthOf((px, py) => standsIn(world, px, py), x, y, DEEP);
   const base = d <= 1 ? foot : d === 2 ? (foot + crest) / 2 : crest;
   let h = base + bump * ((hash(235, x, y, 2) % 8) / 7);
   const s = frontOf(world, x, y);
@@ -102,16 +93,7 @@ export function riffHeights(
     realm: (x, y) => (realm.has(key(x, y)) ? 'wasser' : 'draussen'),
   };
   const south = WASSER.centre[1] - WASSER.shape.ry;
-  const out: [string, Cell][] = [];
-  for (const k of realm) {
-    const c = map.get(k);
-    if (!c || !isRiff(c)) continue;
-    const [x, y] = k.split(',').map(Number) as [number, number];
-    const v = planOf(x, y)?.[1] ?? south;
-    out.push([k, { ...c, note: Math.round(riffHeightAt(world, c, x, y, v) * 10) }]);
-  }
-  for (const [k, c] of out) map.set(k, c);
-  return out.length;
+  return wall.wallNotes(map, realm, 'riff', (c, x, y) => riffHeightAt(world, c, x, y, planOf(x, y)?.[1] ?? south));
 }
 
 /** Ein Feld außerhalb der Karte: fest, nichts darauf */

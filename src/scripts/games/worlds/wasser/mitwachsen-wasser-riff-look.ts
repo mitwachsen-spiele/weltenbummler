@@ -18,6 +18,7 @@ import { hash } from '../../../../lib/games/rng';
 import { WASSER, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
+import { SIDES, sideStrip } from '../../mitwachsen-wall';
 import { frontOf, riffHeight, standsIn, type RiffWorld } from './mitwachsen-wasser-riff';
 
 const STEIN: Fine = {};
@@ -54,14 +55,6 @@ export const RIFF_MASS = {
   ],
 } as const;
 
-/** Seiten eines Felds: Norden (y − 1), Osten, Süden, Westen */
-const SIDES = [
-  [0, -1],
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-] as const;
-
 /**
  * Ist die Seite des Felsens bei (x, y) zum Nachbarn (x + dx, y + dy) offen: dort ein Feld der Wasserwelt, auf dem man
  * steht (`stand`), oder Wasser ihres Sees (`water`)? Zur Landschaft draußen hin ist nichts offen
@@ -75,18 +68,6 @@ export function openSide(world: RiffWorld, x: number, y: number, dx: number, dy:
 /** Offene Seiten (Norden, Osten, Süden, Westen; `openSide`) */
 export const openSides = (world: RiffWorld, x: number, y: number) =>
   SIDES.map(([dx, dy]) => openSide(world, x, y, dx, dy));
-
-/**
- * Ein Streifen an der Seite `i` (`SIDES`) des Felds (x, y): `depth` tief ins Feld, von `from` bis `to` längs der Kante,
- * auf der Höhe `z`, `h` hoch
- */
-function strip(x: number, y: number, i: number, depth: number, from: number, to: number, z: number, h: number) {
-  const len = to - from;
-  if (i === 0) return [x + from, y, z, len, depth, h] as const;
-  if (i === 2) return [x + from, y + 1 - depth, z, len, depth, h] as const;
-  if (i === 1) return [x + 1 - depth, y + from, z, depth, len, h] as const;
-  return [x, y + from, z, depth, len, h] as const;
-}
 
 /**
  * Schaumflocken auf dem nassen Fuß an der Seite `i`: zwei bis drei kurze, weiße Flocken an der Kante, je Feld anders
@@ -103,11 +84,11 @@ function foamBoxes(c: Cell, x: number, y: number, i: number, see: Box[8], stein:
     const from = Math.min(1 - len - 0.03, 0.04 + k * (0.94 / count) + ((m >>> 3) % 4) * 0.03);
     const depth = 0.05 + ((m >>> 6) % 4) * 0.02;
     const h = 0.05 + ((m >>> 9) % 3) * 0.02;
-    const [bx, by, bz, w, d, fh] = strip(x, y, i, depth, from, from + len, z, h);
+    const [bx, by, bz, w, d, fh] = sideStrip(x, y, i, depth, from, from + len, z, h);
     out.push([bx, by, bz, w, d, fh, C.schaum, C.schaum, see, stein]);
     if ((m >>> 12) % 2) {
       const at = from + len * (0.3 + ((m >>> 13) % 3) * 0.15);
-      const [qx, qy, qz, qw, qd, qh] = strip(x, y, i, 0.05, at, at + 0.06, z + h, 0.05);
+      const [qx, qy, qz, qw, qd, qh] = sideStrip(x, y, i, 0.05, at, at + 0.06, z + h, 0.05);
       out.push([qx, qy, qz, qw, qd, qh, C.schaum, C.schaum, see, stein]);
     }
   }
@@ -182,7 +163,7 @@ export function riffBoxes(c: Cell, x: number, y: number, open: readonly ('stand'
   // an jeder offenen Seite der nasse, dunkle Fuß mit Schaum darauf
   open.forEach((o, i) => {
     if (!o) return;
-    const [bx, by, bz, w, d, h] = strip(x, y, i, wet, 0, 1, c.h, wetH);
+    const [bx, by, bz, w, d, h] = sideStrip(x, y, i, wet, 0, 1, c.h, wetH);
     out.push([bx, by, bz, w, d, h, C.riffNass[0], C.riffNass[1], undefined, stein]);
     out.push(...foamBoxes(c, x, y, i, undefined, stein));
   });

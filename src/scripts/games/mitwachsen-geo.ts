@@ -110,7 +110,8 @@ const PAL_SNOW: Palette = {
 // dunkler Basalt wie in 2D (`BASALT` in mitwachsen-ground-2d.ts; seit #137 Aufgabe 3 „Feuer“ statt Schokobraun)
 const PAL_BASALT: Palette = { S: [['#4a4446', 1]], s: [['#3a3537', 1]], r: [['#585153', 1]] };
 const PAL_CLOUD: Palette = { D: [['#fbfdff', 1]], d: [['#e6eef7', 1]], e: [['#ffffff', 1]] };
-const PAL_MOSS: Palette = {
+/** Moos (Boden des Pilzwalds und der Landschaft hinter dem Pilztor); exportiert für den Kontrast-Test des Pilzwalls (#298 PZ2) */
+export const PAL_MOSS: Palette = {
   G: [['#8a76cc', 1]],
   g: [['#7462b4', 1]],
   l: [['#a594e3', 1]],

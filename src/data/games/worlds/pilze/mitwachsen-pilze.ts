@@ -93,23 +93,57 @@ export const PILZE = {
   },
   /** Platz des Klangsteins des Pilztors (zweite Fassung der Tor-Geschichte, PZ11): am Vorplatz gleich hinter der Mündung */
   gateStone: [4, -35] as Spot,
+  // ——— Pilzwall am Rand (PZ2, worlds/pilze/mitwachsen-pilzwall.ts und mitwachsen-pilzwall-look.ts) ———
+  /**
+   * Der Pilzwall (Konzept, Teil B „Rand“: „Riesenpilze, Stiel an Stiel, die Hüte überlappen wie ein Dach. Davor eine
+   * niedrige Moosbank“). Höhen in Blöcken über dem Boden, bis zur Oberkante des Huts. `foot`: die innerste Reihe liegt
+   * mindestens so hoch über jedem Feld, auf dem man steht (Regel am Rand, wie Sandberge und Riff); dort stehen die Pilze
+   * `inner` hoch, dahinter steigt es zum Kamm (`south` am Tor und bis zur Mitte, nach Norden weich bis `north`: dort ist
+   * der Pilzwall am tiefsten und die Hüte überlappen am meisten); je Feld bis `bump` höher (kein Pilz wie der andere).
+   * Vor einem Feld, auf dem man steht (bis `front` Reihen in seiner Spalte nach Norden; die Kamera schaut aus Süden),
+   * steigt er nur so steil wie die Sichtlinie in 2D (`foot` + `slope` je Reihe). `bank`, `bankDepth`: die niedrige
+   * Moosbank an jeder Seite zu einem Feld, auf dem man steht (hoch, tief ins Feld); `cap`: so hoch ist ein Hut (drei
+   * gestufte Lagen); `stalk`: so breit ist ein Stiel
+   */
+  wall: {
+    foot: 2,
+    inner: 2.3,
+    south: 3.2,
+    north: 4.4,
+    bump: 0.8,
+    slope: 1.1,
+    front: 6,
+    bank: 0.45,
+    bankDepth: 0.3,
+    cap: 0.8,
+    stalk: 0.4,
+  },
 } as const;
 
 /** Kennung eines Platzes im Pilzwald (`PILZE.places`) */
 export type PilzPlace = keyof typeof PILZE.places;
 
 /**
- * Farben des Pilzwalds, Platzhalter bis zu ihren Lieferungen (Konzept, Teil „Farben“: lila Moos, Hüte in Rot, Blau und
- * Orange; Gold nur für Aktion): der Pilzwall am Rand als Moosbank mit hellem Stiel und blauem Hut (`wall`, `stalk`,
- * `cap`; PZ2 baut Riesenpilze, Moosbank und Kontrast), der Stiel des Weltenpilzes (`stem`, PZ5). Je [Seite, oben]. Oben
- * gleich der Karte (`PILZE_MAP` in mitwachsen-map.ts, Test)
+ * Farben des Pilzwalds (Konzept, Teil „Farben“: lila Moos, Hüte in Rot, Blau und Orange; Gold nur für Aktion). Je
+ * [Seite, oben]. Der Pilzwall (PZ2): die niedrige Moosbank (`bank`, dunkles Lila wie Moos im Schatten der Hüte; sie
+ * trägt den Kontrast 3 : 1 zu Moos und Erdpfad, Test), Stiele (`stalk`, Konzept „Stiele #f3efe6 / #e6dccb“) und Hüte in
+ * drei Farben (`hut`: Rot, Blau, Orange zum Rot hin; die Kuppe oben `kuppe`, beim roten Hut cremeweiß wie ein großer
+ * Tupfen). Der Stiel des Weltenpilzes (`stem`, Platzhalter bis PZ5). Auf der Karte der Pilzwall im Ton der Moosbank
+ * (`PILZE_MAP` in mitwachsen-map.ts, Test)
  */
 export const PILZE_COLORS = {
-  wall: ['#5a4690', '#7a64b8'] as const,
-  stalk: ['#d8cfc0', '#f3efe6'] as const,
-  cap: ['#3f6fc4', '#4f7fd6'] as const,
+  bank: ['#1c1428', '#241a38'] as const,
+  stalk: ['#e6dccb', '#f3efe6'] as const,
+  hut: {
+    rot: { cap: ['#c8323a', '#d4434a'] as const, kuppe: ['#c8323a', '#f3efe6'] as const },
+    blau: { cap: ['#4f7fd6', '#5b8be0'] as const, kuppe: ['#4f7fd6', '#86aee8'] as const },
+    orange: { cap: ['#e2702e', '#e97f3e'] as const, kuppe: ['#e2702e', '#f3a676'] as const },
+  },
   stem: ['#d8cfc0', '#f3efe6'] as const,
 };
+
+/** Hutfarbe eines Riesenpilzes */
+export type HutFarbe = keyof typeof PILZE_COLORS.hut;
 
 /**
  * Der Raum des Pilzwalds (`Region.room` der Gegend `pilze`): Fläche und Pilzwall, Halbachsen 37 × 42, Abstand 2 (Test

@@ -3179,7 +3179,7 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
 
 // Der Pilzwald (#298 PZ1, Plan docs/games/pilzwelt.md), hinter `PILZ_LIVE`; der Test geht über den Entwickler-Schalter
 // `?entwickler=pilze`: Die Figur wacht im Pilzbett am Vorplatz auf, auf dem Moos; Hauptweg und Ringweg aus Erdpfad, der
-// Tauteich, der Stiel des Weltenpilzes und der Pilzwall (Platzhalter) werden in 2D und 3D ohne Fehler gezeichnet; gegen
+// Tauteich, der Stiel des Weltenpilzes und der Pilzwall (seit PZ2 Riesenpilze mit Moosbank) werden in 2D und 3D ohne Fehler gezeichnet; gegen
 // Tauteich, Weltenpilz und Pilzwall bleibt sie stehen; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
 test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);

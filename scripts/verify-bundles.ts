@@ -376,15 +376,16 @@ export const RULES: Rule[] = [
     parts: [
       // Pilzwald hinter dem Pilztor (Plan docs/games/pilzwelt.md, #298), PZ0 die Pilz-Probe für die Bildrate (mit
       // `?entwickler=pilze&probe=…`), PZ1 der Grundriss (Vorplatz, Hauptweg und Ringweg, Stiel des Weltenpilzes,
-      // Tauteich, Zonen) mit Platzhaltern im Bild; hinter `PILZ_LIVE`, bis PZ11 nur per Entwickler-Schalter geholt
+      // Tauteich, Zonen) mit Platzhaltern im Bild, PZ2 der Pilzwall (Riesenpilze mit Moosbank, Höhe und Hutfarbe beim
+      // Bau, Bild in 2D und 3D); hinter `PILZ_LIVE`, bis PZ11 nur per Entwickler-Schalter geholt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 7,9 KB (8 047 Bytes, 28.12.2026, PZ1: der Grundriss; über der Grenze von 2,3 KB aus PZ0, dort 2 067
-    // Bytes): Grenze nach gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder
-    // Lieferung nach der Regel)
-    budget: 8.7 * 1024,
+    // Gemessen 11,2 KB (11 448 Bytes, 28.12.2026, PZ2: der Pilzwall; über der Grenze von 8,7 KB aus PZ1, dort 8 047
+    // Bytes, in PZ0 2 067): Grenze nach gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald
+    // wächst mit jeder Lieferung nach der Regel)
+    budget: 12.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
