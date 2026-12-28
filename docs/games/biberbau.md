@@ -286,7 +286,7 @@ Was die Zahlen sagen: In 2D bleibt jede Stelle bei vollen 60 Bildern (gut 1 ms j
 
 ### Vorab-Speicher und Bundle
 
-- **Vorab-Speicher:** ohne Three.js 1 933,9 KiB von 2 057,9 KiB Budget (6,0 % Luft, nach dem Rebase auf den Pilzwald), die Grenze bleibt (`PRECACHE_BUDGET` wird erst unter 3 % Luft angehoben).
+- **Vorab-Speicher:** ohne Three.js 1 940,6 KiB von 2 057,9 KiB Budget (5,7 % Luft, nach dem Rebase auf den Grundriss des Pilzwalds), die Grenze bleibt (`PRECACHE_BUDGET` wird erst unter 3 % Luft angehoben).
 - **Bundle-Gate:** „Welt-Paket Wald“ 165,1 KB von 166,5 KB (0,8 % Luft, die Damm-Aufgabe mit Regeln, Bild und Tönen gut 7 KB; die Hub-Seite rechnete mit 15 bis 25 KB), nach der Regel gemessen + 10 % auf 181,6 KB. „Welt-Paket Biberbau“ 96,8 KB von 104,5 KB, Grenze bleibt.
 
 ### Alle Töne im Biberbau
