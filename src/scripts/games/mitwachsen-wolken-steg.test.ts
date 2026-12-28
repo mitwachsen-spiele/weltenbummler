@@ -110,8 +110,15 @@ describe('Steg zur Wolkenwelt (U4 #48)', () => {
     expect(r.room).toEqual(WOLKEN_ROOM);
     expect(WOLKEN_ROOM.ry).toBe(WOLKEN.shape.ry + WOLKEN.margin);
     // seit Aufgabe 15 von #96 rückt auch die Lava-Welt neben ihren Gang, seit #147 (Aufgabe 1) die Wald-Welt, seit #217
-    // (Aufgabe 0) die Wüstenwelt
-    expect(REGIONS.filter((g) => g.aside).map((g) => g.id)).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']); // seit #235 W0
+    // (Aufgabe 0) die Wüstenwelt, seit #235 W0 die Wasserwelt, seit #298 PZ0 der Pilzwald
+    expect(REGIONS.filter((g) => g.aside).map((g) => g.id)).toEqual([
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'wasser',
+      'pilze',
+    ]);
   });
 });
 

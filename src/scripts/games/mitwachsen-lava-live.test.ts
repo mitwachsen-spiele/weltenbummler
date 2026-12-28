@@ -30,7 +30,7 @@ const OPEN: GateId[] = ['eis', 'hoehle', 'wolken'];
 describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
   it('ist an, wie der Schalter der Wolkenwelt; der Blick hinein ändert daran nichts', () => {
     // seit #147 Aufgabe 0 die Wald-Welt, seit #217 Aufgabe 0 die Wüste, seit #235 W0 die Wasserwelt (aus)
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze']);
     expect(LAVA_LIVE).toBe(true);
     expect(liveOn('lava')).toBe(true);
     tryLive('lava', false);
@@ -59,6 +59,7 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
       'wolkenschloss', // #255 X5b: das Wolkenschloss, eine Gegend in der Wolkenwelt an der Stelle weit weg
       'biberbau', // #255 X6b: der Biberbau, eine Gegend in der Wald-Welt an der Stelle weit weg
       'wasser', // seit #235 W0
+      'pilze', // seit #298 PZ0
       'hoehle',
     ]); // seit #217 Aufgabe 0 mit der Wüste, seit #234 P3 mit der Pyramide von innen
   });

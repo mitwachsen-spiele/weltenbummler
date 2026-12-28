@@ -7,17 +7,18 @@
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
 // `SAND_LIVE`, seit Aufgabe 14 („Messung und Freischalten“, 25.12.2026) an; er bleibt wie die anderen. Die Wasserwelt
 // (Plan docs/games/wasserwelt.md, Tracking #235): `WASSER_LIVE`, seit W12 („Messen und Schalter an“, 28.12.2026) an; er
-// bleibt wie die anderen. Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
+// bleibt wie die anderen. Der Pilzwald (Plan docs/games/pilzwelt.md, Tracking #298): `PILZ_LIVE`, aus bis PZ15
+// („Schalter an“, nur nach dem Wort des Vaters). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
 // P11 („Freischalten“, 26.12.2026) an, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
 // Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
 // hinter `WEGWEISER_LIVE`, aus. Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“, „Die
-// Wald-Welt“, „Die Wüstenwelt“ und „Die Wasserwelt“)
+// Wald-Welt“, „Die Wüstenwelt“, „Die Wasserwelt“ und „Der Pilzwald“)
 
 /** Die Welten hinter einem Schalter, in der Reihe, in der sie aufgehen */
-export const LIVE_IDS = ['wolken', 'lava', 'wald', 'sand', 'wasser'] as const;
+export const LIVE_IDS = ['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze'] as const;
 export type LiveId = (typeof LIVE_IDS)[number];
 
 /**
@@ -57,18 +58,26 @@ export const SAND_LIVE: boolean = true;
  * `mitwachsen-wasser-live.test.ts`, seitdem mit neuem Abdruck)
  */
 export const WASSER_LIVE: boolean = true;
+/**
+ * Freigabe des Pilzwalds (#298, die achte und letzte Welt), aus bis PZ15 („Schalter an“, nur nach dem Wort des Vaters):
+ * Ihre Gegend hat dann keinen Platz (`roomOf`), das Pilztor geht nie auf, und die Welt des Kindes bleibt Feld für Feld,
+ * wie sie ist (Abdruck-Test `mitwachsen-pilz-live.test.ts`). Nur der Entwickler-Schalter (`?entwickler=pilze`) schaltet
+ * ihn für eine Seite an
+ */
+export const PILZ_LIVE: boolean = false;
 const LIVE: Readonly<Record<LiveId, boolean>> = {
   wolken: WOLKEN_LIVE,
   lava: LAVA_LIVE,
   wald: WALD_LIVE,
   sand: SAND_LIVE,
   wasser: WASSER_LIVE,
+  pilze: PILZ_LIVE,
 };
 const tried = new Set<LiveId>(); // Blick hinein: diese Welten nur für diese Seite an (Entwickler-Schalter)
 const held = new Set<LiveId>(); // nur Tests: diese Welten zum Vergleich aus, auch wenn freigeschaltet (`withoutLive`)
 
 /**
- * Ist die Welt `id` an? Freigeschaltet (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`, `SAND_LIVE`, `WASSER_LIVE`) oder im Blick hinein (`tryLive`, nur der
+ * Ist die Welt `id` an? Freigeschaltet (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`, `SAND_LIVE`, `WASSER_LIVE`, `PILZ_LIVE`) oder im Blick hinein (`tryLive`, nur der
  * Entwickler-Schalter `?entwickler=<welt>`, nichts wird gespeichert); nie, während ein Test sie zurückhält (`withoutLive`)
  */
 export const liveOn = (id: LiveId): boolean => !held.has(id) && (LIVE[id] || tried.has(id));

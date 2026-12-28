@@ -108,14 +108,14 @@ describe('Gemeinsame Fahrt der Öffnung von jedem Bett (#235 W10a)', () => {
     expect(tor.seatAt(w, 'wolken')).toEqual(tor.footSeat(w));
   });
 
-  it('das Muschelboot (W10b) wartet an allen Betten vor der Wasserwelt, sie steht seit W0 zuletzt in `BED_ORDER`', () => {
-    // seit W0 ist `wasser` eine Gegend (`RegionId`) und steht zuletzt in `BED_ORDER`: Das Muschelboot bekommt ohne
-    // Änderung an `torOf` alle Betten davor, die Wüste eingeschlossen
+  it('das Muschelboot (W10b) wartet an allen Betten vor der Wasserwelt, nach ihr steht nur der Pilzwald in `BED_ORDER`', () => {
+    // seit W0 ist `wasser` eine Gegend (`RegionId`) in `BED_ORDER`, seit #298 PZ0 steht dahinter nur noch `pilze`: Das
+    // Muschelboot bekommt ohne Änderung an `torOf` alle Betten davor, die Wüste eingeschlossen
     const ground = groundOf({ gate: 'wasser', region: 'wasser', soft: SOFT, width: WIDTH, box: BOX });
     expect(ground.realms).toEqual(['lichtung', 'wasser']);
     const tor = torOf({ ground, spec: SEGLER_SPEC, ease: EASE });
-    expect(BED_ORDER.at(-1)).toBe('wasser');
-    expect(tor.beds).toEqual(BED_ORDER.slice(0, -1));
+    expect(BED_ORDER.slice(-2)).toEqual(['wasser', 'pilze']);
+    expect(tor.beds).toEqual(BED_ORDER.slice(0, -2));
     expect(tor.beds).toContain('sand');
   });
 

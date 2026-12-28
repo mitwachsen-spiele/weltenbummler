@@ -12,9 +12,9 @@
 // Ergebnis als Tabelle in Markdown für den Plan. Die Quellen lädt Vite (`runnerImport`), wie Vitest sie lädt. Jede
 // Variante rechnet in einem eigenen Prozess (beide zugleich): Der Kern merkt sich die Lage neben dem Gang je Lage der
 // Tore und Stand der Schalter (`asides` in mitwachsen-world.ts), nicht je Größe des Raums; in einem Prozess bekäme die
-// zweite Variante die Lage der ersten.
-import { spawn } from 'node:child_process';
+// zweite Variante die Lage der ersten. Geteiltes Werkzeug: scripts/measure-platz-kit.ts.
 import { runnerImport } from 'vite';
+import { chunksOf, changed, child, de, gangEnd, median, steps } from './measure-platz-kit.ts';
 
 type Variant = 'fläche' | 'ohne';
 type Row = {
@@ -45,18 +45,6 @@ async function scan(v: Variant, from: number, to: number) {
       room: { rx: WASSER.plain.rx, ry: WASSER.plain.ry, gap: WASSER.gap },
       south: WASSER.plain.centre[1] - WASSER.shape.ry - WASSER.rim.south,
     },
-  };
-  const gangEnd = (w: World): [number, number] => {
-    const g = w.gates.get('hoehle')!;
-    return [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
-  };
-  /** Felder um `c` (± 70), die in `b` anders sind als in `a` */
-  const changed = (a: World, b: World, c: readonly [number, number]) => {
-    let n = 0;
-    for (let x = c[0] - 70; x <= c[0] + 70; x++)
-      for (let y = c[1] - 70; y <= c[1] + 70; y++)
-        n += +(JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y)));
-    return n;
   };
   const walk = (w: World) => tw.stepsNear(w, [...OPEN], gangEnd(w), w.homes.hoehle.bed, 60_000);
 
@@ -95,16 +83,6 @@ async function scan(v: Variant, from: number, to: number) {
   }
   return rows;
 }
-
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
-/** Schritte, ohne Weg „kein Weg“ (`undefined` kommt aus dem JSON als `null`) */
-const steps = (n: number | null | undefined) => (n == null ? 'kein Weg' : String(n));
-/** Zahl auf Deutsch (Komma) */
-const de = (n: number) => String(n).replace('.', ',');
 
 function table(rows: Record<Variant, Row[]>, n: number) {
   const cell = (v: Variant) => {
@@ -146,24 +124,10 @@ function table(rows: Record<Variant, Row[]>, n: number) {
 
 const [FROM, TO] = [Number(process.env.FROM ?? 1), Number(process.env.TO ?? 900)];
 const VARIANT = process.env.WASSER_PLATZ_VARIANT as Variant | undefined;
-const CHUNK = 150;
 
-/**
- * Eine Variante für die Seeds `from` … `to` in einem eigenen Prozess messen: dieses Skript mit `WASSER_PLATZ_VARIANT`,
- * Zeilen als JSON
- */
-const child = (v: Variant, from: number, to: number) =>
-  new Promise<Row[]>((done, fail) => {
-    const p = spawn(process.execPath, [import.meta.filename], {
-      env: { ...process.env, WASSER_PLATZ_VARIANT: v, FROM: String(from), TO: String(to) },
-      stdio: ['ignore', 'pipe', 'inherit'],
-    });
-    let out = '';
-    p.stdout.on('data', (d: Buffer) => (out += d.toString()));
-    p.on('exit', (code, signal) =>
-      code === 0 ? done(JSON.parse(out) as Row[]) : fail(new Error(`${v}: ${code ?? signal}`)),
-    );
-  });
+/** Eine Variante für die Seeds `from` … `to` in einem eigenen Prozess messen (dieses Skript mit `WASSER_PLATZ_VARIANT`) */
+const variant = (v: Variant, from: number, to: number) =>
+  child<Row[]>(import.meta.filename, { WASSER_PLATZ_VARIANT: v, FROM: String(from), TO: String(to) }, v);
 
 if (process.env.WASSER_PLATZ_SCAN && VARIANT) {
   // im Lauf unter Vite: messen und das Ergebnis zurückgeben
@@ -175,9 +139,8 @@ if (process.env.WASSER_PLATZ_SCAN && VARIANT) {
 } else {
   // je 150 Seeds ein frischer Prozess je Variante: Der Speicher eines Laufs über alle 900 wächst zu weit
   const rows: Record<Variant, Row[]> = { fläche: [], ohne: [] };
-  for (let from = FROM; from <= TO; from += CHUNK) {
-    const to = Math.min(TO, from + CHUNK - 1);
-    const [a, b] = await Promise.all([child('fläche', from, to), child('ohne', from, to)]);
+  for (const [from, to] of chunksOf(FROM, TO)) {
+    const [a, b] = await Promise.all([variant('fläche', from, to), variant('ohne', from, to)]);
     rows.fläche.push(...a);
     rows.ohne.push(...b);
   }

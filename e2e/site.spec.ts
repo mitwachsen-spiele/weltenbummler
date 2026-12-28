@@ -33,6 +33,8 @@ test('Wege zur Homepage: Menü des Spiels und Datenschutz im Hinweis für Eltern
   await gotoGame(page);
   await expect(page.locator('a.mw-link')).toHaveAttribute('href', HOME);
   await expect(page.locator('.mw-store a').first()).toHaveAttribute('href', `${HOME}datenschutz/`);
+  // mit Leerzeichen vor dem Link (bis 28.12.2026 stand dort „in derDatenschutzerklärung“)
+  await expect(page.locator('p.mw-store')).toContainText('Mehr dazu in der Datenschutzerklärung.');
 });
 
 test('Unbekannte Adresse zeigt die 404-Seite, ohne Fehler, mit Weg zurück zum Spiel', async ({ page }) => {

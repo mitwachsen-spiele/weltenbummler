@@ -4,7 +4,7 @@ import { HOMES } from './mitwachsen-homes';
 import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
-  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Garten oben, Wasserwelt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
+  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Garten oben, Wasserwelt, Pilzwald, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
     expect(REGION_IDS).toEqual([
       'lichtung',
       'eis',
@@ -19,6 +19,7 @@ describe('Gegenden und Tore', () => {
       'wolkenschloss',
       'biberbau',
       'wasser',
+      'pilze', // seit #298 PZ0
       'hoehle',
     ]);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
@@ -40,8 +41,9 @@ describe('Gegenden und Tore', () => {
       ['wolkenschloss', 'wolken', undefined], // das Wolkenschloss (#255 X5b): an der Stelle weit weg, hinter dem Wolkentor
       ['biberbau', 'wald', undefined], // der Biberbau (#255 X6b): an der Stelle weit weg, hinter dem Waldtor
     ]);
-    // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)
-    expect(regionBehind('pilze')).toBeUndefined();
+    // seit #298 PZ0 liegt hinter jedem großen Tor eine Gegend (der Pilzwald zuletzt); hinter den Toren der Lichtung
+    // stehen nur Welten (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)
+    expect(GATES.filter((g) => g.region === 'lichtung').every((g) => regionBehind(g.id)?.id === g.id)).toBe(true);
   });
 
   it('Kennungen mit der Höhlenwelt ergeben die Art und gehören zu ihr', () => {

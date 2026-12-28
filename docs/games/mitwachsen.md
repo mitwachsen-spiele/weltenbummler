@@ -176,6 +176,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Aussehen:** Lila Moos, Riesenpilze mit roten, blauen und orangen Hüten, viele kleine Pilze.
 - **Tiere (Ideen):** Schnecke, Glühwürmchen, Igel, Maus.
 - **Portal-Plattform:** Pilzteller mit lila Moos, Mini-Pilze in den Ecken; Bild: Fliegenpilz.
+- **Geplant (27.12.2026, alles wie empfohlen, #298):** Der Pilzwald kommt als **achte und letzte Welt, nach der Wasserwelt**: Riesenpilze in Rot, Blau und Orange auf lila Moos, in der Mitte der Weltenpilz mit Rampe, Hutrutsche und Pilzkarussell; Schnecke Schnirkel bringt das Blattwägelchen, am Pilztor der blaue Pilzhut; acht Arten (Kristallschnecke, Spitzmaus, Marienkäfer, Rotkehlchen, Kröte, Hirschkäfer, Hütchen, Pustling), Futter Walderdbeeren, nie Pilze; zum Schluss der Rückblick auf dem Weltenpilz und das Fest auf der Lichtung mit der Wimpelkette; Geheimort Lichternetz. Plan mit Lieferungen PZ0–PZ15 und Messungen: [pilzwelt.md](pilzwelt.md). Die Ideen oben gelten nur, wo der Plan nichts anderes sagt (Glühwürmchen, Igel und Maus wohnen schon anderswo).
 
 ### Höhlenwelt
 

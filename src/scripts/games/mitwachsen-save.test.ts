@@ -64,10 +64,10 @@ describe('Welten speichern', () => {
     const store = memoryStore();
     saveWorld(store, newWorld('a', 1, 'Erste'));
     saveWorld(store, newWorld('b', 2, 'Zweite'));
-    saveWorld(store, { ...newWorld('a', 1, 'Erste'), worldName: 'Umbenannt', figureName: 'Mo' });
+    saveWorld(store, { ...newWorld('a', 1, 'Erste'), worldName: 'Umbenannt', figureName: 'Fluppo' });
     const index = loadIndex(store);
     expect(index.worlds.map((w) => [w.id, w.worldName, w.figureName])).toEqual([
-      ['a', 'Umbenannt', 'Mo'],
+      ['a', 'Umbenannt', 'Fluppo'],
       ['b', 'Zweite', DEFAULT_FIGURE],
     ]);
     expect(index.current).toBe('a');

@@ -1,0 +1,29 @@
+// Welt-Paket des Pilzwalds: einziger Einstieg (`import('./worlds/pilze')`). Alles, was nur der Pilzwald braucht, kommt
+// von hier. PZ0 des Plans docs/games/pilzwelt.md (Platz und Schalter, #298): noch ohne eigene Welt (Grundriss ab PZ1;
+// bis dahin steht hinter dem Pilztor, was ohne Paket dort steht), nur die Paketzeile im Bundle-Gate und die Pilz-Probe
+// für die Bildrate (mitwachsen-pilze-probe.ts, nur mit `?entwickler=pilze&probe=…`). Hinter dem Schalter `PILZ_LIVE`
+// (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
+// keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
+// dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`
+// (Name aus astro.config.mjs), gemessen mit eigener Grenze (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt
+// erst, wenn die 3D-Ansicht ihn will (`view3d`): `_astro/welt-pilze-3d.<hash>.js`, ebenfalls mit eigener Grenze.
+// Muster: das Paket der Wasserwelt in W0 (#235).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
+
+import type { GuideRules } from '../../mitwachsen-guide';
+import type { HeraldRules } from '../../mitwachsen-herald';
+import type { WorldPack } from '../../mitwachsen-pack-types';
+import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
+import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
+import type { View2D } from '../../mitwachsen-view';
+import type { View3D } from '../../mitwachsen-view-3d';
+import { probeOf } from './mitwachsen-pilze-probe';
+import { viewWith } from './view-2d';
+
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
+  id: 'pilze',
+  gate: 'pilze',
+  view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
+  view3d: () => import('./view-3d').then((m) => m.view3d),
+};

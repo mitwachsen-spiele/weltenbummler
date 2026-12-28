@@ -65,7 +65,11 @@
 // Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`,
 // `wald`, `sand`, sonst die Lichtung), daneben wartet am Morgen das Muschelboot mit den drei Ottern (am Wolkenbett am
 // Fuß der Treppe, Glitzi fliegt hin); mit `&abend=1` kamen sie schlafend. Mit `&probe=see` oder `glanz` zeichnet ihr
-// Paket die See-Probe rund um die Figur (worlds/wasser/mitwachsen-wasser-probe.ts).
+// Paket die See-Probe rund um die Figur (worlds/wasser/mitwachsen-wasser-probe.ts). Der Pilzwald (`pilze`, hinter
+// `PILZ_LIVE`, #298, aus bis PZ15): schaltet seinen Schalter an (`livesIn`, `tryLive`), holt sein Paket und speichert
+// nichts; bis PZ1 hat er keine Welt und kein Bett: Hinter dem Pilztor liegt sein Platz (ohne Paket-Welt eine Klippe),
+// die Figur wacht im Bett der Lichtung auf, das Pilztor bleibt zu (Schlüssel erst mit PZ11). Mit `&probe=pilze` oder
+// `dicht` zeichnet sein Paket die Pilz-Probe rund um die Figur (worlds/pilze/mitwachsen-pilze-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';
@@ -208,9 +212,9 @@ const WITH: Partial<Record<PackId, readonly PackId[]>> = { bahn: ['hoehle', 'fah
 /**
  * Bett, in dem die Figur mit diesem Paket aufwacht: die Grubenbahn im Höhlenbett, die Pakete ohne Welt in keinem eigenen
  * (die Wüste seit Aufgabe 2 von #217 im Zeltbett ihrer Oase, die Wasserwelt seit W1 von #235 im Bett am Pfahlhaus, wie
- * jede Welt in ihrem)
+ * jede Welt in ihrem; der Pilzwald hat bis PZ1 von #298 noch keine Welt und bis PZ3 kein Pilzbett)
  */
-const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null, grube: 'hoehle' };
+const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null, grube: 'hoehle', pilze: null };
 
 /** Was der Entwickler-Schalter will: welche Pakete er holt (leer: kein Schalter) und in welchem Bett die Figur aufwacht */
 export type Glimpse = { packs: PackId[]; home: RegionId | null };

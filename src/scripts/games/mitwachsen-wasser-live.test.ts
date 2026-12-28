@@ -108,7 +108,7 @@ const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
 
 describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
   it('ist an, wie die Schalter der Welten davor; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze']);
     expect(WASSER_LIVE).toBe(true);
     expect(liveOn('wasser')).toBe(true);
     tryLive('wasser', false);
@@ -145,6 +145,7 @@ describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
       'wolkenschloss',
       'biberbau',
       'wasser',
+      'pilze', // seit #298 PZ0
       'hoehle',
     ]);
     const wasser = REGIONS.find((r) => r.id === 'wasser') as Region;
@@ -183,11 +184,11 @@ describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
 
 describe('Auslöser der späten Welten mit der Wasserwelt (`OPENING`)', () => {
   it('kein früherer Bote fragt nach Arten der Wasserwelt; für die Otter (W11) zählt jede Welt außer ihr', () => {
-    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
-    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand', 'wasser']);
-    expect(OPENING.wald).toEqual(['wald', 'sand', 'wasser']);
-    expect(OPENING.sand).toEqual(['sand', 'wasser']);
-    expect(OPENING.wasser).toEqual(['wasser']);
+    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze']);
+    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand', 'wasser', 'pilze']);
+    expect(OPENING.wald).toEqual(['wald', 'sand', 'wasser', 'pilze']);
+    expect(OPENING.sand).toEqual(['sand', 'wasser', 'pilze']);
+    expect(OPENING.wasser).toEqual(['wasser', 'pilze']);
     expect(allMet({ openGates: OPEN, met: ALL_MET }, OPENING.wasser)).toBe(true);
   });
 });
