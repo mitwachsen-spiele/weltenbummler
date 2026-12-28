@@ -11,11 +11,11 @@
 //   mit der Schwanzflosse, öffnet das Maul und lässt eine Blase aufsteigen.
 // - Die Biberkinder (seit Schritt d; Hub-Seite: „zwei Biberkinder im Nest … Die Biberkinder können nicht einschlafen,
 //   weil es durch drei Löcher zieht … die Kinder kuscheln sich ins Nest und schlafen ein“): kleiner als der große Biber,
-//   sitzen im Blätternest, eine Decke aus einem großen Blatt vor dem Bauch. Solange ein Loch offen ist, sind die Augen
-//   offen und sie zappeln sacht (nie im Takt: jedes mit eigener Zeit); mit jedem Loch, das zu ist, liegt die Decke höher,
-//   ab dem zweiten werden die Augen schwer. Ist das letzte zu, schlafen sie: die Augen zu, tiefer im Nest, einander
-//   zugewandt, die Decke bis zum Kinn. Läuft Jonas ins Nest, kichert das Kind auf dieser Hälfte (wach mit offenen Augen,
-//   am Ende im Schlaf).
+//   sitzen im Blätternest, eine Decke aus einem großen grünen Blatt um den Körper. Solange ein Loch offen ist, sind die
+//   Augen offen und sie zappeln sacht (nie im Takt: jedes mit eigener Zeit); mit jedem Loch, das zu ist, liegt die Decke
+//   höher, ab dem zweiten werden die Augen schwer. Ist das letzte zu, schlafen sie: die Augen zu, tiefer im Nest,
+//   einander zugewandt (von oben in 2D dicht beieinander nach vorn, so sieht man die Augen zu), die Decke bis zum Kinn.
+//   Läuft Jonas ins Nest, kichert das Kind auf dieser Hälfte (wach mit offenen Augen, am Ende im Schlaf).
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Zonen 2 und 3 (#255 X6c)“ und „Biberbau: Zone 4 und
 // die Geschichte (#255 X6d)“)
@@ -29,6 +29,8 @@ import type { World } from '../../mitwachsen-world';
 import { BIBERBAU_ARTEN } from './mitwachsen-biberbau-wesen';
 import { FENSTER_GLAS } from './mitwachsen-biberbau-dinge';
 import { geschichteOf, progressOf, waerme, LICHTER } from './mitwachsen-biberbau-geschichte';
+import { NEST } from './mitwachsen-biberbau';
+import { cellsOn } from './mitwachsen-biberbau-teile';
 import { NEST_FORM } from './mitwachsen-biberbau-wohnkessel';
 
 /** Farben des Bibers: warmes Braun, ein hellerer Bauch, der dunkle Schwanz, helle Zähne; kein Gold */
@@ -249,9 +251,12 @@ export function teichfisch(b: BeingShown, world: World, state: State, at: RideAt
 /* ---------- die Biberkinder (seit Schritt d) ---------- */
 
 /** So groß ist ein Biberkind im Vergleich zum großen Biber */
-export const KIND_SCALE = 0.8;
-/** Farbe der Blätterdecke: ein großes Herbstblatt, vorn heller */
-export const DECKE_COLORS = { leaf: '#c4703a', top: '#d48a4a', vein: '#a8502e' } as const;
+export const KIND_SCALE = 0.95;
+/**
+ * Farbe der Blätterdecke: ein großes grünes Blatt, oben heller (grün, damit es sich vom Herbstlaub des Nests abhebt und
+ * man die Decke auch klein im Bild erkennt)
+ */
+export const DECKE_COLORS = { leaf: '#6f9a4a', top: '#8cb860', vein: '#4f7434' } as const;
 /**
  * Wie hoch die Blätterdecke reicht (über dem Nest, Anteil der Höhe des Kinds) nach der Wärme (0 bis 3 Löcher zu): erst
  * über den Füßen, dann bis zum Bauch, bis zur Brust, schlafend bis zum Kinn
@@ -268,14 +273,23 @@ const scaled = (parts: readonly Part[], k: number): Part[] =>
 
 /**
  * Ein Biberkind im Nest, Blick nach vorn: der Körper wie der große Biber, kleiner (`KIND_SCALE`), mit `bob`, `smile` und
- * den Augen `augen`; davor die Blätterdecke bis `decke` (Anteil der Höhe), quer über den Bauch, mit einer Blattader
+ * den Augen `augen`; darum die Blätterdecke bis `decke` (Anteil der Höhe), um den ganzen Körper gelegt, vorn mit einer
+ * Blattader. Mit geschlossenen Augen auch je ein Strich an den Seiten des Kopfs: Schlafend liegen die Kinder einander
+ * zugewandt, man sieht sie dann von der Seite
  */
 export function kindParts(bob: number, smile: boolean, augen: BiberAugen, decke: number): Part[] {
-  const out = scaled(biberParts(bob, smile, augen), KIND_SCALE);
-  const h = BIBER_SIZE.h * KIND_SCALE * decke;
-  const w = BIBER_SIZE.w * KIND_SCALE + 0.12;
-  out.push(bx(0.12, 0, 0, 0.22, w, h, DECKE_COLORS.leaf, DECKE_COLORS.top));
-  out.push(bx(0.235, 0, h * 0.2, 0.01, 0.03, h * 0.75, DECKE_COLORS.vein));
+  const K = KIND_SCALE;
+  const out = scaled(biberParts(bob, smile, augen), K);
+  if (augen === 'zu')
+    for (const [r, face] of [
+      [0.165, 'r'],
+      [-0.165, 'l'],
+    ] as const)
+      out.push([0.1 * K, (r - 0.01) * K, (0.715 + bob) * K, 0.1 * K, 0.02 * K, 0.03 * K, B.eye, B.eye, face]);
+  const h = BIBER_SIZE.h * K * decke;
+  const w = BIBER_SIZE.w * K + 0.12;
+  out.push(bx(0.02, 0, 0, 0.56 * K, w, h, DECKE_COLORS.leaf, DECKE_COLORS.top));
+  out.push(bx(0.02 + 0.28 * K + 0.005, 0, h * 0.2, 0.01, 0.03, h * 0.75, DECKE_COLORS.vein));
   return out;
 }
 
@@ -295,7 +309,7 @@ export function kindPose(
 ): { bob: number; smile: boolean; augen: BiberAugen; decke: number; sink: number } {
   const decke = DECKE_HOCH[schlaf ? 3 : Math.max(0, Math.min(2, w))]!;
   const augen: BiberAugen = schlaf ? 'zu' : w >= 2 ? 'schwer' : 'auf';
-  const sink = schlaf ? 0.08 : 0;
+  const sink = schlaf ? 0.04 : 0;
   if (p !== undefined) {
     if (quiet) return { bob: 0.015, smile: true, augen, decke, sink };
     const hop = [0.03, 0.018, 0.026][Math.min(2, Math.floor(p * 3))]!;
@@ -308,8 +322,33 @@ export function kindPose(
   return { bob: zappel ? 0.02 : 0, smile: false, augen, decke, sink };
 }
 
-/** Wie die Kinder liegen: am Ende einander zugewandt (das linke schaut nach rechts, das rechte nach links), sonst nach vorn */
-const LEAN: Readonly<Record<string, -1 | 1>> = { 'biberkind-1': 1, 'biberkind-2': -1 };
+const NEST_MITTE = new WeakMap<World, readonly [number, number] | null>();
+
+/** Die Mitte des Blätternests auf der Karte (je Welt einmal gerechnet); ohne Nest null */
+function nestMitte(world: World): readonly [number, number] | null {
+  if (NEST_MITTE.has(world)) return NEST_MITTE.get(world)!;
+  const cells = cellsOn(world, NEST);
+  const m = cells.length
+    ? ([
+        cells.reduce((s, c) => s + c[0], 0) / cells.length,
+        cells.reduce((s, c) => s + c[1], 0) / cells.length,
+      ] as const)
+    : null;
+  NEST_MITTE.set(world, m);
+  return m;
+}
+
+/**
+ * Wohin ein Kind am Ende schaut: von der Mitte seiner Hälfte zur Mitte des Nests, dort liegt das andere Kind (so sind
+ * sie einander zugewandt, nie voneinander weg); ohne Nest nach vorn
+ */
+export function towardNest(world: World, cx: number, cy: number, fallback: Dir): Dir {
+  const m = nestMitte(world);
+  if (!m) return fallback;
+  const [dx, dy] = [m[0] - cx, m[1] - cy];
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return fallback;
+  return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
+}
 
 /**
  * Ein Biberkind im Bild: auf seiner Hälfte des Nests, im Blätterlaub (`NEST_FORM.leaves`), nach dem Stand der
@@ -321,22 +360,21 @@ export function biberkind(b: BeingShown, world: World, state: State, at: RideAt)
   const schlaf = st.fertig !== undefined && progressOf(st.fertig, state.tick + at.frac, LICHTER) >= 0.5;
   const p = answerProgress(b, BIBERBAU_ARTEN.biberkind.answer, state, at);
   const pose = kindPose(waerme(st), schlaf, p, quiet, at.now, fishSeed(b.plan.id));
-  const lean = LEAN[b.plan.id] ?? 1;
-  const right = LEFT[LEFT[LEFT[b.plan.dir]]]; // rechts vom Blick
-  const toward: Dir = lean > 0 ? right : LEFT[b.plan.dir];
-  const [tx, ty] = DIRS[toward];
-  const near = schlaf ? 0.3 : 0;
   // mitten auf seiner Hälfte des Nests (die Felder des Wesens), nicht auf ihrem ersten Feld hinten in der Ecke
   const cells = b.plan.cells;
   const cx = cells.reduce((s, c) => s + c[0], 0) / cells.length;
   const cy = cells.reduce((s, c) => s + c[1], 0) / cells.length;
+  const toward = towardNest(world, cx, cy, b.plan.dir);
+  const [tx, ty] = DIRS[toward];
+  const near = schlaf ? 0.45 : 0; // schlafend ein Stück zueinander gerückt
   return {
     id: `innen:${b.plan.id}`,
     key: `innen:biberkind:${pose.bob}:${pose.smile}:${pose.augen}:${pose.decke}:${schlaf}`,
     x: cx + tx * near,
     y: cy + ty * near,
     z: world.cell(...b.plan.cells[0]!).h + NEST_FORM.leaves - 0.12 - pose.sink,
-    dir: schlaf ? toward : b.plan.dir,
+    // von oben in 2D schauen sie auch schlafend nach vorn (dicht beieinander): so sieht man die Augen zu
+    dir: schlaf && !at.plan ? toward : b.plan.dir,
     parts: kindParts(pose.bob, pose.smile, pose.augen, pose.decke),
     landmark: true,
     foot: 0,

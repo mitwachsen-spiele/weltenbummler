@@ -111,7 +111,7 @@ export function spielecke(world: World): Part[] {
 }
 
 /** Die Lichterkette: Höhe an der Wand (über dem Boden), Größe der Lichter, jedes wievielte Feld an der Wand ein Licht */
-export const KETTE = { z: 1.62, bulb: 0.2, every: 3, ring: 11 } as const;
+export const KETTE = { z: 1.62, bulb: 0.32, every: 2, ring: 11 } as const;
 
 /** Ein Platz an der Lichterkette: Boden-Feld vor der Wand, Richtung in die Wand, Nummer in der Reihe ringsum */
 export type KettenPlatz = { readonly x: number; readonly y: number; readonly to: Dir; readonly i: number };

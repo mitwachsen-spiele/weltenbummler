@@ -353,6 +353,12 @@ export const biberbauThings = (world: World, grid: LookGrid): Part[] => [
   ...biberbauClutter(world, grid),
 ];
 
+/**
+ * Dunst (#255 X6d Review): beginnt 8 Felder hinter der Figur und deckt erst nach 24 (sonst 5 bis 13), wie in Glutküche
+ * und Eisgrotte; der Wohnkessel ist über 30 Felder weit, sonst verschwände die Lichterkette an seiner Wand im Dunst
+ */
+export const BIBERBAU_FOG = { from: 8, far: 24 } as const;
+
 /** Aussehen des Biberbaus drinnen für die neutrale Szene */
 export const BIBERBAU_LOOK: InsideLook3D = {
   realm: 'biberbau',
@@ -366,6 +372,7 @@ export const BIBERBAU_LOOK: InsideLook3D = {
   // warm und dämmrig: von oben ein warmes Creme, von unten Erdbraun, gedämpft; Bernstein-Laternen an den Wänden (die
   // neutralen Lichtinseln), das Licht um die Figur warm (Vorgabe)
   light: { sky: '#ffe8c8', ground: '#4a3424', hemi: 0.75, bright: 1.25, near: 2.0, lantern: 1.3 },
+  fog: BIBERBAU_FOG,
   lanternGap: 6,
   wallReach: 2,
   things: biberbauThings,

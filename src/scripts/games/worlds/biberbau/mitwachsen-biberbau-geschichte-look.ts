@@ -1,14 +1,16 @@
 // Der Biberbau von innen – Bild und Ton der Geschichte (#255 X6d), gleich für 2D und 3D – rein, ohne DOM und Three.js.
 // Alles als Körper (`RideBody`, wie die Geschichten der anderen Orte), nur in der Zone der Figur:
-// - Die Löcher: Solange eins nicht ganz zu ist, wehen Blätter heraus in den Gang (drei, halb gestopft nur noch eins; sie
-//   segeln langsam bis gut zwei Felder weit, so sieht man auch von oben, wo es zieht, selbst wenn die Südwand das Loch
-//   zudeckt). Gestopft: Stöckchen quer vor dem Loch, Moos darin, ein runder Pfropfen aus zwei Grüntönen; was gerade
+// - Die Löcher: Solange eins nicht ganz zu ist, wehen Blätter heraus in den Gang (`ZUG_BLAETTER`: fünf, halb gestopft
+//   zwei; sie segeln langsam bis gut zwei Felder weit, so sieht man auch von oben, wo es zieht, selbst wenn die Südwand
+//   das Loch zudeckt). Von oben in 2D liegt dazu auf der Kante der Wand über dem Loch ein dunkler runder Fleck mit einem
+//   Blatt. Gestopft: Stöckchen quer vor dem Loch, Moos darin, ein runder Pfropfen aus zwei Grüntönen; was gerade
 //   hineinkam, schiebt sich in 1 s hinein.
 // - Die Lichterkette im Wohnkessel: Ist das letzte Loch zu, leuchten ihre Lichter eins nach dem anderen rings um den
 //   Kessel auf (in `LICHTER` Takten), warm in den Farben `BIBERBAU_LICHTER` (dieselben wie das Andenken draußen), und
 //   bleiben an.
 // - Die Hintertür in der Westwand des Kessels: eine runde Tür aus Rinde in einem Kranz aus Stöcken. Läuft Jonas hinein,
-//   schwingt sie in 1,2 s nach innen auf, dahinter die dunkle Röhre und an ihrem Ende das grüne Tageslicht vom Eingang.
+//   schwingt sie in 1,2 s nach innen auf, dahinter die warme Röhre (Ring für Ring heller) und an ihrem Ende groß das
+//   grüne Tageslicht vom Eingang mit sanftem Schein.
 //   Daneben derselbe Wegweiser wie auf der Lichtung, mit dem Bett (#255 K3, hinter `WEGWEISER_LIVE`).
 // Gold nirgends (keine Aktion), kein Rot. Töne nur als Antwort, leise, kurz, aus der C-Pentatonik (Liste „Alle Töne im
 // Biberbau“ in docs/games/biberbau.md); kein „Pling, fertig“.
@@ -17,6 +19,7 @@
 import { BIBERBAU_LICHTER } from '../../../../data/games/mitwachsen-geheimorte';
 import type { Fine, Part } from '../../../../lib/games/front';
 import { geheimBodies } from '../../mitwachsen-inside-geheim-look';
+import { STEP } from '../../mitwachsen-inside-look';
 import { zoneOf } from '../../mitwachsen-inside-zonen';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -39,13 +42,17 @@ import {
 import { C } from './mitwachsen-biberbau-teile';
 import { KETTE, kettenPlaetze } from './mitwachsen-biberbau-wohnkessel';
 
-/** Farben der Geschichte, die das Aussehen nicht schon hat: die Röhre hinter der Hintertür, Rinde der Tür */
+/** Farben der Geschichte, die das Aussehen nicht schon hat: die Röhre hinter der Hintertür (außen dunkler, zum Ende heller), Rinde der Tür */
 export const GESCHICHTE_COLORS = {
-  tube: '#1e140c',
-  tubeRing: '#3a2818',
+  tube: '#5a3c24',
+  tubeMid: '#7e5a38',
+  tubeLight: '#a8845a',
   door: '#7a5232',
   doorTop: '#946640',
   doorDark: '#5a3a22',
+  lochDark: '#2a1c12',
+  schein: '#8a5a36',
+  scheinHell: '#b07a48',
 } as const;
 const G = GESCHICHTE_COLORS;
 const GLOW: Fine = { halo: true, noShadow: true };
@@ -65,6 +72,17 @@ const q = (
   top?: string,
   fine?: Fine,
 ) => [f, r, z, d, w, h, color, top ?? color, undefined, fine] as Part;
+
+/** Eine runde Scheibe in der Wand (Blick in die Wand, bei vorn `f`): `rows` Reihen um die Höhe `mz`, Halbmesser `r` */
+function disc(f: number, mz: number, r: number, rows: number, color: string, fine?: Fine): Part[] {
+  const out: Part[] = [];
+  for (let i = 0; i < rows; i++) {
+    const dz = -r + ((2 * r) / rows) * (i + 0.5);
+    const half = Math.sqrt(Math.max(0, r * r - dz * dz)) + r / rows / 2;
+    out.push(q(f, -half, mz + dz - r / rows, 0.01, 2 * half, (2 * r) / rows, color, color, fine));
+  }
+  return out;
+}
 
 /** Steht das Bild still (reduzierte Bewegung, „Kamera bewegen: aus“)? */
 const still = (at: RideAt) => at.reduced || !!at.calm;
@@ -104,6 +122,8 @@ export function stopfParts(lagen: readonly Lage[], push = 1): Part[] {
  * Still: ein festes Bild, die Blätter mitten auf dem Weg
  */
 export const ZUG_MS = 3400;
+/** So viele Blätter wehen aus einem Loch: offen, halb gestopft */
+export const ZUG_BLAETTER = { offen: 5, halb: 2 } as const;
 export const ZUG_WEIT = 2.6;
 export function zugParts(n: number, t: number, quiet: boolean): Part[] {
   const tones = [C.leaf1, C.leaf2, C.leaf3] as const;
@@ -115,9 +135,18 @@ export function zugParts(n: number, t: number, quiet: boolean): Part[] {
     const z = LOCH_FORM.z - ph * 0.55 + 0.08 * Math.sin(ph * 12 + i);
     const r = 0.28 * Math.sin(ph * 7 + i * 2.1);
     const tone = tones[i % 3]!;
-    out.push(q(f - 0.08, r - 0.06, z, 0.16, 0.12, 0.02, tone, C.leafTop));
+    out.push(q(f - 0.11, r - 0.085, z, 0.22, 0.17, 0.025, tone, C.leafTop));
   }
   return out;
+}
+
+/** Das Loch von oben (2D): ein dunkler runder Fleck auf der Kante der Wand (Höhe `top` über dem Boden), darauf ein Blatt */
+export function lochOben(top: number): Part[] {
+  return [
+    q(0.54, -0.34, top, 0.46, 0.68, 0.02, G.lochDark, G.lochDark),
+    q(0.6, -0.44, top, 0.34, 0.88, 0.02, G.lochDark, G.lochDark),
+    q(0.64, -0.1, top + 0.02, 0.2, 0.3, 0.02, C.leaf1, C.leafTop),
+  ];
 }
 
 const body = (id: string, k: string, x: number, y: number, z: number, dir: RideBody['dir'], parts: Part[]) =>
@@ -136,8 +165,13 @@ function lochBodies(world: World, state: State, at: RideAt, l: LochAt): RideBody
     const push = quiet ? 1 : Math.round(p * 5) / 5;
     out.push(body(`innen:${l.id}`, `innen:stopfen:${lagen.join('+')}:${push}`, x, y, z, l.to, stopfParts(lagen, push)));
   }
+  if (!lochZu(st, l.id) && at.plan) {
+    // von oben: ein dunkler runder Fleck mit einem Blatt oben auf der Kante der Wand über dem Loch
+    const top = world.cell(...l.wall).h - z;
+    out.push(body(`innen:${l.id}:oben`, `innen:loch-oben:${top}`, x, y, z, l.to, lochOben(top)));
+  }
   if (!lochZu(st, l.id)) {
-    const n = lagen.length ? 1 : 3;
+    const n = lagen.length ? ZUG_BLAETTER.halb : ZUG_BLAETTER.offen;
     const parts = zugParts(n, at.now, quiet);
     out.push(
       body(`innen:${l.id}:zug`, `innen:zug:${n}:${parts.map((p) => p[0].toFixed(2)).join(',')}`, x, y, z, l.to, parts),
@@ -148,7 +182,8 @@ function lochBodies(world: World, state: State, at: RideAt, l: LochAt): RideBody
 
 /**
  * Die Lichter der Lichterkette, wenn sie leuchtet (`fertig`): je Licht eine warme Kugel mit hellem Kern vor der
- * dunklen; der Reihe nach rings um den Kessel an, bis alle leuchten (still: alle gleich)
+ * dunklen; der Reihe nach rings um den Kessel an, bis alle leuchten (still: alle gleich). Von oben in 2D (`plan`) sitzt
+ * jedes Licht oben auf der Kante der Wand, so sieht man es an jeder Wand (an der Seite der Wand nur an der Nordwand)
  */
 function lichterBodies(world: World, state: State, at: RideAt): RideBody[] {
   const st = geschichteOf(state.packs);
@@ -159,11 +194,20 @@ function lichterBodies(world: World, state: State, at: RideAt): RideBody[] {
   const b = KETTE.bulb;
   return lights.slice(0, on).map((s, i) => {
     const color = BIBERBAU_LICHTER[i % BIBERBAU_LICHTER.length]!;
+    const h = world.cell(s.x, s.y).h;
+    const top = world.cell(s.x + STEP[s.to][0], s.y + STEP[s.to][1]).h - h;
+    const parts = at.plan
+      ? [q(0.52, -b * 0.75, top, b * 1.5, b * 1.5, b * 0.7, color, color, GLOW)] // ohne hellen Kern: so bleibt die Farbe
+      : [
+          // der warme Schein auf der Wand rings um das Licht, außen schwächer (leuchtet auch, wo das Leuchten über
+          // dem Bild auf den Lichtinseln der Laternen ausbleibt)
+          ...disc(0.49, KETTE.z - b * 0.5, 0.46, 5, G.schein),
+          ...disc(0.485, KETTE.z - b * 0.5, 0.3, 4, G.scheinHell),
+          q(0.5 - 0.18, -b * 0.65, KETTE.z - b * 1.15, 0.18, b * 1.3, b * 1.3, color, color, GLOW),
+          q(0.5 - 0.2, -b * 0.25, KETTE.z - b * 0.75, 0.03, b * 0.5, b * 0.5, '#fffaf0', '#fffaf0', GLOW),
+        ];
     return {
-      ...body(`innen:licht:${i}`, `innen:licht:${color}`, s.x, s.y, world.cell(s.x, s.y).h, s.to, [
-        q(0.5 - 0.15, -b * 0.65, KETTE.z - b * 1.15, 0.15, b * 1.3, b * 1.3, color, color, GLOW),
-        q(0.5 - 0.17, -b * 0.25, KETTE.z - b * 0.75, 0.03, b * 0.5, b * 0.5, '#fffaf0', '#fffaf0', GLOW),
-      ]),
+      ...body(`innen:licht:${i}`, `innen:licht:${color}:${at.plan ? 'oben' : 'wand'}`, s.x, s.y, h, s.to, parts),
       shine: true as const,
     };
   });
@@ -172,7 +216,7 @@ function lichterBodies(world: World, state: State, at: RideAt): RideBody[] {
 /**
  * Die Hintertür (`p` 0 … 1: so weit aufgeschwungen; Blick in die Wand, die Wand bei vorn 0,5, über 2 Felder): ein Kranz
  * aus Stöcken, darin die runde Tür aus drei Brettern Rinde, links angeschlagen, sie schwingt nach innen in die Röhre;
- * dahinter die dunkle Röhre mit einem Ring und an ihrem Ende das grüne Tageslicht vom Eingang
+ * dahinter die warme Röhre, Ring für Ring heller, und an ihrem Ende groß das grüne Tageslicht vom Eingang mit Schein
  */
 export function hintertuerParts(p: number): Part[] {
   const out: Part[] = [];
@@ -188,14 +232,16 @@ export function hintertuerParts(p: number): Part[] {
   }
   out.push(q(0.42, -0.5, mz + R - 0.04, 0.08, 1.0, 0.14, C.stickDark, C.stickTop, WOOD));
   if (p > 0) {
-    // die Röhre: dunkel, ein Ring darin, am Ende rund das Tageslicht vom Eingang
-    for (let i = 0; i < 6; i++) {
-      const dz = -R + 0.08 + ((2 * (R - 0.08)) / 6) * (i + 0.5);
-      const half = Math.sqrt(Math.max(0, (R - 0.08) ** 2 - dz * dz));
-      out.push(q(0.47, -half, mz + dz - (R - 0.08) / 6, 0.03, 2 * half, (2 * (R - 0.08)) / 6, G.tube, G.tube));
-    }
-    out.push(q(0.465, -0.42, mz - 0.42, 0.01, 0.84, 0.06, G.tubeRing, G.tubeRing));
-    out.push(q(0.46, -0.2, mz - 0.2, 0.02, 0.4, 0.4, C.daylight, C.daylightCore, GLOW));
+    // die Röhre: warm aus Holz und Erde, Ring für Ring heller zum Ende hin, dort rund und groß das Tageslicht vom
+    // Eingang mit sanftem Schein (einladend, kein dunkles Loch)
+    const rings = [
+      [R - 0.08, G.tube, 0.49],
+      [0.6, G.tubeMid, 0.48],
+      [0.46, G.tubeLight, 0.47],
+    ] as const;
+    for (const [rr, tone, f] of rings) out.push(...disc(f, mz, rr, 6, tone));
+    out.push(...disc(0.46, mz, 0.34, 5, C.daylight, GLOW));
+    out.push(q(0.455, -0.16, mz - 0.16, 0.01, 0.32, 0.32, C.daylightCore, C.daylightCore, GLOW));
   }
   // die Tür aus Rinde, links angeschlagen: zu flach in der Öffnung, offen nach innen geschwenkt (schmal von der Seite)
   const a = (p * Math.PI) / 2;

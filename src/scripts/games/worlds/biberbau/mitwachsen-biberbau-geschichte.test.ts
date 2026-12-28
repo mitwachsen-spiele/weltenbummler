@@ -10,6 +10,7 @@ import { thingOf as registered } from '../../../../data/games/mitwachsen-dinge';
 import { BIBERBAU_LICHTER } from '../../../../data/games/mitwachsen-geheimorte';
 import { tryInside, tryWegweiser } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
+import { DIRS } from '../../../../lib/games/front';
 import { carried, handsFree } from '../../mitwachsen-carry';
 import { SLIDE } from '../../mitwachsen-inside-geheim';
 import { insideGrid } from '../../mitwachsen-inside-look';
@@ -36,16 +37,19 @@ import {
   waerme,
 } from './mitwachsen-biberbau-geschichte';
 import {
+  GESCHICHTE_COLORS,
   GESCHICHTE_TOENE,
   geschichteBodies,
   geschichteScore,
   hintertuerParts,
+  lochOben,
   stopfParts,
+  ZUG_BLAETTER,
   zugParts,
 } from './mitwachsen-biberbau-geschichte-look';
 import { BIBERBAU_THINGS } from './mitwachsen-biberbau-hand';
 import { BIBERBAU_COLORS, biberbauCells, biberbauOrtAt, biberbauThings, ortOf } from './mitwachsen-biberbau-look';
-import { DECKE_HOCH, kindParts, kindPose } from './mitwachsen-biberbau-tiere-look';
+import { DECKE_COLORS, DECKE_HOCH, kindParts, kindPose } from './mitwachsen-biberbau-tiere-look';
 import { BIBERBAU_WESEN_TOENE, biberbauWesenBodies } from './mitwachsen-biberbau-wesen-look';
 import { biberbauWesenOf } from './mitwachsen-biberbau-wesen';
 import { KETTE, NEST_FORM, kettenPlaetze } from './mitwachsen-biberbau-wohnkessel';
@@ -139,8 +143,8 @@ describe('Bau: der Wohnkessel (#255 X6d)', () => {
     const [ex, ey] = biberbauCells(w, 'E')[0]!;
     expect(parts.some(([x, y]) => x >= ex && x < ex + 1 && y >= ey && y < ey + 1 && true)).toBe(true);
     const { cord, lights } = kettenPlaetze(w);
-    expect(lights.length).toBeGreaterThanOrEqual(15);
-    expect(lights.length).toBeLessThanOrEqual(40);
+    expect(lights.length).toBeGreaterThanOrEqual(30); // jede zweite Stelle, dicht genug, dass man die Kette als Kette liest
+    expect(lights.length).toBeLessThanOrEqual(50);
     for (const s of cord) {
       expect(zone(w, [s.x, s.y])).toBe('wohnkessel');
       expect(biberbauOrtAt(w, grid, [s.x, s.y])).toBe('kessel');
@@ -359,7 +363,7 @@ describe('Die Biberkinder (#255 X6d)', () => {
     const hi = (decke: number) =>
       Math.max(
         ...kindParts(0, false, 'auf', decke)
-          .filter((p) => p[6] === '#c4703a')
+          .filter((p) => p[6] === DECKE_COLORS.leaf)
           .map((p) => p[5]),
       );
     expect(hi(DECKE_HOCH[3])).toBeGreaterThan(hi(DECKE_HOCH[0]));
@@ -377,6 +381,18 @@ describe('Die Biberkinder (#255 X6d)', () => {
     const [a, b] = kids(done);
     expect(a!.dir).not.toBe(b!.dir);
     expect(a!.key).toContain('zu');
+    // einander zugewandt, nicht voneinander weg (jedes schaut zum anderen)
+    const faces = (p: typeof a, q: typeof a) => DIRS[p!.dir][0] * (q!.x - p!.x) + DIRS[p!.dir][1] * (q!.y - p!.y) > 0;
+    expect(faces(a, b)).toBe(true);
+    expect(faces(b, a)).toBe(true);
+    // von oben in 2D schlafend nach vorn, damit man die Augen zu sieht; von der Seite (3D) je ein Strich am Kopf
+    const plan = biberbauWesenBodies(done, w, { ...STILL, plan: true }).filter((x) =>
+      x.id.startsWith('innen:biberkind'),
+    );
+    expect(plan.map((x) => x.dir)).toEqual(['s', 's']);
+    const sides = (augen: 'zu' | 'auf') => kindParts(0, false, augen, 0.5).filter((x) => x[8] === 'r' || x[8] === 'l');
+    expect(sides('zu')).toHaveLength(2);
+    expect(sides('auf')).toEqual([]);
   });
 });
 
@@ -410,6 +426,12 @@ describe('Geheimweg: die Hintertür (#255 X6d)', () => {
     expect(hintertuerParts(0).some((x) => x[9]?.halo)).toBe(false);
     expect(hintertuerParts(1).some((x) => x[9]?.halo)).toBe(true);
     expect(noGold(hintertuerParts(0.5))).toBe(true);
+    // offen: die Röhre warm und hell zum Ende hin (kein schwarzes Loch), das Tageslicht groß
+    const light = hintertuerParts(1).filter((x) => x[9]?.halo);
+    expect(Math.max(...light.map((x) => x[4]))).toBeGreaterThanOrEqual(0.6);
+    const tube = hintertuerParts(1).filter((x) => Object.values(GESCHICHTE_COLORS).includes(x[6] as never));
+    const dark = (c: string) => parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16);
+    for (const x of tube.filter((t) => t[9]?.skin !== 'rinde')) expect(dark(x[6]), x[6]).toBeGreaterThan(150);
     const w = world();
     const g = hinterOf(w)[0]!;
     const s = at(w, g.from[0]!, g.into);
@@ -425,12 +447,12 @@ describe('Geheimweg: die Hintertür (#255 X6d)', () => {
 });
 
 describe('Bild der Geschichte (#255 X6d)', () => {
-  it('ein offenes Loch: Blätter wehen heraus (drei, halb gestopft eins), bis gut zwei Felder weit; zu: keine', () => {
+  it('ein offenes Loch: Blätter wehen heraus (fünf, halb gestopft zwei), bis gut zwei Felder weit; zu: keine', () => {
     const w = world();
     const zug = (g: unknown) =>
       geschichteBodies(amLoch(w, 'loch-1', undefined, g), w, AT).filter((b) => b.id === 'innen:loch-1:zug');
-    expect(zug(undefined)[0]!.parts).toHaveLength(3);
-    expect(zug({ loecher: { 'loch-1': ['moos'] } })[0]!.parts).toHaveLength(1);
+    expect(zug(undefined)[0]!.parts).toHaveLength(ZUG_BLAETTER.offen);
+    expect(zug({ loecher: { 'loch-1': ['moos'] } })[0]!.parts).toHaveLength(ZUG_BLAETTER.halb);
     expect(zug({ loecher: { 'loch-1': ['stock', 'moos'] } })).toEqual([]);
     const far = Math.min(...[0, 900, 1700, 2600].flatMap((t) => zugParts(3, t, false).map((p) => p[0])));
     expect(far).toBeLessThan(-1.8); // weiter als die zwei Reihen, die eine Südwand in 2D zudeckt
@@ -467,11 +489,34 @@ describe('Bild der Geschichte (#255 X6d)', () => {
     expect(lit(start, STILL)).toHaveLength(n);
     for (const b of all) {
       expect(b.shine).toBe(true);
-      expect(BIBERBAU_LICHTER).toContain(b.parts[0]![6]);
-      expect(b.parts[0]![2]).toBeGreaterThan(1);
-      expect(b.parts[0]![2]).toBeLessThan(KETTE.z + 0.1);
+      const bulb = b.parts.find((x) => x[9]?.halo)!;
+      expect(BIBERBAU_LICHTER).toContain(bulb[6]);
+      expect(bulb[2]).toBeGreaterThan(1);
+      expect(bulb[2]).toBeLessThan(KETTE.z + 0.1);
+      expect(noGold(b.parts)).toBe(true);
     }
     expect(BIBERBAU_LICHTER.some((c) => GOLDS.includes(c))).toBe(false);
+    // von oben in 2D sitzt jedes Licht oben auf der Kante der Wand (sonst deckte die Wand es zu)
+    const top = lit(start, { ...STILL, plan: true });
+    expect(top).toHaveLength(n);
+    for (const b of top) {
+      const [dx, dy] = DIRS[b.dir];
+      expect(b.z + b.parts[0]![2]).toBeCloseTo(w.cell(b.x + dx, b.y + dy).h);
+      expect(b.parts[0]![0]).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it('von oben in 2D: über einem offenen Loch ein dunkler Fleck mit Blatt auf der Wand; zu oder in 3D keiner', () => {
+    const w = world();
+    const oben = (g: unknown, a: RideAt) =>
+      geschichteBodies(amLoch(w, 'loch-1', undefined, g), w, a).filter((b) => b.id === 'innen:loch-1:oben');
+    const [b] = oben(undefined, { ...AT, plan: true });
+    expect(b).toBeDefined();
+    const l = biberbauStory(w).loecher.find((x) => x.id === 'loch-1')!;
+    expect(b!.z + b!.parts[0]![2]).toBeCloseTo(w.cell(...l.wall).h);
+    expect(oben(undefined, AT)).toEqual([]);
+    expect(oben({ loecher: { 'loch-1': ['stock', 'moos'] } }, { ...AT, plan: true })).toEqual([]);
+    expect(noGold(lochOben(1))).toBe(true);
   });
 
   it('nur in der Zone der Figur: die Löcher des Fenstergangs nicht im Kessel, draußen nichts', () => {

@@ -9,8 +9,8 @@
 //   wie an jeder wachen Tür (mitwachsen-inside-stern.ts).
 // - Das Andenken (#255 X6d; Entscheidung vom 24.12.2026: „je Geheimort genau ein kleines bleibendes Zeichen in der Welt,
 //   aber kein neues Tier“): Ist die Geschichte drinnen erzählt (`keepsakes`), hängt über dem runden Eingang für immer
-//   eine kleine Lichterkette im Bogen, sieben warme Lichter in den Farben der Lichterkette im Wohnkessel
-//   (`BIBERBAU_LICHTER`), schlafend wie wach; nur Bild.
+//   eine kleine Lichterkette im Bogen, sieben warme Lichter in den kräftigen Farben der Lichterkette im Wohnkessel
+//   (Bernstein und Pfirsich aus `BIBERBAU_LICHTER`), schlafend wie wach; nur Bild.
 // Nur mit dem Schalter `BIBERBAU_LIVE` (sonst gibt es keine Tür, `eingangOn`). Wo er sitzt, sagt die Tür, die die Welt
 // gemeldet hat (`World.insides`, `eingangOf`), nicht ein zweites Rechnen. Stumm: Den Ton der wachen Tür spielt der Kern
 // als Antwort, wenn Jonas hineingeht.
@@ -130,7 +130,13 @@ export function lochParts(wach: boolean): Part[] {
 }
 
 /** Die Lichterkette des Andenkens: so viele Lichter im Bogen über dem Eingang, so weit von seiner Mitte, so groß */
-export const ANDENKEN_KETTE = { n: 7, r: 0.66, bulb: 0.1 } as const;
+export const ANDENKEN_KETTE = { n: 7, r: 0.66, bulb: 0.14 } as const;
+
+/**
+ * Die Farben der Lichter draußen: nur die kräftigen der Kette drinnen, Bernstein und Pfirsich im Wechsel (das warme Weiß
+ * und das helle Honig sähen im Tageslicht draußen weiß aus)
+ */
+export const ANDENKEN_FARBEN = [BIBERBAU_LICHTER[0], BIBERBAU_LICHTER[2]] as const;
 
 /** Wo die Vorderseite der Kuppel in der Höhe `z` liegt (vorn heißt hinaus zum Ufer; oben schmaler, wie `kuppelParts`) */
 function frontAt(z: number): number {
@@ -140,8 +146,9 @@ function frontAt(z: number): number {
 }
 
 /**
- * Das Andenken: eine kleine Lichterkette im Bogen über dem runden Eingang, die Lichter in den Farben der Lichterkette
- * drinnen (`BIBERBAU_LICHTER`, der Reihe nach), jedes mit hellem Kern, dazwischen die dunkle Schnur; dicht vor der Kuppel
+ * Das Andenken: eine kleine Lichterkette im Bogen über dem runden Eingang, die Lichter in den kräftigen Farben der
+ * Lichterkette drinnen (`ANDENKEN_FARBEN`, im Wechsel), jedes mit hellem Kern, dazwischen die dunkle Schnur; dicht vor der
+ * Kuppel
  */
 export function andenkenParts(): Part[] {
   const { n, r: R, bulb } = ANDENKEN_KETTE;
@@ -151,9 +158,9 @@ export function andenkenParts(): Part[] {
     const r = R * Math.cos(a);
     const z = LOCH.z + R * Math.sin(a);
     const f = frontAt(z) + 0.05;
-    const color = BIBERBAU_LICHTER[i % BIBERBAU_LICHTER.length]!;
+    const color = ANDENKEN_FARBEN[i % ANDENKEN_FARBEN.length]!;
     out.push(bx(f, r, z - bulb / 2, bulb, bulb, bulb, color, color, GLOW));
-    out.push(bx(f + 0.04, r, z - bulb * 0.15, 0.02, bulb * 0.4, bulb * 0.4, '#fffaf0', '#fffaf0', GLOW));
+    out.push(bx(f + bulb / 2, r, z - bulb * 0.1, 0.02, bulb * 0.3, bulb * 0.3, '#fffaf0', '#fffaf0', GLOW));
     if (i < n - 1) {
       // die Schnur zum nächsten Licht: ein kurzes Stück dazwischen, ein wenig tiefer
       const a2 = Math.PI * (0.05 + (0.9 * (i + 0.5)) / (n - 1));
