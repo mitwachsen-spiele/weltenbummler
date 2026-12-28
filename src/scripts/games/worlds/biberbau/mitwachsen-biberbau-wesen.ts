@@ -21,8 +21,13 @@
 //   Fenster (`steppedOn`: Jonas geht darüber, statt anzustoßen). Tritt Jonas davor, kommt der Fisch ans Glas, schaut ihn
 //   an und lässt eine Blase aufsteigen, einmal je Annäherung. Sonst zieht er langsam hinter dem Glas hin und her (nur
 //   Bild). Hinter dem größten Fenster im Seerosen-Erker schwimmt der größte.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zonen 2 und
-// 3 (#255 X6c)“)
+// Seit Schritt d (#255 X6d) die zwei Biberkinder im großen Blätternest des Wohnkessels: Jedes liegt auf einer Hälfte des
+// Nests (ihre Felder sind die Felder des Nests, fest), läuft Jonas in das Nest, kichert das Kind auf dieser Hälfte. Bis
+// die Löcher zu sind, können sie nicht schlafen (wach, zappeln, die Blätterdecke unten); mit jedem Loch ziehen sie die
+// Decke höher, am Ende schlafen sie aneinandergekuschelt (Bild in mitwachsen-biberbau-tiere-look.ts nach dem Stand der
+// Geschichte).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“, „Biberbau: Zonen 2 und
+// 3 (#255 X6c)“ und „Biberbau: Zone 4 und die Geschichte (#255 X6d)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
@@ -32,9 +37,9 @@ import { BIBERBAU_BUILT } from './mitwachsen-biberbau-bau';
 
 /**
  * Die Arten der Wesen im Biberbau (seit Schritt b die Moospuschel, seit Schritt c der große Biber der Biberfamilie und
- * die Teichfische)
+ * die Teichfische, seit Schritt d die Biberkinder)
  */
-export type BiberbauArt = 'moospuschel' | 'biber' | 'teichfisch';
+export type BiberbauArt = 'moospuschel' | 'biber' | 'teichfisch' | 'biberkind';
 
 /** So nah (Schritte zu Fuß) muss Jonas kommen, damit sich ein Moospuschel zu ihm umdreht */
 export const MOOSPUSCHEL_NAH = 3;
@@ -43,12 +48,13 @@ export const MOOSPUSCHEL_NAH = 3;
  * Was jede Art tut (Takte zu 100 ms): Ein Moospuschel antwortet 2 s lang (es blinzelt und plustert sich, dann schläft es
  * weiter) und dreht sich einmal je Besuch zu Jonas um, wenn er vorbeigeht; es rollt nicht (keine Bahn). Der große Biber
  * kichert 3 s lang im Schlaf. Ein Teichfisch antwortet 3 s lang, wenn Jonas vor sein Fenster tritt (`steppedOn`); er
- * hält kein Feld, der Gang vor den Fenstern bleibt frei
+ * hält kein Feld, der Gang vor den Fenstern bleibt frei. Ein Biberkind kichert 3 s lang (seit Schritt d)
  */
 export const BIBERBAU_ARTEN: Readonly<Record<BiberbauArt, BeingKind>> = {
   moospuschel: { answer: 20, near: MOOSPUSCHEL_NAH },
   biber: { answer: 30 },
   teichfisch: { answer: 30, steppedOn: true },
+  biberkind: { answer: 30 },
 };
 
 /**
@@ -88,6 +94,19 @@ const ZONE_ZWEI_DREI: readonly BiberbauWesenPlan[] = [
   },
 ];
 
+/** Die Felder einer Hälfte des Nests (Plan des Wohnkessels: das Nest liegt in den Spalten 18 bis 21, Zeilen 9 bis 12) */
+const nestHalf = (c0: number): [number, number][] =>
+  [12, 11, 10, 9].flatMap((r) => [c0, c0 + 1].map((c): [number, number] => [c, r]));
+
+/**
+ * Seit Schritt d: die zwei Biberkinder im großen Blätternest des Wohnkessels, eins auf der linken, eins auf der rechten
+ * Hälfte (je 2 × 4 Felder des Nests, fest), den Blick nach Süden zur 9 und zum Gang, auf dem Jonas kommt
+ */
+const ZONE_VIER: readonly BiberbauWesenPlan[] = [1, 2].map((n): BiberbauWesenPlan => {
+  const [at, ...more] = nestHalf(n === 1 ? 18 : 20);
+  return { id: `biberkind-${n}`, kind: 'biberkind', floor: 'wohnkessel', at: at!, look: [0, 1], more };
+});
+
 /**
  * Die Moospuschel in der warmen Nische des Dammtunnels (Plan: innen Spalten 15 bis 19, Zeilen 27 bis 31; das Blätterbett
  * `B` in der Mitte bei Spalte 17, Zeile 29, der Mund im Westen in den Zeilen 29 und 30): zwei hinten in den Ecken am
@@ -100,6 +119,7 @@ export const BIBERBAU_WESEN_PLAN: readonly BiberbauWesenPlan[] = [
   { id: 'moospuschel-2', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 27], look: [-1, 0] },
   { id: 'moospuschel-3', kind: 'moospuschel', floor: 'dammtunnel', at: [19, 28], look: [-1, 0] },
   ...ZONE_ZWEI_DREI,
+  ...ZONE_VIER,
 ];
 
 /** Größe eines Moospuschels nach seiner Kennung (Anteil der vollen Größe): nicht alle gleich groß */

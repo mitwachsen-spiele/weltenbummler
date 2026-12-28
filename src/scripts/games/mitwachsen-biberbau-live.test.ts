@@ -6,7 +6,7 @@
 // erreichbar. Der Bau selbst liegt im Platz weit weg.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
-import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
+import { BIBERBAU_LICHTER, FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
 import { BIBERBAU_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import { WALD } from '../../data/games/worlds/wald/mitwachsen-wald';
@@ -32,7 +32,7 @@ import { createWorld, type World } from './mitwachsen-world';
 import { initialState } from './mitwachsen-state';
 import { waldPlan } from './worlds/wald/mitwachsen-wald';
 import { EINGANG, EINGANG_CELL } from './worlds/wald/mitwachsen-biberbau-tuer';
-import { eingangBodies, eingangOf } from './worlds/wald/mitwachsen-biberbau-tuer-look';
+import { ANDENKEN_KETTE, andenkenParts, eingangBodies, eingangOf } from './worlds/wald/mitwachsen-biberbau-tuer-look';
 
 afterEach(() => tryInside('biberbau', false));
 
@@ -210,5 +210,28 @@ describe('mit dem Schalter: der runde Eingang am Ufer, der Bau weit weg', () => 
     expect(way.porch.map(([, y]) => y)).toContain(awake[1]!.y);
     // der Stern steht über dem Eingang, nicht auf ihm
     expect(awake[2]!.z).toBeGreaterThan(awake[0]!.z + 1.5);
+  });
+});
+
+describe('Andenken draußen: die Lichterkette über dem runden Eingang (#255 X6d)', () => {
+  const GOLDS = ['#ffd45a', '#f0a531', '#b46a0c', '#ffd47e'];
+  it('genau eins, kein Tier: erst wenn die Geschichte erzählt ist, schlafend wie wach, sieben warme Lichter', () => {
+    tryInside('biberbau');
+    const w = createWorld(1, [WALD_PACK, BIBERBAU_PACK]);
+    const at = { now: 0, frac: 0, reduced: false, lit: true };
+    const s = initialState(w, { openGates: ['wald'] }, 1, 4);
+    const kuppel = (packs: Record<string, unknown>) =>
+      eingangBodies({ ...s, packs }, w, at).find((b) => b.id === 'wald:biberbau')!;
+    const plain = kuppel({});
+    const keep = kuppel({ innen: { andenken: ['biberbau'] } });
+    const awake = kuppel({ innen: { andenken: ['biberbau'], wach: ['biberbau'] } });
+    expect(keep.parts.length - plain.parts.length).toBe(andenkenParts().length);
+    expect(awake.parts.length - kuppel({ innen: { wach: ['biberbau'] } }).parts.length).toBe(andenkenParts().length);
+    expect(keep.key).not.toBe(plain.key);
+    const bulbs = andenkenParts().filter((p) => p[9]?.halo && (BIBERBAU_LICHTER as readonly string[]).includes(p[6]));
+    expect(bulbs).toHaveLength(ANDENKEN_KETTE.n);
+    for (const p of andenkenParts()) expect(GOLDS).not.toContain(p[6]);
+    // das Andenken ist kein eigener Körper und kein Tier, nur Bild an der Kuppel
+    expect(eingangBodies({ ...s, packs: { innen: { andenken: ['biberbau'] } } }, w, at)).toHaveLength(1);
   });
 });

@@ -12,7 +12,13 @@
 // Regeln drinnen (Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Blätterbett; alles neutral) und das erste Wesen: die
 // Moospuschel in der warmen Nische beim Blätterbett (drehen sich um, wenn Jonas vorbeigeht, und plustern sich, wenn er
 // hineinläuft; sie bleiben an ihrem Platz).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
+// Schritt c (Vorrat und Werkstatt, Teichfenster-Gang): Moospuschel auf den Regalen, der große Biber, die Teichfische.
+// Schritt d (Zone 4 mit der Geschichte): der Wohnkessel mit Blätternest, Biberkindern, Spielecke und Lichterkette, Moos
+// und Stöckchen zum Tragen (`State.thing`, `BIBERBAU_THINGS`), die drei Löcher zum Stopfen, die Hintertür als Geheimweg
+// mit dem Wegweiser (`withBiberbauGeschichte`, Bild und Ton in -geschichte-look.ts) und das Andenken draußen (neutral
+// `markKeepsake`: die Lichterkette über dem runden Eingang, worlds/wald/mitwachsen-biberbau-tuer-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“, „Biberbau: Zonen 2 und 3
+// (#255 X6c)“ und „Biberbau: Zone 4 und die Geschichte (#255 X6d)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
 import type { HeraldRules } from '../../mitwachsen-herald';
@@ -26,6 +32,9 @@ import { INSIDE_RULES } from '../../mitwachsen-inside-rules';
 import { InsideTop } from '../../mitwachsen-inside-2d';
 import { withBeings } from '../../mitwachsen-inside-wesen';
 import { buildBiberbau } from './mitwachsen-biberbau-bau';
+import { withBiberbauGeschichte } from './mitwachsen-biberbau-geschichte';
+import { geschichteBodies, geschichteScore } from './mitwachsen-biberbau-geschichte-look';
+import { BIBERBAU_THINGS } from './mitwachsen-biberbau-hand';
 import { BIBERBAU_LOOK } from './mitwachsen-biberbau-look';
 import { BIBERBAU_WESEN } from './mitwachsen-biberbau-wesen';
 import { biberbauWesenBodies, biberbauWesenScore } from './mitwachsen-biberbau-wesen-look';
@@ -38,17 +47,20 @@ export const view: View2D = {
   decos: {},
   ground: () => null,
   inside: new InsideTop(BIBERBAU_LOOK),
-  bodies: (state, world, at) => biberbauWesenBodies(state, world, at),
-  score: (e) => biberbauWesenScore(e),
+  bodies: (state, world, at) => [...biberbauWesenBodies(state, world, at), ...geschichteBodies(state, world, at)],
+  score: (e) => biberbauWesenScore(e) ?? geschichteScore(e),
 };
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'biberbau',
   inside: (seed, slot, map) => buildBiberbau(seed, slot, map),
   // die Regeln drinnen (neutral): Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Blätterbett; Tiere warten draußen;
-  // dazu die Wesen (antworten beim Hineinlaufen, drehen sich beim Vorbeigehen um, kommen nie auf Jonas zu)
-  rules: { bump: () => false, inside: withBeings(INSIDE_RULES, BIBERBAU_WESEN) },
+  // zuerst Hintertür und Löcher, dann die Wesen (antworten beim Hineinlaufen, drehen sich beim Vorbeigehen um, kommen
+  // nie auf Jonas zu); im Takt zuletzt die Geschichte (Moos und Stöckchen nehmen)
+  rules: { bump: () => false, inside: withBiberbauGeschichte(withBeings(INSIDE_RULES, BIBERBAU_WESEN)) },
   view,
+  // Moos und Stöckchen in der Hand (`State.thing`); der Kern trägt sie beim Ankommen ein
+  things: BIBERBAU_THINGS,
   // die eigene Ansicht drinnen über der Schulter, erst mit der 3D-Ansicht: `_astro/welt-biberbau-3d.<hash>.js`
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

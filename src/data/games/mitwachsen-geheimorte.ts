@@ -53,6 +53,14 @@ export const GLUTKUECHE_RING = ['#ffd27a', '#f7a6c8', '#c4b0f4', '#9fd4ff', '#a8
 export const WOLKENSCHLOSS_REGENBOGEN = ['#f6b8c8', '#fcd0a8', '#fbe9a0', '#bfe8c4', '#a9d4f6', '#cbbdf2'] as const;
 
 /**
+ * Die Lichter der Lichterkette des Biberbaus (#255 X6d), der Reihe nach: die Lichterkette im Wohnkessel am Ende der
+ * Geschichte drinnen und das Andenken draußen über dem runden Eingang an der Biberburg leuchten in denselben Farben
+ * (Bernstein, warmes Weiß, Pfirsich, helles Honig; warm wie das Bernsteinlicht des Baus, kein Gold, kein Rot). Hier,
+ * weil beide Pakete (Biberbau und Wald-Welt) sie zeichnen und keins das andere importiert
+ */
+export const BIBERBAU_LICHTER = ['#f6c27e', '#fff0d0', '#f8b48a', '#ffe2b0'] as const;
+
+/**
  * Wie das Bild an Tür, Treppe und Raus eines Geheimorts abblendet, wo es nicht warm abblendet wie überall (#255 X5e, das
  * Wolkenschloss, Hub-Seite „Hinein“: „Es steigt sanft, so geschmeidig wie die anderen Fahrten, dann Abblenden in
  * Weiß-Rosa“): oben und unten `edge`, in der Mitte `mid`. `ride` (ms): so lange dauert das Abblenden hinein und zu Fuß

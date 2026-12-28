@@ -23,7 +23,8 @@
 // mit `STORY=1` hängen alle Federn, das Lied ist gesungen und der Regenbogen steht).
 // Biberbau (#255 X6b, Zone 1): im Raum am Eingang, im Mund der warmen Nische mit Blick auf Blätterbett und Moospuschel,
 // im Tunnel (2) und im langen Gang am Damm (3); seit X6c in der Vorratskammer, in der Werkstatt vor dem großen Biber
-// und im Teichfenster-Gang an den Fenstern (`SPOTS=vorrat,werkstatt,fenster`).
+// und im Teichfenster-Gang an den Fenstern (`SPOTS=vorrat,werkstatt,fenster`); seit X6d im Wohnkessel vor dem Nest mit
+// den Biberkindern (`SPOTS=kessel`, mit `STORY=1` alle Löcher zu und die Lichterkette an).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -164,7 +165,9 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // Tür drinnen liegt im Plan bei (12, 31), die Zonen liegen in jedem Seed gleich im Platz weit weg. Seit X6c Zone 2, in
   // der Vorratskammer (Plan von Vorrat und Werkstatt 16, 21, Blick nach Norden auf Moos, Regal und den Gang hinab) und
   // in der Werkstatt (15, 10, Blick nach Westen auf den großen Biber an der Nagebank), und Zone 3, im langen Gang mit
-  // den Fenstern (Plan des Teichfenster-Gangs 18, 12, Blick nach Osten die Fenster entlang)
+  // den Fenstern (Plan des Teichfenster-Gangs 18, 12, Blick nach Osten die Fenster entlang). Seit X6d Zone 4, im
+  // Wohnkessel vor dem Nest (Plan des Wohnkessels 19, 15, Blick nach Norden auf Nest, Biberkinder und die Kette an der
+  // Wand dahinter; mit `STORY=1` sind alle Löcher zu und die Lichterkette leuchtet)
   biberbau: {
     url: '?entwickler=wald&innen=1',
     region: 'biberbau',
@@ -176,6 +179,7 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       vorrat: { dx: 34, dy: -9, dir: 'n' },
       werkstatt: { dx: 33, dy: -20, dir: 'w' },
       fenster: { dx: 6, dy: -47, dir: 'e' },
+      kessel: { dx: 41, dy: -55, dir: 'n' },
     },
   },
 };
@@ -224,6 +228,9 @@ async function place(page: Page, region: string, spot: Spot) {
         // das Wolkenschloss mit erzählter Geschichte (#255 X5d): alle vier Federn an den Glocken, das Lied gesungen
         const glocken = { 'glocke-1': 'hof', 'glocke-2': 'stern', 'glocke-3': 'harfe', 'glocke-4': 'balkon' };
         told.wolkenschloss = { geschichte: { glocken, klang: {}, fertig: done } };
+        // der Biberbau mit erzählter Geschichte (#255 X6d): alle drei Löcher zu, die Lichterkette leuchtet
+        const zu = ['stock', 'moos'];
+        told.biberbau = { geschichte: { loecher: { 'loch-1': zu, 'loch-2': zu, 'loch-3': zu }, fertig: done } };
         const packs = story && told[region] ? { ...el.state.packs, [region]: told[region] } : el.state.packs;
         el.state = { ...el.state, packs, player: { x: i[0] + spot.dx, y: i[1] + spot.dy, dir: spot.dir } };
         el.lift();

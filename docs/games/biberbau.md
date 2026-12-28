@@ -2,7 +2,7 @@
 
 Der Geheimort der Wald-Welt, X6 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“, der letzte der Kette. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Der Biberbau“ (Skizzen 9a und 9b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234), der Garten oben ([garten-oben.md](garten-oben.md), X1), die Eisgrotte ([eisgrotte.md](eisgrotte.md), X3), die Glutküche ([glutkueche.md](glutkueche.md), X4) und das Wolkenschloss ([wolkenschloss.md](wolkenschloss.md), X5).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), Schritt c gebaut (Vorrat und Werkstatt, Teichfenster-Gang, mit Moospuscheln auf den Regalen, dem großen Biber an der Nagebank und den Teichfischen hinter den Fenstern), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgen d (Zone 4 mit der Geschichte), e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
+**Status:** Schritt a gebaut (Pläne mit Prüfungen), Schritt b gebaut (Gegend, runder Eingang an der Biberburg mit goldenem Trittstein, Zone 1 Dammtunnel mit Aussehen, Regeln und den Moospuscheln in der warmen Nische, erste Messung), Schritt c gebaut (Vorrat und Werkstatt, Teichfenster-Gang, mit Moospuscheln auf den Regalen, dem großen Biber an der Nagebank und den Teichfischen hinter den Fenstern), Schritt d gebaut (der Wohnkessel mit Blätternest, Spielecke und Lichterkette, die Geschichte mit Moos, Stöckchen und den drei Löchern, die Biberkinder, die Hintertür mit dem Wegweiser, draußen die kleine Lichterkette über dem Eingang als Andenken), alles hinter dem eigenen Schalter `BIBERBAU_LIVE` (aus): Für Jonas ändert sich nichts. Ansehen mit `?entwickler=wald&innen=1`. Es folgen e (Feinschliff mit zweiter Messung, spätestens dann draußen die Damm-Aufgabe im Wald-Paket) und f (Spieltest, beim Vater).
 
 ## Aus der Hub-Seite
 
@@ -182,4 +182,69 @@ Alle aus der C-Pentatonik, auch das Ende jedes Gleitens (Test). Das Umdrehen der
 - **Folgen gibt es weiterhin nicht:** wie in Schritt a entschieden; die Hub-Seite lässt Biber, Moospuschel und Fische an ihrem Platz.
 - **Das Loch in 2D:** Es liegt nach dem Plan in der Südwand des langen Gangs (rechts, wenn Jonas nach Osten geht, Skizze 9a). In 3D über der Schulter sieht man es; von oben deckt die Südwand die Wand und die zwei Reihen davor zu, also auch die hereingewehten Blätter. Bis zur Geschichte ist es nur zum Anschauen; wie es Jonas in 2D findet, wenn er es stopfen soll, kommt mit Schritt d.
 - **Die Fische vor dem Glas:** Wie der Silberfisch der Eisgrotte schwimmt ein Fisch dicht vor dem gemalten Wasser, der Rahmen aus Stöcken liegt näher am Gang als er; so wirkt er wie dahinter, in 2D und 3D gleich.
+
+## Schritt d: Zone 4 mit der Geschichte
+
+Spec: Abschnitt „Biberbau: Zone 4 und die Geschichte (#255 X6d)“. Alles hinter `BIBERBAU_LIVE` (aus); die Abdrücke der Welt des Kindes bleiben gleich.
+
+Die Geschichte (Hub-Seite): „Die Biberkinder können nicht einschlafen, weil es durch drei Löcher zieht. Jonas holt Moos aus der Vorratskammer und Stöckchen aus der Werkstatt und stopft die Löcher: eins im Fenstergang, zwei im Wohnkessel. Mit jedem Loch wird es wärmer. Beim letzten geht die Lichterkette im Wohnkessel an, die Kinder kuscheln sich ins Nest und schlafen ein.“
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Bau | Der Wohnkessel kommt dazu (`BIBERBAU_BUILT` hat alle vier Zonen), die Rampe `W` hinauf ist offen (12 Rampenfelder). Das Blätternest liegt fest auf der Höhe des Kessels (wie die Nagebank), die Spielecke `E` ist begehbar | worlds/biberbau/mitwachsen-biberbau-bau.ts |
+| Räume | der Gang (8) im Block mitten im Kessel, der runde Wohnkessel (9) mit dem Nest, die Spielecke im Osten; je eine warme Note | worlds/biberbau/mitwachsen-biberbau-look.ts (`BIBERBAU_NOTES`, `ortOf`) |
+| Dinge | das Blätternest als flacher Kranz aus Laub (Rand 0,42 hoch); in der Spielecke Tannenzapfen; die Lichterkette an der Außenwand des Kessels: eine dünne Schnur mit Lämpchen (jede zweite Stelle, 44 Lämpchen), dunkel, bis die Geschichte erzählt ist. Sie hängt nicht vor einem Loch oder der Hintertür. Kein Gold | worlds/biberbau/mitwachsen-biberbau-wohnkessel.ts |
+| Holen und tragen | Auf das Moos der Vorratskammer treten: ein Büschel Moos in der Hand; auf die Stöckchen vor der Nagebank: ein Bündel Stöckchen. Hat Jonas schon das andere, trägt er beides zusammen (ein Bündel Stöckchen mit Moos). In der linken Hand neben der Figur, 2D und 3D dieselben Teile; es bleibt drinnen (raus oder über Nacht ist es weg) | worlds/biberbau/mitwachsen-biberbau-geschichte.ts, -hand.ts |
+| Stopfen | Mit etwas in der Hand in ein Loch laufen: hinein kommt, was ihm fehlt (Stöckchen quer davor, Moos als Pfropfen); mit beidem in einem Schritt „zu“, mit einem allein halb. Was das Loch schon hat, bleibt in der Hand. Keine Reihenfolge, nichts ist falsch; mit leeren Händen oder an einem Loch, das zu ist, stößt Jonas sanft an wie an jede Wand | ebenda |
+| Der Zug | Aus jedem offenen Loch wehen Blätter herein (fünf, halb gestopft zwei, `ZUG_BLAETTER`), langsam über gut zwei Felder weit in den Raum; so findet man auch das Loch in der Südwand des Fenstergangs, das in 2D unter der Wand liegt. Von oben in 2D liegt dazu auf der Kante der Wand über jedem offenen Loch ein dunkler runder Fleck mit einem Blatt. Still (`prefers-reduced-motion`) ein festes Bild | worlds/biberbau/mitwachsen-biberbau-geschichte-look.ts |
+| Wärmer | mit jedem Loch, das zu ist, ziehen die Biberkinder ihre Blätterdecke höher (ein großes grünes Blatt um den Körper, hebt sich vom Herbstlaub des Nests ab), die Augen werden schwer | worlds/biberbau/mitwachsen-biberbau-tiere-look.ts (`kindPose`) |
+| Das Ende | Das dritte Loch zu: die Lichterkette geht in 4 s Licht für Licht an (warme Farben `BIBERBAU_LICHTER`, kein Gold; in 3D mit einem warmen runden Schein auf der Wand, von oben in 2D oben auf der Kante der Wand), die Biberkinder kuscheln sich tiefer ins Nest, rücken zusammen, wenden sich einander zu und schlafen ein (beide antworten einmal; die Augen zu sieht man in 3D von der Seite, in 2D schauen sie dafür nach vorn). Der Dunst im Biberbau beginnt erst nach 8 Feldern (`BIBERBAU_FOG`, wie Glutküche und Eisgrotte), so sieht man die Kette rings um den Kessel | ebenda |
+| Biberkinder | zwei im Nest, je auf einer Hälfte (die acht Felder einer Hälfte sind ihre). Läuft Jonas ins Nest, kichert das Kind dieser Hälfte, einmal je Annäherung; wach mit offenen Augen nach vorn, schlafend mit geschlossenen | worlds/biberbau/mitwachsen-biberbau-wesen.ts, -tiere-look.ts |
+| Geheimweg | die Hintertür in der Westwand des Kessels (`HINTERTUER`, neutrale Geheimwand über zwei Zonen wie die Durchreiche der Glutküche): hineinlaufen, die runde Tür aus Rinde schwingt auf, dahinter die warme Röhre aus Holz und Erde, Ring für Ring heller, und am Ende groß das Tageslicht mit Schein (einladend, kein dunkles Loch); danach hindurch mit kurzem Abblenden in den Raum am Eingang, nah an Eingang und Blätterbett. Daneben der Wegweiser mit dem Bett (hinter `WEGWEISER_LIVE`) | worlds/biberbau/mitwachsen-biberbau-geschichte.ts, -geschichte-look.ts |
+| Andenken | genau eins, kein neues Tier: draußen hängt über dem runden Eingang an der Biberburg eine kleine Lichterkette aus sieben warmen Lämpchen in den kräftigen Farben von drinnen (Bernstein und Pfirsich, `ANDENKEN_FARBEN`; das warme Weiß sähe draußen im Tageslicht weiß aus); schlafend wie wach, für immer (`markKeepsake`) | worlds/wald/mitwachsen-biberbau-tuer-look.ts |
+
+### Messung (Container)
+
+Wie in Schritt c: Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, `ORT=biberbau SPOTS=kessel STORY=1 node scripts/measure-inside.ts` (28.12.2026). Die Stelle: im Wohnkessel vor dem Nest (Plan des Wohnkessels 19, 15, Blick nach Norden auf Nest, Biberkinder und die Kette an der Wand dahinter), mit erzählter Geschichte (alle Löcher zu, die Lichterkette leuchtet). Bilder je Sekunde, je 10 s im Stand und im Gehen:
+
+| Ansicht | Wände | Wohnkessel Stand / Gehen |
+| --- | --- | ---: |
+| 3D über der Schulter | fein | 11,6 / 8,4 |
+| 3D über der Schulter | einfach | 35,2 / 18,6 |
+| 2D von oben | fein | 57,7 / 57,0 (2,0 ms je Bild) |
+
+Nach dem Review (28.12.2026, gleicher Aufbau): die Kette mit jeder zweiten Stelle (44 statt 29 Lämpchen, je mit Schein auf der Wand) und der Dunst erst ab 8 Feldern (`BIBERBAU_FOG`):
+
+| Ansicht | Wände | Wohnkessel Stand / Gehen |
+| --- | --- | ---: |
+| 3D über der Schulter | fein | 13,6 / 9,8 |
+| 3D über der Schulter | einfach | 45,2 / 23,4 |
+| 2D von oben | fein | 59,8 / 60,0 (1,5 ms je Bild) |
+
+Zeichenaufrufe in 3D: 22 im Stand, höchstens 115 im Gehen. Nicht schlechter als vorher (der Unterschied liegt im Rauschen des Containers); die Lämpchen und der weitere Blick kosten kaum etwas.
+
+Zeichenaufrufe in 3D: 22 im Stand, höchstens 117 im Gehen (die Lämpchen der Kette sind je ein Körper). Damit liegt der Kessel im Stand wie Vorrat und Fenstergang, im Gehen fein mit 8,4 knapp unter der Werkstatt (8,6); der Feinschliff (Schritt e) schaut, ob die Kette weniger Körper braucht (etwa die Lämpchen als ein Körper je Wand). In 2D bleibt es bei fast vollen 60 Bildern. Bundle: Welt-Paket Biberbau 95,0 KB (nach dem Review 96,2 KB), über der Grenze von 85,8 KB, nach der Regel gemessen + 10 % auf 104,5 KB; Welt-Paket Wald 157,9 von 166,5 KB.
+
+### Alle Töne im Biberbau (seit Schritt d)
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Moospuschel „mpf“, Großer Biber „hihi“, Teichfisch „blubb“ | wie seit Schritt c | |
+| Biberkind „hihi“ | nur als Antwort, wenn Jonas ins Nest läuft, und einmal beim Einschlafen | G5, nach 0,11 s A5, Sinus, sehr leise (0,009 und 0,006) |
+| Nehmen | Moos oder Stöckchen in die Hand | weich, kurz, C-Pentatonik (`GESCHICHTE_TOENE.nehmen`) |
+| Stopfen, Zu | ein Loch halb oder ganz gestopft | dumpf und weich, „zu“ mit einem zweiten Ton (`stopfen`, `zu`) |
+| Lichter | einmal, wenn die Lichterkette angeht | wenige sanfte Töne nacheinander (`lichter`) |
+| Hintertür | die Tür schwingt auf | leise, tief (`hintertuer`) |
+
+Alle nur als Antwort, leise (höchstens 0,02), kurz, aus der C-Pentatonik, keiner über C6 (Test). Zehn Minuten im Kessel ohne etwas zu tun bleibt es still; nichts piept im Takt.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Ein Loch braucht beides:** Die Geschichte nennt Moos und Stöckchen; ein Loch ist zu, wenn Stöckchen davor und Moos darin stecken. Mit beidem in der Hand geht es in einem Schritt; wer nur eins bringt, hat das Loch halb zu (es zieht weniger) und holt das andere. Was übrig ist, bleibt in der Hand, damit nichts verloren geht.
+- **Beides auf einmal tragen:** „Jonas trägt immer eins“ heißt im Spiel ein Ding in der Hand; das Bündel Stöckchen mit Moos ist dieses eine Ding. Moos und Stöckchen liegen in derselben Zone am Weg, wer weitergeht, hat beides; so bleibt es bei drei Gängen zu den Löchern (keine langen Wege).
+- **Wärmer zeigt sich an den Kindern und am Zug:** keine Anzeige, keine Zahl. Die Decke der Biberkinder rückt höher, die Augen werden schwer, und am gestopften Loch weht nichts mehr herein.
+- **Die Biberkinder halten das Nest:** Das Nest ist fest (wie die Nagebank); die Kinder gehören zu seinen Feldern, so antwortet das Kind, in dessen Hälfte Jonas läuft. Folgen gibt es weiterhin nicht (Schritt a).
+- **Der Zug weht weit genug:** Das Loch im Fenstergang liegt in der Südwand, in 2D deckt die Wand es und zwei Reihen davor zu. Die Blätter wehen gut zwei Felder weit herein, so sieht man in 2D, wo es zieht.
+- **Das Andenken ist eine kleine Lichterkette über dem Eingang:** die kräftigen der warmen Farben der Kette drinnen (`BIBERBAU_LICHTER` in den Daten, beide Pakete lesen sie dort); kein neues Tier, ein Andenken.
+- **Die Damm-Aufgabe (Schritt e) bekommt keine Lichterkette:** Die Hub-Seite lässt abends die Biberfamilie auf dem Damm sitzen, „die Lichterkette geht an“. Damit draußen genau ein bleibendes Zeichen steht, ist das die Kette über dem Eingang, und erst wenn die Geschichte drinnen erzählt ist. Auf dem Damm sitzt abends nur die Biberfamilie, ohne eigene Lichter; die Szene geht vorbei, das Andenken bleibt.
 
