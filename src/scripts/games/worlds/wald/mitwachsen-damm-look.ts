@@ -25,6 +25,7 @@ import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { eingangOn } from './mitwachsen-biberbau-tuer';
+import { EINGANG_COLORS as M } from './mitwachsen-biberbau-tuer-look';
 import { LUECKEN, STOCK_COLORS as S, closedOf, dammOf, dammZu, shutAt, type Damm } from './mitwachsen-damm';
 
 /** Farben: Wasser hinter dem Damm, der Strahl durch eine offene Lücke, Seerosen, Schlamm, das Dunkel einer Lücke */
@@ -59,23 +60,51 @@ const q = (f: number, r: number, z: number, lf: number, wr: number, h: number, c
 
 const RIGHT: Readonly<Record<Dir, readonly [number, number]>> = { n: [1, 0], e: [0, 1], s: [-1, 0], w: [0, -1] };
 
-/** Der Stöckehaufen: sieben frische Stöcke kreuz und quer, die geschnittenen Enden hell (eine feste Lage, kein Zufall) */
+/**
+ * Der Stöckehaufen: ein flacher, runder Stapel, von allen Seiten gleich ein Haufen (kein Zaun, kein Wegweiser, keine
+ * Beine): drei Lagen dicht an dicht, jede kürzer als die darunter, die Richtung wechselt (unten längs, darüber quer,
+ * oben zwei kurze Stücke quer), daneben ein Büschel Moos; am Rand liegen kurze Stücke im Gras. Kein Stock längs liegt
+ * hoch (längs nur unten, z 0 … 0,08), der höchste endet bei 0,24. Die geschnittenen Enden hell an beiden Seiten, eine
+ * feste Lage, kein Zufall
+ */
 export function haufenParts(): Part[] {
-  const lay: [number, number, number, boolean][] = [
-    [-0.25, -0.3, 0, true],
-    [0.05, -0.32, 0, true],
-    [-0.32, -0.05, 0.08, false],
-    [-0.02, 0.12, 0.08, false],
-    [-0.2, -0.28, 0.16, true],
-    [0.0, -0.18, 0.24, false],
-    [-0.12, -0.3, 0.32, true],
-  ];
-  return lay.flatMap(([f, r, z, cross], i): Part[] => {
-    const tone = i % 2 ? S.dark : S.stick;
-    return cross
-      ? [q(f, r, z, 0.09, 0.62, 0.09, tone, S.top, WOOD), q(f, r + 0.62, z, 0.09, 0.03, 0.09, S.cut)]
-      : [q(f - 0.2, r, z, 0.62, 0.09, 0.09, tone, S.top, WOOD), q(f + 0.42, r, z, 0.03, 0.09, 0.09, S.cut)];
+  const out: Part[] = [];
+  const tone = (i: number) => (i % 2 ? S.dark : S.stick);
+  // unten längs (vorn–hinten), dicht an dicht, außen kürzer: rund von oben
+  [0.34, 0.5, 0.6, 0.6, 0.5, 0.34].forEach((lf, i) => {
+    const r = -0.3 + i * 0.1;
+    out.push(
+      q(-lf / 2, r, 0, lf, 0.09, 0.08, tone(i), S.top, WOOD),
+      q(-lf / 2 - 0.02, r, 0, 0.02, 0.09, 0.08, S.cut),
+      q(lf / 2, r, 0, 0.02, 0.09, 0.08, S.cut),
+    );
   });
+  // darüber quer (links–rechts), dicht an dicht, kürzer
+  [0.3, 0.44, 0.48, 0.44].forEach((wr, i) => {
+    const f = -0.2 + i * 0.1;
+    const r = -0.05 - wr / 2;
+    out.push(
+      q(f, r, 0.08, 0.09, wr, 0.08, tone(i + 1), S.top, WOOD),
+      q(f, r - 0.02, 0.08, 0.09, 0.02, 0.08, S.cut),
+      q(f, r + wr, 0.08, 0.09, 0.02, 0.08, S.cut),
+    );
+  });
+  // oben zwei kurze Stücke quer, daneben Moos: die Kuppe
+  out.push(
+    q(-0.1, -0.2, 0.16, 0.09, 0.26, 0.08, S.stick, S.top, WOOD),
+    q(-0.1, 0.06, 0.16, 0.09, 0.02, 0.08, S.cut),
+    q(0.0, -0.17, 0.16, 0.09, 0.22, 0.08, S.dark, S.top, WOOD),
+    q(0.0, 0.05, 0.16, 0.09, 0.02, 0.08, S.cut),
+    q(0.1, -0.04, 0.16, 0.12, 0.14, 0.05, M.moss, M.mossTop),
+  );
+  // am Rand im Gras kurze Stücke, schräg versetzt (vorn rechts, hinten links)
+  out.push(
+    q(0.32, 0.12, 0, 0.12, 0.06, 0.05, S.dark, S.top, WOOD),
+    q(0.38, 0.19, 0, 0.08, 0.06, 0.05, S.stick, S.top, WOOD),
+    q(-0.4, -0.34, 0, 0.06, 0.14, 0.05, S.stick, S.top, WOOD),
+    q(-0.4, -0.2, 0, 0.06, 0.02, 0.05, S.cut),
+  );
+  return out;
 }
 
 /**

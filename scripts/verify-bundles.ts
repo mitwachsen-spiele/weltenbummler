@@ -203,7 +203,7 @@ export const RULES: Rule[] = [
     ],
     // Gemessen 165,1 KB (28.12.2026, #255 X6e: die Damm-Aufgabe am Biberteich, Regeln, Bild und Töne in
     // worlds/wald/mitwachsen-damm*.ts; die Hub-Seite rechnete mit 15 bis 25 KB), nur 0,8 % Luft zu 166,5 KB, darum
-    // gemessen + 10 %. Davor 151,4 KB (23.12.2026, #217 Aufgabe 10)
+    // gemessen + 10 %
     budget: 181.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },

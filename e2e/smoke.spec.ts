@@ -4161,7 +4161,8 @@ test(
 // (#255 X6c) über jede Rampe (`U`, `V`, je 2 breit, in beiden Zonen) in die nächste Zone, Vorrat und Werkstatt und der
 // Teichfenster-Gang zeichnen ohne Fehler; seit Schritt d (#255 X6d) auch über `W` in den Wohnkessel, dort durch die
 // Hintertür (sie schwingt auf, dann hindurch) zurück in den Raum am Eingang; der goldene Raus-Knopf bringt die Figur mit
-// einem Tippen ans Ufer vor den Eingang in der Wald-Welt, und von dort geht es wieder hinein; gespeichert wird nichts
+// einem Tippen ans Ufer vor den Eingang in der Wald-Welt; seit Schritt e (#255 X6e) dort die Damm-Aufgabe (Haufen, über
+// den Damm, alle Lücken zu), und von dort geht es wieder hinein; gespeichert wird nichts
 test(
   'Spiel: Biberbau, im Blätterbett aufwachen, Moospuschel, Rampen, Raus und durch den runden Eingang wieder hinein, ohne Fehler',
   { tag: '@3d' },
@@ -4182,8 +4183,9 @@ test(
         homes: Record<string, { bed: [number, number] }>;
         insides: Map<string, Way>;
       };
-      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown> };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown>; thing?: string };
       apply(cmd: { type: string; dir?: string }): void;
+      rides: { id: string; key: string; x: number; y: number }[];
       r3d: unknown;
       gl3d: { within: unknown } | null;
     };
@@ -4303,6 +4305,67 @@ test(
       };
     });
     expect(out).toEqual({ realm: 'wald', porch: true });
+    // draußen die Damm-Aufgabe (Schritt e, worlds/wald/mitwachsen-damm.ts): auf den Stöckehaufen, mit dem Bündel Feld für
+    // Feld über den Damm (draußen die Himmelsrichtungen, auch in 3D); jede Lücke geht zu, das Bild zeigt sie geschlossen
+    // und zeichnet in 2D und 3D ohne Fehler. Haufen und Felder des Damms stehen in den Körpern des Bilds (`rides`)
+    await ticks(page, 10);
+    await render(page);
+    const damm = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const heap = el.rides.find((r) => r.id === 'wald:damm-haufen');
+      const cells = el.rides
+        .filter((r) => r.id.startsWith('wald:damm-luecke:'))
+        .map((r) => r.id.split(':')[2]!.split(',').map(Number) as [number, number]);
+      return { heap: heap ? ([heap.x, heap.y] as [number, number]) : null, cells };
+    });
+    expect(damm.heap).not.toBeNull();
+    expect(damm.cells).toHaveLength(3);
+    const [hx, hy] = damm.heap!;
+    const near = (c: [number, number]) => Math.abs(c[0] - hx) + Math.abs(c[1] - hy);
+    const path = [...damm.cells].sort((a, b) => near(a) - near(b));
+    await game.evaluate((node, [x, y]) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+    }, damm.heap!);
+    await ticks(page, 2);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.thing)).toBe('wald:stoecke-4');
+    let from = damm.heap!;
+    for (const c of path) {
+      const dir = c[0] > from[0] ? 'e' : c[0] < from[0] ? 'w' : c[1] > from[1] ? 's' : 'n';
+      await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir }), dir);
+      await expect
+        .poll(() =>
+          game.evaluate((node) => {
+            const { x, y } = (node as unknown as Game).state.player;
+            return [x, y];
+          }),
+        )
+        .toEqual(c);
+      await ticks(page, 2);
+      from = c;
+    }
+    expect(
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        return { damm: (el.state.packs.wald as { damm?: number[] } | undefined)?.damm, thing: el.state.thing ?? null };
+      }),
+    ).toEqual({ damm: [0, 1, 2, 3], thing: null });
+    await ticks(page, 10);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const gaps = el.rides.filter((r) => r.id.startsWith('wald:damm-luecke:'));
+          return {
+            gaps: gaps.length,
+            open: gaps.some((r) => r.key.split(':')[2]!.split(',').includes('o')),
+            heap: el.rides.some((r) => r.id === 'wald:damm-haufen'),
+          };
+        });
+      })
+      .toEqual({ gaps: 3, open: false, heap: false });
+    expect(errors).toEqual([]);
     // vom Ufer vor dem Eingang wieder hinein (er ist wach): erst ist das Abblenden vorbei (die Test-Uhr geht 1 s vor); in
     // 3D blinzelt die Ansicht draußen zurück zur Front (der Schritt kommt dann nach 300 ms), darum wird gewartet
     await ticks(page, 10);

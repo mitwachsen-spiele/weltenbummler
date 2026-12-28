@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../../../data/games/mitwachsen-stage';
 import { placeReady } from '../../mitwachsen-stage-door';
-import { initialState, type GameEvent, type State } from '../../mitwachsen-state';
+import { DIRS, type Dir } from '../../../../lib/games/front';
+import { loadWorld, newWorld, progressFrom, saveWorld, withProgress, type Store } from '../../mitwachsen-save';
+import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { BIBERBAU_PACK, WALD_PACK, seedsFor } from '../../test-worlds';
 import {
@@ -21,7 +23,7 @@ import {
   stoeckeOf,
   withClosed,
 } from './mitwachsen-damm';
-import { ABEND, dammBodies, dammScore, seerosenOf } from './mitwachsen-damm-look';
+import { ABEND, dammBodies, dammScore, haufenParts, seerosenOf } from './mitwachsen-damm-look';
 import { pack } from './index';
 import { view } from './view-2d';
 
@@ -160,6 +162,120 @@ describe('Holen und Schließen', () => {
   });
 });
 
+describe('durch den echten Kern (`step` mit den Regeln der Pakete, wie im Spiel)', () => {
+  const PACKS = [WALD_PACK, BIBERBAU_PACK] as const;
+  function go(w: World, s: State, ...cmds: Cmd[]): { s: State; events: GameEvent[] } {
+    const events: GameEvent[] = [];
+    for (const c of cmds) {
+      const r = step(s, w, c, undefined, undefined, PACKS);
+      s = r.state;
+      events.push(...r.events);
+    }
+    return { s, events };
+  }
+  /** Ein Schritt in Richtung `to` (Nachbarfeld), danach ein Takt: erst im Takt greift die Damm-Aufgabe */
+  function walk(w: World, s: State, to: readonly [number, number]) {
+    const dir = (Object.keys(DIRS) as Dir[]).find(
+      (d) => s.player.x + DIRS[d][0] === to[0] && s.player.y + DIRS[d][1] === to[1],
+    )!;
+    expect(dir, `${key([s.player.x, s.player.y])} nach ${key(to)}`).toBeDefined();
+    const r = go(w, s, { type: 'move', dir, fresh: true }, { type: 'tick' });
+    expect(key([r.s.player.x, r.s.player.y])).toBe(key(to));
+    return r;
+  }
+  /** Wach auf dem Feld vor dem Haufen (vom Damm abgewandt), Stufe 3 */
+  function before(w: World, d: NonNullable<ReturnType<typeof dammOf>>, packs: Record<string, unknown> = {}): State {
+    const end = d.cells.find((c) => Math.abs(c[0] - d.heap[0]) + Math.abs(c[1] - d.heap[1]) === 1)!;
+    const from: [number, number] = [2 * d.heap[0] - end[0], 2 * d.heap[1] - end[1]];
+    const s = stateIn(w, packs);
+    return { ...s, sleeping: false, wokeAt: -1000, player: { x: from[0], y: from[1], dir: 'n' } };
+  }
+  /** Die Felder des Damms vom Haufen aus der Reihe nach */
+  const dam = (d: NonNullable<ReturnType<typeof dammOf>>) => {
+    const near = Math.abs(d.cells[0]![0] - d.heap[0]) + Math.abs(d.cells[0]![1] - d.heap[1]) === 1;
+    return near ? [...d.cells] : [...d.cells].reverse();
+  };
+
+  it('auf den Haufen laufen gibt das Bündel, über den Damm laufen schließt alle vier Lücken, die letzte „zu“', () => {
+    const w = world(1);
+    const d = dammOf(w)!;
+    let { s, events } = walk(w, before(w, d), d.heap);
+    expect(s.thing).toBe(stoeckeOf(4));
+    expect(events).toContainEqual({ type: 'waldamm', x: d.heap[0], y: d.heap[1], was: 'nehmen' });
+    const all: GameEvent[] = [];
+    for (const c of dam(d)) {
+      ({ s, events } = walk(w, s, c));
+      all.push(...events);
+    }
+    expect(s.packs).toMatchObject({ wald: { damm: [0, 1, 2, 3] } });
+    const dammEvents = all.filter((e) => e.type === 'waldamm');
+    expect(dammEvents.map((e) => (e.type === 'waldamm' ? e.was : ''))).toEqual(['tock', 'tock', 'tock', 'zu']);
+    expect(s.thing).toBeUndefined();
+    // das Bild zeigt alle Lücken geschlossen (in jeder ein Stock, keine offene `o`), kein Haufen mehr
+    const bodies = dammBodies(s, w, AT);
+    const gaps = bodies.filter((b) => b.id.startsWith('wald:damm-luecke'));
+    expect(gaps).toHaveLength(3);
+    for (const b of gaps) expect(b.key.split(':')[2]!.split(',')).not.toContain('o');
+    expect(bodies.map((b) => b.id)).not.toContain('wald:damm-haufen');
+  });
+
+  it('mit dem Bündel draußen: Raus und Mond tun nichts (kein Innenraum, nicht spät), das Bündel bleibt', () => {
+    const w = world(1);
+    const d = dammOf(w)!;
+    const { s } = walk(w, before(w, d), d.heap);
+    const raus = go(w, s, { type: 'raus' });
+    expect(raus.s.player).toEqual(s.player);
+    expect(raus.s.thing).toBe(stoeckeOf(4));
+    expect(raus.events.filter((e) => e.type === 'waldamm' || e.type === 'sleep')).toEqual([]);
+    const mond = go(w, raus.s, { type: 'mond' });
+    expect(mond.s.sleeping).toBe(false);
+    expect(mond.s.thing).toBe(stoeckeOf(4));
+  });
+
+  it('schlafen nimmt das Bündel weg (über Nacht ist es weg), die Lücken bleiben zu', () => {
+    const w = world(1);
+    const d = dammOf(w)!;
+    let { s } = walk(w, before(w, d), d.heap);
+    ({ s } = walk(w, s, dam(d)[0]!));
+    expect(heldStoecke(s)).toBe(3);
+    const [bx, by] = w.homes.wald.bed;
+    const night = go(w, { ...s, animals: [], player: { x: bx, y: by + 1, dir: 'n' } }, { type: 'action' });
+    expect(night.events).toContainEqual({ type: 'sleep' });
+    expect(night.s.thing).toBeUndefined();
+    expect([...closedOf(night.s.packs)]).toEqual([0]);
+  });
+
+  it('wer die Wald-Welt verlässt, hat das Bündel nicht mehr (`Thing.realm`)', () => {
+    const w = world(1);
+    const d = dammOf(w)!;
+    const { s } = walk(w, before(w, d), d.heap);
+    // zurück am Anfang des Spiels: auf der Lichtung am Bett, ein Takt dort
+    const start = stateIn(w).player;
+    expect(w.realm(start.x, start.y)).not.toBe('wald');
+    const out = [start.x, start.y] as const;
+    const away = go(w, { ...s, player: { x: out[0], y: out[1], dir: 'n' } }, { type: 'tick' });
+    expect(away.s.thing).toBeUndefined();
+  });
+
+  it('die geschlossenen Lücken überstehen Speichern und Laden', () => {
+    const w = world(1);
+    const d = dammOf(w)!;
+    let { s } = walk(w, before(w, d), d.heap);
+    for (const c of dam(d)) ({ s } = walk(w, s, c));
+    const data = new Map<string, string>();
+    const store: Store = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => void data.set(k, v),
+      removeItem: (k) => void data.delete(k),
+    };
+    expect(saveWorld(store, withProgress(newWorld('w', 1, 'Welt', 'Jonas'), progressOf(s)))).toBe(true);
+    const again = initialState(w, progressFrom(loadWorld(store, 'w')!));
+    expect([...closedOf(again.packs)]).toEqual([0, 1, 2, 3]);
+    expect(dammZu(again.packs)).toBe(true);
+    expect(again.thing).toBeUndefined();
+  });
+});
+
 describe('die Tür des Biberbaus wacht erst mit dem Damm (Hub-Seite: „Ist der Damm zu und Jonas hat geschlafen“)', () => {
   const place = STAGE_PLACES.find((p) => p.id === 'biberbau')!;
   it('verlangt alle vier Lücken in `packs.wald.damm`', () => {
@@ -188,6 +304,21 @@ describe('Bild und Ton', () => {
     expect(zu.some((b) => b.id === 'wald:damm-haufen')).toBe(false);
     for (const b of [...half, ...zu]) for (const p of b.parts) expect(GOLDS, b.id).not.toContain(p[6]);
     expect(d.cells).toHaveLength(3);
+  });
+
+  it('der Haufen ist flach und rund (kein Zaun, kein Wegweiser): höchstens 0,25 hoch, längs liegt nur unten', () => {
+    const parts = haufenParts();
+    for (const [f, r, z, lf, wr, h] of parts) {
+      expect(z + h).toBeLessThanOrEqual(0.25);
+      if (lf > 0.2 && lf > wr) expect(z + h, 'längs').toBeLessThanOrEqual(0.1);
+      // im Feld, mit Rand
+      expect(f).toBeGreaterThanOrEqual(-0.45);
+      expect(f + lf).toBeLessThanOrEqual(0.5);
+      expect(r).toBeGreaterThanOrEqual(-0.45);
+      expect(r + wr).toBeLessThanOrEqual(0.45);
+    }
+    // nichts ragt als Pfosten auf: kein Teil ist höher als breit
+    for (const [, , , lf, wr, h] of parts) expect(h).toBeLessThanOrEqual(Math.max(lf, wr));
   });
 
   it('abends sitzt die Biberfamilie auf dem Damm (drei, der große in der Mitte), nur wenn er zu ist', () => {
