@@ -112,9 +112,12 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
 describe('Welt des Kindes mit Stufe 3: das Paket der Pyramide kommt nie, die Welt bleibt, wie sie ist (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts: ohne das Paket der Pyramide, so wie Jonas spielt
   it.each([
-    [7, '2c4f399f'],
-    [861, '38ea1070'],
-    [367, '279235b3'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
+    [7, '5e8a9f2a'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
+    [861, 'cf798f88'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
+    [367, 'b0b08978'],
   ])('Seed %i mit allen Paketen samt Wüste, ohne das der Pyramide, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, [...CHILD, SAND_PACK], BUILT))).toBe(print);
   });
@@ -125,25 +128,33 @@ describe('ohne PYRAMIDE_LIVE: die Welt bleibt, wie sie ist, auch mit ihrem Paket
   // `withoutInside` den Schalter zum Vergleich zurück
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
-    [1, 'a3cf57cb'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
+    [1, '5d07e200'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
-    [42, 'b4c8fa1e'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
+    [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
     expect(withoutInside('pyramide', () => printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK])))).toBe(print);
   });
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, f9ede629, 3ccce48d: die Welt ohne sie)
   it.each([
-    [7, '2c4f399f'],
-    [861, '38ea1070'],
-    [367, '279235b3'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
+    [7, '5e8a9f2a'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
+    [861, 'cf798f88'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
+    [367, 'b0b08978'],
   ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
     expect(withoutInside('pyramide', () => printOf(createWorld(seed, ALL, BUILT)))).toBe(print);
   });
 
   it('auch der Schalter der Pyramide allein ändert nichts, solange die Wüste aus ist', () => {
-    // seit #217 Aufgabe 14 ist die Wüste an: zum Vergleich hält `withoutLive` sie zurück, dann die Welt von vorher
-    expect(withoutLive('sand', () => printOf(createWorld(7, ALL, BUILT)))).toBe('44cad025');
+    // seit #217 Aufgabe 14 ist die Wüste an: zum Vergleich hält `withoutLive` sie zurück, dann die Welt von vorher (seit
+    // #235 W12 auch die Wasserwelt, die erst danach kam)
+    expect(withoutLive('wasser', () => withoutLive('sand', () => printOf(createWorld(7, ALL, BUILT))))).toBe(
+      '44cad025',
+    );
   });
 
   it('mit dem Blick in die Wüste, aber ohne den Schalter der Pyramide: dieselbe Welt wie ohne ihr Paket', () => {
@@ -164,9 +175,12 @@ describe('mit PYRAMIDE_LIVE und ihrem Paket (Stufe 4): nur die Gegend in der fre
   // 279235b3). Dazu kommt nur die Gegend `pyramide`; dass jedes Feld außerhalb ihrer Stelle bleibt, prüft
   // worlds/pyramide/mitwachsen-pyramide.test.ts („die Gegend liegt ganz in der freien Stelle der Wüste …“)
   it.each([
-    [7, '17e37781'],
-    [861, 'd02bdf4e'],
-    [367, 'f5f79232'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
+    [7, '4af8a0dc'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d02bdf4e)
+    [861, '1d28f091'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
+    [367, 'dc3f66af'],
   ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
     const world = createWorld(seed, ALL, BUILT);
     expect(world.worlds).toContain('pyramide');
@@ -179,7 +193,8 @@ describe('mit PYRAMIDE_LIVE und ihrem Paket (Stufe 4): nur die Gegend in der fre
     const { world, chunks } = before.attach(PYRAMIDE_PACK);
     expect(world.worlds).toContain('pyramide');
     expect(world.insides?.has('pyramide')).toBe(true);
-    expect(printOf(world)).toBe('17e37781');
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
+    expect(printOf(world)).toBe('4af8a0dc');
     expect(chunks.length).toBeGreaterThan(0); // nur die Stücke der freien Stelle werden neu berechnet
     expect(world.attach(PYRAMIDE_PACK).world).toBe(world); // ein zweites Mal: nichts
   });

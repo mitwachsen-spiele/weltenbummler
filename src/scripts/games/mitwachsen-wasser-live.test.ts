@@ -1,16 +1,17 @@
-// Schalter der Wasserwelt (`WASSER_LIVE`, aus bis W12 von #235, src/data/games/mitwachsen-live.ts). Solange der
-// Schalter aus ist, ändert sich an der Welt des Kindes nichts: Die ganze Welt des Kindes mit allen Paketen samt Wüste
-// und ganz gebautem Gleis ist Feld für Feld dieselbe wie auf origin/main (Abdruck, dort gemessen), auch in den Seeds, in
-// denen die Gegend `wasser` mit Schalter die Grotte verschiebt (Messung in W0, docs/games/wasserwelt.md). Ändert eine
-// Lieferung von #235 ihn ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter liegen Eis-, Wolken-,
-// Lava-, Wald- und Wüstenwelt, wo sie ohne die Wasserwelt liegen (`Region.yields`), und nichts anderes liegt in ihrem
-// Platz; die freie Fläche für unter Wasser liegt ganz in ihrem Land und bleibt Feld für Feld wie ohne Pakete, auch mit
-// dem Paket der Wasserwelt (seit W1 mit Grundriss). Die Seeds ohne Platz (209, 745, 851) und die Grotte ohne Platz (660)
-// aus W0 sind seit W1 gelöst (`Region.rescues`): Dort liegt die Wasserwelt neben ihrem Gang, fern der früheren Welten, und
-// die Grotte rückt; sie bleibt zu Fuß erreichbar.
-// Muster: mitwachsen-sand-live.test.ts (#217 Aufgabe 0), mit denselben Helfern (`roomFrame`, `roomFields`).
-// Plan: docs/games/wasserwelt.md (W0, W1)
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// Freischaltung der Wasserwelt (`WASSER_LIVE` an seit W12 von #235, 28.12.2026, src/data/games/mitwachsen-live.ts;
+// vom Vater am 27.12.2026 entschieden: „wasserwelt komplett bauen und anschalten“). Damit ändert sich die Welt des Kindes
+// bewusst: Hinter dem Muscheltor liegen jetzt ihr Gang und ihr Platz (ohne Paket eine Klippe), die Grotte rückt in den
+// 15 Seeds der Grotten-Liste aus W1 (docs/games/wasserwelt.md), Eis-, Wolken-, Lava-, Wald- und Wüstenwelt bleiben, wo
+// sie sind (`Region.yields`), und nichts anderes liegt in ihrem Platz; die freie Fläche für unter Wasser liegt ganz in
+// ihrem Land und bleibt Feld für Feld wie ohne Pakete, auch mit dem Paket der Wasserwelt. Bis W11 hielt dieser Test die
+// Welt ohne den Schalter fest; diese Abdrücke (`CHILD_PRINTS`, auf origin/main gemessen) prüft er weiter mit
+// `withoutLive`: Zurückgehalten ist die Wasserwelt wieder ganz weg, auch mit ihrem Paket. Die Seeds ohne Platz (209, 745,
+// 851) und die Grotte ohne Platz (660) aus W0 sind seit W1 gelöst (`Region.rescues`): Dort liegt die Wasserwelt neben
+// ihrem Gang, fern der früheren Welten, und die Grotte rückt; sie bleibt zu Fuß erreichbar. Ändert sich ein Abdruck, dann
+// nur mit Absicht und Begründung.
+// Muster: mitwachsen-sand-live.test.ts (#217 Aufgaben 0 und 14), mit denselben Helfern (`roomFrame`, `roomFields`).
+// Plan: docs/games/wasserwelt.md (W0, W1, W12)
+import { describe, expect, it, vi } from 'vitest';
 import {
   GATES,
   REGIONS,
@@ -31,6 +32,7 @@ import {
   WOLKEN_LIVE,
   liveOn,
   tryLive,
+  withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { WASSER, WASSER_ROOM } from '../../data/games/worlds/wasser/mitwachsen-wasser';
 import { OPENING, allMet } from './mitwachsen-guide';
@@ -50,8 +52,6 @@ import {
 } from './test-worlds';
 import { createWorld, type World } from './mitwachsen-world';
 
-afterEach(() => tryLive('wasser', false));
-
 /** Jede Art aller Gegenden getroffen (je das erste Tier) */
 const ALL_MET = REGIONS.flatMap((r) => r.animals.map(({ species }) => animalId(r.id, species)));
 /** Alle Tore offen, die heute aufgehen können: der Stand, in dem die Otter kommen können (W11) */
@@ -63,10 +63,10 @@ const WITH_WASSER = [...CHILD, WASSER_PACK] as const;
 /** Die Welten vor der Wasserwelt (und die Lichtung): Sie liegen mit dem Schalter, wo sie ohne ihn liegen */
 const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand'] as const;
 /**
- * Abdrücke der ganzen Welt des Kindes, gemessen auf origin/main (3006523, mit dem Garten oben #255 X1b; dieselben wie
- * auf e5e12cf) vor W0: 1, 2, 7 und 861 wie in den Tests der
- * Wüste; 48, 660 und 874: Dort rückt die Grotte mit der Wasserwelt (660 am weitesten); 209: Dort findet die Wasserwelt
- * keinen freien Platz (Messung in W0)
+ * Abdrücke der ganzen Welt des Kindes ohne den Schalter (bis W11; seitdem mit `withoutLive`), gemessen auf origin/main
+ * (3006523, mit dem Garten oben #255 X1b; dieselben wie auf e5e12cf) vor W0: 1, 2, 7 und 861 wie in den Tests der Wüste;
+ * 48, 660 und 874: Dort rückt die Grotte mit der Wasserwelt (660 am weitesten); 209: Dort fand die Wasserwelt in W0 keinen
+ * freien Platz (Messung in W0)
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   [1, 'b5558289'],
@@ -83,13 +83,35 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
  * 745 und 851 rückt die Rettung (`Region.rescues`) neben den Gang: Auch dort bleiben die früheren Welten, wo sie sind
  */
 const MOVED_SEEDS = [1, 2, 48, 660, 209, 745, 851] as const;
+/**
+ * Abdrücke der ganzen Welt des Kindes mit dem Schalter (seit W12, 28.12.2026), ohne das Paket der Wasserwelt: dieselben
+ * Seeds wie `CHILD_PRINTS`. In allen kommen Gang und Platz der Wasserwelt dazu (ohne Paket 27 Felder Klippe am Ende des
+ * Gangs, alle in ihrem Land, und `wasser` in `World.worlds`); in 48, 660, 874 und 209 rückt dazu die Grotte samt Gleis
+ * (Grotten-Liste aus W1). Feld für Feld nachgeprüft beim Freischalten: sonst ändert sich kein Feld
+ */
+const CHILD_LIVE: readonly (readonly [number, string])[] = [
+  [1, 'f7581b5c'],
+  [2, '7c50889a'],
+  [7, '5e8a9f2a'],
+  [861, 'cf798f88'],
+  [48, '35ef7571'],
+  [660, 'eeecdfaf'],
+  [874, '36f58f17'],
+  [209, '2c14d15d'],
+];
+/** Dieselbe Welt samt dem Paket der Wasserwelt (ihre Welt mit See, Insel, Pfahlhaus und Riff): 1, 660 und 209 (gerettet) */
+const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
+  [1, '4e31a113'],
+  [660, 'ae93ad73'],
+  [209, '089814e5'],
+];
 
-describe('Schalter WASSER_LIVE (W0)', () => {
-  it('ist aus, der Blick hinein schaltet ihn nur im Arbeitsspeicher an; die anderen Welten bleiben, wie sie sind', () => {
+describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
+  it('ist an, wie die Schalter der Welten davor; der Blick hinein ändert daran nichts', () => {
     expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
-    expect(WASSER_LIVE).toBe(false);
-    expect(liveOn('wasser')).toBe(false);
-    tryLive('wasser');
+    expect(WASSER_LIVE).toBe(true);
+    expect(liveOn('wasser')).toBe(true);
+    tryLive('wasser', false);
     expect(liveOn('wasser')).toBe(true);
     expect([liveOn('wolken'), liveOn('lava'), liveOn('wald'), liveOn('sand')]).toEqual([
       WOLKEN_LIVE,
@@ -97,11 +119,22 @@ describe('Schalter WASSER_LIVE (W0)', () => {
       WALD_LIVE,
       SAND_LIVE,
     ]);
-    tryLive('wasser', false);
-    expect(liveOn('wasser')).toBe(false);
   });
 
-  it('die Gegend `wasser` steht hinter Pyramide und Garten vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `WASSER_ROOM`', () => {
+  it('nur zum Vergleich in Tests (`withoutLive`): während `run` ist sie aus, danach wieder an', () => {
+    const wasser = REGIONS.find((r) => r.id === 'wasser') as Region;
+    const off = withoutLive('wasser', () => ({
+      wasser: liveOn('wasser'),
+      sand: liveOn('sand'),
+      room: roomOf(wasser),
+      opens: GATES.find((g) => g.id === 'wasser')?.opens,
+      key: keyOf('wasser'),
+    }));
+    expect(off).toEqual({ wasser: false, sand: true, room: undefined, opens: 'never', key: undefined });
+    expect(liveOn('wasser')).toBe(true);
+  });
+
+  it('die Gegend `wasser` steht hinter Pyramide und Garten vor der Grotte und hat ihren Platz `WASSER_ROOM`', () => {
     const ids = REGIONS.map((r) => r.id);
     expect(ids.slice(ids.indexOf('sand'))).toEqual([
       'sand',
@@ -135,18 +168,15 @@ describe('Schalter WASSER_LIVE (W0)', () => {
       'delfin',
     ]);
     expect(wasser.herd).toBe(4);
-    expect(roomOf(wasser)).toBeUndefined();
-    tryLive('wasser');
     expect(roomOf(wasser)).toEqual(WASSER_ROOM);
   });
 
-  it('das Muscheltor hat seinen Schlüssel nur mit dem Schalter: die Otter nach der Wüste (W11); ohne geht es nie auf', () => {
-    expect(GATES.find((g) => g.id === 'wasser')?.opens).toBe('never');
-    expect(keyOf('wasser')).toBeUndefined();
-    expect(gateOfKey('otter')).toBeUndefined();
-    tryLive('wasser');
+  it('das Muscheltor öffnen die Otter nach der Wüste (W11); bis W11 ging es nie auf', () => {
     expect(GATES.find((g) => g.id === 'wasser')?.opens).toEqual({ key: 'otter', after: 'sand' });
+    expect(keyOf('wasser')).toBe('otter');
     expect(gateOfKey('otter')).toBe('wasser');
+    expect(withoutLive('wasser', () => GATES.find((g) => g.id === 'wasser')?.opens)).toBe('never');
+    expect(withoutLive('wasser', () => gateOfKey('otter'))).toBeUndefined();
   });
 });
 
@@ -161,24 +191,62 @@ describe('Auslöser der späten Welten mit der Wasserwelt (`OPENING`)', () => {
   });
 });
 
-describe('ohne WASSER_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
-  // die ganze Welt des Kindes samt Wald, Wüste und ganz gebautem Gleis, auf origin/main gemessen; die Abdrücke mit
-  // weniger Paketen prüfen weiter die Tests der Wüste (mitwachsen-sand-live.test.ts), unverändert
-  it.each(CHILD_PRINTS)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
+describe('mit WASSER_LIVE (Freischaltung, W12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
+  // die ganze Welt des Kindes samt Wald, Wüste und ganz gebautem Gleis, ohne das Paket der Wasserwelt (hinter dem
+  // Muscheltor dann die Klippe) und mit ihm (ihre Welt); vorher die Abdrücke in `CHILD_PRINTS`
+  it.each(CHILD_LIVE)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, CHILD, BUILT))).toBe(print);
+  });
+
+  it.each(WASSER_LIVE_PRINTS)('Seed %i mit allen Paketen samt dem der Wasserwelt', (seed, print) => {
+    expect(printOf(createWorld(seed, WITH_WASSER, BUILT))).toBe(print);
+  });
+});
+
+describe('ohne WASSER_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor der Freischaltung, Feld für Feld', () => {
+  // die Abdrücke bis W11, auf origin/main gemessen; zurückgehalten ist die Wasserwelt wieder ganz weg
+  it.each(CHILD_PRINTS)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
+    expect(withoutLive('wasser', () => printOf(createWorld(seed, CHILD, BUILT)))).toBe(print);
   });
 
   // das Paket der Wasserwelt ändert ohne Schalter nichts: Es baut nur, wenn die Gegend Platz hat (W1)
   it.each(CHILD_PRINTS.filter(([seed]) => [1, 660, 209].includes(seed)))(
     'Seed %i mit allen Paketen samt dem der Wasserwelt: derselbe Abdruck',
     (seed, print) => {
-      expect(printOf(createWorld(seed, WITH_WASSER, BUILT))).toBe(print);
+      expect(withoutLive('wasser', () => printOf(createWorld(seed, WITH_WASSER, BUILT)))).toBe(print);
     },
   );
 
-  it('der Blick hinein ändert die früheren Welten nicht, nur hinter dem Muscheltor liegt ihr Platz', () => {
-    const bare = createWorld(1, CHILD, BUILT);
-    tryLive('wasser');
+  /** Gehört das Feld zur Grotte: ihr Land oder das Gleis der Höhlenbahn, das ihr folgt? */
+  const grotte = (w: World, x: number, y: number) => w.realm(x, y) === 'hoehle' || w.cell(x, y).ride === 'hoehle';
+  // Feld für Feld (so weit, wie `printOf` schaut): Was sich ändert, liegt im Land der Wasserwelt (in einer typischen Welt
+  // die 27 Felder Klippe am Ende ihres Gangs; in 48 dazu, wo vorher die Grotte lag) oder gehört zur Grotte, die in 48
+  // samt Gleis rückt (Grotten-Liste aus W1)
+  it.each([
+    [7, 27],
+    [48, 1128],
+  ])('Seed %i: Felder ändern sich nur im Land der Wasserwelt (%i) und, wo sie rückt, in der Grotte', (seed, inLand) => {
+    const off = withoutLive('wasser', () => createWorld(seed, CHILD, BUILT));
+    const on = createWorld(seed, CHILD, BUILT);
+    const land = on.gates.get('wasser')!.land!;
+    let mine = 0;
+    const other: string[] = [];
+    for (let y = -320; y <= 320; y++)
+      for (let x = -320; x <= 320; x++) {
+        if (JSON.stringify(on.cell(x, y)) === JSON.stringify(off.cell(x, y))) continue;
+        if (land(x, y)) mine++;
+        else if (!grotte(on, x, y) && !grotte(off, x, y))
+          other.push(`${x},${y} ${off.realm(x, y)} → ${on.realm(x, y)}`);
+      }
+    expect(mine).toBe(inLand);
+    expect(other).toEqual([]);
+    expect(on.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'hoehle']);
+    expect(off.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']);
+    for (const r of EARLIER) expect(on.homes[r], r).toEqual(off.homes[r]);
+  });
+
+  it('die Freischaltung ändert die früheren Welten nicht, nur hinter dem Muscheltor liegt ihr Platz', () => {
+    const bare = withoutLive('wasser', () => createWorld(1, CHILD, BUILT));
     const on = createWorld(1, CHILD, BUILT);
     for (const r of [...EARLIER, 'hoehle'] as const) expect(on.homes[r].bed, r).toEqual(bare.homes[r].bed);
     expect(on.gates.get('wasser')?.land).toBeDefined();
@@ -206,12 +274,11 @@ function innerFields(seed: number): Point[] {
   return out;
 }
 
-describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für unter Wasser', () => {
+describe('mit dem Schalter: Platz der Wasserwelt samt freier Fläche für unter Wasser', () => {
   it.each(MOVED_SEEDS)(
     'Seed %i: frühere Welten liegen wie ohne die Wasserwelt, nichts anderes liegt in ihrem Platz',
     (seed) => {
-      const off = createWorld(seed, CHILD, BUILT);
-      tryLive('wasser');
+      const off = withoutLive('wasser', () => createWorld(seed, CHILD, BUILT));
       const on = createWorld(seed, WITH_WASSER, BUILT);
       expect(on.worlds).toContain('wasser');
       for (const r of EARLIER) expect(on.homes[r].bed, `${seed} ${r}`).toEqual(off.homes[r].bed);
@@ -222,7 +289,6 @@ describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für un
   it.each(MOVED_SEEDS)(
     'Seed %i: die freie Fläche liegt ganz im Land der Wasserwelt, im Suchfeld, und kein Paket legt dort etwas hin',
     (seed) => {
-      tryLive('wasser');
       const on = createWorld(seed, WITH_WASSER, BUILT);
       const bare = createWorld(seed, []);
       const land = on.gates.get('wasser')!.land!;
@@ -248,11 +314,10 @@ describe('mit dem Blick hinein: Platz der Wasserwelt samt freier Fläche für un
  * Felder Steg, 170 quer). Seit W1 (`Region.rescues`, `rescueOf`): Sie rückt neben ihren Gang, fern nur der früheren
  * Welten, und die Grotte meidet ihr Land und rückt; die Grotte hat dabei immer Platz (`fitsAfter` in mitwachsen-world.ts)
  */
-describe('mit dem Blick hinein: Fälle ohne Platz aus W0 (gelöst in W1)', () => {
+describe('mit dem Schalter: Fälle ohne Platz aus W0 (gelöst in W1)', () => {
   it.each([209, 745, 851])(
     'Seed %i: neben dem Gang, kein Feld einer früheren Welt im Land der Wasserwelt, die Grotte zu Fuß erreichbar',
     (seed) => {
-      tryLive('wasser');
       expect(wasserFrame(seed).gang.aside).not.toHaveProperty('touches');
       expect(wasserFrame(seed).gang.aside?.side).not.toBe(0);
       const on = createWorld(seed, WITH_WASSER, BUILT);
@@ -272,9 +337,8 @@ describe('mit dem Blick hinein: Fälle ohne Platz aus W0 (gelöst in W1)', () =>
  * Platz, rückt die Wasserwelt mindestens um ihre eigene Breite neben den Gang, so weit, dass die Grotte Platz hat
  * (gemessen: 50 Felder quer, die Grotte 180 Schritte vom Ende ihres Gangs, vorher 124)
  */
-describe('mit dem Blick hinein: die Grotte bleibt erreichbar (gelöst in W1)', () => {
+describe('mit dem Schalter: die Grotte bleibt erreichbar (gelöst in W1)', () => {
   it('Seed 660: vom Ende des Höhlengangs führt ein Weg zu Fuß zum Höhlenbett', () => {
-    tryLive('wasser');
     const on = createWorld(660, WITH_WASSER, BUILT);
     expect(on.worlds).toContain('wasser');
     expect(Math.abs(wasserFrame(660).gang.aside?.side ?? 0)).toBeGreaterThanOrEqual(WASSER_ROOM.rx + WASSER_ROOM.gap);
@@ -291,7 +355,7 @@ describe('mit dem Blick hinein: die Grotte bleibt erreichbar (gelöst in W1)', (
  * (`asides`), darf keine Welt verschieben, die danach gebaut wird. Jede Reihenfolge ergibt dieselbe Welt: in frisch
  * geladenen Modulen (`vi.resetModules`, ohne Gedächtnis) 660 allein, 660 nach 209 und 209 nach 660
  */
-describe('mit dem Blick hinein: die Rettung hängt nicht an der Reihenfolge (#235 W1 Review)', () => {
+describe('mit dem Schalter: die Rettung hängt nicht an der Reihenfolge (#235 W1 Review)', () => {
   /** Abdrücke der Seeds `seeds` in dieser Reihenfolge, in frisch geladenen Modulen */
   async function printsInOrder(seeds: readonly number[]): Promise<Map<number, string>> {
     vi.resetModules();
@@ -299,12 +363,8 @@ describe('mit dem Blick hinein: die Rettung hängt nicht an der Reihenfolge (#23
     const tw = await import('./test-worlds');
     const { createWorld: build } = await import('./mitwachsen-world');
     const packs = [...tw.PACKS, tw.BAHN_PACK, tw.WOLKEN_PACK, tw.LAVA_PACK, tw.WALD_PACK, tw.SAND_PACK, tw.WASSER_PACK];
-    live.tryLive('wasser');
-    try {
-      return new Map(seeds.map((seed) => [seed, tw.printOf(build(seed, packs, tw.BUILT))]));
-    } finally {
-      live.tryLive('wasser', false);
-    }
+    expect(live.liveOn('wasser')).toBe(true); // seit W12 an, frisch geladen ohne Blick hinein
+    return new Map(seeds.map((seed) => [seed, tw.printOf(build(seed, packs, tw.BUILT))]));
   }
 
   it('Seed 660 allein, nach 209 und vor 209: derselbe Abdruck, ebenso 209', async () => {

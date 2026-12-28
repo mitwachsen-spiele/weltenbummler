@@ -65,16 +65,21 @@ describe('Gegend `glutkueche` (Geheimort an der Stelle weit weg)', () => {
 describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-eisgrotte-live.test.ts, hier dazu mit dem Paket der Glutküche
   it.each([
-    [1, 'a3cf57cb'],
-    [42, 'b4c8fa1e'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
+    [1, '5d07e200'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
+    [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Glutküche', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, GLUTKUECHE_PACK]))).toBe(print);
   });
 
   it.each([
-    [7, '17e37781'],
-    [861, 'd02bdf4e'],
-    [367, 'f5f79232'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
+    [7, '4af8a0dc'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d02bdf4e)
+    [861, '1d28f091'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
+    [367, 'dc3f66af'],
   ])(
     'Seed %i mit allen Paketen samt Wüste, Pyramide, Garten, Eisgrotte und Glutküche, ganz gebautem Gleis',
     (seed, print) => {
@@ -86,9 +91,12 @@ describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck
   // Glutküche in der Liste dieselben Abdrücke wie vor #234 P11
   const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
   it.each([
-    [7, '2c4f399f'],
-    [861, '38ea1070'],
-    [367, '279235b3'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
+    [7, '5e8a9f2a'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
+    [861, 'cf798f88'],
+    // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
+    [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Glutküche, ohne Pyramide', (seed, print) => {
     expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, GLUTKUECHE_PACK], BUILT))).toBe(print);
   });

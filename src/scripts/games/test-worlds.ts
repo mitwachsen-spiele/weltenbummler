@@ -81,8 +81,8 @@ export const WALD_PACK = wald;
  */
 export const SAND_PACK = sand;
 /**
- * Das Paket der Wasserwelt (#235, hinter `WASSER_LIVE`, aus bis W12): nicht in `PACKS`; ohne Schalter baut es nichts.
- * Tests der Wasserwelt schalten ihn an (`tryLive('wasser')`) und reichen es herein (`worldOf(seed, [WASSER_PACK])`)
+ * Das Paket der Wasserwelt (#235, `WASSER_LIVE` seit W12 an): nicht in `PACKS`; Tests reichen es herein
+ * (`worldOf(seed, [WASSER_PACK])`), zum Vergleich ohne die Wasserwelt `withoutLive('wasser', …)`
  */
 export const WASSER_PACK = wasser;
 /**

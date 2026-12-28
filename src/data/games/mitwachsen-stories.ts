@@ -10,7 +10,7 @@
 // Wald-Geschichte (`wald-offen`) am offenen Tor im Spechtbaum und an der Ankunft im Baumwald; seit #217 Aufgabe 10 die
 // zweite Fassung der Sand-Geschichte (`sand-offen`) am offenen Sandtor und an der Ankunft in der Wüste (hinter
 // `SAND_LIVE`); seit #235 W11 die zweite Fassung der Wasser-Geschichte (`wasser-offen`) am offenen Muscheltor und an der
-// Ankunft in der Wasserwelt (hinter `WASSER_LIVE`). Läuft die Figur hinein, erklingt die
+// Ankunft in der Wasserwelt (`WASSER_LIVE`, seit W12 an). Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).

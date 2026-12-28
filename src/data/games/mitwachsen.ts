@@ -355,7 +355,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     inside: 'wolkenschloss',
     far: 'wolkenschloss',
   },
-  WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), hinter `WASSER_LIVE` (aus bis W12)
+  WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), `WASSER_LIVE` seit W12 an
   {
     id: 'hoehle',
     name: 'Höhlenwelt',
@@ -399,7 +399,7 @@ export const GATES: readonly Gate[] = [
     leadsTo: 'Wasserwelt',
     // Die Wasserwelt (Plan docs/games/wasserwelt.md, #235 W11): Die Otter bringen nach der Wüste das Muschelboot, am
     // Muscheltor tritt das Kind auf vier Wellensteine (worlds/wasser/mitwachsen-otter.ts, mitwachsen-wasser-ritual.ts),
-    // nur mit dem Schalter (`liveOn('wasser')`, aus bis W12); aus bleibt es zu
+    // mit dem Schalter (`liveOn('wasser')`, seit W12 an); aus blieb es zu
     get opens() {
       return liveOn('wasser') ? { key: 'otter' as const, after: 'sand' as const } : ('never' as const);
     },

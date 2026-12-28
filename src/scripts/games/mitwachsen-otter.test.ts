@@ -9,9 +9,9 @@
 // Muscheltor; neu laden mitten im Ritual (das Tor bleibt zu, das Boot wartet wieder am Bett), einmal offen bleibt offen.
 // Reine Regeln über `step` mit den Paketen wie im Spiel. Hier im Kern, weil es mehrere Pakete zusammen prüft
 // (Wasserwelt und Glitzi aus der Wolkenwelt; Pakete importieren einander nicht).
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../../data/games/mitwachsen';
-import { WASSER_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
+import { WASSER_LIVE, liveOn, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
 import { WASSER_MELODY } from '../../data/games/mitwachsen-stories';
 import { GOLD } from '../../data/games/mitwachsen-portals';
@@ -233,16 +233,13 @@ function flyToFoot(s: State, w: World): Run {
 }
 
 describe('Die Otter: Schlüssel und Auslöser', () => {
-  it('sie sind der Schlüssel des Muscheltors nach der Wüste, nur mit dem Schalter (bis W12 aus)', () => {
+  it('sie sind der Schlüssel des Muscheltors nach der Wüste, nur mit dem Schalter (seit W12 an)', () => {
     const opens = () => GATES.find((g) => g.id === 'wasser')!.opens;
-    expect(WASSER_LIVE).toBe(false);
-    tryLive('wasser', false);
-    try {
+    expect(WASSER_LIVE).toBe(true);
+    withoutLive('wasser', () => {
       expect(opens()).toBe('never');
       expect(keyOf('wasser')).toBeUndefined();
-    } finally {
-      tryLive('wasser');
-    }
+    });
     expect(liveOn('wasser')).toBe(true);
     expect(opens()).toEqual({ key: 'otter', after: 'sand' });
     expect(keyOf('wasser')).toBe('otter');
@@ -259,12 +256,7 @@ describe('Die Otter: Schlüssel und Auslöser', () => {
     const noSand = ALL_MET.filter((id) => !id.startsWith('sand:'));
     expect(otterWanted({ ...base, met: noSand })).toBe(false);
     expect(otterWanted({ ...base, openGates: [...OPEN_GATES, 'wasser'] })).toBe(false);
-    tryLive('wasser', false);
-    try {
-      expect(otterWanted(base)).toBe(false); // ohne Schalter nie
-    } finally {
-      tryLive('wasser');
-    }
+    expect(withoutLive('wasser', () => otterWanted(base))).toBe(false); // ohne Schalter nie
   });
 });
 
@@ -679,5 +671,67 @@ describe('Mit dem Muschelboot zum Muscheltor: von jedem Bett bis ans Pfahlhaus',
       // von Westen nach Osten
       expect(wl.stones.map((p) => p[0])).toEqual([...wl.stones.map((p) => p[0])].sort((a, b) => a - b));
     }
+  });
+});
+
+/**
+ * Freigeschaltet (W12, 28.12.2026): Ein Spielstand, wie ihn das Spiel vor dem Freischalten schrieb (Jonas' Stand: Eis-,
+ * Höhlen-, Wolken-, Lava-, Wald- und Sandtor offen, jede Art vor der Wasserwelt getroffen, Glitzi Begleiter, Pünktchen,
+ * der Specht und die Erdmännchen zu Hause, nichts von der Wasserwelt gespeichert), öffnet die Wasserwelt ohne Blick
+ * hinein (`liveOn('wasser')` nur aus `WASSER_LIVE`) über Schlaf: keine Migration, kein neues Format. Muster: „Freigeschaltet:
+ * das Sandtor …“ in mitwachsen-erdmaennchen.test.ts
+ */
+describe('Freigeschaltet: das Muscheltor geht für das Kind auf, über Schlaf, und bleibt gespeichert', () => {
+  beforeEach(() => tryLive('wasser', false));
+  afterEach(() => {
+    tryLive('wasser');
+    forgetWorlds(1);
+  });
+
+  const file = (st: State) =>
+    JSON.parse(JSON.stringify(withProgress(newWorld('a', 7, 'Welt'), progressOf(st)))) as SavedWorld;
+
+  it('ohne Blick hinein: alter Spielstand, fällig beim Einschlafen, Boot am Bett, Wellensteine, offen; neu geladen weiter offen', () => {
+    expect(WASSER_LIVE).toBe(true);
+    expect(liveOn('wasser')).toBe(true);
+    const w = worldFor(7);
+    // der Spielstand von vorher: nichts von der Wasserwelt darin, geladen wie immer (durch JSON, `migrate` ändert nichts)
+    const before = file(awake(w, 'lichtung'));
+    expect(migrate(before)).toEqual(before);
+    expect(before.openGates).toEqual([...OPEN_GATES]);
+    expect(otterOf(progressFrom(before).packs)).toBeUndefined();
+    const loaded = run(initialState(w, progressFrom(before)), w, [TICK]).s;
+    expect(wasserWanted(loaded)).toBe(true); // das Paket der Wasserwelt kommt schon vor dem Tor
+    expect(otterOf(loaded.packs)).toBeUndefined(); // tagsüber kommt niemand
+    // eingeschlafen im Bett der Lichtung: die Otter werden fällig, die Muschel liegt auf der Decke, das Tor ist noch zu
+    const [bx, by] = w.homes.lichtung.bed;
+    const night = sleepThere(
+      run({ ...loaded, player: { x: bx, y: by, dir: 's' } }, w, [{ type: 'move', dir: 's' }]).s,
+      w,
+    );
+    expect(otterOf(night.s.packs)).toEqual({ stage: 'faellig' });
+    expect(otterBett(night.s.packs)).toBe('lichtung');
+    expect(night.s.openGates).not.toContain('wasser');
+    expect(otterBodies(night.s, w, AT).filter((b) => b.id === 'wasser:muschel')).toHaveLength(1);
+    // gespeichert in der Nacht und neu geladen: morgens wartet das Muschelboot am Bett
+    const asleep = progressFrom(file(night.s));
+    const morning = wake(run(initialState(w, asleep), w, [TICK]).s, w).s;
+    expect(otterOf(morning.packs)?.stage).toBe('faellig');
+    const seat = bootAt(morning, w)!;
+    expect(seat).toBeDefined();
+    expect(key(seat)).toBe(key(seatAt(w, 'lichtung')!));
+    // mitfahren bis ans Pfahlhaus: vier Wellensteine (von selbst), die Wand sinkt, das Tor geht auf
+    const done = ride(morning, w, seat);
+    expect(done.events.some((e) => e.type === 'gate' && e.id === 'wasser')).toBe(true);
+    expect(done.s.openGates).toContain('wasser');
+    expect(otterOf(done.s.packs)?.stage).toBe('offen');
+    expect(w.realm(done.s.player.x, done.s.player.y)).toBe('wasser');
+    // gespeichert wie immer und neu geladen: weiter offen, das Boot pendelt
+    const saved = file(done.s);
+    expect(migrate(saved)).toEqual(saved);
+    const again = run(initialState(w, progressFrom(saved)), w, [TICK]).s;
+    expect(again.openGates).toContain('wasser');
+    expect(muschelboot.route(w, again)).toBe(muschelbootRoute(w));
+    expect(liveOn('wasser')).toBe(true); // niemand hat den Blick hinein eingeschaltet
   });
 });

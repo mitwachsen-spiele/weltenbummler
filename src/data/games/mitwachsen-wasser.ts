@@ -146,8 +146,8 @@ export const KOKOS_EATERS: ReadonlySet<string> = new Set<WasserSpeciesId>(['peli
 
 /**
  * Die Gegend der Wasserwelt hinter dem Muscheltor, zwischen Wüste und Höhlenwelt (in der Liste hinter der Pyramide von
- * innen und dem Garten oben; die Gegend mit `bend` bleibt die letzte). Hinter dem Schalter `WASSER_LIVE`, aus bis W12:
- * ohne Platz (`roomOf`), das Muscheltor geht nie auf. Seit W5 mit ihren acht Arten zu je vier; die Schwimmer laufen nie
+ * innen und dem Garten oben; die Gegend mit `bend` bleibt die letzte). Hinter dem Schalter `WASSER_LIVE`, seit W12 an
+ * (bis dahin ohne Platz, `roomOf`, das Muscheltor ging nie auf). Seit W5 mit ihren acht Arten zu je vier; die Schwimmer laufen nie
  * an Land (`herd` 0, ihr Paket zeichnet je vier). Ohne Import von `Region` (mitwachsen.ts importiert diese Datei,
  * `npm run arch` verbietet Kreise); geprüft wird sie dort in `REGIONS`
  */

@@ -126,6 +126,6 @@ Entschieden am 24.12.2026 (Fragen 10 und 18; Hub-Seite, Skizze 2b). Spec: Abschn
 
 ## Neue Welten
 
-Jedes neue Welt-Paket kommt in beide Abstands-Tests (die Listen der Pakete in `mitwachsen-welten-ferne.test.ts`, der Welt ohne Wüste, und in `mitwachsen-abstand-ferne.test.ts`, der Welt des Kindes, mit seinem Schalter nur im Test an), zuerst die Wasserwelt (#235), hinter der das Riff seine Tür hat. Mit der Wüste bleiben heute nur 148 Felder Luft (`FAR_CLEAR` 100): Rückt eine neue Welt eine andere weiter hinaus, meldet es der Test, bevor sie die Stelle erreicht.
+Jedes neue Welt-Paket kommt in den Abstands-Test der Welt des Kindes (`mitwachsen-abstand-ferne.test.ts`, mit seinem Schalter nur im Test an, bis es freigeschaltet ist). Die Wasserwelt (#235), hinter der das Riff seine Tür hat, steht dort seit W12 (28.12.2026, freigeschaltet; im tiefen Lauf beide Abstands-Tests zusammen gut 120 s im Container). `mitwachsen-welten-ferne.test.ts` prüft die Welt vor der Wüste und hält dafür seit W12 auch die Wasserwelt zurück (sonst läge sie dort still mit, wie in #217 Aufgabe 14 die Wüste). Mit der Wüste bleiben heute nur 148 Felder Luft (`FAR_CLEAR` 100): Rückt eine neue Welt eine andere weiter hinaus, meldet es der Test, bevor sie die Stelle erreicht.
 
 **Erledigt in K2:** Glitzi bringt Jonas morgens nah an die Tür, auch aus einem Bett weit weg, mit Abblenden statt Flug (siehe K2); Fahrzeuge kommen nie hinein (`realmsOfBed`, mitwachsen-bedside.ts).

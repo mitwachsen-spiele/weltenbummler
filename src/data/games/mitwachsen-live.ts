@@ -6,7 +6,8 @@
 // Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
 // `SAND_LIVE`, seit Aufgabe 14 („Messung und Freischalten“, 25.12.2026) an; er bleibt wie die anderen. Die Wasserwelt
-// (Plan docs/games/wasserwelt.md, Tracking #235): `WASSER_LIVE`, aus bis W12 („Schalter an“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
+// (Plan docs/games/wasserwelt.md, Tracking #235): `WASSER_LIVE`, seit W12 („Messen und Schalter an“, 28.12.2026) an; er
+// bleibt wie die anderen. Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
 // P11 („Freischalten“, 26.12.2026) an, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
 // Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
 // hinter `WEGWEISER_LIVE`, aus. Eigene Datei ohne
@@ -49,11 +50,13 @@ export const WALD_LIVE: boolean = true;
  */
 export const SAND_LIVE: boolean = true;
 /**
- * Freigabe der Wasserwelt (#235), aus bis W12 („Schalter an“): Ihre Gegend hat dann keinen Platz (`roomOf`), das
- * Muscheltor geht nie auf, und die Welt des Kindes bleibt Feld für Feld, wie sie ist (Abdruck-Test
- * `mitwachsen-wasser-live.test.ts`). Nur der Entwickler-Schalter (`?entwickler=wasser`) schaltet sie für eine Seite an
+ * Freigabe der Wasserwelt (#235), seit W12 („Messen und Schalter an“, 28.12.2026, Entscheidung des Vaters vom
+ * 27.12.2026) an: Ihre Gegend hat ihren Platz (`roomOf`), die Otter öffnen das Muscheltor nach der Wüste, ihr Paket
+ * kommt, sobald sie kommen können (`wasserWanted`) oder ihr Tor eine Rolle spielt. Aus (bis W11) hatte ihre Gegend keinen
+ * Platz, das Muscheltor ging nie auf, und nur der Entwickler-Schalter (`?entwickler=wasser`) zeigte sie (Abdruck-Test
+ * `mitwachsen-wasser-live.test.ts`, seitdem mit neuem Abdruck)
  */
-export const WASSER_LIVE: boolean = false;
+export const WASSER_LIVE: boolean = true;
 const LIVE: Readonly<Record<LiveId, boolean>> = {
   wolken: WOLKEN_LIVE,
   lava: LAVA_LIVE,

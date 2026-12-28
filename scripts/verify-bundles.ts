@@ -338,8 +338,8 @@ export const RULES: Rule[] = [
       // (Halte, Modell, Bild, Ton; dazu die gemeinsamen Module für Bodenfahrzeuge `mitwachsen-ride-ground.ts`,
       // `mitwachsen-ride-tor.ts` und neu `mitwachsen-ride-pendel.ts`, die das Paket mit der Wüste teilt), W6 die Orte, die
       // antworten (Regeln, Bau, Leuchtturm, Wasserfall, Fischschwarm, Gezeitenbecken, Schilf, Flaschenpost), W11 das
-      // Öffnen (die Otter als Bote, Muschel, Morgen, Wellensteine, Ritual, Bild und Ton der Öffnung); hinter
-      // `WASSER_LIVE`, bis W12 nur per Entwickler-Schalter geholt
+      // Öffnen (die Otter als Bote, Muschel, Morgen, Wellensteine, Ritual, Bild und Ton der Öffnung); W12: freigeschaltet
+      // (`WASSER_LIVE`), geholt, sobald die Otter kommen können (`wasserWanted`) oder das Muscheltor eine Rolle spielt
       { chunks: /\/welt-wasser\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wasser-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wasser)\.[\w-]+\.js$/ },

@@ -10894,6 +10894,94 @@ test('Spiel: Wüste für das Kind – nach der Wald-Welt kommen die Erdmännchen
   expect(errors).toEqual([]);
 });
 
+// Die Wasserwelt für das Kind (#235 W12 „Messen und Schalter an“), ohne Entwickler-Schalter, mit echtem Spielstand
+// (fester Seed 1, 2D, Test-Uhr): ein Spielstand nach der Wüste (Eis-, Höhlen-, Wolken-, Lava-, Wald- und Sandtor offen,
+// jede Art vor der Wasserwelt getroffen, Glitzi Begleiter, Pünktchen, der Specht und die Erdmännchen zu Hause), wie ihn
+// das Spiel vor dem Freischalten schrieb. Das Spiel holt das Paket der Wasserwelt schon vor ihrem Tor (die Otter können
+// kommen), das Muscheltor ist zu. Schläft die Figur im Bett der Lichtung ein, werden die Otter fällig (gespeichert samt
+// Bett); nach dem Neuladen und Aufwachen wartet das Muschelboot neben dem Bett. Die Fahrt danach (Wellensteine, Strand)
+// prüft ohne Schalter samt Speichern und Neuladen bis zum offenen Tor „Freigeschaltet: das Muscheltor …“ in
+// mitwachsen-otter.test.ts. Muster: der Test „Spiel: Wüste für das Kind …“ oben
+test('Spiel: Wasserwelt für das Kind – nach der Wüste kommen die Otter beim Einschlafen, gespeichert, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number; homes: Record<string, { bed: [number, number] }>; realm(x: number, y: number): string };
+    state: {
+      player: { x: number; y: number; dir: string };
+      sleeping: boolean;
+      wokeAt: number;
+      openGates: string[];
+      met: string[];
+      packs: Record<string, unknown>;
+    };
+    packs: { loaded: { id: string }[] };
+    rides: { id: string; key: string; x: number; y: number }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    save(): void;
+  };
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+    Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+  });
+  const game = await openGame(page, { clock: true });
+  const met = REGIONS.filter((r) => r.id !== 'wasser').flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  await game.evaluate((node, ids) => {
+    const el = node as unknown as Game;
+    const packs = {
+      ...el.state.packs,
+      fahrt: { wolken: { stage: 'offen' } },
+      wolken: { bett: 'lichtung' },
+      lava: { punkt: { stage: 'offen' } },
+      wald: { specht: { stage: 'offen' } },
+      sand: { erdmaennchen: { stage: 'offen' } },
+    };
+    el.state = { ...el.state, openGates: ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'], met: ids, packs };
+    el.save();
+  }, met);
+  await reloadGame(page);
+  expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  const look = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const wasser = el.state.packs.wasser as { otter?: { stage?: string }; bett?: string } | undefined;
+      const boat = el.rides.find((r) => r.id === 'ride:muschelboot');
+      return {
+        loaded: el.packs.loaded.some((p) => p.id === 'wasser'),
+        open: el.state.openGates.includes('wasser'),
+        stage: wasser?.otter?.stage,
+        bett: wasser?.bett,
+        boot: boat ? el.world.realm(boat.x, boat.y) : '',
+        sleeping: el.state.sleeping,
+      };
+    });
+  // das Paket ist schon da, die Otter noch nicht, kein Muschelboot an diesem Bett
+  await expect.poll(look).toMatchObject({ loaded: true, open: false, stage: undefined, boot: '' });
+  // ins Bett der Lichtung: die Otter werden fällig
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lichtung!.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await ticks(page, 40);
+  expect(await look()).toMatchObject({ sleeping: true, stage: 'faellig', bett: 'lichtung', open: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await reloadGame(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 3);
+  await expect.poll(look).toMatchObject({ loaded: true, stage: 'faellig', boot: 'lichtung', open: false });
+  expect(errors).toEqual([]);
+});
+
 // Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
 // Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das
 // Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er hat das Bett übernommen und liegt sofort wieder mit
@@ -14323,7 +14411,7 @@ test(
 );
 
 // Muschelboot der Wasserwelt (#235 W10b): das Pendel zwischen Lichtung und Strand im echten Spiel,
-// `?entwickler=wasser,wolken&tor=1` (bis W12 nur mit dem Schalter: Das Muscheltor ist offen, die Fahr-Engine kommt mit;
+// `?entwickler=wasser,wolken&tor=1` (mit dem Schalter, wie vor W12: Das Muscheltor ist offen, die Fahr-Engine kommt mit;
 // die Wolkenwelt für Glitzi), fester Seed 1, @3d. Wie beim Sandsegler: Die Figur wacht im Lichtungsbett auf; sobald die
 // Fahr-Engine da ist, steht das Muschelboot an seinem Halt am Portalstein mit goldenem Tritt. Neben es stellen (Glitzi als
 // Begleiter dabei) und hineinlaufen, Bild für Bild wie auf einem Tablet (60 Bilder je s, `smoothFrames`): durch das

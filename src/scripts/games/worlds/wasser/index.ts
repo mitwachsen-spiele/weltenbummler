@@ -29,8 +29,9 @@
 // die Wasserwand sinkt, und das Tor geht auf (`rules.ritual`, mitwachsen-wasser-ritual.ts); Glitzi führt zum Boot am
 // Bett (`torSight`), am nächsten Spieltag wachen die Otter auf (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`).
 // Hinter dem Schalter
-// `WASSER_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das
-// Muscheltor hat keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=wasser`, mitwachsen-dev.ts).
+// `WASSER_LIVE` (src/data/games/mitwachsen-live.ts), seit W12 an: Das Spiel holt dieses Paket, sobald die Otter kommen
+// können (`wasserWanted`) oder das Muscheltor eine Rolle spielt; bis W11 holte es nur der Entwickler-Schalter
+// (`/?entwickler=wasser`, mitwachsen-dev.ts).
 // Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build
 // `_astro/welt-wasser.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze (scripts/verify-bundles.ts).
 // Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`): `_astro/welt-wasser-3d.<hash>.js`,
