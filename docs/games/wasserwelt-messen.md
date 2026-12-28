@@ -47,4 +47,4 @@ Das kann nur das Tablet zeigen, nicht der Container. Bitte kurz notieren:
 
 ## 5. Danach
 
-Das Spiel einmal ohne Schalter öffnen: `https://weltenbummler.mitwachsen-spiele.de/`. Jonas' Welt ist dieselbe wie vorher. Hat er nach der Wüste schon alle acht Arten der Wüste getroffen, liegt beim nächsten Einschlafen in irgendeinem Bett die rosa Muschel auf der Decke, und am Morgen warten die Otter.
+Das Spiel einmal ohne Schalter öffnen: `https://weltenbummler.mitwachsen-spiele.de/`. Jonas' Welt ist dieselbe wie vorher. Hat er nach der Wüste schon jede Art aller Welten getroffen, die er erreicht hat (die Wüste eingeschlossen; die Leiste unten zeigt, wer noch fehlt), liegt beim nächsten Einschlafen in irgendeinem Bett die rosa Muschel auf der Decke, und am Morgen warten die Otter.
