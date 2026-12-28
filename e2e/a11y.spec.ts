@@ -23,6 +23,14 @@ test('Barrierefrei: Spiel mit Hinweis für Eltern und danach', async ({ page }) 
   await gotoGame(page);
   await settled(page);
   await expect(page.locator('dialog.mw-info')).toHaveJSProperty('open', true);
+  // Stand des Builds für Eltern (#309): Zeit in deutscher Zeit und kurzer Commit (ohne git „lokal“), sichtbar im Hinweis.
+  // In der Pipeline (GITHUB_SHA gesetzt) muss genau der gebaute Commit dastehen, nie stillschweigend „lokal“
+  const version = page.locator('dialog.mw-info .mw-version');
+  const sha = process.env.GITHUB_SHA?.trim().toLowerCase().slice(0, 7);
+  await expect(version).toBeVisible();
+  await expect(version).toHaveText(
+    new RegExp(`^Stand: \\d{2}\\.\\d{2}\\.\\d{4}, \\d{2}:\\d{2} · ${sha ? sha : '([0-9a-f]{7}|lokal)'}$`),
+  );
   expect(await violations(page)).toEqual([]);
   await page.getByRole('button', { name: /Verstanden/ }).click();
   await expect(page.locator('dialog.mw-info')).toHaveJSProperty('open', false);
