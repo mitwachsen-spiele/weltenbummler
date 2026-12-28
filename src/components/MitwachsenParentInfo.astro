@@ -71,8 +71,12 @@ const { headingId } = Astro.props;
     </a>
   </li>
 </ul>
-<!-- Welche Fassung läuft auf diesem Gerät (#309): Zeit des Builds und kurzer Commit, beim Build eingesetzt -->
-<p class="mw-version">{BUILD_STAMP}</p>
+<!-- Welche Fassung läuft auf diesem Gerät (#309): Zeit des Builds und kurzer Commit, beim Build eingesetzt. Daneben im
+     Dialog des Spiels der Knopf „Nach neuer Fassung suchen“ (#317, Slot `fassung`, nur mit JavaScript sinnvoll) -->
+<div class="mw-fassung">
+  <p class="mw-version">{BUILD_STAMP}</p>
+  <slot name="fassung" />
+</div>
 
 <style>
   h2 {
@@ -107,8 +111,15 @@ const { headingId } = Astro.props;
   .mw-store {
     font-size: 0.9rem;
   }
-  .mw-version {
+  .mw-fassung {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
     margin: 12px 0 0;
+  }
+  .mw-version {
+    margin: 0;
     font-size: 0.8rem;
     color: var(--muted);
     font-variant-numeric: tabular-nums;

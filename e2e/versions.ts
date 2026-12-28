@@ -2,12 +2,13 @@
 // Fassung der Seite ab (.e2e/v2), so als wäre die 3D-Ansicht neu gebaut worden. Die 3D-Datei bekommt neuen Inhalt und einen
 // neuen Namen, die alte gibt es auf dem Server nicht mehr, der Verweis im Spiel zeigt auf die neue. Den Service Worker
 // schreibt derselbe Code wie beim Build neu (src/integrations/service-worker.ts): neue Liste, neue Version.
+// Die Zeile „Stand: …“ im Hinweis für Eltern bekommt `V2_STAMP` angehängt, wie ein neuer Build einen neuen Stand hätte (#317).
 // Kein zweiter Build und nichts Testspezifisches in der Seite. Der Test-Server (e2e/serve.ts) liefert die Fassung mit
 // dem Cookie `mw-version=2`; geprüft in e2e/pwa-update.spec.ts.
 import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { writeServiceWorker } from '../src/integrations/service-worker';
-import { CHUNK, VERSIONS } from './versions-dirs.ts';
+import { CHUNK, V2_STAMP, VERSIONS } from './versions-dirs.ts';
 
 const filesIn = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -26,10 +27,18 @@ export default function deriveSecondVersion() {
   writeFileSync(join(v2, renamed), readFileSync(join(v2, chunk), 'utf8') + '\n// Fassung 2\n');
   rmSync(join(v2, chunk));
   const [from, to] = [basename(chunk), basename(renamed)];
+  let stamped = 0;
   for (const f of files.filter((f) => f !== chunk && /\.(html|js|css)$/.test(f))) {
     const text = readFileSync(join(v2, f), 'utf8');
-    if (text.includes(from)) writeFileSync(join(v2, f), text.split(from).join(to));
+    let next = text.split(from).join(to);
+    if (f.endsWith('.html'))
+      next = next.replace(/(<p class="mw-version"[^>]*>)([^<]*)</g, (_, open: string, stamp: string) => {
+        stamped++;
+        return `${open}${stamp.trimEnd()}${V2_STAMP}<`;
+      });
+    if (next !== text) writeFileSync(join(v2, f), next);
   }
+  if (!stamped) throw new Error(`Browser-Test: keine Zeile „Stand: …“ in ${v2} – Hinweis für Eltern geändert?`);
   const { version } = writeServiceWorker(v2);
   console.log(`Browser-Test: zweite Fassung in ${v2}, ${to}, Version ${version}`);
 }

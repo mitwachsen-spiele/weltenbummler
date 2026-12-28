@@ -9,18 +9,19 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseServiceWorker } from '../scripts/pwa.ts';
 import { SLEEP_LOCK } from '../src/scripts/games/mitwachsen-state.ts';
-import { RITUAL_MS } from '../src/scripts/games/pwa-update.ts';
+import { LOOK_SAY, RITUAL_MS } from '../src/scripts/games/pwa-update.ts';
 import {
   diagnoseOnFailure,
   expectView,
   hasWebGL,
   openGame,
+  openMenu,
   reloadGame,
   render,
   settled,
   watchErrors,
 } from './helpers.ts';
-import { CHUNK, VERSIONS } from './versions-dirs.ts';
+import { CHUNK, V2_STAMP, VERSIONS } from './versions-dirs.ts';
 
 // Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
 diagnoseOnFailure();
@@ -331,6 +332,112 @@ test('App-Update: neu laden von Hand (Cmd+R, Strg+R, F5) bringt die wartende Fas
   await expect.poll(() => cacheNames(page)).toEqual([v2.cache]);
   await settled(page);
   expect(await sleeping()).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+/** Hinweis für Eltern öffnen wie der Vater: Zahnrad, „Für Eltern: Medienzeit“ */
+async function openInfo(page: Page) {
+  const menu = await openMenu(page);
+  await menu.getByRole('button', { name: 'Für Eltern: Medienzeit' }).click();
+  const info = page.locator('dialog.mw-info');
+  await expect(info).toHaveJSProperty('open', true);
+  return info;
+}
+/** Spielstand ohne den Besuchszähler (der zählt bei jedem Öffnen eins weiter) */
+type Kept = { seed: number; position: number[]; day: number; met: string[]; found: string[]; openGates: string[] };
+type Live = { held?: number[]; player: { x: number; y: number }; day: number; met: string[]; found: string[] };
+/** Wie das Spiel gerade steht (lebender Zustand, wie `progressOf` ihn beim Gehen der Seite speichert) */
+const liveProgress = (page: Page) =>
+  page.evaluate((): Kept => {
+    const g = document.querySelector('larmic-mitwachsen') as unknown as {
+      state: Live & { openGates: string[] };
+      saved: { seed: number };
+    };
+    const s = g.state;
+    return {
+      seed: g.saved.seed,
+      position: s.held ? [...s.held] : [s.player.x, s.player.y],
+      day: s.day,
+      met: [...s.met],
+      found: [...s.found],
+      openGates: [...s.openGates],
+    };
+  });
+/** Was nach dem Neuladen gespeichert ist und geladen wurde (Felder wie in `SavedWorld`, mitwachsen-save.ts) */
+const savedProgress = (page: Page) =>
+  page.evaluate((): Kept | null => {
+    type Saved = Omit<Kept, 'met'> & { metAnimals: string[] };
+    const s = (document.querySelector('larmic-mitwachsen') as unknown as { saved?: Saved }).saved;
+    if (!s) return null;
+    return {
+      seed: s.seed,
+      position: [...s.position],
+      day: s.day,
+      met: [...s.metAnimals],
+      found: [...s.found],
+      openGates: [...s.openGates],
+    };
+  });
+
+test('App-Update von Hand (#317): Eltern tippen „Nach neuer Fassung suchen“, die neue Fassung kommt sofort, auch mitten im Spiel', async ({
+  page,
+  context,
+}) => {
+  const v2 = version('2');
+  const errors = watchErrors(page);
+  const { sleeping, loads } = await openApp(page);
+  const stamp = page.locator('dialog.mw-info .mw-version');
+  await expect(stamp).toHaveText(/^Stand: /);
+  await expect(stamp).not.toContainText(V2_STAMP.trim());
+  const start = await liveProgress(page);
+  await page.keyboard.press('ArrowDown'); // mitten im Spiel: ein Schritt
+  await expect.poll(sleeping).toBe(false);
+  await expect.poll(async () => (await liveProgress(page)).position).not.toEqual(start.position);
+  // (a) Nichts Neues: ein ruhiger Satz, kein Neuladen
+  let info = await openInfo(page);
+  const look = info.getByRole('button', { name: 'Nach neuer Fassung suchen' });
+  const said = info.locator('.mw-fassung-say');
+  await look.click();
+  await expect(said).toHaveText(LOOK_SAY.newest);
+  expect(loads()).toBe(0);
+  // (b) Fassung 2 geht live, die Seite weiß noch nichts davon: Der Knopf fragt, wartet aufs Laden, übernimmt und lädt
+  // einmal neu – obwohl die Figur wach ist, denn das Tippen ist die Bitte der Eltern
+  await goLive(context);
+  expect(await sleeping()).toBe(false);
+  const before = await liveProgress(page); // so steht das Spiel beim Tippen
+  await look.click();
+  await expect.poll(loads, { timeout: 30_000 }).toBe(1);
+  await settled(page); // die neu geladene Seite
+  await expect.poll(() => registration(page)).toEqual({ waiting: null, active: 'activated' });
+  await expect.poll(() => cacheNames(page)).toEqual([v2.cache]);
+  // Die Zeile „Stand: …“ zeigt die Fassung, die jetzt läuft (aus dem gespeicherten HTML der neuen Version)
+  await expect(stamp).toContainText(V2_STAMP.trim());
+  // Derselbe Spielstand, aus dem die neu geladene Seite die Welt geöffnet hat: Welt, Ort der Figur nach dem Schritt (dort
+  // wacht sie auf; nach dem Laden liegt sie im Bett), Tag, Tiere, Funde, offene Tore
+  expect(await savedProgress(page)).toEqual(before);
+  info = await openInfo(page);
+  await expect(info.locator('.mw-fassung-say')).toHaveText(LOOK_SAY.done);
+  // Kein zweites Neuladen: Die neu geladene Seite hat gefragt (Auslöser „neu geladen“), keine Fassung wartet mehr
+  await page.evaluate(() => ((window as unknown as { mwSame: boolean }).mwSame = true));
+  await expect.poll(() => asked(page)).toBeGreaterThan(0);
+  expect(await registration(page)).toEqual({ waiting: null, active: 'activated' });
+  // (c) Noch einmal tippen: jetzt die neueste
+  await info.getByRole('button', { name: 'Nach neuer Fassung suchen' }).click();
+  await expect(info.locator('.mw-fassung-say')).toHaveText(LOOK_SAY.newest);
+  expect(await stays(page)).toBe(true);
+  expect(loads()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('App-Update von Hand (#317): ohne Netz ein ruhiger Satz, kein Fehler', async ({ page, context }) => {
+  const errors = watchErrors(page);
+  const { loads } = await openApp(page);
+  const info = await openInfo(page);
+  await context.setOffline(true);
+  await info.getByRole('button', { name: 'Nach neuer Fassung suchen' }).click();
+  await expect(info.locator('.mw-fassung-say')).toHaveText(LOOK_SAY.offline);
+  await context.setOffline(false);
+  expect(loads()).toBe(0);
   expect(errors).toEqual([]);
 });
 

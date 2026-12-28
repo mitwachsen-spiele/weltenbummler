@@ -105,7 +105,13 @@ const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten
   </noscript>
 
   <dialog class="mw-menu mw-info pxbox paper" aria-labelledby="mw-info-title">
-    <MitwachsenParentInfo headingId="mw-info-title" />
+    <MitwachsenParentInfo headingId="mw-info-title">
+      <!-- #317: Eltern holen eine neue Fassung von Hand (pwa-register.ts); kein Gold, die Aktion des Dialogs ist unten -->
+      <button type="button" class="mw-link mw-fassung-btn" data-act="fassung" slot="fassung">
+        Nach neuer Fassung suchen
+      </button>
+      <p class="mw-fassung-say" role="status" slot="fassung"></p>
+    </MitwachsenParentInfo>
     <div class="mw-row">
       <button type="button" class="pxbtn small" data-act="info-close" autofocus>
         Verstanden, los geht's
@@ -709,6 +715,17 @@ const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten
     background: none;
     border: 0;
     cursor: pointer;
+  }
+  /* Neben der Zeile „Stand: …“ im Hinweis für Eltern (#317): klein wie sie, mindestens 24 px hoch (WCAG 2.5.8) */
+  .mw-fassung-btn {
+    min-height: 24px;
+    font-size: 0.8rem;
+  }
+  .mw-fassung-say {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
   }
   /* Sprechblase über der Figur (die Figur steht in der Bildmitte) */
   .mw-bubble {
