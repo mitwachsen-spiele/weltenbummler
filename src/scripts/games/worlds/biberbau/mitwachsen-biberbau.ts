@@ -117,7 +117,9 @@ export const HAUPTWEG_STUFEN = [-1, -1, 1, 1] as const;
  * ein großer Biber in der Werkstatt … Dazu zwei Wesen, die es nur hier gibt: die Moospuschel … und die Teichfische
  * hinter den Fenstern, nur zum Schauen“): die Biberfamilie am Nest und an der Nagebank (die einzige Ausnahme von „Tiere
  * der Welten bleiben draußen“, der Bau ist ihr Zuhause), die Moospuschel auf den Moosregalen, die Teichfische hinter den
- * Fenstern. Gesammelt wird keins
+ * Fenstern. Gesammelt wird keins. Folgen gibt es hier nicht: Das Issue erlaubt es („Jonas darf ihnen folgen“), die
+ * Hub-Seite lässt alle drei an ihrem Platz (die Fische hinter Glas); nächstliegend an der Hub-Seite bleiben sie, wo sie
+ * sind, und antworten nur (docs/games/biberbau.md, „Wo der Plan offen war“)
  */
 export const WESEN = {
   biberfamilie: { name: 'Die Biberfamilie', at: [NEST, NAGEBANK] },

@@ -94,6 +94,14 @@ const facing = (f: InsideFloor, k: FloorCell) => {
   return `${fc - k[0]},${fr - k[1]}`;
 };
 const ROOMS = [...'123456789'];
+/** Wie breit es in einer Reihe quer durch ein Feld begehbar ist (0, wenn das Feld selbst nicht begehbar ist) */
+const across = (f: InsideFloor, c: number, r: number) => {
+  if (!walk(planAt(f, c, r))) return 0;
+  let n = 1;
+  for (let x = c + 1; walk(planAt(f, x, r)); x++) n++;
+  for (let x = c - 1; walk(planAt(f, x, r)); x--) n++;
+  return n;
+};
 
 describe('Biberbau: vier Zonen (#255 X6a)', () => {
   it('vier Zonen in der Größe ihres Platzes, ringsum Wand, nur bekannte Zeichen; sie passen mit Abstand in den Platz weit weg', () => {
@@ -114,7 +122,7 @@ describe('Biberbau: vier Zonen (#255 X6a)', () => {
     const total = sizes.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(PLAN_LIMITS.size[0]);
     expect(total).toBeLessThanOrEqual(PLAN_LIMITS.size[1]);
-    expect(sizes).toEqual([374, 544, 343, 806]); // gemessen; ändert sich ein Plan, hier mitziehen
+    expect(sizes).toEqual([304, 544, 363, 806]); // gemessen; ändert sich ein Plan, hier mitziehen
     for (const n of sizes) expect(n).toBeGreaterThanOrEqual(250);
   });
 
@@ -204,17 +212,13 @@ describe('Biberbau: vier Zonen (#255 X6a)', () => {
     for (const f of BIBERBAU_PLANS) expect([f.id, turnsBack(mainWay(f))]).toEqual([f.id, []]);
   });
 
-  it('Gänge und Räume (Skizze 9a: „Gänge aus Holz, 2 Felder breit“): Tunnel (2) und Gang (8) genau 2 breit, der Gang am Damm (3) und der Fenstergang (7) mindestens 4, die Räume 1, 4, 5, 6, 9 mindestens 6', () => {
+  it('Gänge und Räume (Skizze 9a: „Gänge aus Holz, 2 Felder breit“): Tunnel (2) und Gang (8) genau 2 breit, der Fenstergang (7) mindestens 4, die Räume 1, 4, 5, 6, 9 mindestens 6', () => {
     for (const [f, ch] of [
       [DAMMTUNNEL, '2'],
       [WOHNKESSEL, '8'],
     ] as const)
       expect([ch, widthAt(f, ...cellsOf(f, ch)[0]!)]).toEqual([ch, 2]);
-    for (const [f, ch] of [
-      [DAMMTUNNEL, '3'],
-      [TEICHGANG, '7'],
-    ] as const)
-      expect([ch, widthAt(f, ...cellsOf(f, ch)[0]!) >= 4]).toEqual([ch, true]);
+    expect(widthAt(TEICHGANG, ...cellsOf(TEICHGANG, '7')[0]!)).toBeGreaterThanOrEqual(4);
     for (const [f, ch] of [
       [DAMMTUNNEL, '1'],
       [VORRAT, '4'],
@@ -223,6 +227,27 @@ describe('Biberbau: vier Zonen (#255 X6a)', () => {
       [WOHNKESSEL, '9'],
     ] as const)
       expect([ch, widthAt(f, ...cellsOf(f, ch)[0]!) >= 6]).toEqual([ch, true]);
+  });
+
+  it('der lange Gang am Damm (3): 3 bis 4 breit, mindestens dreimal so lang, geradeaus vom Tunnel zur Rampe, nur an der Stockkammer breiter', () => {
+    const [c, r] = cellsOf(DAMMTUNNEL, '3')[0]!;
+    const breit = widthAt(DAMMTUNNEL, c, r);
+    expect(breit).toBeGreaterThanOrEqual(3);
+    expect(breit).toBeLessThanOrEqual(4);
+    // Reihe für Reihe vom Merkfeld 3 aus nach beiden Seiten, solange der Gang mindestens 3 breit ist (der Tunnel und die
+    // Rampe U sind 2 breit und beenden ihn)
+    const reihen = (dr: number) => {
+      const out: number[] = [];
+      for (let y = r + dr; across(DAMMTUNNEL, c, y) >= 3; y += dr) out.push(y);
+      return out;
+    };
+    const gang = [...reihen(-1), r, ...reihen(1)];
+    expect(gang.length).toBeGreaterThanOrEqual(3 * breit);
+    expect(gang.filter((y) => across(DAMMTUNNEL, c, y) > 4)).toHaveLength(2); // nur die Mündung der Stockkammer
+    // der Hauptweg läuft den Gang entlang: unten der Tunnel (2 breit, das Merkfeld 2 in derselben Spalte), oben die Rampe U
+    expect(across(DAMMTUNNEL, c, Math.min(...gang) - 1)).toBe(2);
+    expect(cellsOf(DAMMTUNNEL, '2')[0]![0]).toBe(c);
+    expect(planAt(DAMMTUNNEL, c, Math.max(...gang) + 1)).toBe('U');
   });
 });
 
@@ -279,6 +304,24 @@ describe('Biberbau: Bett, Tür und Raus (#255 X6a)', () => {
     const beside = NEAR.map(([dc, dr]) => steps.get(`${bed[0] + dc},${bed[1] + dr}`)!);
     expect(Math.min(...beside)).toBeLessThanOrEqual(PLAN_LIMITS.bed);
     expect(mainWay(DAMMTUNNEL).filter(([c, r]) => Math.abs(c - bed[0]) <= 1 && Math.abs(r - bed[1]) <= 1)).toEqual([]);
+  });
+
+  it('das Blätterbett in einer warmen Nische: an drei Seiten Wand nah am Bett, ein Raum für sich am Raum am Eingang; als Ziel keine Abzweigung', () => {
+    const bed = cellsOf(DAMMTUNNEL, BED)[0]!;
+    // in drei der vier Richtungen steht höchstens 3 Felder vom Bett Wand (der Ring ums Bett ist Boden), in der vierten der Mund
+    const zu = NEAR.filter(([dc, dr]) =>
+      [1, 2, 3].some((n) => planAt(DAMMTUNNEL, bed[0] + dc * n, bed[1] + dr * n) === '#'),
+    );
+    expect(zu).toHaveLength(3);
+    // wäre das Bett kein Ziel, wäre die Nische eine kleine Sackgasse am Raum am Eingang, mit dem ganzen Ring ums Bett darin
+    const um = pockets(DAMMTUNNEL, walkBed, () => false).filter((p) => p.cells.includes(bed.join(',')));
+    const nische = um.reduce((a, b) => (b.cells.length < a.cells.length ? b : a));
+    expect(nische.cells.length).toBeLessThanOrEqual(30);
+    const ring = [-1, 0, 1].flatMap((dc) => [-1, 0, 1].map((dr) => `${bed[0] + dc},${bed[1] + dr}`));
+    expect(ring.every((k) => nische.cells.includes(k))).toBe(true);
+    expect(nische.cells.some((k) => ROOMS.includes(planAt(DAMMTUNNEL, ...parse(k))))).toBe(false);
+    // als Ziel (`GOALS`) ist sie keine Sackgasse und zählt nicht als Abzweigung des Raums am Eingang
+    expect(pockets(DAMMTUNNEL, walkBed, goal).some((p) => p.cells.includes(bed.join(',')))).toBe(false);
   });
 
   it('der Eingang: nur im Dammtunnel, 2 Felder nebeneinander am Rand, dahinter fest, davor der Raum am Eingang (1) wenige Schritte weit', () => {
