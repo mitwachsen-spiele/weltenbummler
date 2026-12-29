@@ -47,6 +47,11 @@ export const ANSWER_TICKS: Readonly<Record<PilzOrt, number>> = {
   teich: 24,
   stein: 70,
   spur: 20,
+  // das Besondere (PZ13, mitwachsen-pilze-fest.ts) antwortet nicht über dieses Buch (jedes nur einmal bzw. mit Abstand)
+  fleck: 20,
+  oben: 20,
+  kette: 20,
+  bote: 20,
 };
 /** Diese Orte antworten als Ganzes (nicht je Feld) */
 const WHOLE: ReadonlySet<PilzOrt> = new Set<PilzOrt>(['teich', 'stein']);

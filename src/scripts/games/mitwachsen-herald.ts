@@ -9,7 +9,7 @@
 import { gateOfKey, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Age } from '../../data/games/mitwachsen-stage';
 import type { Guided } from './mitwachsen-guide';
-import type { PackEvent, Ride } from './mitwachsen-pack-types';
+import type { InsideEvent, PackEvent, Ride } from './mitwachsen-pack-types';
 import {
   vehiclesOf,
   type MoveCmd,
@@ -103,11 +103,19 @@ export type HeraldEvent = {
 
 /**
  * Ereignisse, die ein Bote ausgibt (und die er liest: `wake`, `sleep`); `hop`: Die Figur hüpft nur (er baut); beim
- * Hau-ruck (`WorldRules.ritual`) ein Stoß (`heave`, `PackEvent`) und das Tor geht auf (`gate`, sofort gespeichert)
+ * Hau-ruck (`WorldRules.ritual`) ein Stoß (`heave`, `PackEvent`) und das Tor geht auf (`gate`, sofort gespeichert); am
+ * Morgen des Festes im Pilzwald holt Glitzi das Kind mit warmem Abblenden zur Lichtung (`inside`, `morgen`; #298 PZ13)
  */
 export type HeraldEvents = { readonly type: string }[] & {
   push(
-    ...e: (HeraldEvent | PackEvent | { type: 'bump' } | { type: 'hop' } | { type: 'gate'; id: GateId; at: number })[]
+    ...e: (
+      | HeraldEvent
+      | PackEvent
+      | InsideEvent
+      | { type: 'bump' }
+      | { type: 'hop' }
+      | { type: 'gate'; id: GateId; at: number }
+    )[]
   ): unknown;
 };
 

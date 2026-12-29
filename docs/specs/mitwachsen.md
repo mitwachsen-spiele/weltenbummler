@@ -1386,6 +1386,22 @@ Plan: docs/games/pilzwelt.md, Abschnitt „PZ12: Tag, Abend, Nacht“. Weiter hi
 | **Hütchen am Abend**: liegen zur Ruhe (`lies`) mit tief geklapptem Hut (`curls.huetchen` = `HUETCHEN_TIEF`, 0,11 tiefer), ohne Augen | „legen sich am Abend zur Ruhe …“ |
 | **Farben und Ton**: Tau, Dunst, Tropfen, Sporen und Leuchten kühl oder weiß (`PILZE_COLORS.licht`), kein Gold, kein Rot; kein eigener Abendschein, nichts klingt | „alles kühl oder weiß …“ |
 
+### Der Pilzwald (PZ13: Das Besondere)
+
+Plan: docs/games/pilzwelt.md, Abschnitt „PZ13: Das Besondere“. Weiter hinter `PILZ_LIVE` (aus); ohne Schalter derselbe Abdruck. Zu sehen mit `?entwickler=pilze` und `?entwickler=pilze&pilzfest=1&bett=<bett>`. Regeln in `worlds/pilze/mitwachsen-pilze-fest.ts` (`FEST_RULES` als `rules.herald`), Bild und Ton in `mitwachsen-pilze-fest-look.ts` (Körper am Haken `View2D.bodies`, gleich in 2D und 3D). Gespeichert: `packs.pilze.rueckblick` und `packs.pilze.fest`.
+
+| Regel | Test |
+| --- | --- |
+| **Rückblick nur durch Gehen**: auf der Rampe des Weltenpilzes leuchtet in der Kehre des nächsten Flecks (± 22,5° um die Mitte) der nächste in der Reihe der Reise (`FLECKEN`), mit dem Ton der Torplatte seiner Welt; oben auf dem Hut alle übrigen nacheinander, Glitzi im Bogen um den Hut mit Glitzerspur, Sporen; danach still an, für immer; nie von selbst, nie im Fahrzeug | „nur durch Gehen …“ (Seeds 1, 2, 5, 16), „rein: auf der Rampe nur der nächste Fleck …“, „Bild: leuchtende Flecken …“, „Ton: je Fleck …“ (`mitwachsen-pilze-fest.test.ts`) |
+| **Glitzi führt** an den Fuß der Rampe (`pilze:weltenpilz`), still gerufen, bis der erste Fleck leuchtet | „acht Flecken in der Welt …“; `worlds/pilze/mitwachsen-pilze-tiere.test.ts` |
+| **Fest fällig** beim Einschlafen, wenn das Pilztor offen ist und jede Art getroffen; genau einmal | „fällig beim Einschlafen …“ |
+| **Morgen**: Glitzi holt das Kind aus jedem Bett zur Lichtung (freier Platz neben dem Lichtungsbett, warmes Abblenden `inside`/`morgen`, nicht am Lichtungsbett selbst) | „am Morgen holt Glitzi das Kind aus dem Bett …“ |
+| **Boten** (`CARRIER` außer Glitzi) sitzen den Tag über vorn auf den Plattformen der Portale um das Lichtungsbett, schauen zum Bett oder zum nahen Kind; bis 2 Felder winkt jeder einmal (Hüpfer und sein Ton), wieder erst nach 4 Feldern Abstand; am Abend gehen sie nacheinander heim (winken, weggehen, kleiner werden); ohne Modell bleibt der Platz leer | „Glitzi hängt die Kette auf …, die Boten winken …“, „am Abend gehen die Boten …“ |
+| **Wimpelkette** für immer vorn unter dem Hut über dem Lichtungsbett, acht Wimpel in den Farben der Welten mit dem Bild ihrer Torplatte; aufgehängt Wimpel für Wimpel mit Glitzern und den acht Tönen der Torplatten; nachts ein Schein je Wimpel; bei reduzierter Bewegung hängt sie gleich | „hängt vor dem Hut …“, „beim Aufhängen kommt ein Wimpel nach dem anderen …“ |
+| **Reise-Geschichte** (`reise`) einmal beim ersten Schlaf am Lichtungsbett nach dem Fest, vor allen Fahrzeugen (`GoodNight.first`, `bedtime`); jeder Wimpel leuchtet zu seinem Ton | „am Abend gehen die Boten …, der Stein erzählt einmal die Reise“, „Reise-Geschichte: jeder Wimpel …“; „was `first` trägt …“ (`mitwachsen-bedtime.test.ts`); `mitwachsen-stories.test.ts` |
+| **Ruhe und Farben**: Töne nur, wenn das Kind etwas tut, im Leerlauf nichts; kein Gold, kein Konfetti; Scheine mit dem Leuchten der Hüte höchstens 48 | „… kein Ton im Leerlauf“, „… kein Gold“ |
+| **Entwickler** `&pilzfest=1` (mit `&bett=`, alle neun Betten): alle Tore offen, jede Art getroffen, Schnirkel zu Hause, das Fest fällig; ein Fest im Spielstand bleibt | „Fest im Pilzwald vorspielen“ (`mitwachsen-dev.test.ts`) |
+
 ### Test-Gang der Pyramide (#234 P0)
 
 Tracking #234 „Pyramide innen“, entschieden am 23.12.2026: alles wie empfohlen. Bevor irgendetwas Echtes gebaut wird, probiert der Vater einen kleinen, messbaren Gang auf Jonas' Tablet aus. Zuerst über die Schulter (Jonas fühlt sich so sicherer, in der Ich-Sicht hält er die Figur eher für sich selbst), die Ich-Sicht nur zum Vergleich, von oben als Rückfall. Eine Engine, keine zweite. Nur mit dem Entwickler-Schalter `?entwickler=pyramide` (`gangIn`, mitwachsen-dev.ts); er gehört zu keiner Welt und keinem Spielstand, und mit ihm speichert die Seite nichts.

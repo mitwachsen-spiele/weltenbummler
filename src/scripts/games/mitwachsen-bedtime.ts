@@ -43,7 +43,7 @@ export type Bedtime = { tones: readonly Scored[]; off: Partial<Record<RideId, nu
 const endOf = ([, len, , , , at]: Scored) => at + len;
 
 /**
- * Plan aus den Fahrzeugen in Sichtweite (in ihrer Reihe): eins nach dem anderen ab `BEDTIME.from`, dazwischen eine kleine
+ * Plan aus den Fahrzeugen in Sichtweite (in ihrer Reihe, was `first` trägt, vorneweg): eins nach dem anderen ab `BEDTIME.from`, dazwischen eine kleine
  * Pause; sein Licht geht aus, wenn sein letzter Ton verklingt. Was über `BEDTIME.max` hinaus klänge, fällt weg (das
  * Fahrzeug macht sein Licht dann still am Ende aus)
  */
@@ -52,7 +52,9 @@ export function bedtime(list: readonly GoodNight[]): Bedtime {
   const tones: Scored[] = [];
   const off: Partial<Record<RideId, number>> = {};
   let at = BEDTIME.from;
-  for (const { id, score } of list) {
+  // was zuerst dran ist (`first`, die Reise-Geschichte am Gute-Nacht-Stein), sonst in ihrer Reihe
+  const queue = [...list.filter((g) => g.first), ...list.filter((g) => !g.first)];
+  for (const { id, score } of queue) {
     const len = Math.max(0, ...score.map(endOf));
     if (at + len > end) {
       if (id) off[id] = end;

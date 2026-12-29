@@ -25,6 +25,7 @@ describe('Geschichten der Klangsteine', () => {
         'sand-offen',
         'wasser-offen',
         'pilze-offen',
+        'reise',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());
@@ -61,6 +62,17 @@ describe('Geschichten der Klangsteine', () => {
     expect(open.text).toContain('Ranken aufgerollt');
     expect(STORIES['pilze-offen'].melody).toEqual(STORIES.pilze.melody);
     expect(readFileSync('docs/games/mitwachsen.md', 'utf8').replace(/\s+/g, ' ')).toContain(open.text);
+  });
+
+  it('die Reise-Geschichte (#298 PZ13): je Welt ein Satz in der Reihe der Reise, ohne Abspann, je Welt ein Ton', () => {
+    const { text } = STORY_TEXTS.reise;
+    const order = ['Pinguin', 'Tok', 'Glitzi', 'Pünktchen', 'Specht', 'Sandwelt', 'Otter', 'Schnirkel'];
+    const at = order.map((w) => text.indexOf(w));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(text).toContain('Du warst in allen Welten.');
+    expect(text).not.toMatch(/Ende|Abspann/);
+    expect(STORIES.reise.melody.notes).toHaveLength(8);
   });
 
   it('die Höhlen-Geschichte hat zwei Fassungen: gleicher erster Satz, gleiche Melodie; die erste wortgleich', () => {

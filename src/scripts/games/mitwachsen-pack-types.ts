@@ -371,9 +371,12 @@ export type PilzortEvent = {
  * Orte des Pilzwalds, die antworten (#298 PZ7): `hut` ein Hüpfhut federt, die Figur hüpft (`n`: Größe 0 … 2);
  * `puste` ein Pustepilz pustet eine Sporenwolke; `glocke` ein Glockenpilz im Tanzkreis nickt und klingt (`n`: sein Ton
  * 0 … 7); `teich` am Tauteich geschöpft, Ringe auf dem Wasser; `stein` auf dem Krötenstein, die Seerosen-Pilze öffnen
- * sich; `spur` Schnirkels Glitzerspur funkelt unter den Füßen
+ * sich; `spur` Schnirkels Glitzerspur funkelt unter den Füßen. Das Besondere (#298 PZ13, worlds/pilze/mitwachsen-pilze-fest.ts):
+ * `fleck` auf der Rampe des Weltenpilzes leuchtet der Fleck einer Welt auf (`n`: Stelle in `FLECKEN`, −1: Glitzis stiller
+ * Ruf), `oben` auf dem Hut leuchten alle übrigen ab `n`, `kette` Glitzi hängt auf der Lichtung die Wimpelkette auf,
+ * `bote` ein Bote auf der Lichtung winkt (`n`: Stelle seiner Welt in `FLECKEN`)
  */
-export type PilzOrt = 'hut' | 'puste' | 'glocke' | 'teich' | 'stein' | 'spur';
+export type PilzOrt = 'hut' | 'puste' | 'glocke' | 'teich' | 'stein' | 'spur' | 'fleck' | 'oben' | 'kette' | 'bote';
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn

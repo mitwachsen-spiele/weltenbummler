@@ -167,9 +167,10 @@ export const CHORUS_MS = 400;
 /**
  * „Gute Nacht“ eines Fahrzeugs (`View2D.goodNight`): seine Töne ab 0 s; die Spielseite reiht die Fahrzeuge in Sichtweite
  * nacheinander (mitwachsen-bedtime.ts), danach ist sein Licht aus (`RideAt.asleep`). Ohne `id` macht niemand ein Licht
- * aus (#234 P10: die Spieluhr am Bett der Bettkammer)
+ * aus (#234 P10: die Spieluhr am Bett der Bettkammer). `first`: kommt vor allen anderen dran (#298 PZ13: Der
+ * Gute-Nacht-Stein erzählt einmal die Reise, die Fahrzeuge danach in der übrigen Zeit)
  */
-export type GoodNight = { id?: RideId; score: readonly Scored[] };
+export type GoodNight = { id?: RideId; score: readonly Scored[]; first?: true };
 
 /** Ein Quader der Welt, derselbe Typ wie `Box` in mitwachsen-view.ts (die Ansicht kennt diese Datei schon) */
 export type CoverBox = readonly [

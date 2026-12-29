@@ -374,6 +374,10 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Jetzt ist das Tor offen. Du bist auf den blauen Pilzhut getreten, und Schnirkel hat mit ihren Fühlern die Ranken aufgerollt. Sie hat gern auf dich gewartet. Jetzt fährt sie dich im Blattwägelchen bis an dein Bett unter dem großen Schirmpilz.
 
+**Die ganze Reise** (`reise`, seit #298 PZ13, hinter `PILZ_LIVE`: Nach dem Fest auf der Lichtung erzählt sie der Gute-Nacht-Stein einmal, wenn das Kind im Bett der Lichtung einschläft; dazu leuchten die acht Wimpel der Kette über dem Bett einer nach dem anderen, ein Bild je Welt; eigene Melodie, je Welt ein Ton; zum Vorlesen für die Eltern, Text noch nicht vom Vater freigegeben. Kein Abspann: Danach geht alles weiter wie vorher)
+
+> Weißt du noch, wie alles anfing? Der kleine Pinguin hat dich ins Eis geholt, und du bist übers Eis gerutscht. Tok hat dich im Zug in die Kristallgrotte mitgenommen, wo alles funkelt. Glitzi hat dich hinauf zu den Wolken getragen. Pünktchen hat dir den warmen Weg in die Lava-Welt gezeigt. Der alte Specht hat das Tor im Baum aufgeklopft. In der Sandwelt hast du Wasser in die Mulde gegossen, und das Kamel hat getrunken. Die Otter haben dich übers Wasser zur Insel gebracht. Und Schnirkel hat dir den Pilzwald gezeigt, wo nachts die Hüte leuchten. Du warst in allen Welten. Jetzt hängen ihre Wimpel über deinem Bett. Gute Nacht.
+
 **Später:** Die Geschichte am Bett wächst mit. Sind alle Tiere der Lichtung zu Hause, erzählt der Stein eine zweite („Schau mal, alle sind wieder da …“) als Abschluss der Stufe ab 3. Die Tiere hinter den Toren in den Texten sind Vorschläge; kommen die Welten, sollen sie dazu passen.
 
 ## Welten und Menü

@@ -478,10 +478,16 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
     expect(MEET_SIGHTS.map((x) => x.id)).toEqual(PILZE_IDS.map((id) => `pilze:${id}`));
     // zuerst Schnirkel am Bett während der Öffnung (PZ11, mitwachsen-schnirkel-bote.test.ts), die Arten, die Orte, die
     // antworten (PZ7), dann das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), Schnirkel (PZ10,
-    // mitwachsen-schnirkel.test.ts) und der Sitz am Halt des Karussells (PZ9, mitwachsen-karussell.test.ts)
+    // mitwachsen-schnirkel.test.ts), der Sitz am Halt des Karussells (PZ9, mitwachsen-karussell.test.ts) und der Fuß der
+    // Rampe des Weltenpilzes bis zum Rückblick (PZ13, mitwachsen-pilze-fest.test.ts)
     expect(pack.sights![0]!.id).toBe('pilze:schnirkel-tor');
-    expect(pack.sights!.slice(1, -3)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
-    expect(pack.sights!.slice(-3).map((x) => x.id)).toEqual(['halt:hutrutsche', 'halt:schnirkel', 'halt:karussell']);
+    expect(pack.sights!.slice(1, -4)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
+    expect(pack.sights!.slice(-4).map((x) => x.id)).toEqual([
+      'halt:hutrutsche',
+      'halt:schnirkel',
+      'halt:karussell',
+      'pilze:weltenpilz',
+    ]);
     for (const [i, sight] of MEET_SIGHTS.entries()) {
       const id = PILZE_IDS[i]!;
       const first = s.animals.find((a) => a.id === animalId('pilze', id))!;
