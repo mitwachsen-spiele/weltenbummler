@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten) und PZ8 (Hutrutsche) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche) und PZ10 (Schnirkel und Blattwägelchen) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -40,7 +40,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ7 | Orte, die antworten (**gebaut**, unten) | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
 | PZ8 | Hutrutsche (**gebaut**, unten) | vom Weltenpilz ins Moospolster | PZ5 |
 | PZ9 | Pilzkarussell | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
-| PZ10 | Schnirkel und Blattwägelchen | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
+| PZ10 | Schnirkel und Blattwägelchen (**gebaut**, unten) | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
 | PZ11 | Öffnen | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
 | PZ12 | Tag, Abend, Nacht | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
 | PZ13 | Das Besondere | Rückblick auf dem Weltenpilz, Fest auf der Lichtung mit Boten, Wimpelkette, Reise-Geschichte; Messung Ladezeit und Bildrate | PZ5, PZ11, PZ12 |
@@ -581,7 +581,7 @@ Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel
 ### Offen
 
 - Mit Jonas ausprobieren, ob er die Hüpfhüte und den Krötenstein findet und ob der Sprung zu klein ist.
-- Glitzerspur an Schnirkels echte Linie anpassen (PZ10). Tau auf den Hüten, Glimmen der Orte am Abend (PZ12). Das Karussell im Tanzkreis (PZ9).
+- ~~Glitzerspur an Schnirkels echte Linie anpassen (PZ10)~~: erledigt, die Spur liegt seit PZ10 auf ihrer Strecke (`spurOf`). Tau auf den Hüten, Glimmen der Orte am Abend (PZ12). Das Karussell im Tanzkreis (PZ9).
 
 ### Tests
 
@@ -640,3 +640,71 @@ Welt-Paket Pilze 74,3 KB (PZ7: 41,6 KB) über der Grenze 45,8 KB, nach der Regel
 ### Tests
 
 `worlds/pilze/mitwachsen-hutrutsche.test.ts` (Eintrag, Lage je Seed mit Brücke und Luft, Moosrücken und Moospolster, begehbar ringsum, Bogen, Strecke und Form, fahren mit Druck, vom Bett aus, unter der Brücke, kein Einsteigen von der Rampe, Antippen, unten still, Glitzi, Bild für Bild, reduzierte Bewegung, 2D und 3D gleich, kein Gold außer am Rand, kein Rot, das „pluff“ als einziger Ton), `mitwachsen-ride-pillion.test.ts` (Glitzi vorn im Blatt), der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ (`mitwachsen-bogen-guard.test.ts` mit dem Pilzwald, `test-bogen-guard.ts`), angepasst `mitwachsen-pilze.test.ts` (Bahn nicht im Abgleich mit dem Grundriss, Kartenfarben), `mitwachsen-weltenpilz.test.ts` (Brücke über der Rampe, Polster am Haken), `mitwachsen-pilze-orte.test.ts` (Körper), `mitwachsen-pilze-tiere.test.ts` (Ziele) und die Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`.
+
+## PZ10: Schnirkel und Blattwägelchen (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze&tor=1` (Pilztor offen, Fahr-Engine dabei; neu in `devGates` wie bei Wüste und Wasserwelt). Muster war das Muschelboot der Wasserwelt (#235 W10b): dasselbe gemeinsame Pendel (`mitwachsen-ride-pendel.ts`, `pendelOf`) auf dem gemeinsamen Weg-Baustein aus W10a (`mitwachsen-ride-ground.ts`, `groundOf`), eigenes Modell, eigene Halte, eigene Töne. Nach dem Review aus dem Muschelboot gezogen statt kopiert und von beiden genutzt: wo ein Pendel im Bild steht (`mitwachsen-ride-pendel-look.ts`, `pendelPose`: Gleiten auf dem Bogen, Höhe über Stufen, Blickrichtung mit Hysterese, Sprünge bei reduzierter Bewegung, Drehen nach dem Ankommen; das Muschelboot behält davor seinen Morgen der Öffnung), die Suche nach dem Halt in der Welt (`homesIn`) und wo man aussteigt (`besideStop`), beide im Pendel. Die Fahrt der Öffnung von jedem Bett (Nachtschnecke, Schnirkel am Bett) kommt mit PZ11.
+
+### Gebaut
+
+- **Eintrag** (`RIDES` `'schnirkel'` in `src/data/games/mitwachsen-rides.ts`): Pendel des Pilzwalds, vom ersten Besuch an an beiden Halten (`always`), Glitzi sitzt oben auf ihrem Haus (`perch`), Tempo `pace` 0,8 wie Schlitten und Zug, keine feste Dauer (`ticks` [20, 600] nur als Rahmen), eigenes Signal C5–D5–E5, Wimpel mit kleinem Pilzhut.
+- **Halte** (`worlds/pilze/mitwachsen-schnirkel.ts`): am Vorplatz im Platz `halt` rechts vom Hauptweg (Skizze 5 Nr. 2), mindestens 3 Felder vom Hauptweg und vom Platz des Klangsteins (`WAY_GAP`), ganz eben auf Moos oder Erdpfad ohne Zierde; auf der Lichtung am Portalstein des Pilzwalds, fern von den Plätzen, die Traktor, Segler und Muschelboot versuchen (`LICHTUNG_ORDER` um `pilze` erweitert), frei im Bild (`open`).
+- **Strecke** (`schnirkelRoute`, Weg `worlds/pilze/mitwachsen-schnirkel-weg.ts`): nur an Land, Breite 0,35, über flache Zierde (Blumen, Farn, kleine Pilze, `pilzchen`), nie über Rinne oder Moospolster der Hutrutsche; vom Vorplatz durch den Gang und gerade durch das Pilztor neben der Torplatte vorbei auf den Weltpfad. Sanft an und ab über 8 Felder, gleichmäßig in den Halt, vor und nach engen Stellen weich langsamer (8 Felder).
+- **Fahrzeug** (`worlds/pilze/mitwachsen-schnirkel-fahrt.ts`): hineinlaufen steigt ein; die erste Fahrt wird gemerkt (`withRiddenAlways`), bis dahin lockt Glitzi hin (`haltSight`) und der Saum des Blatts ist golden. Ausgestiegen wird seitlich neben dem Blattwägelchen, nie in den Tauteich.
+- **Modell** (`src/data/games/worlds/pilze/mitwachsen-schnirkel-model.ts`): vorn die große Schnecke mit beigem Fuß, Kopf mit Augen, Bäckchen und Fühlern, Haus in Rosa (`#f4a6cc`) mit heller Windung; dahinter das grüne Blatt auf vier Stielrädern mit Moospolster, Ranken und Wimpel, darin das Kind, Glitzi oben auf dem Haus. Der Fuß wellt mit dem Weg (drei Stellungen), hinter ihr eine kurze Glitzerspur in Silber und Rosa (6 Funken), abends glimmt ihr Haus. Bei reduzierter Bewegung ruhen Welle und Funken. 2D und 3D dieselben Quader.
+- **Glitzerspur des Vorplatzes** (PZ7): liegt jetzt auf ihrer echten Strecke gleich hinter ihrem Halt (`spurOf` in `mitwachsen-pilze-orte.ts`), so viele Felder wie bisher. Der Gang kommt je nach Seed rechts, gerade oder links vom Hauptweg auf den Vorplatz (Seeds 1–100: 43 rechts, 34 links, 23 gerade); die feste Spur des Grundrisses führte schräg zum Hauptweg und lag in allen Seeds mit dem Gang rechts (auch Seed 1) bis zu drei Felder neben ihrer Linie. `pilzField` steht dafür in `mitwachsen-pilze-feld.ts` (sonst importierten Orte und Schnirkel einander im Kreis).
+
+### Töne
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Anfahren | weiches „blubb“ C5 hinauf zu E5 (höchstens 0,028 laut) | einmal je Fahrt |
+| Ankommen | ein leiser D5 (0,026) | einmal je Fahrt |
+| Gute Nacht in Sichtweite des Betts | sehr leiser D5 (0,012) | einmal je Nacht |
+| Einsteigen, unterwegs, Aussteigen | keiner | |
+
+### Gemessen: Mess- und Nachbesserungsrunde für enge Kurven
+
+Über Seeds 1–100 (ganze Welten mit allen Paketen, Pilzwald per Schalter): **in allen 100 eine Strecke**, der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ in allen grün (Spur auf dem Bogen, Bild für Bild ohne Sprung und Ruck, gleichmäßig in den Halt). Länge im Median 144 Felder (102 bis 321). Engster Halbmesser im Median 3,41 Felder: 65 Seeds mindestens 3 (`WIDE_BEND`), 25 zwischen 2,25 und 3, 4 zwischen 1,5 und 2,25 (11, 13, 30, 47), 6 darunter (8: 1,00; 24: 0,35; 29: 1,16; 51: 0,82; 83: 0,49; 89: 0,63). Alle engen Stellen liegen auf der Lichtung 3 bis 5 Felder hinter dem Pilztor, wo Teich, Schilf, Portal oder Felsen dicht davor stehen; dort fährt sie langsamer (`soft`). Seed 24 fährt zur Not über Schilf (`reedRoad`), wie das Muschelboot in Seed 9.
+
+**Nachgebessert:** Zuerst lief sie wie das Muschelboot mit `widen` 2 (bei engen Kurven weitere Plätze am Portalstein versuchen). Das fand in keinem der 100 Seeds einen weiteren Bogen (gleiche engste Halbmesser), kostete aber Bauzeit: im Mittel 0,68 s statt 0,46 s, höchstens 9,8 s (Seed 11) statt 2,0 s. Darum ohne `widen`. Die engen Seeds stehen mit gemessener Grenze im Test (`NARROW`: 8, 11, 13, 24, seit dem Review auch 29, 51, 83, 89; im tiefen Lauf alle sechs unter 1,5 Feldern) und Bild für Bild im Bogen-Guard (`mitwachsen-bogen-guard-schnirkel.test.ts`: Seeds 8, 24, 29, 51, 83, 89).
+
+**Tempo:** In Seed 1 (142 Felder) im Unit-Test mehr als 5 Felder je s über die ganze Fahrt samt An- und Abfahren, unter 40 s; im Browser-Test Reisetempo 6 bis 9,5 Felder je s wie Schlitten und Zug.
+
+**Im Browser an den engsten Ecken (Review):** `RIDE=schnirkel SEED=<n> node scripts/measure-ride.ts` (3D, Software-WebGL, Tiere auf der Lichtung wie im Spiel), je zwei Fahrten vom Vorplatz auf die Lichtung; Tempo längs des Bogens, über 0,25 s gemittelt (`speedOf` in `scripts/measure-board.ts`), langsamste Stelle ohne die ersten und letzten 10 Felder:
+
+| Seed | engster Halbmesser | Bogen | Fahrt | Reisetempo (Median) | langsamste Stelle |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 3,41 | 117,5 Felder | 24,3 s | 5,3 bis 5,5 Felder je s | 1,4 bis 1,6 bei Feld 31 (sanft durch das Pilztor) |
+| 83 | 0,49 | 111,9 Felder | 31,4 s | 3,4 Felder je s | 0,6 bei Feld 56 (Bogen um den Teich hinter dem Tor) |
+| 24 | 0,35 | 108,3 Felder | 60,5 s | 0,65 Felder je s | 0,4 bei Feld 56 |
+
+In Seed 24 kriecht sie sichtbar: Gleich hinter dem Pilztor liegt ein Teich quer vor der Torplatte, nördlich davon Felsen; der einzige Weg ist ein schmaler Streifen Schilf dazwischen (darum `reedRoad`), mit S-Kurven (Halbmesser 0,35), dort fährt sie gut 27 Felder lang mit einem Achtel bis einem Viertel ihres Tempos, die Fahrt dauert eine Minute. Versucht wie beim Muschelboot in W11 (Spur und Platz mit dem besten Weg statt der ersten): Durch das Tor geht in Seed 24 nur die eine Spur nördlich der Platte (die Spuren, die neben der Platte enden, finden keinen Weg), und alle 36 Versuche (6 Plätze am Portalstein × 6 Plätze am Vorplatz) laufen durch denselben Streifen, gerechnet 56 bis 63 s. Darum so belassen (siehe Offen). Seed 83 fährt ohne Schilf um den Teich hinter dem Tor, dort gut 8 s langsamer als 2 Felder je s; über die ganze Fahrt im Mittel 4,9 Felder je s nach den Regeln. Bilder der Ecke in 3D: `pz10/review/seed24-pos44.png` (gleich hinter dem Tor) und `pz10/review/seed24-pos56.png` (im Schilf) auf dem Bilder-Zweig `bilder/298-pz10`.
+
+Nebenbei gemessen (nicht umgesetzt, die Regel „Schilf nur zur Not“ bleibt): Dürfte sie immer auch über Schilf, wären 64 der Seeds 1–100 anders und viele schneller (Seed 89 von 28,8 auf 21,6 s, Seed 8 von 30,3 auf 24,9 s), Seed 24 aber nicht.
+
+**Seed-Verschiebung: keine.** Alles liegt im Pilzwald und auf der Lichtung an ihrem Portalstein; jedes andere Fahrzeug fährt und hält wie ohne das Paket des Pilzwalds (Test).
+
+**Bilder** in 2D und 3D: am Halt mit goldenem Saum und Glitzi, auf der Lichtung, unterwegs im Gang mit Glitzerspur, nach dem Ankommen; außerhalb des Repos neben dem Worktree (`pilz-pz10-bilder/`) und auf dem Bilder-Zweig `bilder/298-pz10`.
+
+### Paketzeile
+
+Welt-Paket Pilze 108,0 KB (PZ8: 74,3 KB) über der Grenze 81,7 KB, nach der Regel gemessen + 10 % = 118,8 KB (`scripts/verify-bundles.ts`). Der Sprung kommt zum größten Teil aus dem Pendel, das der Pilzwald mit Wüste und Wasserwelt teilt (Wegsuche, Halte, Spuren durchs Tor, Warteplätze). Vorab gespeichert ohne Three.js 1 993 KiB von 2 058 KiB.
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Halt nur im Platz `halt`** des Grundrisses, nie am Hauptweg: Sonst stiege das Kind beim Vorbeigehen ein.
+2. **Ohne `widen`** (siehe Messung): gleiche Bögen, kürzerer Bau.
+3. **Glitzerspur auf ihrer Strecke** statt fest im Grundriss (PZ7 hatte das so vorgesehen: „Zieht er dort eine andere Linie, folgt die Spur ihr“).
+4. **Kurze Glitzerspur hinter ihr** beim Fahren (nur Bild, Silber und Rosa wie die des Vorplatzes, kein Gold).
+5. **Signal C5–D5–E5**: Das Konzept nennt „Blubb C5–E5“; C5–E5 allein war schon vergeben, darum mit D5 dazwischen.
+
+### Offen
+
+- Mit Jonas ausprobieren, ob ihm das Tempo und der Halt am Vorplatz gefallen.
+- Die engen Stellen hinter dem Pilztor (6 von 100 Seeds unter 1,5 Felder) liegen auf der Lichtung; weiter wird es nur, wenn dort etwas rückt, und das darf die Lichtung nicht. Am deutlichsten Seed 24: Schnirkel kriecht dort eine Minute lang durch einen Streifen Schilf zwischen Teich und Felsen (Messung oben). Ob das so bleiben darf oder ob sie in solchen Welten zur Not anders fährt (etwa immer auch über Schilf, oder ein Teich hinter dem Pilztor rückt beim Bau), entscheidet der Vater.
+- Schnirkel am Bett, Nachtschnecke und die Fahrt der Öffnung von allen acht Bett-Arten (PZ11).
+
+### Tests
+
+`worlds/pilze/mitwachsen-schnirkel.test.ts` (Eintrag, Farben, Halte und Strecke je Seed samt Glitzerspur, nichts rückt, fahren hin und zurück, Bild, Töne), `mitwachsen-schnirkel-lichtung.test.ts` (Plätze von Traktor, Segler und Muschelboot), der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ (`test-bogen-guard.ts`, Fahrt `schnirkel`; in den engsten Seeds `mitwachsen-bogen-guard-schnirkel.test.ts`), `e2e/smoke.spec.ts` („Spiel: Schnirkel gleitet vom Vorplatz auf die Lichtung und zurück …“), angepasst `mitwachsen-dev.test.ts` (`&tor=1`), `mitwachsen-abbau.test.ts`, `mitwachsen-muschelboot-lichtung.test.ts` (Reihenfolge), `mitwachsen-pilze-tiere.test.ts` (Ziele), `mitwachsen-hutrutsche.test.ts` und die Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`. Messung im Browser: `RIDE=schnirkel` (mit `SEED=<n>` in einer anderen Welt) in `scripts/measure-ride.ts`.

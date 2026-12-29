@@ -39,6 +39,7 @@ import {
   EIS_PACK,
   GRUBE_PACK,
   LAVA_PACK,
+  PILZE_PACK,
   SAND_PACK,
   WALD_PACK,
   WASSER_PACK,
@@ -51,6 +52,7 @@ import { ballon } from './worlds/lava/mitwachsen-ballon';
 import { traktor } from './worlds/wald/mitwachsen-traktor';
 import { segler } from './worlds/sand/mitwachsen-segler-fahrt';
 import { muschelboot } from './worlds/wasser/mitwachsen-muschelboot-fahrt';
+import { schnirkel } from './worlds/pilze/mitwachsen-schnirkel-fahrt';
 import { drache } from './worlds/wolken/mitwachsen-flight';
 import { withSpecht } from './mitwachsen-specht-save';
 
@@ -314,6 +316,11 @@ describe('Abbau: welche Fahrzeuge ihre Welt verbinden (Vehicle.links)', () => {
     expect(muschelboot.links!(s(['wasser']))).toBe(true);
   });
 
+  it('Schnirkel bei offenem Pilztor (#298 PZ10; die Fahrt der Öffnung mit der Nachtschnecke kommt mit PZ11)', () => {
+    expect(schnirkel.links!(s([]))).toBe(false);
+    expect(schnirkel.links!(s(['pilze']))).toBe(true);
+  });
+
   it('Glitzi als Begleiter bei offenem Wolkentor, vorher nicht', () => {
     expect(drache.links!(s(['wolken'], { fahrt: { wolken: { stage: 'bereit' } } }))).toBe(false);
     expect(drache.links!(s(['wolken'], { fahrt: { wolken: { stage: 'offen' } } }))).toBe(true);
@@ -321,16 +328,16 @@ describe('Abbau: welche Fahrzeuge ihre Welt verbinden (Vehicle.links)', () => {
   });
 
   it('jedes Pendel zur Lichtung sagt es, Rundfahrten, Spielgeräte und Rutschen nicht', () => {
-    const shuttles: Vehicle[] = [sled, train, ballon, traktor, drache, segler, muschelboot];
+    const shuttles: Vehicle[] = [sled, train, ballon, traktor, drache, segler, muschelboot, schnirkel];
     for (const v of shuttles) expect(v.spec.out, v.spec.id).toBeDefined();
     expect(shuttles.map((v) => v.spec.id).sort()).toEqual(
       RIDES.filter((r) => r.out)
         .map((r) => r.id)
         .sort(),
     );
-    const more = [EIS_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK].flatMap((p) => [
-      ...(p.rules?.more ?? []),
-    ]);
+    const more = [EIS_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK, PILZE_PACK].flatMap(
+      (p) => [...(p.rules?.more ?? [])],
+    );
     expect(more.length).toBeGreaterThan(0);
     expect(more.filter((v) => 'links' in v).map((v) => v.spec.id)).toEqual([]);
   });

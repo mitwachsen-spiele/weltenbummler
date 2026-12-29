@@ -177,6 +177,12 @@ const DEEP_CUTS = [
  * 170 s, `mitwachsen-eisgrotte-live` 149 s). Geschnitten vor `mitwachsen-bogen-guard.test` (beginnt mit `-muschelboot`
  * und `-segler`, „-“ steht vor „.“): bis dorthin etwa 760 s auf drei Workern, das Muschelboot mit 271 s am längsten; ab
  * dort der Guard selbst mit 334 s auf einem Worker samt Eisgrotte (etwa 500 s).
+ * Seit 29.12.2026 (#298 PZ10) einundzwanzig: Schnirkels Test `pilze/mitwachsen-schnirkel.test` braucht im Container mit
+ * Abdeckung auf einem Worker genau so lange wie `wasser/mitwachsen-muschelboot.test` (je 88 s; ganze Welten mit allen
+ * Paketen über die Stichprobe), und der brauchte auf dem Runner allein 328 s. Nach Pfad fiele er in den Teil ab
+ * `lava/mitwachsen-lava-abnahme` (Lava und Pilzwald bis vor `worlds/pyramide`, dort etwa 650 s auf drei Workern) und
+ * brächte ihn über 70 % seiner 9 min. Darum wie beim Muschelboot ein eigener Teil: geschnitten vor
+ * `pilze/mitwachsen-schnirkel` und vor `pilze/mitwachsen-weltenpilz` (die nächste Datei nach Pfad).
  */
 const COV_CUTS = [
   'src/scripts/games/mitwachsen-bogen-guard.test',
@@ -189,6 +195,8 @@ const COV_CUTS = [
   'src/scripts/games/worlds/bahn/mitwachsen-rail-look',
   'src/scripts/games/worlds/eis/mitwachsen-valley',
   'src/scripts/games/worlds/lava/mitwachsen-lava-abnahme',
+  'src/scripts/games/worlds/pilze/mitwachsen-schnirkel',
+  'src/scripts/games/worlds/pilze/mitwachsen-weltenpilz',
   'src/scripts/games/worlds/pyramide',
   'src/scripts/games/worlds/sand/mitwachsen-segler',
   'src/scripts/games/worlds/wald/mitwachsen-traktor.test',
@@ -207,7 +215,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/19`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/21`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief
@@ -283,7 +291,7 @@ export default defineConfig({
         'src/lib/**/*.ts',
         'src/data/games/**/*.ts',
         'src/scripts/games/{input-pace,pwa-update}.ts',
-        'src/scripts/games/mitwachsen-{abbau,abbau-look,air,answer-book,bedtime,behind,border,camera,chores,crowns,dark,deco-look,dev,dusk,fine-2d,fine-3d,fine-bodies-3d,fine-chunk-3d,fog,footprints,footprints-3d,frame,free,gait,gate-flora,growth,guide,halo,herald,hint-look,home,inside,inside-2d,inside-camera,inside-look,inside-rules,inside-steer,inside-turn,meadow,pack,packs,plate,plate-toy,portal,postcard,preload,ride-ground,ride-kit,ride-pendel,ride-save,ride-tor,ride-view,row,save,scatter,site,spawns,stage-door,stage-lock,state,stone-look,tired,travel,tree-look,turn,turn-pace,view,view-3d,weather,wegweiser,wegweiser-look,wild,world,yard-look}.ts',
+        'src/scripts/games/mitwachsen-{abbau,abbau-look,air,answer-book,bedtime,behind,border,camera,chores,crowns,dark,deco-look,dev,dusk,fine-2d,fine-3d,fine-bodies-3d,fine-chunk-3d,fog,footprints,footprints-3d,frame,free,gait,gate-flora,growth,guide,halo,herald,hint-look,home,inside,inside-2d,inside-camera,inside-look,inside-rules,inside-steer,inside-turn,meadow,pack,packs,plate,plate-toy,portal,postcard,preload,ride-ground,ride-kit,ride-pendel,ride-pendel-look,ride-save,ride-tor,ride-view,row,save,scatter,site,spawns,stage-door,stage-lock,state,stone-look,tired,travel,tree-look,turn,turn-pace,view,view-3d,weather,wegweiser,wegweiser-look,wild,world,yard-look}.ts',
         'src/scripts/games/worlds/*/*.ts',
         // Test-Gang der Pyramide (#234 P0): die reinen Teile; Szene, Bedienung und Ablauf prüft der Browser-Test
         'src/scripts/games/gang/gang-{plan,walk,meter,look,camera}.ts',

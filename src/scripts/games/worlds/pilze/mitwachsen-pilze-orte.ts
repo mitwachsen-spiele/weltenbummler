@@ -13,7 +13,8 @@
 //   blinzelt (`blink`); leises „plitsch“.
 // - Krötenstein (begehbar, eine Stufe hoch): Hinaufsteigen, die Kröte daneben bläst die Backen auf (ihr Trick), die
 //   Seerosen-Pilze davor öffnen sich; das „ung“ der Kröte.
-// - Schnirkels Glitzerspur (nur Bild, vom Gang zu seinem Halt): Wo die Füße sind, funkelt sie kurz auf. Still.
+// - Schnirkels Glitzerspur (nur Bild, seit PZ10 auf ihrer Strecke hinter ihrem Halt, `spurOf`): Wo die Füße sind,
+//   funkelt sie kurz auf. Still.
 // - Pilze sprießen wie auf der Lichtung: Mit jedem Tag stehen mehr kleine Pilze auf freiem Moos (`grown` in
 //   mitwachsen-growth.ts, nur Bild, was gewachsen ist, bleibt). Still.
 // Jeder Ort antwortet höchstens einmal in 2 s (`ANSWER_TICKS`, Konzept „Alle Töne“: „je Berührung, höchstens einmal in
@@ -30,9 +31,10 @@ import { answerBook, type Answer as BookAnswer } from '../../mitwachsen-answer-b
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldEvents, HeraldRules } from '../../mitwachsen-herald';
 import type { PilzOrt, PilzortEvent, WorldRules } from '../../mitwachsen-pack-types';
-import { fieldOf } from '../../mitwachsen-reach';
 import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
+import { pilzField } from './mitwachsen-pilze-feld';
+import { schnirkelRoute } from './mitwachsen-schnirkel';
 
 const key = (x: number, y: number) => `${x},${y}`;
 type Answers = { push(e: PilzortEvent): unknown };
@@ -111,14 +113,20 @@ function answer(
 
 /* ---------- Lage der Orte in Feldern der Welt ---------- */
 
+export { pilzField };
+
 /**
- * Feld des Pilzwalds [quer, nach Norden] dieser Welt (aus dem Pilzbett und der Richtung des Pilztors, `fieldOf`);
- * undefined ohne Pilzwald
+ * Schnirkels Glitzerspur in Feldern dieser Welt (#298 PZ10, „Zieht er dort eine andere Linie, folgt die Spur ihr“): die
+ * Felder ihrer Strecke gleich hinter ihrem Halt am Vorplatz, so viele wie im Grundriss (`PILZE.orte.spur`); der Halt
+ * selbst nicht (dort steht sie, wer hineinläuft, steigt ein). Wo ihr Gang auf den Vorplatz kommt, liegt je nach Seed
+ * rechts, gerade oder links vom Hauptweg, darum nicht mehr fest im Grundriss. Ohne ihre Strecke (kein Pilztor, keine
+ * Lichtung) die Felder des Grundrisses
  */
-export function pilzField(world: World): ((u: number, v: number) => Point) | undefined {
-  const bed = world.homes.pilze?.bed;
-  if (!bed || world.realm(...bed) !== 'pilze') return undefined;
-  return fieldOf(world, 'pilze', bed, PILZE.bed);
+function spurOf(world: World, at: (u: number, v: number) => Point): Point[] {
+  const r = schnirkelRoute(world);
+  const n = PILZE.orte.spur.length;
+  const own = r?.path.slice(1, 1 + n).filter((p) => world.realm(...p) === 'pilze');
+  return own?.length === n ? own : PILZE.orte.spur.map((s) => at(...s));
 }
 
 /** Die Orte, die nur Bild sind, in Feldern der Karte: die Seerosen-Pilze, Schnirkels Glitzerspur, der Krötenstein */
@@ -130,7 +138,7 @@ export function orteOf(world: World): Orte | undefined {
   const out = at
     ? {
         seerosen: PILZE.orte.seerosen.map((s) => at(...s)),
-        spur: PILZE.orte.spur.map((s) => at(...s)),
+        spur: spurOf(world, at),
         stein: at(...PILZE.orte.stein),
       }
     : null;

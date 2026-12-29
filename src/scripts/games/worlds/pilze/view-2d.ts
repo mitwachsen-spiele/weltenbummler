@@ -13,7 +13,9 @@
 // Gelände, alles, was sich bewegt, als Körper, und ihre Töne (mitwachsen-pilze-orte-bild.ts). PZ8 (Hutrutsche): Rinne,
 // Moosrücken und Moospolster (`decos`), das Moospolster des Startplatzes auf dem Hut (am Haken des Weltenpilzes), das
 // Blatt mit Kind und Glitzi (`bodies`, gleich in 2D und 3D) und das „pluff“ mit Moosflocken (`rideFx`,
-// mitwachsen-hutrutsche-look.ts).
+// mitwachsen-hutrutsche-look.ts). PZ10 (Schnirkel und Blattwägelchen): Halteplätze aus Blatt, Schnirkel mit Kind,
+// Glitzi und Glitzerspur (`bodies`, gleich in 2D und 3D), „blubb“ und Ankunft (`rideFx`), leise in der Nacht am
+// Lichtungsbett (`goodNight`, mitwachsen-schnirkel-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -32,6 +34,7 @@ import {
   hutrutscheFx,
   startBoxes,
 } from './mitwachsen-hutrutsche-look';
+import { schnirkelBodies, schnirkelFx, schnirkelGoodNight } from './mitwachsen-schnirkel-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -62,11 +65,15 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
   // eine Art, die noch niemand getroffen hat, ruft leise (PZ6); ein Ort antwortet (PZ7)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
-  rideFx: (e) => hutrutscheFx(e), // das „pluff“ der Hutrutsche ins Moospolster (PZ8)
+  // das „pluff“ der Hutrutsche ins Moospolster (PZ8); Schnirkel: „blubb“ beim Anfahren, ein Ton beim Ankommen (PZ10)
+  rideFx: (e) => hutrutscheFx(e) ?? schnirkelFx(e),
+  // am Lichtungsbett Schnirkel ganz leise, wenn sie in Sichtweite steht (PZ10)
+  goodNight: (state, world) => schnirkelGoodNight(state, world),
   // Orte, die antworten (PZ7): Hüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur, gesprossene Pilze
   bodies: (state, world, at) => [
     ...orteBodies(state, world, at),
     ...hutrutscheBodies(state, world, at), // das Blatt der Hutrutsche mit Kind und Glitzi (PZ8)
+    ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
 });

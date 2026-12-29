@@ -3,7 +3,8 @@
 // Halteplatz aus Treibholz-Bohlen; das Boot (darin die Figur, oben auf der eingerollten Spitze Glitzi) am Halt der Gegend
 // der Figur oder unterwegs. Unterwegs folgt es dem Bogen der Strecke, zwischen den Takten gleitend wie die Regeln fahren
 // (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), in 3D stufenlos gedreht, bei reduzierter Bewegung in ruhigen
-// Sprüngen (`JUMP`). Die Schaufeln der vier Räder drehen sich mit dem gefahrenen Weg (`turnAt`: je `PADDLE_STEP` Felder
+// Sprüngen (`JUMP`); wo es steht, rechnet das gemeinsame Bild des Pendels (`pendelPose` in mitwachsen-ride-pendel-look.ts,
+// seit #298 PZ10 auch für Schnirkel). Die Schaufeln der vier Räder drehen sich mit dem gefahrenen Weg (`turnAt`: je `PADDLE_STEP` Felder
 // eine Stellung, so liest sich das Drehen vorwärts; bei reduzierter Bewegung und am Halt stehen sie). Am Halt steht es in
 // der Richtung der nächsten Fahrt; nach dem Ankommen dreht es sich in `TURN_TICKS` Takten auf der Stelle dorthin (wendet,
 // statt zu springen). Abends hängt die Laterne am Bug (`RideAt.evening`).
@@ -16,12 +17,8 @@
 // Wellensteinen steht, sitzt es nicht im Boot (`kindOut`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Muschelboot)
 
-import { bendFor, pointAt as pointOn, type Bend } from '../../../../lib/games/bend';
-import { arcAt } from '../../../../lib/games/curve';
-import { PER, faceAt, faces, wrap } from '../../../../lib/games/facing';
+import { bendFor, type Bend } from '../../../../lib/games/bend';
 import type { Dir } from '../../../../lib/games/front';
-import { ridePos } from '../../../../lib/games/glide-clock';
-import { smoothRamp } from '../../../../lib/games/smooth-ramp';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   MUSCHELBOOT_PAD,
@@ -31,9 +28,9 @@ import {
   muschelbootParts,
   type MuschelbootLook,
 } from '../../../../data/games/worlds/wasser/mitwachsen-muschelboot-model';
-import { dirTo } from '../../mitwachsen-free';
-import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
-import { bedSight, parked } from '../../mitwachsen-ride-kit';
+import type { RideEvent } from '../../mitwachsen-pack-types';
+import { bedSight } from '../../mitwachsen-ride-kit';
+import { dirOf, heightOf, pendelPose, restYaw, type H, type PoseSpec } from '../../mitwachsen-ride-pendel-look';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
@@ -59,11 +56,8 @@ export const TURN_TICKS = 12;
 export const PADDLE_STEP = 0.2;
 /** Ab so viel Abend (`RideAt.evening`, 0 … 1) hängt die Laterne am Bug */
 export const DUSK = 0.5;
-/** So viele Felder breit glättet es die Höhe über Stufen */
-const RAMP = 1.5;
 
 type Spot = { x: number; y: number; z: number; yaw: number; dir: Dir; turn: number };
-type H = (x: number, y: number) => number;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -74,124 +68,36 @@ const own = (state: Pick<State, 'ride'>) => (state.ride?.id === MUSCHELBOOT ? st
 export const turnAt = (s: number): number =>
   ((Math.floor(Math.max(0, s) / PADDLE_STEP) % WHEEL_STEPS) + WHEEL_STEPS) % WHEEL_STEPS;
 
-/** Fortschritt (Feld der Strecke, gebrochen) an der Stelle `s` des Bogens */
-function progressAt(arcs: readonly number[], s: number): number {
-  const n = arcs.length - 1;
-  if (s <= 0) return 0;
-  if (s >= arcs[n]!) return n;
-  let [lo, hi] = [0, n];
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (arcs[mid]! <= s) lo = mid;
-    else hi = mid;
-  }
-  const span = arcs[hi]! - arcs[lo]!;
-  return lo + (span > 0 ? (s - arcs[lo]!) / span : 0);
-}
-
-const ramps = new WeakMap<RideRoute, (p: number) => number>();
-/** Höhe längs der Strecke je Fortschritt, sanft über Stufen (je Strecke einmal) */
-function heightOf(r: RideRoute, h: H): (p: number) => number {
-  let f = ramps.get(r);
-  if (!f)
-    ramps.set(
-      r,
-      (f = smoothRamp(
-        r.path.map(([x, y]) => h(x, y)),
-        RAMP,
-      )),
-    );
-  return f;
-}
-
-/** Kurs an der Stelle `s` des Bogens, rückwärts gefahren umgedreht */
-const yawAt = (b: Bend, s: number, back: boolean) => pointOn(b.curve, s).yaw + (back ? Math.PI : 0);
-
-const looks = new WeakMap<Bend, Dir[][]>();
-/** Blickrichtungen in 2D längs der Fahrt (`PER` Proben je Feld, mit Hysterese), je Bogen und Richtung einmal */
-function facesOf(b: Bend, back: boolean): Dir[] {
-  let l = looks.get(b);
-  if (!l) looks.set(b, (l = []));
-  const k = +back;
-  if (!l[k]) {
-    const n = b.arcs.length - 1;
-    const yaws: number[] = [];
-    for (let i = 0; i <= n * PER; i++) yaws.push(yawAt(b, arcAt(b.arcs, back ? n - i / PER : i / PER), back));
-    l[k] = faces(yaws);
-  }
-  return l[k];
-}
-
-/** Kurs zum Winkel als Blickrichtung in 2D (ohne Hysterese) */
-const dirOf = (yaw: number): Dir => dirTo(Math.cos(yaw), Math.sin(yaw));
-
-/** Wo das Boot gerade ist (unterwegs oder am Halt), mit Blickrichtung und Stellung der Schaufeln; undefined, wenn nicht da */
+/**
+ * Seine Pose aus dem gemeinsamen Pendel (`pendelPose`); am Halt vorher der Morgen der Öffnung (W11): Es rollt noch
+ * herauf (`rollSpot`, die Schaufeln drehen mit dem Weg bis zum Sitz), dann wendet es auf der Stelle eine halbe Drehung
+ * vom Kurs zum Bett hin (so kam es herauf) in die Richtung der Fahrt
+ */
 function poseOf(state: State, world: World, r: RideRoute, b: Bend, h: H, at: RideAt): Spot | undefined {
-  const len = r.path.length - 1;
-  const z = heightOf(r, h);
-  const ride = own(state);
-  if (ride) return riding(r, b, ride, z, at);
-  const stop = parked(MUSCHELBOOT_SPEC, r, state, world);
-  if (!stop) return undefined;
-  // am Morgen der Öffnung (W11): Es rollt noch herauf, dann wendet es auf der Stelle
-  const roll = rollSpot(state, world, at);
-  if (roll) {
-    const turn = turnAt(Math.hypot(roll.x - stop.seat[0], roll.y - stop.seat[1]));
-    return {
-      x: roll.x,
-      y: roll.y,
-      z: h(Math.round(roll.x), Math.round(roll.y)),
-      yaw: roll.yaw,
-      dir: dirOf(roll.yaw),
-      turn,
-    };
-  }
-  // am Halt: in der Richtung der nächsten Fahrt
-  const home = stop.end === 'home';
-  const [sx, sy] = stop.seat;
-  let yaw = yawAt(b, home ? 0 : b.curve.length, !home);
-  const morning = morningAt(state);
-  const wend = morning === undefined || at.reduced ? Infinity : state.tick - morning + at.frac - MORNING.roll;
-  if (wend >= 0 && wend < MORNING.turn - MORNING.roll) {
-    // vom Kurs zum Bett hin (so kam es herauf) eine halbe Drehung in die Richtung der Fahrt
-    const turned = yaw + Math.PI * (1 + ease(wend / (MORNING.turn - MORNING.roll)));
-    return { x: sx, y: sy, z: z(0), yaw: turned, dir: dirOf(turned), turn: 0 };
-  }
-  // gerade angekommen: Es dreht sich vom Ende der Fahrt auf der Stelle dorthin
-  const since = state.alighted?.id === MUSCHELBOOT ? state.tick - state.alighted.at + at.frac : Infinity;
-  if (since < TURN_TICKS && !at.reduced) {
-    const from = yawAt(b, home ? 0 : b.curve.length, home);
-    yaw = from + wrap(yaw - from) * ease(Math.max(0, since) / TURN_TICKS);
-  }
-  return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), turn: 0 };
-}
-
-/** Unterwegs: zwischen den Takten weiter wie die Regeln fahren, bei reduzierter Bewegung in Sprüngen auf den Feldern */
-function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at: RideAt): Spot {
-  const len = r.path.length - 1;
-  const back = ride.to !== 'out';
-  let q = ridePos(ride, at); // Fortschritt dieser Fahrt
-  if (at.reduced && q < len) q = Math.floor(q / JUMP) * JUMP;
-  const p = back ? len - q : q; // Feld von `home` aus
-  if (at.reduced) {
-    const cell = (i: number) => r.path[Math.max(0, Math.min(len, Math.round(i)))]!;
-    const [tx, ty] = cell(p);
-    const [ax, ay] = cell(back ? p - 1 : p + 1);
-    const yaw = Math.atan2(ay - ty, ax - tx);
-    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), turn: 0 };
-  }
-  const s = arcAt(b.arcs, p);
-  const pt = pointOn(b.curve, s);
-  const yaw = pt.yaw + (back ? Math.PI : 0);
-  const done = back ? b.curve.length - s : s; // so weit ist es auf dieser Fahrt gerollt
-  return {
-    x: pt.x,
-    y: pt.y,
-    z: z(progressAt(b.arcs, s)),
-    yaw,
-    dir: faceAt(facesOf(b, back), q),
-    turn: turnAt(done),
+  const rest: PoseSpec['rest'] = (stop) => {
+    const roll = rollSpot(state, world, at);
+    if (roll) {
+      const done = Math.hypot(roll.x - stop.seat[0], roll.y - stop.seat[1]);
+      const z = h(Math.round(roll.x), Math.round(roll.y));
+      return { x: roll.x, y: roll.y, z, yaw: roll.yaw, dir: dirOf(roll.yaw), done };
+    }
+    const morning = morningAt(state);
+    const wend = morning === undefined || at.reduced ? Infinity : state.tick - morning + at.frac - MORNING.roll;
+    if (!(wend >= 0 && wend < MORNING.turn - MORNING.roll)) return undefined;
+    const [sx, sy] = stop.seat;
+    const turned = restYaw(b, stop.end) + Math.PI * (1 + ease(wend / (MORNING.turn - MORNING.roll)));
+    return { x: sx, y: sy, z: heightOf(r, h)(0), yaw: turned, dir: dirOf(turned), done: 0 };
   };
+  const pose = pendelPose(
+    { spec: MUSCHELBOOT_SPEC, jump: JUMP, turnTicks: TURN_TICKS, rest },
+    state,
+    world,
+    r,
+    b,
+    h,
+    at,
+  );
+  return pose && { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, dir: pose.dir, turn: turnAt(pose.done) };
 }
 
 /** Halteplatz an beiden Halten */

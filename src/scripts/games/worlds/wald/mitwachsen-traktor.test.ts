@@ -183,6 +183,7 @@ describe('Traktor: Eintrag', () => {
       'glasboot', // das Glasbodenboot der Wasserwelt (#235 W8)
       'muschelboot', // die eingerollte Spitze des Muschelboots der Wasserwelt (#235 W10b)
       'hutrutsche', // das Blatt der Hutrutsche des Pilzwalds (#298 PZ8)
+      'schnirkel', // das Haus von Schnecke Schnirkel des Pilzwalds (#298 PZ10)
     ]);
     expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', 'baumrutsche', 'seilzug']);
     expect(pack.sights!.map((x) => x.id)).toContain('halt:traktor');

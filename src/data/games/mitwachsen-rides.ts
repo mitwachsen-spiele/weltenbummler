@@ -48,7 +48,8 @@ export type RideId =
   | 'muschelrutsche' // Muschelrutsche der Wasserwelt (#235 W7): nur bergab vom Rutschfelsen ins Planschbecken
   | 'glasboot' // Glasbodenboot der Wasserwelt (#235 W8): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen
   | 'muschelboot' // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b): rollt nur an Land
-  | 'hutrutsche'; // Hutrutsche des Pilzwalds (#298 PZ8): nur bergab vom Hut des Weltenpilzes ins Moospolster
+  | 'hutrutsche' // Hutrutsche des Pilzwalds (#298 PZ8): nur bergab vom Hut des Weltenpilzes ins Moospolster
+  | 'schnirkel'; // Schnecke Schnirkel mit dem Blattwägelchen, das Pendel des Pilzwalds zur Lichtung (#298 PZ10): gleitet nur an Land
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -61,9 +62,9 @@ export const RIDE_PRELOAD = 6;
  * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt; Glutballon: Glut, drei runde Kugeln wie ein
  * Häufchen Glut, ohne Zungen, seine Festfahrt kommt mit Aufgabe 10 der Lava-Welt; Traktor: Blatt, er trägt es von Anfang an
  * auf der Kabine, #147 Aufgabe 7; Sandsegler: Pyramide, von Anfang an am Mast, #217 Aufgabe 9; Muschelboot: Muschel,
- * von Anfang an am Bug, #235 W10b)
+ * von Anfang an am Bug, #235 W10b; Schnirkel: Pilz, von Anfang an am Blattwägelchen, #298 PZ10)
  */
-export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt' | 'pyramide' | 'muschel';
+export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt' | 'pyramide' | 'muschel' | 'pilz';
 
 /** Was jedes Fahrzeug hat */
 type RideBase = {
@@ -597,6 +598,28 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [196, 293.66, 392],
     color: '#e2702e',
     slide: true,
+    perch: true,
+  },
+  // Schnecke Schnirkel mit dem Blattwägelchen, das Pendel des Pilzwalds zur Lichtung (#298 PZ10, Plan
+  // docs/games/pilzwelt.md, Konzept „Das Fahrzeug: Schnecke Schnirkel mit dem Blattwägelchen“): eine große, freundliche
+  // Kristallschnecke mit rosa glimmendem Haus zieht ein grünes Blatt mit Moospolster, in dem das Kind sitzt; Glitzi sitzt
+  // oben auf ihrem Haus (`perch`). Sie gleitet nur an Land (nicht `air`, wie Segler und Muschelboot): vom Halt neben dem
+  // Pilzbett durch Gang und Pilztor neben der Torplatte vorbei zum Halt am Portalstein des Pilzwalds auf der Lichtung. Vom
+  // ersten Besuch an da (`always`), sobald das Pilztor offen ist. Wie Segler und Muschelboot: `pace` 0,8 wie Schlitten und
+  // Zug (Konzept: „Tempo wie Zug und Schlitten, ohne feste Dauer“; die 20 s aus „Reisewege“ gelten nicht mehr), gemessen
+  // längs des Bogens (`RideRoute.seen`), sanft an- und abfahren, gleichmäßig in den Halt bremsen (`RideRoute.even`); keine
+  // feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Signal C5 → D5 → E5 (eigene Töne, kein Ruf eines Tiers; Konzept:
+  // „Blubb C5–E5“): beim Anfahren ein weiches „blubb“ C5 → E5, beim Ankommen ein einzelnes D5 (je Fahrt einmal)
+  {
+    id: 'schnirkel',
+    gate: 'pilze',
+    ticks: [20, 600],
+    pace: 0.8,
+    signal: [523.25, 587.33, 659.25],
+    color: '#f4a6cc',
+    pennant: 'pilz',
+    out: 'bereit',
+    always: true,
     perch: true,
   },
 ];
