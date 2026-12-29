@@ -32,11 +32,12 @@ import type { Cell, Ground } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
 import { arrivalOf } from '../../mitwachsen-arrival';
-import { pilzwallHeights } from './mitwachsen-pilzwall';
+import { hutAt, pilzwallHeights } from './mitwachsen-pilzwall';
 import { kleinOf, riesenOf, type Klein } from './mitwachsen-pilze-riesen';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-pilze-tiere';
+import { placeOrte } from './mitwachsen-pilze-orte-place';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -278,7 +279,7 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
- * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz). Liefert Bett, Felder (`realm`), Wohnplätze,
+ * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten. Liefert Bett, Felder (`realm`), Wohnplätze,
  * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal
  */
 export function buildPilze(
@@ -312,6 +313,8 @@ export function buildPilze(
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const home = placeHome('pilze', bed);
   homeGround(home, map, onWay, put);
+  // Orte, die antworten (PZ7): Hüpfhüte, Pustepilze, Tanzkreis, Krötenstein in den Plätzen des Grundrisses
+  placeOrte(map, at, onWay, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
@@ -333,15 +336,19 @@ export function buildPilze(
 /**
  * Kleine Pilze auf das Moos legen (PZ4; wie die flache Fülle der Lava-Welt ganz zuletzt, nach den Wohnplätzen: Sie sind
  * begehbar und nehmen keinem Tier den Platz): auf jedes Feld des Grundrisses mit `klein`, das in der gebauten Welt noch
- * freies Moos ist (nicht die Wiese am Bett, nicht der Weg vom Gang)
+ * freies Moos ist (nicht die Wiese am Bett, nicht der Weg vom Gang). Das übrige freie Moos, wo kleine Pilze stehen
+ * dürften (`kleinOf`: kein Platz, nicht der Vorplatz), bekommt die Hutfarbe seiner Gegend (`color`): Dort sprießen mit
+ * den Tagen weitere (`grown` in mitwachsen-growth.ts, PZ7)
  */
 function adornPilze(map: ReadonlyMap<string, Cell>, at: Place['at'], put: (p: Point, c: Cell) => void) {
   for (const c of pilzPlan().values()) {
-    if (!c.klein) continue;
     const p = at(c.u, c.v);
     const cell = map.get(key(...p));
     if (!cell || cell.region !== 'pilze' || cell.deco || cell.solid || cell.garden || cell.ground !== 'moss') continue;
-    put(p, { ...cell, deco: 'pilzchen', note: c.klein.count, color: PILZE_COLORS.hut[c.klein.hut].cap[0] });
+    if (c.klein)
+      put(p, { ...cell, deco: 'pilzchen', note: c.klein.count, color: PILZE_COLORS.hut[c.klein.hut].cap[0] });
+    else if (c.kind === 'floor' && !c.place && !c.keep && c.zone !== PILZE.klein.bare)
+      put(p, { ...cell, color: PILZE_COLORS.hut[hutAt([c.u, c.v], c.u, c.v)].cap[0] });
   }
 }
 

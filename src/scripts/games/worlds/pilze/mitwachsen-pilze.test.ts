@@ -15,6 +15,7 @@ import { kesselPlace, standHeight, stegPlace } from '../../mitwachsen-world';
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { PILZE_PACK, reachable, seedRange, seedsFor, walkSteps, worldOf } from '../../test-worlds';
 import { PILZWALL, cellOf, pilzPlan, placePilze, walkable } from './mitwachsen-pilze';
+import { orteCells } from './mitwachsen-pilze-orte-place';
 import { pack } from '.';
 
 beforeAll(() => tryLive('pilze'));
@@ -31,6 +32,8 @@ const nearBed = (bed: readonly [number, number], x: number, y: number) =>
   Math.hypot(x - bed[0], y - bed[1]) <= PILZE.home + 0.5;
 /** Die Mündung: die erste Reihe der Fläche vor dem Gang */
 const MOUTH = [0, PILZE.centre[1] - PILZE.shape.ry + 1] as const;
+/** Felder der Orte, die antworten (PZ7): Dort steht ein Hüpfhut, Pustepilz, Glockenpilz oder der Krötenstein */
+const ORTE = new Set(orteCells().map((o) => key(...o.at)));
 
 describe('Pilzwald: gebaut hinter dem Pilztor', () => {
   it.each(SEEDS)('Seed %i: Grundriss steht so in der Welt, Pilzbett am Vorplatz, Gegend `pilze`', (seed) => {
@@ -44,7 +47,7 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
     const way = new Set(stegPlace(seed, 'pilze').map(([x, y]) => key(x, y)));
     for (const c of pilzPlan().values()) {
       const p = at(c.u, c.v);
-      if (nearBed(bed, ...p) || way.has(key(...p))) continue;
+      if (nearBed(bed, ...p) || way.has(key(...p)) || ORTE.has(key(c.u, c.v))) continue; // Orte: mitwachsen-pilze-orte.test.ts
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
       const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid'; // Hut und Rampe des Weltenpilzes: begehbar
@@ -67,7 +70,8 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
       for (const c of pilzPlan().values()) {
         const p = at(c.u, c.v);
         const n = dist.get(key(...p));
-        if (walkable(c) && !nearBed(bed, ...p) && n === undefined) bad.push(`nicht erreicht ${c.u},${c.v}`);
+        if (walkable(c) && !nearBed(bed, ...p) && !ORTE.has(key(c.u, c.v)) && n === undefined)
+          bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (n !== undefined) far = Math.max(far, n);
         if (c.kind === 'water' && standHeight(w, ['pilze'], ...p) !== null)
           bad.push(`Stand auf ${c.kind} ${c.u},${c.v}`);
@@ -161,13 +165,17 @@ describe('Pilzwald: Paket, Entwickler-Schalter und Bild', () => {
 
   // den Pilzwall (seit PZ2) prüft worlds/pilze/mitwachsen-pilzwall.test.ts, den Weltenpilz (seit PZ5, vorher ein
   // Platzhalter) worlds/pilze/mitwachsen-weltenpilz.test.ts
-  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Stiele hell, der Hut des Weltenpilzes wie oben, Schirmpilz wie sein Hut, Erdbeerbusch wie seine Blätter', () => {
+  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Stiele hell, der Hut des Weltenpilzes wie oben, Schirmpilz wie sein Hut, Erdbeerbusch wie seine Blätter, Orte wie ihr Bild', () => {
     expect(PILZE_MAP).toEqual({
       wall: PILZE_COLORS.bank[1],
       stem: PILZE_COLORS.stem[1],
       hut: PILZE_COLORS.weltenpilz.hut[1],
       schirm: PILZE_COLORS.schirm.hut[1],
       busch: ERDBEER_FRUIT.blatt[1],
+      huepfhut: PILZE_COLORS.hut.rot.cap[1], // Orte, die antworten (PZ7)
+      puste: PILZE_COLORS.orte.puste[1],
+      glocke: PILZE_COLORS.orte.glocke[1],
+      stein: PILZE_COLORS.orte.stein[1],
     });
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'beere', h: 1 }))).toBe(PILZE_MAP.busch);
     expect(mapColor(PILZWALL)).toBe(PILZE_MAP.wall);

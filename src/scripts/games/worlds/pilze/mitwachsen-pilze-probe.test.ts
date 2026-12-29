@@ -26,8 +26,8 @@ describe('Pilz-Probe des Pilzwalds', () => {
     expect(probeOf('?entwickler=pilze&probe=x')).toBeNull();
     const w = worldOf(1);
     expect(probeBodies(null, w, 0, 0)).toEqual([]);
-    // im Test (ohne Adresse) ohne Probe: Das Paket zeichnet keine Körper
-    expect(pack.view).not.toHaveProperty('bodies');
+    // im Test (ohne Adresse) ohne Probe: Das Paket zeichnet keine Körper der Probe; ohne Pilzwald auch keine Orte (PZ7)
+    expect(pack.view?.bodies?.(initialState(w, {}), w, { now: 0, frac: 0, reduced: false, lit: false })).toEqual([]);
     expect(pack).toMatchObject({ id: 'pilze', gate: 'pilze' });
     expect(pack).toHaveProperty('place'); // seit PZ1 mit eigener Welt (Grundriss, mitwachsen-pilze.test.ts)
     expect(initialState(w, {}).player).toBeDefined();

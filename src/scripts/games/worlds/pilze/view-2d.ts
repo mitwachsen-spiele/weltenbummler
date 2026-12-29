@@ -9,7 +9,8 @@
 // das Pilzbett (`bedFrame`). PZ4 (Pilze und Füllung): die Riesenpilze der Fläche, auf ihrem Feld der Stiel, der Hut als
 // großes Ding über mehrere Reihen (`wide`), über Figur und Tieren durchscheinend (`crowns`); die kleinen Pilze auf dem Moos
 // (mitwachsen-pilze-riesen-look.ts). PZ6 (Tiere): der leise Ruf einer Art, die noch niemand getroffen hat (`score`);
-// die Tiere zeichnet der Kern aus ihren Modellen.
+// die Tiere zeichnet der Kern aus ihren Modellen. PZ7 (Orte, die antworten): Stiel der Hüpfhüte und Krötenstein im
+// Gelände, alles, was sich bewegt, als Körper, und ihre Töne (mitwachsen-pilze-orte-bild.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -20,6 +21,7 @@ import { weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 import { pilzwallDeco } from './mitwachsen-pilzwall-look';
 import { RIESEN_WIDE, kleinBoxes, stielBoxes } from './mitwachsen-pilze-riesen-look';
 import { meetScore } from './mitwachsen-pilze-tiere';
+import { ORTE_DECOS, orteBodies, orteBoxes, orteScore } from './mitwachsen-pilze-orte-bild';
 
 /** Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => weltenpilzBoxes(world, c, x, y);
@@ -34,13 +36,19 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...Object.fromEntries(HOME_DECOS.map((d) => [d, homeDeco])), // Schirmpilz, Erdbeerbüsche, Tröge (PZ3)
     riesenpilz: (_world, c, x, y) => stielBoxes(c, x, y), // Stiel eines Riesenpilzes; den Hut zeichnet `wide` (PZ4)
     pilzchen: (_world, c, x, y) => kleinBoxes(c, x, y), // kleine Pilze auf dem Moos (PZ4)
+    // Stiel der Hüpfhüte und der Krötenstein; Hüte, Pustepilze und Glockenpilze sind Körper (PZ7)
+    ...Object.fromEntries(ORTE_DECOS.map((d) => [d, (_world, c, x, y) => orteBoxes(c, x, y)])),
   },
   wide: RIESEN_WIDE, // die Hüte der Riesenpilze, sortiert in der Reihe ihrer Vorderkante (PZ4)
   crowns: true, // Pilze des Pilzwalls und Hüte der Riesenpilze vor Figur und Tieren scheinen durch (PZ2, PZ4)
   ground: () => null,
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
-  // eine Art, die noch niemand getroffen hat, ruft leise (PZ6)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : undefined),
-  ...(probe && { bodies: (state, world) => probeBodies(probe, world, state.player.x, state.player.y) }),
+  // eine Art, die noch niemand getroffen hat, ruft leise (PZ6); ein Ort antwortet (PZ7)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
+  // Orte, die antworten (PZ7): Hüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur, gesprossene Pilze
+  bodies: (state, world, at) => [
+    ...orteBodies(state, world, at),
+    ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
+  ],
 });

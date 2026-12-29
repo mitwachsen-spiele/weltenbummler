@@ -501,7 +501,12 @@ describe('Weltenpilz im Bild', () => {
       realm: () => 'pilze',
     } as unknown as World;
     expect(weltenpilzBoxes(fake, w.cell(...pilz.cells[0]!), 0, 0)).toEqual([]);
-    expect(pack.rules).toMatchObject({ bump: kanteBump });
+    // das Paket fragt zuerst die Orte, die antworten (PZ7), dann die Kante: vom Hut hinab ins Moos bleibt die Figur stehen
+    const here = w.cell(...pilz.cells[0]!);
+    const down = { ...here, h: PILZE.floor, deco: null, swell: undefined };
+    const move = { here, walks: true, cell: (x: number, y: number) => w.cell(x, y) };
+    expect(kanteBump(initialState(w), down, 0, 0, [], move)).toBe(true);
+    expect(pack.rules!.bump(initialState(w), down, 0, 0, [], move)).toBe(true);
   });
 
   it('rund und oben eben: die Decke liegt genau auf der Höhe jedes Felds des Huts, jede Feldmitte auf dem Hut, der Rand rund', () => {

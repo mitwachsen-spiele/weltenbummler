@@ -41,6 +41,7 @@ import { canStep, createWorld, kesselPlace, standHeight } from '../../mitwachsen
 import { PACKS, PILZE_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import type { placePilze } from './mitwachsen-pilze';
 import { MEET_SIGHTS, PILZE_IDS, PILZE_SPECIES_MARK, meetScore } from './mitwachsen-pilze-tiere';
+import { ORTE_SIGHTS } from './mitwachsen-pilze-orte';
 import { pack } from '.';
 
 beforeAll(() => {
@@ -474,7 +475,7 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
     const w = pilzWorld(1);
     const s = initialState(w, {});
     expect(MEET_SIGHTS.map((x) => x.id)).toEqual(PILZE_IDS.map((id) => `pilze:${id}`));
-    expect(pack.sights).toEqual([...MEET_SIGHTS]);
+    expect(pack.sights).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]); // dazu die Orte, die antworten (PZ7)
     for (const [i, sight] of MEET_SIGHTS.entries()) {
       const id = PILZE_IDS[i]!;
       const first = s.animals.find((a) => a.id === animalId('pilze', id))!;

@@ -12,7 +12,8 @@
 // src/data/games/worlds/pilze/mitwachsen-pilze-models.ts), Lieblingsorte (`spawnsOf` im Bau) und ihre Begegnung
 // (`MEET_SIGHTS`, mitwachsen-pilze-tiere.ts). PZ5 (Weltenpilz): Rampe aus Erdpfad und begehbarer Hut im Grundriss
 // (`weltenpilzAt`, mitwachsen-pilze.ts), die Kante, an der man nicht hinabfällt (`rules.bump`, mitwachsen-weltenpilz.ts),
-// und sein Bild mit den acht matten Flecken (mitwachsen-weltenpilz-look.ts). Hinter dem Schalter `PILZ_LIVE`
+// und sein Bild mit den acht matten Flecken (mitwachsen-weltenpilz-look.ts). PZ7 (Orte, die antworten): Hüpfhüte,
+// Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur und sprießende Pilze (mitwachsen-pilze-orte*.ts). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`
@@ -35,15 +36,18 @@ import { MEET_SIGHTS } from './mitwachsen-pilze-tiere';
 import { viewWith } from './view-2d';
 import { buildPilze, placePilze } from './mitwachsen-pilze';
 import { kanteBump } from './mitwachsen-weltenpilz';
+import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-pilze-orte';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pilze',
   gate: 'pilze',
   build: buildPilze,
   place: placePilze,
-  // am Rand des Huts und der Rampe des Weltenpilzes fällt niemand hinab: stehen bleiben, sanft anstoßen (PZ5)
-  rules: { bump: kanteBump },
-  sights: MEET_SIGHTS, // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6)
+  // am Rand des Huts und der Rampe des Weltenpilzes fällt niemand hinab: stehen bleiben, sanft anstoßen (PZ5);
+  // Pustepilze und Glockenpilze antworten auf Dagegenlaufen und Antippen, alle anderen Orte nach jedem Schritt (PZ7)
+  rules: { bump: (...a) => orteBump(...a) || kanteBump(...a), herald: ORTE_RULES },
+  // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), und zu den Orten, die antworten (PZ7)
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: PILZE_FINE_MODELS, // die acht Arten fein (PZ6)

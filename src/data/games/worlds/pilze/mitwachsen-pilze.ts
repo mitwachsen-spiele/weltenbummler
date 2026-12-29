@@ -221,6 +221,64 @@ export const PILZE = {
    * „Leistung“; gemessen in PZ4, docs/games/pilzwelt.md)
    */
   klein: { share: 0.03, giant: 0.14, wall: 0.1, near: 2, bare: 'vorplatz' },
+  // ——— Orte, die antworten (PZ7, worlds/pilze/mitwachsen-pilze-orte*.ts) ———
+  /**
+   * Die Orte, die antworten (Konzept, Teil D: „Jeder Ort antwortet nur, wenn Jonas hingeht. Einmal, sanft, ohne
+   * Wiederholung im Leerlauf“), in den Plätzen des Grundrisses (`places`, PZ1); gebaut erst beim Bau der Welt
+   * (`placeOrte`), der Grundriss bleibt, wie er war:
+   * - `huepfhuete`: die Hüpfhüte auf der Hüpfhutwiese (Konzept Nr. 5: „flache, federnde Pilzhüte, eine Stufe hoch. Drauf
+   *   laufen heißt hüpfen“), je [quer, nach Norden, Größe 0 … 2]; nie auf dem Lieblingsort des Marienkäfers, keiner neben
+   *   dem anderen
+   * - `pustepilze`: die runden, weißen Pustepilze im Pustepilzhain (Nr. 8: „Hineinlaufen macht eine Sporenwolke“), je
+   *   [quer, nach Norden, Größe 0 … 1]; fest wie ein Busch, ringsum Moos, nie auf dem Lieblingsort des Pustlings.
+   *   `regrow`: so viele Takte (0,1 s) wächst ein Pustepilz nach, der gepustet hat (Konzept: „wächst über Minuten nach“)
+   * - `glocken`: der Tanzkreis aus Glockenpilzen (Nr. 7) um `at`, `n` Glockenpilze im Abstand `r` (fest, je einer alle
+   *   360°/n gegen den Uhrzeiger ab Osten, dazwischen Lücken zum Hineingehen); die Mitte bleibt frei für das Pilzkarussell
+   *   (PZ9)
+   * - `stein`: der Krötenstein am Südufer des Tauteichs (Nr. 6), eine Stufe hoch, gleich neben dem Lieblingsort der Kröte;
+   *   `seerosen`: die Seerosen-Pilze auf dem Wasser davor (nur Bild, Konzept: „Seerosen-Pilze am Ufer sind nur Bild“)
+   * - `spur`: Schnirkels Glitzerspur vom Ende des Gangs über den Hauptweg bis zu seinem Halt (`places.halt`): Dort
+   *   kommt er mit PZ10 an. Nur Bild, die Felder bleiben, was sie sind
+   * - `greet`: so weit (Felder, Schachbrett) darf ein Tier weg sein, um zu antworten (der Marienkäfer fliegt auf, die
+   *   Hütchen drehen sich, die Kröte blinzelt oder bläst die Backen auf)
+   */
+  orte: {
+    huepfhuete: [
+      [-14, 8, 2],
+      [-12, 10, 1],
+      [-12, 6, 0],
+      [-9, 10, 2],
+      [-8, 7, 1],
+      [-10, 4, 0],
+      [-14, 11, 0],
+    ] as readonly (readonly [number, number, number])[],
+    pustepilze: [
+      [-18, 26, 1],
+      [-15, 27, 0],
+      [-12, 25, 1],
+      [-18, 22, 0],
+      [-13, 21, 1],
+      [-16, 20, 0],
+    ] as readonly (readonly [number, number, number])[],
+    regrow: 1800,
+    glocken: { at: [4, 27] as Spot, r: 3, n: 8 },
+    stein: [24, -7] as Spot,
+    seerosen: [
+      [23, -5],
+      [25, -4],
+      [27, -5],
+    ] as readonly Spot[],
+    spur: [
+      [1, -37],
+      [1, -36],
+      [2, -35],
+      [3, -34],
+      [4, -33],
+      [5, -32],
+      [6, -31],
+    ] as readonly Spot[],
+    greet: 6,
+  },
 } as const;
 
 /**
@@ -290,6 +348,28 @@ export const PILZE_COLORS = {
     lamellen: ['#dccfb6', '#e6dbc5'] as const,
     tupfen: ['#f3efe6', '#f3efe6'] as const,
     knolle: ['#d8cbb4', '#e6dccb'] as const,
+  },
+  /**
+   * Orte, die antworten (PZ7): die Pustepilze rund und cremeweiß (`puste`, mit zarten Warzen `warze`) und ihre
+   * Sporenwolke (`sporen`, Creme und helles Lila wie Seifenblasen); die Glockenpilze im Tanzkreis orange wie die Hüte am
+   * Tanzkreis, mit heller Spitze (`glocke`, `spitze`); der Krötenstein grau mit lila Moos obenauf (`stein`, `moos`); die
+   * Seerosen-Pilze: grünes Blatt (`blatt`), darauf ein kleiner Pilz in Rosa (`rose`); Ringe auf dem Tauteich (`ring`);
+   * Schnirkels Glitzerspur in Silber und Rosa (`silber`, `rosa`; Konzept: „Silber und Rosa, kein Gold“). Die Hüpfhüte
+   * sind rote Hüte mit Tupfen wie die Riesenpilze (`hut.rot`, `riese.tupfen`). Kein Gold
+   */
+  orte: {
+    puste: ['#e9e3d8', '#f7f4ee'] as const,
+    warze: ['#d8d0c2', '#e4ddd0'] as const,
+    sporen: ['#f3efe6', '#e6dcf7'] as const,
+    glocke: ['#e2702e', '#ec8a4c'] as const,
+    spitze: ['#e97f3e', '#f6b688'] as const,
+    stein: ['#86838f', '#a3a0ad'] as const,
+    moos: ['#8f74c4', '#a48ad6'] as const,
+    blatt: ['#4f8a4a', '#64a35c'] as const,
+    rose: ['#e7b3cd', '#f5d4e4'] as const,
+    ring: ['#bfe3f2', '#e3f4fb'] as const,
+    silber: ['#cfd4df', '#eef0f6'] as const,
+    rosa: ['#eab8d0', '#f8dbe8'] as const,
   },
   trog: {
     futter: ['#e2702e', '#e97f3e'] as const,

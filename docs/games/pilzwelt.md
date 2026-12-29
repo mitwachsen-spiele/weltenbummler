@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz) und PZ6 (Tiere) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere) und PZ7 (Orte, die antworten) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -36,8 +36,8 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ3 | Zuhause (**gebaut**, unten) | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
 | PZ4 | Pilze und Füllung (**gebaut**, unten) | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
 | PZ5 | Weltenpilz (**gebaut**, unten) | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
-| PZ6 | Tiere | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
-| PZ7 | Orte, die antworten | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
+| PZ6 | Tiere (**gebaut**, unten) | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
+| PZ7 | Orte, die antworten (**gebaut**, unten) | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
 | PZ8 | Hutrutsche | vom Weltenpilz ins Moospolster | PZ5 |
 | PZ9 | Pilzkarussell | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
 | PZ10 | Schnirkel und Blattwägelchen | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
@@ -523,3 +523,66 @@ Welt-Paket Pilze 28,0 KB (28 682 Bytes; PZ4: 20,7 KB), über der Grenze 22,8 KB,
 ### Tests
 
 `worlds/pilze/mitwachsen-pilze-tiere.test.ts` (Namen und Reihenfolge, je vier, alle an Land, Töne in der Pentatonik zwischen 220 Hz und A5, Gangarten, Tricks, Wölkchen; Modelle fein mit Zusatzteilen in der Hülle, Rot nur bei Marienkäfer und Hut, kein Gold, Lila nur im Kristallhaus, Augen mit Glanzpunkt, in der Leiste im eigenen Platz, unter dem Fragezeichen, Aussehen je Art, Größe; Lieblingsorte an ihren Plätzen; Seeds 1–20 im tiefen Lauf und 309, 729: alle 32 Tiere auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, die Kröte am Wasser; jedes lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser und nie aus der Welt; ohne Paket und ohne Schalter keine Wohnorte; Leiste; Begegnung; Glitzi führt hin; Ruf; Futter, nie Pilze; Funken beim Einzug), `src/data/games/mitwachsen-arten.test.ts` (keine Art doppelt, Kröte in Schildkröte, Grenzfälle des Pilzwalds), `mitwachsen-greet.test.ts` (Tricks des Pilzwalds), `mitwachsen-edge.test.ts` (das Wölkchen des Pustlings ist das des Dampfs ohne Blase), `mitwachsen-pilz-live.test.ts` (Gegend mit ihren acht Arten, Abdrücke unverändert), `mitwachsen-dev.test.ts` und `mitwachsen-album.test.ts` (Pilzwald mit Tieren), Browser-Test „Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler“ (2D und 3D, das Wölkchen steigt auf).
+
+## PZ7: Orte, die antworten (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze`. Muster war W6 der Wasserwelt: Regeln als `herald` und `bump` des Pakets, ein Ereignis für alle Orte (`pilzort`), gefunden je Ort (`PILZORT_SIGHT`), Antworten über das gemeinsame Antwortbuch (`answerBook`). Jeder Ort antwortet nur, wenn das Kind hingeht: einmal, sanft, nichts im Leerlauf.
+
+### Gebaut
+
+- **Plätze** (`PILZE.orte` in `src/data/games/worlds/pilze/mitwachsen-pilze.ts`, Felder des Grundrisses; gesetzt beim Bau in `worlds/pilze/mitwachsen-pilze-orte-place.ts`, nur auf freiem Moos): sieben **Hüpfhüte** in drei Größen auf der Hüpfhutwiese, sechs **Pustepilze** im Pustepilzhain, acht **Glockenpilze** im Kreis (Halbmesser 3) am Tanzkreis, der **Krötenstein** am Südufer des Tauteichs, drei **Seerosen-Pilze** auf dem Teich daneben, die **Glitzerspur** auf sieben Feldern vom Gang zu Schnirkels künftigem Halt. Hüpfhut und Krötenstein sind begehbar (eine Stufe hoch, `swell`: das Gelände bleibt flach, das Paket zeichnet den Hut), Pustepilze und Glockenpilze fest. Die Lieblingsorte der Tiere (PZ6) bleiben frei; die Tiere wohnen daneben.
+- **Hüpfhut** (`hutStep`): Betritt die Figur einen Hut, federt er (Hut staucht sich und schwingt nach), die Figur hüpft einmal klein (`hop`), ein Marienkäfer in der Nähe fliegt auf und landet wieder (Trick `loop`).
+- **Pustepilz** (`orteBump`): Läuft die Figur hinein, bleibt sie stehen, eine Sporenwolke steigt langsam auf (weiße Bällchen), der Pilz wird kleiner (auf 45 %) und wächst über drei Minuten wieder nach (`pusteSize`, `regrow` 1800 Takte).
+- **Tanzkreis** (`bellStep`): Jeder Glockenpilz, an den die Figur neu herankommt (oder gegen den sie läuft), nickt und klingt; geht die Figur in den Kreis, drehen sich Hütchen in der Nähe einmal im Kreis (`twirl`).
+- **Tauteich** (`teichStep`): Schöpft das Kind am Ufer Wasser in die Kanne (das gebaute `fill`), laufen Ringe über das Wasser, die Kröte in der Nähe blinzelt (`blink`).
+- **Krötenstein** (`groundStep`): Steigt die Figur hinauf, bläst die Kröte daneben die Backen auf (ihr eigener Trick `cheeks`), die Seerosen-Pilze öffnen sich und schließen sich langsam wieder.
+- **Glitzerspur:** Auf jedem ihrer Felder funkelt sie kurz unter den Füßen, still. Gezeichnet als feine helle Glanzpunkte im Moos.
+- **Pilze sprießen** wie auf der Lichtung (`grown` in `mitwachsen-growth.ts`): Mit jedem Tag sprießen auf freiem Moos kleine Pilze (`pilzchen`, wie die des Grundrisses, 1 bis 3 je Feld), je Tag auf 0,25 % dieses Mooses, also zwei, drei Stellen (gut 1 000 Felder), höchstens 8 % (nach gut einem Monat). Was gewachsen ist, bleibt. Die Hutfarbe ihrer Gegend bekommt das freie Moos beim Bau (`Cell.color`, nur wo auch die kleinen Pilze des Grundrisses stehen dürften: kein Platz, nicht der Vorplatz). 2D und 3D zeichnen sie ohne eigenen Code (`kleinBoxes`).
+- **Glitzi führt hin** (`ORTE_SIGHTS`): zu Hüpfhüten, Pustepilzen, Tanzkreis, Tauteich und Krötenstein, still (kein Ruf); gefunden mit der ersten Antwort des Orts. Die Glitzerspur ist kein Ziel.
+- **Karte:** die vier neuen Dinge in ihren Farben (`PILZE_MAP`).
+- **Bild** (`worlds/pilze/mitwachsen-pilze-orte-bild.ts`): Stiele und Stein als Quader (2D und 3D dieselben), Hüte, Pustepilze, Glocken, Seerosen, Ringe und Funken als Körper (`View2D.bodies`), im ganzen Pilzwald (gut 30 Körper), damit in der Ferne kein Stiel ohne Hut steht. Rot nur auf Hüten, kein Gold, nichts leuchtet. Bei reduzierter Bewegung steht alles still (keine Sporen, kein Federn, kein Nicken, keine Funken); die Seerosen sind dann gleich offen.
+
+### Töne
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Hüpfhut | weiches „boing“ (zwei kurze Sinustöne mit kleinem Gleiten), je Hutgröße eine Tonhöhe: G4, E4, C4 | je Betreten, höchstens alle 2 s je Hut |
+| Pustepilz | leises „pfff“ (zweimal Rauschen, sehr leise) | je Dagegenlaufen, höchstens alle 4,5 s je Pilz |
+| Glockenpilz | ein Ton je Pilz, C-Pentatonik C4 bis E5 (Dreieck, 0,45 s, leise) | je Herankommen, höchstens alle 2 s je Pilz |
+| Tauteich | leises „plitsch“ nach dem Schöpfen | je Schöpfen, höchstens alle 2,4 s |
+| Krötenstein | das „ung“ der Kröte A3 | je Hinaufsteigen, höchstens alle 7 s |
+| Glitzerspur, Pilze sprießen | keiner | |
+
+Gehaltener Pfeil: Läuft die Figur mit gehaltenem Pfeil immer wieder gegen denselben Glockenpilz oder Pustepilz, antwortet er nur einmal (`firstBump`); sonst klänge die Glocke alle 2 s wie ein Takt. Neu zählt es, wenn die Figur woanders steht oder in eine andere Richtung läuft.
+
+Keine anderen neuen Töne. Nichts wiederholt sich von selbst: zehn Minuten stehen am Krötenstein oder am Bett bleiben still (Test).
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Die Orte liegen nur im Pilzwald; ohne Schalter derselbe Abdruck (Test).
+
+**Bildrate** (Review, alle Körper der Orte im ganzen Pilzwald, `PROBES=zelt,,weltenpilz taskset -c 0,1 node scripts/measure-pilze.ts`): 3D am Pilzbett 28,9 fps, auf der Rampe des Weltenpilzes 28,7 (PZ5: 28,5 bis 28,6), Zeltbett der Wüste 29,2.
+
+**Bilder** in 2D und 3D: Hüpfhutwiese und Sprung mit Marienkäfer, Pustepilzhain (auch gepustet und klein), Tanzkreis, Glockenpilz beim Herankommen, Krötenstein mit offenen Seerosen und Kröte, Glitzerspur, Sprösslinge; dazu (Review) der Tauteich im Moment der Antwort (Ringe, die Kröte blinzelt) und 3D vom Pilzbett und vom Hut des Weltenpilzes aus (alle Hüte, Pustepilze und Glocken auch in der Ferne); außerhalb des Repos neben dem Worktree (`pilz-pz7-bilder/`). Nach dem ersten Ansehen nachgebessert: Pustepilze runder (gestufte Lagen statt Würfel), Seerosen-Pilze auf der Wasserfläche (`WATER_TOP`, vorher darunter verdeckt) und mit größerem Blatt.
+
+### Paketzeile
+
+Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel gemessen + 10 % = 45,8 KB (`scripts/verify-bundles.ts`; gemessen nach dem Review auf dem neuen Stand von PZ5, vorher 42,5 KB auf dem alten). Kern 318,6 KB von 339,1 KB (6 % Luft): nicht angehoben. In `larmic-mitwachsen.ts` zwei Zeilen Code mehr (das Ereignis `pilzort`; der Trick der Antwort in der Zeile, die schon da war: auf dem neuen Stand von PZ5 lag die Datei sonst eine Zeile über ihrer Grenze).
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Glitzerspur nur als Bild** auf festen Feldern vom Gang zu Schnirkels Halt: Schnirkel kommt erst mit PZ10. Zieht er dort eine andere Linie, folgt die Spur ihr.
+2. **Pustepilze sind fest** und antworten beim Dagegenlaufen (wie der Leuchtturm der Wasserwelt): „läuft hinein“ ohne dass die Figur im Pilz steht.
+3. **Glockenpilze** klingen beim Herankommen (neu angrenzend) und beim Dagegenlaufen; „vorbeigehen“ an einem festen Pilz ist so am nächsten.
+4. **Tricks aus dem Vorrat:** Der Marienkäfer fliegt mit `loop` auf, die Hütchen drehen sich mit `twirl`, die Kröte blinzelt mit `blink`; am Krötenstein bläst sie mit ihrem eigenen Trick `cheeks` die Backen auf.
+5. **Sprießen als rollendes Fenster** von sieben Tagen, nicht gespeichert; das Nachwachsen der Pustepilze ebenso nicht (Spielstände dürfen verloren gehen, und nach dem Neuladen steht der Pilz wieder ganz da).
+6. **Orte beim Bau gesetzt,** nicht im Grundriss `pilzPlan`: Die Tests des Grundrisses aus PZ1 bleiben, wie sie sind.
+
+### Offen
+
+- Mit Jonas ausprobieren, ob er die Hüpfhüte und den Krötenstein findet und ob der Sprung zu klein ist.
+- Glitzerspur an Schnirkels echte Linie anpassen (PZ10). Tau auf den Hüten, Glimmen der Orte am Abend (PZ12). Das Karussell im Tanzkreis (PZ9).
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilze-orte.test.ts` (Bau je Seed, Lieblingsorte frei, alles erreichbar; Hüpfhut, Pustepilz mit Nachwachsen, Tanzkreis, Tauteich und Krötenstein, Glitzerspur; nicht im Schlaf, nicht im Fahrzeug, nicht außerhalb, zehn Minuten still; Sprießen je Seed und Tag; Hinführen; Töne; Bild in 2D und 3D gleich, kein Gold, Rot nur auf Hüten, still bei reduzierter Bewegung), angepasst `mitwachsen-pilze.test.ts` (Orte nicht im Abgleich mit dem Grundriss), `mitwachsen-pilze-tiere.test.ts` (Ziele), `mitwachsen-weltenpilz.test.ts` (Kante über `rules.bump`), `mitwachsen-pilze-probe.test.ts`, die Ton-Listen in `mitwachsen-sand-toene.test.ts` und `mitwachsen-wald-toene.test.ts`.

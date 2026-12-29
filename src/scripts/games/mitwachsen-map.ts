@@ -205,6 +205,10 @@ export const PILZE_MAP = {
   hut: '#c4b3ee',
   schirm: '#f6f0e4',
   busch: '#4f9a48',
+  huepfhut: '#d4434a',
+  puste: '#f7f4ee',
+  glocke: '#ec8a4c',
+  stein: '#a3a0ad',
 } as const;
 const PILZE_DECO: Partial<Record<Deco, string>> = {
   pilzwall: PILZE_MAP.wall,
@@ -212,6 +216,11 @@ const PILZE_DECO: Partial<Record<Deco, string>> = {
   schirmpilz: PILZE_MAP.schirm,
   erdbeerbusch: PILZE_MAP.busch,
   riesenpilz: PILZE_MAP.stem,
+  // Orte, die antworten (PZ7): Hüpfhüte rot wie ihr Hut, Pustepilze cremeweiß, Glockenpilze orange, der Krötenstein grau
+  huepfhut: PILZE_MAP.huepfhut,
+  pustepilz: PILZE_MAP.puste,
+  glockenpilz: PILZE_MAP.glocke,
+  kroetenstein: PILZE_MAP.stein,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten-, Wasserwelt oder des Pilzwalds (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege, Weltenpilz); sonst undefined */
