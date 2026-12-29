@@ -4,7 +4,7 @@
 // festen Strecke; dieses Boot lenkt das Kind selbst. Seine Regeln hängen als Haken des Boten am Paket der Wasserwelt
 // (`tretMeet` vor dem Schritt, `tretStep` nach jedem Takt), sein Zustand steht im Spielstand des Pakets
 // (`packs.wasser.tretboot`, ersetzt, nie verändert; nach dem Laden gilt er nicht mehr, wie der Hüpfer im Wolkenschloss).
-// - Ort: ein kleiner Steg am Weststrand links neben dem Brückenkopf (`WASSER.tretboot.steg`), das Boot liegt vor seinem
+// - Ort: ein kleiner Steg am Weststrand links am Brückenkopf (`WASSER.tretboot.steg`), das Boot liegt vor seinem
 //   Ende (`home`). Gefahren wird im Westteil des Sees (`tretGebiet`): an der Brücke entlang, unter ihrem Bogen hindurch,
 //   um die Westseite der Insel bis an die Klippe. Eine Kette heller Bojen hält es überall von der Runde des
 //   Glasbodenboots fern (kein Feld des Gebiets liegt auf ihr; Test in allen vier Lagen).
@@ -206,13 +206,30 @@ const steerTo = (yaw: number, goal: number) => {
 };
 
 /**
+ * Der Bug dreht zu `goal` nur so weit, wie das Boot im neuen Kurs noch gleichmäßig bremsen kann: Zeigte er auf ein nahes
+ * Ufer oder eine Boje, stünde es sonst mit einem Ruck (#336 R3a Review: Pfeil umgedreht in voller Fahrt nah am Rand des
+ * Gebiets). Dann bremst es erst geradeaus und dreht, sobald es langsam genug ist
+ */
+function turnable(p: Paddle, g: Gebiet, goal: number): number {
+  const full = steerTo(p.yaw, goal);
+  const need = p.v - BRAKE;
+  if (need <= 0) return full;
+  const d = wrap(full - p.yaw);
+  for (const f of [1, 0.5, 0.25]) {
+    const yaw = wrap(p.yaw + d * f);
+    if (Math.sqrt(2 * BRAKE * Math.max(0, freeAhead(g, p.x, p.y, yaw) - 0.02)) >= need) return yaw;
+  }
+  return p.yaw;
+}
+
+/**
  * Ein Takt Fahrt: der Bug dreht weich zu `goal` (fehlt: geradeaus), das Tempo geht sanft zu `top` (mit dem Winkel zum
  * Ziel kleiner, quer und rückwärts null: erst drehen; `ACCEL`), vor einem Hindernis gleichmäßig auf null (`BRAKE`, so dass
  * es genau davor steht), losgelassen sanft aus (`GLIDE`). Es fährt nie weiter, als frei ist. Liefert, ob es danach
  * anliegt (vorn kein Platz mehr)
  */
 function drive(p: Paddle, g: Gebiet, goal: number | undefined, top: number): boolean {
-  const yaw = goal === undefined ? p.yaw : steerTo(p.yaw, goal);
+  const yaw = goal === undefined ? p.yaw : turnable(p, g, goal);
   const lined = goal === undefined ? 0 : Math.max(0, Math.cos(wrap(goal - yaw)));
   const free = freeAhead(g, p.x, p.y, yaw);
   const cap = Math.sqrt(2 * BRAKE * Math.max(0, free - 0.02));

@@ -256,8 +256,10 @@ describe('Tretboot: Steg und Gebiet', () => {
     },
   );
 
-  it('Weg vom Bett zum Steg: zu Fuß 37 Schritte (Seed 1, in jeder Lage des Tors gleich gemessen)', () => {
-    const w = wasserWorld(1);
+  // Vater im PR #343: „etwa 30 Schritte vom Bett“; der Steg liegt an der Brücke, näher geht es nicht, ohne das Land zu
+  // ändern. Gemessen in jeder Lage des Tors (die Seeds decken alle vier ab, Test oben)
+  it.each(SEEDS)('Seed %i: Weg vom Bett zum Steg zu Fuß 35 Schritte', (seed) => {
+    const w = wasserWorld(seed);
     const g = tretGebiet(w)!;
     const bed = w.homes.wasser.bed;
     const dist = new Map([[key(bed), 0]]);
@@ -272,7 +274,7 @@ describe('Tretboot: Steg und Gebiet', () => {
       }
     }
     const steps = Math.min(...g.planks.map((p) => dist.get(key(p)) ?? Infinity));
-    expect(steps).toBe(37);
+    expect(steps).toBe(35);
   });
 
   // #336 R3a, Entscheidung des Vaters vom 29.12.2026 („Näher, Seekuh versetzen“): Der Steg liegt am Brückenkopf, die
