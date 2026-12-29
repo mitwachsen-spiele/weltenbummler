@@ -25,7 +25,7 @@ import {
   plantInto,
 } from './mitwachsen-gate-kit';
 import { GIANT, giantBoxes, octagonReach, stemPieceRadius, type Giant } from './mitwachsen-gate-flora';
-import type { PlateLook } from './mitwachsen-plate';
+import { PILZHUT_PLATE, type PlateLook } from './mitwachsen-plate';
 
 type Cam = GateCtx['cam'];
 type Pair = readonly [string, string];
@@ -33,7 +33,6 @@ type Pair = readonly [string, string];
 type Paint = string | { c: string; glow: true } | null;
 type Shape = (x: number, y: number, z: number, i: number, j: number, k: number) => Paint;
 
-const BLAU = ['#4f7fd9', '#3a63b8', '#d7e4ff', '#2c4a8a', '#3a5a9a'] as const; // Hut, Rand, Tupfen, zwei Lamellen
 const STIEL = ['#efe4d2', '#e0d2ba'] as const; // Stiel, Rille
 const MOOS = ['#8a76cc', '#7462b4', '#a594e3', '#e08cff', '#8d8798'] as const; // Moos, dunkel, hell, leuchtend, Fels
 const MYZEL = ['#d6c4f2', '#b79fe6', '#ece2fb'] as const;
@@ -469,9 +468,4 @@ export const motion: GateMotion = (p, g, beat) => {
 };
 
 /** Torplatte vor dem Zugang (mitwachsen-plate-3d.ts, Zeichen in Farben aus `PALETTE`): flacher, blauer Pilzhut mit hellen Tupfen, der von unten glimmt (leuchtende Lamellen darunter) */
-export const plate: PlateLook = {
-  face: [BLAU[1], BLAU[0]],
-  mark: ['.d....d....d.', '....d....d...', '..d....d....d'],
-  under: 'F',
-  deep: true, // zwei Voxel dick: sinkt einen Voxel tiefer, sonst steckten die Füße im Hut
-};
+export const plate: PlateLook = PILZHUT_PLATE; // geteilt mit 2D (`View2D.plate` im Paket des Pilzwalds)

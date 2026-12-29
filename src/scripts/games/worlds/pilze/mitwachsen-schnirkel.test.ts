@@ -60,6 +60,7 @@ import { orteOf, pilzField } from './mitwachsen-pilze-orte';
 import {
   EASE,
   HALT,
+  MOUTH,
   SCHNIRKEL,
   SCHNIRKEL_SPEC,
   WAY_GAP,
@@ -257,6 +258,7 @@ describe('Schnirkel: Halte und Strecke', () => {
     expect(haltOk(...HALT.at)).toBe(true);
     expect(haltOk(...PILZE.bed)).toBe(false); // nicht am Bett
     expect(haltOk(...PILZE.gateStone)).toBe(false);
+    expect(haltOk(...MOUTH)).toBe(false); // nicht gleich hinter der Mündung, wie in PZ10
     expect(haltOk(PILZE.way.x1, HALT.at[1])).toBe(false); // nicht am Hauptweg
     expect(HALT.at[0]).toBeGreaterThan(PILZE.way.x1); // rechts vom Hauptweg, das Bett links (Skizze 5)
     expect(PILZE.bed[0]).toBeLessThan(PILZE.way.x0);

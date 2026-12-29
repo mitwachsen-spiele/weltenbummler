@@ -73,8 +73,13 @@ import {
  */
 const SEGLER: ReadonlySet<string> = new Set(['segler', 'segler-tor']);
 const BOOT: ReadonlySet<string> = new Set(['muschelboot', 'muschelboot-tor']);
+/**
+ * Schnirkels Fahrt der Öffnung von acht Betten (#298 PZ11): auf dem Bogen und im Bild in
+ * mitwachsen-bogen-guard-schnirkel.test.ts (wie beim Muschelboot); ihr Pendel fährt hier mit allen
+ */
+const SCHNIRKEL_TOR: ReadonlySet<string> = new Set(['schnirkel-tor']);
 /** Alle übrigen Fahrten: ihre Strecken baut je Seed der Test „jede Fahrt fährt auf dem Bogen“, das Bild nutzt sie mit */
-const REST = JOURNEYS.filter((j) => !SEGLER.has(j.id) && !BOOT.has(j.id));
+const REST = JOURNEYS.filter((j) => !SEGLER.has(j.id) && !BOOT.has(j.id) && !SCHNIRKEL_TOR.has(j.id));
 
 // die Wüste, die Wasserwelt (#235 W7: die Muschelrutsche braucht ihre Welt) und der Pilzwald (#298 PZ8: die
 // Hutrutsche) mit Schalter
@@ -92,9 +97,14 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(new Set(JOURNEYS.map((j) => j.id)).size).toBe(JOURNEYS.length);
     expect([...TRACKED].filter((id) => !known.has(id) || !TRACKS[id])).toEqual([]);
     expect(Object.keys(TRACKS).filter((id) => !TRACKED.has(id))).toEqual([]);
-    // Sandsegler und Muschelboot prüfen eigene Tests und Dateien (#331): genau ihre Fahrten, keine fällt heraus
+    // Sandsegler, Muschelboot und Schnirkels Öffnung prüfen eigene Tests und Dateien (#331, #298 PZ11): genau ihre
+    // Fahrten, keine fällt heraus
     const of = (id: RideId) => JOURNEYS.filter((j) => j.vehicle.spec.id === id).map((j) => j.id);
-    expect([of('segler'), of('muschelboot')]).toEqual([[...SEGLER], [...BOOT]]);
+    expect([of('segler'), of('muschelboot'), of('schnirkel')]).toEqual([
+      [...SEGLER],
+      [...BOOT],
+      ['schnirkel', ...SCHNIRKEL_TOR],
+    ]);
   });
 
   it('jede Datei, die eine Strecke baut, trägt sie im Bogen-Modul ein (ohne Ausnahme)', () => {
@@ -138,7 +148,8 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
   });
 
   // ohne Sandsegler und Muschelboot: Pendel und Fahrt der Öffnung prüfen mitwachsen-bogen-guard-segler.test.ts und
-  // mitwachsen-bogen-guard-muschelboot.test.ts über dieselben Seeds
+  // mitwachsen-bogen-guard-muschelboot.test.ts über dieselben Seeds, Schnirkels Öffnung
+  // mitwachsen-bogen-guard-schnirkel.test.ts
   it.each(SEEDS)('Seed %i: jede Fahrt fährt auf dem Bogen und natürlich', (seed) => {
     expect(problemsOf(REST, worldFor(seed), seed)).toEqual([]);
   });

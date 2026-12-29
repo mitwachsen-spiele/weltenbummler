@@ -384,8 +384,9 @@ export const RULES: Rule[] = [
       // „pluff“; dazu die geteilten Stücke der Rutschen: `mitwachsen-ride-slide.ts`, Kurve, Fahrt-Hilfen), PZ9 das
       // Pilzkarussell (Hut, Sitze, Spitze, Fahrart „drehen am Ort“ aus `mitwachsen-ride-spin.ts`), PZ10 Schnecke
       // Schnirkel mit dem Blattwägelchen (Modell, Halte, Pendel; dazu die geteilten Stücke der Pendel:
-      // `mitwachsen-ride-pendel.ts`, `mitwachsen-ride-ground.ts`); hinter `PILZ_LIVE`, bis PZ11 nur per
-      // Entwickler-Schalter geholt
+      // `mitwachsen-ride-pendel.ts`, `mitwachsen-ride-ground.ts`), PZ11 das Öffnen (Schnirkel als Bote, Fahrt der Öffnung
+      // von allen acht Betten mit dem geteilten `mitwachsen-ride-tor.ts`, Ritual am blauen Pilzhut, Nachtschnecke); hinter
+      // `PILZ_LIVE`, mit ihm geholt, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
@@ -395,8 +396,10 @@ export const RULES: Rule[] = [
     // Sprung kommt wie in PZ8 zum größten Teil aus geteilten Stücken: seit PZ10 das Pendel, das der Pilzwald mit Wüste
     // und Wasserwelt teilt (Wegsuche, Halte, Spuren durchs Tor, Warteplätze); sie zählen bei jedem Paket mit, das sie
     // nachlädt. Seit PZ8 vorher 74,3 KB (Hutrutsche), davor 41,6 KB. Mit PZ9 (Pilzkarussell, samt gemeinsamem
-    // `loopFx`) gemessen 115,7 KB, unter der Grenze
-    budget: 118.8 * 1024,
+    // `loopFx`) gemessen 115,7 KB, unter der Grenze. Gemessen 136,3 KB (29.12.2026, PZ11: das Öffnen, gut 20 KB wie
+    // W11 der Wasserwelt, zum Teil die geteilte Fahrt der Öffnung `mitwachsen-ride-tor.ts`): über der Grenze von
+    // 118,8 KB, Grenze nach gemessen + 10 %
+    budget: 149.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

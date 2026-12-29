@@ -11,6 +11,7 @@
 import type { GateId, Point, RegionId } from '../../data/games/mitwachsen';
 import { erdWaits } from './mitwachsen-erdmaennchen-save';
 import { otterWaits } from './mitwachsen-otter-save';
+import { schnirkelWaits } from './mitwachsen-schnirkel-save';
 import { spechtWaits } from './mitwachsen-specht-save';
 import { wayOut } from './mitwachsen-way-out';
 import type { World } from './mitwachsen-world';
@@ -39,11 +40,11 @@ export const wheelsOut = (world: World, bett: RegionId): Point[] | null => (bett
 /**
  * Wartet morgens ein Fahrzeug der Öffnung wach am Fuß der Treppe? Dann fliegt Glitzi das Kind vom Wolkenbett nur bis
  * dorthin (Paket der Wolkenwelt, `footRoute`): der Traktor mit dem alten Specht (`spechtWaits`), seit #217
- * Aufgabe 10 der Sandsegler mit den Erdmännchen (`erdWaits`) oder, seit #235 W11, das Muschelboot mit den Ottern
- * (`otterWaits`)
+ * Aufgabe 10 der Sandsegler mit den Erdmännchen (`erdWaits`), seit #235 W11 das Muschelboot mit den Ottern
+ * (`otterWaits`) oder, seit #298 PZ11, Schnirkel mit dem Blattwägelchen (`schnirkelWaits`)
  */
 export const waitsAtFoot = (packs: Readonly<Record<string, unknown>>, open: readonly GateId[]): boolean =>
-  spechtWaits(packs, open) || erdWaits(packs, open) || otterWaits(packs, open);
+  spechtWaits(packs, open) || erdWaits(packs, open) || otterWaits(packs, open) || schnirkelWaits(packs, open);
 
 /**
  * Setzt Glitzi das Kind gerade am Fuß der Treppe ab, nah beim Platz `seat` des Fahrzeugs, das am Wolkenbett wartet

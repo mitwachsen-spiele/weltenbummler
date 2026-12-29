@@ -15,7 +15,7 @@ import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
 import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
 import { WASSER_BEINGS, WASSER_REGION, type WasserBeingId } from './mitwachsen-wasser';
-import { PILZE_REGION, PILZE_SPECIES, type PilzeSpeciesId } from './mitwachsen-pilze';
+import { PILZE_BEINGS, PILZE_REGION, type PilzeBeingId } from './mitwachsen-pilze';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -68,7 +68,7 @@ export type SpeciesId =
   | WaldBeingId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4), dazu der alte Specht, ihr Bote (Aufgabe 9, `WALD_BEINGS`)
   | SandBeingId // die Tiere der Wüstenwelt in mitwachsen-sand.ts (#217 Aufgabe 4), dazu die Erdmännchen, ihr Bote (Aufgabe 10, `SAND_BEINGS`)
   | WasserBeingId // die Tiere der Wasserwelt in mitwachsen-wasser.ts (#235 W5), dazu die Otter, ihr Bote (W11, `WASSER_BEINGS`)
-  | PilzeSpeciesId // die Tiere des Pilzwalds in mitwachsen-pilze.ts (#298 PZ6)
+  | PilzeBeingId // die Tiere des Pilzwalds in mitwachsen-pilze.ts (#298 PZ6), dazu Schnirkel, ihr Bote (PZ11, `PILZE_BEINGS`)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -476,9 +476,20 @@ export const GATES: readonly Gate[] = [
       return wolkenOn() ? { key: 'drache' as const, after: 'hoehle' as const } : ('never' as const);
     },
   },
-  // Der Pilzwald (Plan docs/games/pilzwelt.md, #298): bleibt zu, auch mit `?entwickler=pilze`, bis PZ11 Schnirkel als
-  // Schlüssel bringt (dann ein Getter hinter `liveOn('pilze')` wie beim Muscheltor, nach der Wasserwelt)
-  { id: 'pilze', theme: 'pilze', kind: 'grosstor', region: 'lichtung', leadsTo: 'Pilzwald', opens: 'never' },
+  {
+    id: 'pilze',
+    theme: 'pilze',
+    kind: 'grosstor',
+    region: 'lichtung',
+    leadsTo: 'Pilzwald',
+    // Der Pilzwald (Plan docs/games/pilzwelt.md, #298 PZ11): Schnirkel kommt nach der Wasserwelt mit dem Blattwägelchen
+    // ans Bett, am Pilztor tritt das Kind auf den blauen Pilzhut, und sie rollt mit den Fühlern die Ranken auf
+    // (worlds/pilze/mitwachsen-schnirkel-bote.ts, mitwachsen-pilz-ritual.ts), nur mit dem Schalter (`liveOn('pilze')`,
+    // aus bis PZ15); aus bleibt es zu
+    get opens() {
+      return liveOn('pilze') ? { key: 'schnirkel' as const, after: 'wasser' as const } : ('never' as const);
+    },
+  },
 ];
 
 /** Schlüssel eines Tors: die Art seines Boten, der es aufschließt; undefined, wenn es nie aufgeht */
@@ -812,7 +823,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...WALD_BEINGS,
   ...SAND_BEINGS,
   ...WASSER_BEINGS,
-  ...PILZE_SPECIES,
+  ...PILZE_BEINGS,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */

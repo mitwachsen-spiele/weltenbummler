@@ -38,6 +38,20 @@ export type PlateLook = {
   bob?: true;
 };
 
+/**
+ * Torplatte vor dem Pilztor (#298, seit PZ11 Review in 2D wie in 3D): flacher, blauer Pilzhut (Rand und Hut in den
+ * Blautönen der Riesenpilze am Tor) mit hellen Tupfen; in 3D glimmt er von unten (leuchtende
+ * Lamellen darunter, `under`) und ist zwei Voxel dick (`deep`: sinkt einen Voxel tiefer, sonst steckten die Füße im Hut).
+ * Hier im Kern, weil die 3D-Ansicht (mitwachsen-gate-pilze.ts) und das Paket des Pilzwalds in 2D (`View2D.plate`) ihn
+ * teilen
+ */
+export const PILZHUT_PLATE: PlateLook = {
+  face: ['#3a63b8', '#4f7fd9'],
+  mark: ['.d....d....d.', '....d....d...', '..d....d....d'],
+  under: 'F',
+  deep: true,
+};
+
 /** Betreten oder Verlassen der Platte des Tors `id` zur Zeit `since` (ms); `on`: die Figur steht darauf */
 export type PlateFx = { id: GateId; since: number; on: boolean };
 

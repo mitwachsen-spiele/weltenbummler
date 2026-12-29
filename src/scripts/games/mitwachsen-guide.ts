@@ -50,9 +50,10 @@ export const RITUAL = 30;
  * Vorspiels, in dem die Kamera zur Front dreht). Nach dem dritten Stoß ist das Tor offen; `HEAVE_END` Takte danach ist
  * es vorbei (Stein in der Nische, Lampen, Fledermaus, Toks Freude), solange hüpft die Figur nur. Am Muscheltor (#235
  * W11, worlds/wasser/mitwachsen-wasser-ritual.ts) zählt `n` die leuchtenden Wellensteine, `lit` sagt welche (Bits) und
- * `on`, auf welchem das Kind steht
+ * `on`, auf welchem das Kind steht. Am Pilztor (#298 PZ11, worlds/pilze/mitwachsen-pilz-ritual.ts) zählt `n` die Tritte
+ * auf den blauen Pilzhut, `on` ist 0, solange das Kind darauf steht, und `hop` der Takt des letzten Tritts
  */
-export type Heave = { gate: GateId; n: number; at: number; lit?: number; on?: number };
+export type Heave = { gate: GateId; n: number; at: number; lit?: number; on?: number; hop?: number };
 export const HEAVE_END = 30;
 /** Takte, bis das Hau-ruck vorbei ist: bis zum dritten Stoß unbestimmt (Infinity); undefined, wenn keins läuft */
 export const heaveLeft = (s: { tick: number; heave?: Heave }): number | undefined =>

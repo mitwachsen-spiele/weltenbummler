@@ -24,6 +24,7 @@ describe('Geschichten der Klangsteine', () => {
         'wald-offen',
         'sand-offen',
         'wasser-offen',
+        'pilze-offen',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());
@@ -47,6 +48,18 @@ describe('Geschichten der Klangsteine', () => {
     expect(first.text.split('. ')[0]).toBe(open.text.split('. ')[0]);
     expect(open.text).toContain('Wellensteine');
     expect(STORIES['wasser-offen'].melody).toEqual(STORIES.wasser.melody);
+    expect(readFileSync('docs/games/mitwachsen.md', 'utf8').replace(/\s+/g, ' ')).toContain(open.text);
+  });
+
+  it('die Pilz-Geschichte (#298 PZ11): Schnirkel ist die Schnecke, die gern wartet; zwei Fassungen, gleicher erster Satz, gleiche Melodie', () => {
+    const [first, open] = [STORY_TEXTS.pilze, STORY_TEXTS['pilze-offen']];
+    // fast wie bisher: nachts blau und lila, Schnecken, die gern warten; jetzt mit ihrem Namen
+    expect(first.text).toContain('nachts leuchten sie ein bisschen, blau und lila');
+    expect(first.text).toContain('Schnirkel sagt, sie wartet gern');
+    expect(first.text.split('. ')[0]).toBe(open.text.split('. ')[0]);
+    expect(open.text).toContain('blauen Pilzhut');
+    expect(open.text).toContain('Ranken aufgerollt');
+    expect(STORIES['pilze-offen'].melody).toEqual(STORIES.pilze.melody);
     expect(readFileSync('docs/games/mitwachsen.md', 'utf8').replace(/\s+/g, ' ')).toContain(open.text);
   });
 

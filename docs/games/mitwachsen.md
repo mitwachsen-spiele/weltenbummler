@@ -366,9 +366,13 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor geht es hinauf bis zu den Wolken. Die sind dort so dick und weich, dass man darauf hüpfen kann wie auf einem Trampolin. Jetzt bist du groß genug: Der kleine Drache hat dich hinaufgetragen, und du darfst mit ihm fliegen, so oft du willst.
 
-**Tor zum Pilzwald** (`pilze`)
+**Tor zum Pilzwald** (`pilze`, seit #298 PZ11 mit dem Namen der Schnecke, die gern wartet: Schnirkel)
 
-> Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Dort wohnen Schnecken, die ihr Haus immer mitnehmen und überhaupt keine Eile haben. Das Tor ist noch zu. Aber die Schnecken sagen, sie warten gern.
+> Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Dort wohnen Schnecken, die ihr Haus immer mitnehmen und überhaupt keine Eile haben. Eine heißt Schnirkel. Das Tor ist noch zu. Aber Schnirkel sagt, sie wartet gern.
+
+**Am offenen Pilztor** (`pilze-offen`, zweite Fassung: Klangstein vor dem offenen Pilztor und an der Ankunft im Pilzwald, `PILZE.gateStone`, seit #298 PZ11, hinter `PILZ_LIVE`; dieselbe Melodie wie die erste Fassung; sie beginnt wie die erste und löst ihr Versprechen ein: Das Kind ist auf den blauen Pilzhut getreten, Schnirkel hat die Ranken aufgerollt; Text noch nicht vom Vater freigegeben)
+
+> Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Jetzt ist das Tor offen. Du bist auf den blauen Pilzhut getreten, und Schnirkel hat mit ihren Fühlern die Ranken aufgerollt. Sie hat gern auf dich gewartet. Jetzt fährt sie dich im Blattwägelchen bis an dein Bett unter dem großen Schirmpilz.
 
 **Später:** Die Geschichte am Bett wächst mit. Sind alle Tiere der Lichtung zu Hause, erzählt der Stein eine zweite („Schau mal, alle sind wieder da …“) als Abschluss der Stufe ab 3. Die Tiere hinter den Toren in den Texten sind Vorschläge; kommen die Welten, sollen sie dazu passen.
 

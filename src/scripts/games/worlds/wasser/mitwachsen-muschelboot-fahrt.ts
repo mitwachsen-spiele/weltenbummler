@@ -12,112 +12,50 @@
 // neben dem Pfahlhaus. Beim Einsteigen in die Fahrt der Öffnung legt das Kind ab, was es trägt (`handsFree`). Am Abend
 // schläft es mit den Ottern (`asleep`). Angekommen ist die Wasserwelt offen (Stufe `offen`), und es pendelt. Verbunden
 // (`links`) ist die Wasserwelt erst nach der Fahrt der Öffnung.
+// Die Regeln selbst liegen im gemeinsamen Modul für Pakete mitwachsen-ride-tor-vehicle.ts (`torVehicle`, #298 PZ11 Review);
+// hier steht nur, was das Muschelboot unterscheidet (Spielstand der Otter, Strecken, Aussteigen neben der Schale).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“, Muschelboot und Öffnung)
 
-import { bendFor, pointAt } from '../../../../lib/games/bend';
-import { keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
-import { OTTER_GATE, otterBett, otterOf, withOtter } from '../../mitwachsen-otter-save';
-import type { Ride } from '../../mitwachsen-pack-types';
-import { besideStop } from '../../mitwachsen-ride-pendel';
-import { withRiddenAlways } from '../../mitwachsen-ride-save';
-import { handsFree, notDuring, torSightOf } from '../../mitwachsen-ride-tor';
-import type { Rider, Vehicle } from '../../mitwachsen-rider';
-import type { Sight } from '../../mitwachsen-sight';
-import type { World } from '../../mitwachsen-world';
-import { MUSCHELBOOT, MUSCHELBOOT_SPEC, muschelbootRoute } from './mitwachsen-muschelboot';
-import { BEDS, holdOf, muschelTor } from './mitwachsen-muschelboot-tor';
+import { OTTER_SAVE } from '../../mitwachsen-otter-save';
+import { torVehicle } from '../../mitwachsen-ride-tor-vehicle';
+import type { Vehicle } from '../../mitwachsen-rider';
+import { MUSCHELBOOT_SPEC, muschelbootRoute } from './mitwachsen-muschelboot';
+import { BEDS, muschelTor } from './mitwachsen-muschelboot-tor';
 import { GATE } from './mitwachsen-muschelboot-weg';
 
-type Tor = Pick<Rider, 'packs' | 'openGates'> & { ride?: Ride };
-
-/** Neben der Schale aussteigen: so viele Felder längs des Kurses versetzt, die besten zuerst (`besideStop`) */
-const BESIDE = [0, -1, 1] as const;
+/** Das Muschelboot als Fahrzeug der Öffnung mit den Ottern (`torVehicle`) */
+const TOR = torVehicle({
+  spec: MUSCHELBOOT_SPEC,
+  gate: GATE,
+  save: OTTER_SAVE,
+  tor: { beds: BEDS, route: muschelTor },
+  pendel: muschelbootRoute,
+  // neben der Schale aussteigen: mittig, dann schräg dahinter und davor
+  beside: [0, -1, 1],
+  event: 'wasser:muschelboot-tor',
+});
 
 /**
  * Gilt das Ereignis der Öffnung? Die Otter sind fällig, ihr Schlüssel im Spiel (nur mit dem Schalter, nach der Wüste)
  * und das Muscheltor zu; oder es ging gerade auf, während das Kind noch im Muschelboot sitzt (die Fahrt der Öffnung
  * fährt dann durch das Tor bis an den Halt am Pfahlhaus zu Ende)
  */
-export function torOn(s: Tor): boolean {
-  if (otterOf(s.packs)?.stage !== 'faellig' || !keyInPlay(OTTER_GATE, s.openGates)) return false;
-  return !s.openGates.includes(OTTER_GATE) || s.ride?.id === MUSCHELBOOT;
-}
-
+export const torOn = TOR.torOn;
 /** Schläft das Muschelboot mit den Ottern seit dem Abend (wartet bis zum nächsten Spieltag)? */
-export const torAsleep = (s: Tor): boolean => torOn(s) && !!otterOf(s.packs)?.schlaeft;
-
+export const torAsleep = TOR.torAsleep;
 /** Das Bett, an dem es wartet bzw. von dem es losfuhr: das, in dem das Kind zuletzt einschlief (`packs.wasser.bett`) */
-export const torBed = (s: Pick<Rider, 'packs'>): RegionId | undefined => {
-  const bett = otterBett(s.packs);
-  return bett && BEDS.includes(bett) ? bett : undefined;
-};
-
-/**
- * Wo die Figur am Halt `end` am liebsten aussteigt (`Vehicle.exit`, die besten zuerst; die Engine nimmt das erste freie,
- * sonst das nächste freie Feld): quer zur Richtung, in der das Boot am Halt steht (die der nächsten Fahrt), auf der Seite
- * mehr nach Osten oder Westen in der Karte (bei Gleichstand Osten), dann schräg dahinter und davor; erst dann die andere
- * Seite
- */
-export function besideOf(s: Tor, world: World, end: 'home' | 'out'): Point[] {
-  const r = muschelboot.route(world, s);
-  // am Ende der Fahrt der Öffnung ruht es danach als Pendel am Pfahlhaus: Dessen Richtung zählt
-  const rest = torOn(s) ? muschelbootRoute(world) : r;
-  const b = rest && bendFor(rest);
-  if (!r || !b) return [];
-  const yaw = pointAt(b.curve, torOn(s) || end === 'home' ? 0 : b.curve.length).yaw;
-  return besideStop(r.stops[end], yaw, BESIDE);
-}
-
+export const torBed = TOR.torBed;
+/** Wo die Figur am Halt `end` am liebsten aussteigt (`Vehicle.exit`): neben der Schale, lieber nach Osten oder Westen */
+export const besideOf = TOR.besideOf;
 /**
  * Das Muschelboot für die Fahr-Engine (`pack.rules.vehicle`): Pendel nur bei offenem Muscheltor, vom ersten Besuch an da;
  * solange die Otter fällig sind, die Fahrt der Öffnung vom Bett (W11)
  */
-export const muschelboot: Vehicle = {
-  spec: MUSCHELBOOT_SPEC,
-  // verbunden (#187 E2): bei offenem Muscheltor, sobald die Fahrt der Öffnung am Pfahlhaus angekommen ist
-  links: (s) => s.openGates.includes(GATE) && otterOf(s.packs)?.stage !== 'faellig',
-  route(world, s) {
-    if (torOn(s)) {
-      const r = s as Partial<Rider> & Pick<Rider, 'packs'>;
-      const bett = torBed(r);
-      if (!bett || (r.sleeping && r.ride?.id !== MUSCHELBOOT)) return undefined;
-      return muschelTor(world, bett, muschelbootRoute(world)?.stops.home);
-    }
-    return s.openGates.includes(GATE) ? muschelbootRoute(world) : undefined;
-  },
-  // die Fahrt der Öffnung hält unterwegs einmal: vor dem Muscheltor, bis das Ritual vorbei ist; die Hände werden frei
-  depart(s, world) {
-    const r = torOn(s) ? muschelboot.route(world, s) : undefined;
-    if (!r || holdOf(r) === undefined) return false;
-    handsFree(s);
-    return true;
-  },
-  hold(s, world) {
-    const r = muschelboot.route(world, s);
-    const at = r && holdOf(r);
-    return at !== undefined && (!s.openGates.includes(GATE) || s.heave?.gate === GATE) ? at : undefined;
-  },
-  asleep: (s) => torAsleep(s),
-  exit: (s, world, end) => besideOf(s, world, end),
-  landed(s) {
-    s.packs = withRiddenAlways(s.packs, MUSCHELBOOT);
-    // die Fahrt der Öffnung (die Otter waren fällig, das Tor ging unterwegs auf; die Figur ist schon ausgestiegen)
-    const o = otterOf(s.packs);
-    if (o?.stage !== 'faellig' || !s.openGates.includes(GATE)) return;
-    // angekommen am Pfahlhaus: Die Wasserwelt ist offen, die Otter wohnen am Strand, das Muschelboot pendelt ab jetzt
-    s.packs = withOtter(s.packs, { stage: 'offen', ...(o.rauschte && { rauschte: true as const }) });
-    s.docked = { ...s.docked, [MUSCHELBOOT]: 'home' };
-  },
-};
-
-/** Das Ereignis der Öffnung, wie Glitzi es braucht (`torSightOf` im gemeinsamen Modul) */
-const TOR_EVENT = { id: 'wasser:muschelboot-tor', gate: GATE, on: torOn, asleep: torAsleep } as const;
-
+export const muschelboot: Vehicle = TOR.vehicle;
 /**
  * Glitzi (der Funkelfreund, wenn sie nicht da ist) führt zum Muschelboot am Bett, solange das Ereignis gilt, es wach dort
  * steht und die Figur nicht von selbst hingeht; Vorrang vor allem anderen in der Gegend (wie der Sandsegler)
  */
-export const torSight = (v: Vehicle): Sight => torSightOf(v, TOR_EVENT);
-
+export const torSight = TOR.torSight;
 /** Die Sehenswürdigkeit `sight` lockt nicht, solange das Ereignis gilt (der Halt des Pendels: Erst kommt `torSight`) */
-export const notDuringTor = (sight: Sight): Sight => notDuring(sight, torOn);
+export const notDuringTor = TOR.notDuringTor;

@@ -68,7 +68,13 @@ describe('Keine Art doppelt über alle Gegenden', () => {
     const all = Object.values(SPECIES).map((s) => s.name);
     for (const other of ['Frosch', 'Sternkäfer', 'Schildkröte', 'Glühwürmchen']) expect(all).toContain(other);
     expect(names).not.toContain('Glühwürmchen'); // bleibt Art der Grotte
-    expect(Object.values(SPECIES).some((s) => /schnirkel/i.test(s.name))).toBe(false); // der Bote kommt mit PZ10
+    // der Bote (PZ11) ist ein Wesen (Ton, Gang, Modell), keine Art der Leiste, wie die Otter der Wasserwelt
+    expect(
+      Object.values(SPECIES)
+        .filter((s) => /schnirkel/i.test(s.name))
+        .map((s) => s.id),
+    ).toEqual(['schnirkel']);
+    expect(names).not.toContain('Schnirkel');
   });
 
   it('die Landschaft hat nur Arten der Lichtung', () => {

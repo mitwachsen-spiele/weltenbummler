@@ -25,7 +25,7 @@ import type { Guest } from './mitwachsen-guest-look';
 import { mapColor } from './mitwachsen-map';
 import type { SkyScene } from './mitwachsen-sky';
 import type { State } from './mitwachsen-state';
-import type { Cell, World } from './mitwachsen-world';
+import type { Cell, GatePlace, World } from './mitwachsen-world';
 import type { Scored, Sfx } from './sfx';
 import type { Hint } from './mitwachsen-guide';
 import type { PlateLook } from './mitwachsen-plate';
@@ -378,6 +378,12 @@ export type View2D = {
   clink?: readonly Scored[];
   /** Schmuck der Torplatte vor dem Tor dieser Welt (Eis-Welt: Scholle mit Schneeflocke; wie `GateLook.plate` in 3D) */
   plate?: PlateLook;
+  /**
+   * Mehr an einem Feld der Tür des großen Tors dieser Welt in 2D (`g` das Tor, `open` 0 … 1 wie die Flügel), gezeichnet
+   * nach Tür und Torbogen (Pilzwald, #298 PZ11 Review: die Ranken über dem Durchgang, die sich beim Öffnen zu den
+   * Pfosten hin aufrollen; in 3D baut sie der Zugang mitwachsen-gate-pilze.ts). Leer: nichts
+   */
+  gate?(g: Pick<GatePlace, 'mid' | 'out'>, x: number, y: number, h: number, open: number): readonly Box[];
   /**
    * „Noch nicht“ am Tor dieser Welt, je Bild gefragt (Eis-Welt: worlds/eis/mitwachsen-plate-hint.ts): Steht die Figur
    * auf seiner Torplatte und fehlt noch etwas, zeigt es das in Bild und Ton (`now` ms, reduzierte Bewegung) und lichtet

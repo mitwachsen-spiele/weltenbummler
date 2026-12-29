@@ -15,7 +15,10 @@
 // Blatt mit Kind und Glitzi (`bodies`, gleich in 2D und 3D) und das „pluff“ mit Moosflocken (`rideFx`,
 // mitwachsen-hutrutsche-look.ts). PZ10 (Schnirkel und Blattwägelchen): Halteplätze aus Blatt, Schnirkel mit Kind,
 // Glitzi und Glitzerspur (`bodies`, gleich in 2D und 3D), „blubb“ und Ankunft (`rideFx`), leise in der Nacht am
-// Lichtungsbett (`goodNight`, mitwachsen-schnirkel-look.ts).
+// Lichtungsbett (`goodNight`, mitwachsen-schnirkel-look.ts). PZ11 (Öffnen): die kleine Schnecke der Nacht, das Ritual am
+// blauen Pilzhut (`bodies`, `heraldFx`, `ajar`, `lacks`, mitwachsen-schnirkel-bote-look.ts); seit dem Review die
+// Torplatte als blauer Pilzhut wie in 3D (`plate`) und die Ranken auf dem Torbogen, die sich aufrollen (`gate`,
+// mitwachsen-pilztor-2d.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -36,6 +39,10 @@ import {
 } from './mitwachsen-hutrutsche-look';
 import { schnirkelBodies, schnirkelFx, schnirkelGoodNight } from './mitwachsen-schnirkel-look';
 import { KARUSSELL_DECOS, karussellBodies, karussellBoxes, karussellFx } from './mitwachsen-karussell-look';
+import { boteBodies, boteFx, lacks } from './mitwachsen-schnirkel-bote-look';
+import { pilzAjar } from './mitwachsen-pilz-ritual';
+import { rankenBoxes } from './mitwachsen-pilztor-2d';
+import { PILZHUT_PLATE } from '../../mitwachsen-plate';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -78,6 +85,12 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...hutrutscheBodies(state, world, at), // das Blatt der Hutrutsche mit Kind und Glitzi (PZ8)
     ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
     ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
+    ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
+  heraldFx: (e) => boteFx(e), // die kleine Schnecke, Schnirkels „blubb“, das „pomf“ und die Melodie (PZ11)
+  ajar: (state, reduced) => pilzAjar(state, reduced), // das Pilztor im Ritual (PZ11)
+  plate: PILZHUT_PLATE, // die Torplatte als blauer Pilzhut mit hellen Tupfen, wie in 3D (PZ11 Review)
+  gate: rankenBoxes, // die Ranken auf dem Torbogen, die sich im Ritual aufrollen (PZ11 Review)
+  lacks, // „Noch nicht“ am Pilztor: eine Art, sonst Schnirkel (PZ11)
 });

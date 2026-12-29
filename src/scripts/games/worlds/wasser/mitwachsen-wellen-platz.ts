@@ -8,7 +8,7 @@
 // deren vier Steine frei sind (`freeAt`: auf der Lichtung, begehbar, kein Ding, keine Torplatte, kein Tor, kein Wasser,
 // nicht auf der Strecke des Boots) und auf der Höhe des Halts liegen, sonst höchstens eine Stufe daneben. Liegt das
 // Muscheltor südlich (die Kamera schaut aus Süden: sein hohes Haus mit der Wasserwand verdeckt, was gleich nördlich
-// davon liegt; so oft auf der Lichtung), meidet es diesen Schatten (`shaded`, mitwachsen-muscheltor-schatten.ts),
+// davon liegt; so oft auf der Lichtung), meidet es diesen Schatten (`shaded`, mitwachsen-gate-shade.ts),
 // solange es anders geht; auch das Boot hält dort nicht (`TorSpec.avoid`). Am liebsten (Review W11) liegt die Mitte
 // zudem gut im Bild (`FRAME`) und kein Stein hinter einer höheren Stufe gleich südlich (`stepped`)
 // Die Steine sind nur Bild: Kein Feld ändert sich, nichts rückt.
@@ -20,9 +20,9 @@ import type { RideRoute } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { holdOf } from './mitwachsen-muschelboot-tor';
 import { GATE } from './mitwachsen-muschelboot-weg';
-import { shaded } from './mitwachsen-muscheltor-schatten';
+import { shaded } from '../../mitwachsen-gate-shade';
 
-export { SHADE, shaded } from './mitwachsen-muscheltor-schatten';
+export { SHADE, shaded } from '../../mitwachsen-gate-shade';
 
 /** So viele Wellensteine */
 export const STONES = 4;

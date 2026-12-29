@@ -89,7 +89,10 @@ export type HeraldEvent = {
     | 'pour' // das Kind gießt Wasser aus der Kanne in die trockene Mulde am Sandtor (`n`: der wievielte Guss, 0 … 2; #217 Aufgabe 10)
     | 'hum' // das Kamel aus der Tor-Geschichte legt sich am Wasserloch der Oase und brummt einmal (#217 Aufgabe 10)
     | 'stone' // das Kind tritt am Muscheltor auf einen Wellenstein (`n`: welcher, 0 … 3, von Westen nach Osten; #235 W11)
-    | 'rush'; // die rosa Muschel auf der Bettdecke rauscht einmal leise wie das Meer (#235 W11)
+    | 'rush' // die rosa Muschel auf der Bettdecke rauscht einmal leise wie das Meer (#235 W11)
+    | 'blubb' // die kleine Schnecke auf der Bettdecke macht einmal leise „blubb“ (#298 PZ11)
+    | 'pomf' // das Kind tritt am Pilztor auf den blauen Pilzhut (`n`: der wievielte Tritt, ab 0; #298 PZ11)
+    | 'feel'; // Schnirkel berührt am Pilztor die Ranken mit den Fühlern (#298 PZ11)
   id: string;
   x: number;
   y: number;

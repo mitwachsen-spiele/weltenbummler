@@ -4,7 +4,8 @@
 // Rotkehlchen, Kröte, Hirschkäfer und die zwei eigenen Wesen Hütchen und Pustling (Konzept „Tiere: 8 Arten zu je 4“),
 // je vier, alle ab dem ersten Besuch, alle an Land. Modelle und Lieblingsorte bringt das Welt-Paket mit
 // (src/scripts/games/worlds/pilze/, Modelle in src/data/games/worlds/pilze/mitwachsen-pilze-models.ts, eingetragen mit
-// `addModels`). Schnirkel, der Bote, kommt mit PZ10 und PZ11 (keine Art der Leiste, wie die Otter der Wasserwelt).
+// `addModels`). Schnirkel, der Bote (PZ11), ist keine Art der Leiste, wie die Otter der Wasserwelt; sie steht nur in
+// `PILZE_BEINGS`.
 // Grundriss, Pilzwall und Zuhause kommen mit dem Welt-Paket, Maße und Raum stehen in
 // src/data/games/worlds/pilze/mitwachsen-pilze.ts (`PILZE_ROOM`, ein Test hält ihn gleich). Im Code heißt die Gegend
 // `pilze` wie ihr Tor, im Spiel „Pilzwald“. Rund, große Augen, keine Zähne, kein Geweih, das zwickt; nichts beißt,
@@ -112,6 +113,29 @@ export const PILZE_SPECIES: { [K in PilzeSpeciesId]: SpeciesOf<K> } = {
     // kichert: zweimal E5, Sinus, ganz kurz, leise
     tone: { notes: [659.25, 659.25], wave: 'sine', len: 0.05, gap: 0.06, gain: 0.05 },
     parts: [],
+  },
+};
+
+/** Die Arten des Pilzwalds und Schnirkel, ihr Bote (PZ11; kein Tier der Leiste, Schlüssel des Pilztors) */
+export type PilzeBeingId = PilzeSpeciesId | 'schnirkel';
+
+/**
+ * Schnecke Schnirkel (PZ11, Konzept „Öffnen: Schnirkel kommt ans Bett“): die große Kristallschnecke mit rosa Haus, die
+ * das Blattwägelchen zieht. Am Morgen der Öffnung wartet sie am Bett, in dem das Kind einschlief (nachts sitzt dort eine
+ * kleine Schnecke mit glimmendem Haus auf der Decke), wackelt mit den Fühlern und macht einmal „blubb“; am Pilztor
+ * berührt sie die Ranken mit den Fühlern. Sie zählt nie in der Leiste (keine Art in `REGIONS`), ihr Umriss steht in
+ * „Noch nicht“ am Pilztor. Ton: ein „blubb“ E5 → D5 hinab (anders als jedes Signal einer Fahrt, auch ihr C5 → D5 → E5), Sinus, leise; Modell aus dem Welt-Paket
+ * (`SCHNIRKEL_UP`)
+ */
+export const PILZE_BEINGS: { [K in PilzeBeingId]: SpeciesOf<K> } = {
+  ...PILZE_SPECIES,
+  schnirkel: {
+    id: 'schnirkel',
+    name: 'Schnirkel',
+    scale: 1.4,
+    gait: 'robben',
+    tone: { notes: [659.25, 587.33], wave: 'sine', len: 0.12, gap: 0.03, gain: 0.05 },
+    parts: [], // Modell aus dem Welt-Paket des Pilzwalds (`SCHNIRKEL_UP`)
   },
 };
 

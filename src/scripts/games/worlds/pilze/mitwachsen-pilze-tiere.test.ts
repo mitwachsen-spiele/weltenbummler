@@ -184,8 +184,9 @@ describe('Die acht Tierarten des Pilzwalds', () => {
       expect(SPECIES[id].roost, id).toBeUndefined();
       expect(SPECIES[id].tints, id).toBeUndefined();
     }
-    expect(Object.keys(pack.models ?? {})).toEqual(PILZE_IDS);
-    expect(Object.keys(pack.outlines ?? {})).toEqual(PILZE_IDS);
+    // dazu Schnirkel, der Bote (PZ11): ihr Modell als Wesen und ihr Umriss in „Noch nicht“
+    expect(Object.keys(pack.models ?? {})).toEqual([...PILZE_IDS, 'schnirkel']);
+    expect(Object.keys(pack.outlines ?? {})).toEqual([...PILZE_IDS, 'schnirkel']);
   });
 
   it('der Pustling pustet beim Treffen ein Wölkchen, sonst niemand; bei reduzierter Bewegung kein Trick', () => {
@@ -475,9 +476,11 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
     const w = pilzWorld(1);
     const s = initialState(w, {});
     expect(MEET_SIGHTS.map((x) => x.id)).toEqual(PILZE_IDS.map((id) => `pilze:${id}`));
-    // die Arten, die Orte, die antworten (PZ7), dann das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts),
-    // Schnirkel (PZ10, mitwachsen-schnirkel.test.ts) und der Sitz am Halt des Karussells (PZ9, mitwachsen-karussell.test.ts)
-    expect(pack.sights!.slice(0, -3)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
+    // zuerst Schnirkel am Bett während der Öffnung (PZ11, mitwachsen-schnirkel-bote.test.ts), die Arten, die Orte, die
+    // antworten (PZ7), dann das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), Schnirkel (PZ10,
+    // mitwachsen-schnirkel.test.ts) und der Sitz am Halt des Karussells (PZ9, mitwachsen-karussell.test.ts)
+    expect(pack.sights![0]!.id).toBe('pilze:schnirkel-tor');
+    expect(pack.sights!.slice(1, -3)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
     expect(pack.sights!.slice(-3).map((x) => x.id)).toEqual(['halt:hutrutsche', 'halt:schnirkel', 'halt:karussell']);
     for (const [i, sight] of MEET_SIGHTS.entries()) {
       const id = PILZE_IDS[i]!;

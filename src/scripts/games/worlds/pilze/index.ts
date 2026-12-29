@@ -18,10 +18,16 @@
 // Paket der Fahrzeuge); das Blatt lockt bis zur ersten Fahrt (`haltSight`). PZ10 (Schnirkel und Blattwägelchen): das
 // Pendel zwischen dem Halt neben dem Pilzbett und dem am Portalstein des Pilzwalds auf der Lichtung (`rules.vehicle`,
 // mitwachsen-schnirkel.ts und mitwachsen-schnirkel-fahrt.ts; Bild und Ton in mitwachsen-schnirkel-look.ts), sobald das
-// Pilztor offen ist, vom ersten Besuch an; nur an Land. Sie lockt bis zur ersten Fahrt (`haltSight`); ihre Fahrt der
-// Öffnung von jedem Bett kommt mit PZ11. Hinter dem Schalter `PILZ_LIVE`
+// Pilztor offen ist, vom ersten Besuch an; nur an Land. Sie lockt bis zur ersten Fahrt (`haltSight`). PZ11 (Öffnen):
+// Schnirkel als Bote (`rules.herald`, mitwachsen-schnirkel-bote.ts: fällig beim Einschlafen nach allen Arten der
+// Wasserwelt, nachts die kleine Schnecke auf der Decke, morgens Schnirkel mit dem Blattwägelchen am selben Bett); sie
+// gleitet vom Bett bis vor das Pilztor (mitwachsen-schnirkel-tor.ts, mitwachsen-schnirkel-fahrt.ts), dort tritt das Kind
+// auf den blauen Pilzhut, sie rollt mit den Fühlern die Ranken auf, und das Tor geht auf (`rules.ritual`,
+// mitwachsen-pilz-ritual.ts); Glitzi führt zu ihr am Bett (`torSight`), am nächsten Spieltag kommt sie wieder aus dem
+// Haus (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
-// keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
+// keinen Schlüssel); mit ihm, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt; der
+// Entwickler-Schalter holt es immer (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`
 // (Name aus astro.config.mjs), gemessen mit eigener Grenze (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt
 // erst, wenn die 3D-Ansicht ihn will (`view3d`): `_astro/welt-pilze-3d.<hash>.js`, ebenfalls mit eigener Grenze.
@@ -44,7 +50,11 @@ import { buildPilze, placePilze } from './mitwachsen-pilze';
 import { kanteBump } from './mitwachsen-weltenpilz';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-pilze-orte';
 import { hutrutsche } from './mitwachsen-hutrutsche';
-import { schnirkel } from './mitwachsen-schnirkel-fahrt';
+import { notDuringTor, schnirkel, torSight } from './mitwachsen-schnirkel-fahrt';
+import { BOTE_RULES } from './mitwachsen-schnirkel-bote';
+import { RITUAL } from './mitwachsen-pilz-ritual';
+import { dawnPilze } from '../../mitwachsen-schnirkel-save';
+import { SCHNIRKEL_UP } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
 import { karussell } from './mitwachsen-karussell';
 import { haltSight } from '../../mitwachsen-ride-kit';
 
@@ -56,18 +66,34 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // am Rand des Huts und der Rampe des Weltenpilzes fällt niemand hinab: stehen bleiben, sanft anstoßen (PZ5);
   // Pustepilze und Glockenpilze antworten auf Dagegenlaufen und Antippen, alle anderen Orte nach jedem Schritt (PZ7);
   // die Hutrutsche vom Hut ins Moospolster (PZ8); Schnirkel, das Pendel zur Lichtung (PZ10); das Pilzkarussell im
-  // Tanzkreis, das sich am Ort dreht (PZ9)
+  // Tanzkreis, das sich am Ort dreht (PZ9); Schnirkel als Bote und das Ritual am blauen Pilzhut (PZ11)
   rules: {
     bump: (...a) => orteBump(...a) || kanteBump(...a),
-    herald: ORTE_RULES,
+    herald: {
+      step: (...a) => {
+        ORTE_RULES.step(...a);
+        BOTE_RULES.step(...a);
+      },
+      meet: (...a) => ORTE_RULES.meet(...a) || BOTE_RULES.meet(...a),
+    },
+    ritual: RITUAL,
     vehicle: schnirkel,
     more: [hutrutsche, karussell],
   },
   // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), zu den Orten, die antworten (PZ7), zum Blatt
-  // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Sitz am Halt des Karussells (PZ9), je bis zur ersten Fahrt
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(hutrutsche), haltSight(schnirkel), haltSight(karussell)],
+  // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Sitz am Halt des Karussells (PZ9), je bis zur ersten Fahrt;
+  // während der Öffnung zuerst zu Schnirkel am Bett (PZ11)
+  sights: [
+    torSight(schnirkel),
+    ...MEET_SIGHTS,
+    ...ORTE_SIGHTS,
+    haltSight(hutrutsche),
+    notDuringTor(haltSight(schnirkel)),
+    haltSight(karussell),
+  ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  models: PILZE_FINE_MODELS, // die acht Arten fein (PZ6)
-  outlines: PILZE_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  dawn: dawnPilze, // am nächsten echten Spieltag kommt Schnirkel wieder aus dem Haus (PZ11)
+  models: { ...PILZE_FINE_MODELS, schnirkel: SCHNIRKEL_UP }, // die acht Arten fein (PZ6), Schnirkel (PZ11)
+  outlines: { ...PILZE_MODELS, schnirkel: SCHNIRKEL_UP }, // Grundform: Umriss von „Noch nicht“ und der Leiste
 };

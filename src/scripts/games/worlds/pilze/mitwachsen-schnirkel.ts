@@ -40,9 +40,16 @@ export const HALT = PILZE.places.halt;
 /**
  * So weit (Schachbrett, Felder des Grundrisses) bleibt ihr Halt vom Hauptweg (`PILZE.way`, von der Mündung zum
  * Weltenpilz; sonst stiege das Kind beim Vorbeigehen ein) und vom Platz des Klangsteins des Pilztors (`PILZE.gateStone`,
- * PZ11)
+ * PZ11) und vom Feld gleich hinter der Mündung (`MOUTH`)
  */
 export const WAY_GAP = 3;
+/**
+ * Das Feld gleich hinter der Mündung rechts vom Hauptweg (Grundriss; bis PZ10 der frei gehaltene Platz des Klangsteins):
+ * Dort tritt das Kind aus dem Gang, ihr Halt bleibt `WAY_GAP` davon wie in PZ10. So bleiben Halt und Pendel, seit der
+ * Klangstein links am Hauptweg steht, wie in PZ10 (sonst wanderte der Halt in Seed 89 zwei Felder zur Mündung und ihr
+ * engster Bogen vor dem Pilztor sänke von 0,63 auf 0,56 Felder, unter die gemessene Grenze in `NARROW`)
+ */
+export const MOUTH: readonly [number, number] = [4, -35];
 /** So weit (Felder, Luftlinie) vom Pilzbett liegen die Plätze für ihren Halt höchstens (Suchrahmen des Pendels) */
 export const RING = Math.ceil(Math.hypot(HALT.at[0] - PILZE.bed[0], HALT.at[1] - PILZE.bed[1]) + HALT.r);
 
@@ -57,13 +64,16 @@ const busy = (c: Cell) => !!c.ride || c.deco === 'hutrutsche' || c.deco === 'moo
 
 /**
  * Ist [u, v] (Grundriss) ein Platz für ihren Halt am Vorplatz, ohne die Felder der Karte: im Kreis `HALT`, mehr als
- * `WAY_GAP` vom Hauptweg und vom Platz des Klangsteins
+ * `WAY_GAP` vom Hauptweg, vom Platz des Klangsteins und vom Feld hinter der Mündung
  */
 export const haltOk = (u: number, v: number): boolean => {
   const { x0, x1 } = PILZE.way;
   const fromWay = u < x0 ? x0 - u : u > x1 ? u - x1 : 0;
   return (
-    Math.hypot(u - HALT.at[0], v - HALT.at[1]) <= HALT.r && fromWay > WAY_GAP && cheb([u, v], PILZE.gateStone) > WAY_GAP
+    Math.hypot(u - HALT.at[0], v - HALT.at[1]) <= HALT.r &&
+    fromWay > WAY_GAP &&
+    cheb([u, v], PILZE.gateStone) > WAY_GAP &&
+    cheb([u, v], MOUTH) > WAY_GAP
   );
 };
 
