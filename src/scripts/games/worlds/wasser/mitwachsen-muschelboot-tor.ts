@@ -18,7 +18,7 @@ import type { RegionId } from '../../../../data/games/mitwachsen';
 import { torOf } from '../../mitwachsen-ride-tor';
 import { EASE, MUSCHELBOOT_SPEC } from './mitwachsen-muschelboot';
 import { GROUND } from './mitwachsen-muschelboot-weg';
-import { shaded } from './mitwachsen-muscheltor-schatten';
+import { shaded } from '../../mitwachsen-gate-shade';
 
 export { HOLD_FAR, HOLD_GAP, HOLD_NEAR, HOLD_ROW, NEAR_BED, holdOf } from '../../mitwachsen-ride-tor';
 

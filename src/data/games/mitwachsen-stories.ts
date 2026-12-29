@@ -27,6 +27,7 @@ export type StoryId =
   | 'wald-offen'
   | 'sand-offen'
   | 'wasser-offen'
+  | 'pilze-offen'
   | 'lichtgeister'
   | 'lokschuppen'
   | 'bahnhof'
@@ -177,6 +178,25 @@ export const WASSER_MELODY: Melody = {
     [G5, 0.2],
     [A5, 0.3],
     [G5, 0.6],
+  ],
+};
+
+/**
+ * Melodie der Pilz-Geschichte, beide Fassungen: hüpfend und verspielt (sie spielt auch, wenn Schnirkel am Pilztor die
+ * Ranken aufrollt, #298 PZ11)
+ */
+export const PILZE_MELODY: Melody = {
+  wave: 'triangle',
+  gap: 0.05,
+  notes: [
+    [E5, 0.18],
+    [C5, 0.18],
+    [E5, 0.18],
+    [G5, 0.3],
+    [E5, 0.18],
+    [C5, 0.18],
+    [D5, 0.18],
+    [G4, 0.5],
   ],
 };
 
@@ -368,27 +388,17 @@ export const STORIES: Record<StoryId, Story> = {
   },
 
   pilze: {
-    // hüpfend und verspielt
-    melody: {
-      wave: 'triangle',
-      gap: 0.05,
-      notes: [
-        [E5, 0.18],
-        [C5, 0.18],
-        [E5, 0.18],
-        [G5, 0.3],
-        [E5, 0.18],
-        [C5, 0.18],
-        [D5, 0.18],
-        [G4, 0.5],
-      ],
-    },
+    melody: PILZE_MELODY,
+  },
+  // Zweite Fassung der Pilz-Geschichte (Schnirkel hat die Ranken aufgerollt, #298 PZ11), an der Ankunft im Pilzwald
+  'pilze-offen': {
+    melody: PILZE_MELODY,
   },
 };
 
 /**
- * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava, Wald, Sand
- * und, seit #235 W11, Wasser);
+ * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava, Wald, Sand,
+ * seit #235 W11 Wasser und seit #298 PZ11 Pilze);
  * undefined, wenn es keine gibt. Sie erzählen der Stein vor dem offenen Tor und der Stein am Bett der Welt dahinter.
  */
 export function openStory(gate: GateId): StoryId | undefined {

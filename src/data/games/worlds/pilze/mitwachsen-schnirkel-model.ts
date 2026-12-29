@@ -9,7 +9,10 @@
 // Wimpel mit blauem Pilzhut (Wimpel `pilz`). Bis zur ersten Fahrt hat der Rand des Blatts einen goldenen Saum (nur dort
 // kann das Kind etwas tun: einsteigen); sonst kein Gold, nichts Rotes. Abends glimmt das Haus (`lit`, `halo`). Dazu der
 // Halteplatz an beiden Halten: ein großes, flaches Blatt mit Adern. Die Glitzerspur hinter ihr (Silber und Rosa, kein
-// Gold) zeichnet mitwachsen-schnirkel-look.ts aus `spurParts`.
+// Gold) zeichnet mitwachsen-schnirkel-look.ts aus `spurParts`. Seit PZ11 (Öffnen) wackeln die Fühler (`feel`), zur „ins
+// Bett“-Zeit zieht sie sich ins Haus zurück (`tucked`), und es gibt sie allein als Wesen (`SCHNIRKEL_UP`), in klein als
+// Schnecke der Nacht auf der Bettdecke (`NACHTSCHNECKE`) und die Teile des Rituals am Pilztor: Sporen, Licht der Fühler,
+// Ring um den Pilzhut (golden, solange das Kind darauf treten kann).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“, Schnirkel)
 
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -79,19 +82,27 @@ const FOOT_B = 0.02;
 const FOOT_F = 0.92;
 const FOOT_H = 0.12;
 export const FOOT_HW = 0.2;
+/** Ins Haus zurückgezogen reicht der Fuß nur so weit nach vorn (gerade über den Rand des Hauses) */
+const TUCKED_F = 0.7;
 /** Mitte ihres Hauses (vorn) und seine Oberkante: Dort sitzt Glitzi */
 const HOUSE_F = 0.34;
 export const HOUSE_TOP = 1.02;
 /** So viele Stellungen hat die Welle ihres Fußes (je eine Wellenlänge) */
 export const WAVE_STEPS = 3;
 
-/** Der Fuß, die Welle in Stellung `wave`: drei flache Buckel je Seite, die mit dem Weg nach hinten laufen */
-function foot(wave: number): Part[] {
+/**
+ * Der Fuß, die Welle in Stellung `wave`: drei flache Buckel je Seite, die mit dem Weg nach hinten laufen. Ins Haus
+ * zurückgezogen (`tucked`, #298 PZ11: zur „ins Bett“-Zeit am Morgen der Öffnung) reicht er nur bis unter den Rand des
+ * Hauses
+ */
+function foot(wave: number, tucked = false): Part[] {
+  const front = tucked ? TUCKED_F : FOOT_F;
   const out: Part[] = [
-    [FOOT_B, -FOOT_HW, 0, FOOT_F - FOOT_B, 2 * FOOT_HW, FOOT_H, ...C.foot],
+    [FOOT_B, -FOOT_HW, 0, front - FOOT_B, 2 * FOOT_HW, FOOT_H, ...C.foot],
     [FOOT_B - 0.06, -FOOT_HW + 0.06, 0, 0.06, 2 * FOOT_HW - 0.12, FOOT_H * 0.6, ...C.foot], // hinten rund auslaufend
-    [FOOT_B, -FOOT_HW - 0.01, 0, FOOT_F - FOOT_B, 2 * FOOT_HW + 0.02, 0.025, ...C.footDeep], // Saum unten
+    [FOOT_B, -FOOT_HW - 0.01, 0, front - FOOT_B, 2 * FOOT_HW + 0.02, 0.025, ...C.footDeep], // Saum unten
   ];
+  if (tucked) return out;
   const span = (FOOT_F - FOOT_B) / 3;
   const shift = (wave / WAVE_STEPS) * span;
   for (let i = 0; i < 3; i++) {
@@ -102,18 +113,36 @@ function foot(wave: number): Part[] {
   return out;
 }
 
-/** Hals und Kopf vorn, mit Augen (nur von vorn zu sehen), Bäckchen, Lächeln und zwei Fühlern mit Knöpfchen */
-const HEAD: readonly Part[] = [
-  [0.68, -0.15, FOOT_H, 0.22, 0.3, 0.2, ...C.foot], // Hals
-  [0.72, -0.17, FOOT_H + 0.16, 0.26, 0.34, 0.24, ...C.foot], // Kopf
-  [0.76, -0.13, FOOT_H + 0.4, 0.18, 0.26, 0.05, ...C.foot], // runde Stirn
-  ...both([0.82, -0.1, FOOT_H + 0.44, 0.04, 0.04, 0.24, ...C.feeler]), // zwei Fühler …
-  ...both([0.805, -0.115, FOOT_H + 0.66, 0.07, 0.07, 0.07, ...C.feeler]), // … mit runden Knöpfchen
-  ...both([0.98, -0.1, FOOT_H + 0.26, 0.01, 0.07, 0.08, C.eye, C.eye, 'f']), // große Augen
-  ...both([1.0, -0.072, FOOT_H + 0.31, 0.005, 0.025, 0.025, '#ffffff', '#ffffff', 'f']), // Lichtpunkte in den Augen
-  [0.98, -0.05, FOOT_H + 0.2, 0.01, 0.1, 0.015, C.smile, C.smile, 'f'], // Lächeln
-  ...both([0.9, -0.172, FOOT_H + 0.22, 0.06, 0.005, 0.05, C.cheek, C.cheek]), // Bäckchen
-];
+/**
+ * Hals und Kopf vorn, mit Augen (nur von vorn zu sehen), Bäckchen, Lächeln und zwei Fühlern mit runden Knöpfchen. Die
+ * Fühler wackeln in `FEEL_STEPS` Stellungen (`feel`, #298 PZ11: Schnirkel begrüßt am Morgen der Öffnung das Kind): 0 still,
+ * 1 der linke vor und der rechte zurück, 2 umgekehrt
+ */
+function head(feel: number): Part[] {
+  const lean = feel === 0 ? [0, 0] : feel === 1 ? [0.07, -0.05] : [-0.05, 0.07]; // je Seite (rechts, links)
+  const feeler = (side: 0 | 1): Part[] => {
+    const d = lean[side]!;
+    const r = side === 0 ? -0.1 : 0.06;
+    const rk = side === 0 ? -0.115 : 0.045;
+    return [
+      [0.82 + d / 2, r, FOOT_H + 0.44, 0.04, 0.04, 0.24, ...C.feeler],
+      [0.805 + d, rk, FOOT_H + 0.66, 0.07, 0.07, 0.07, ...C.feeler],
+    ];
+  };
+  return [
+    [0.68, -0.15, FOOT_H, 0.22, 0.3, 0.2, ...C.foot], // Hals
+    [0.72, -0.17, FOOT_H + 0.16, 0.26, 0.34, 0.24, ...C.foot], // Kopf
+    [0.76, -0.13, FOOT_H + 0.4, 0.18, 0.26, 0.05, ...C.foot], // runde Stirn
+    ...feeler(0), // zwei Fühler mit runden Knöpfchen
+    ...feeler(1),
+    ...both([0.98, -0.1, FOOT_H + 0.26, 0.01, 0.07, 0.08, C.eye, C.eye, 'f']), // große Augen
+    ...both([1.0, -0.072, FOOT_H + 0.31, 0.005, 0.025, 0.025, '#ffffff', '#ffffff', 'f']), // Lichtpunkte in den Augen
+    [0.98, -0.05, FOOT_H + 0.2, 0.01, 0.1, 0.015, C.smile, C.smile, 'f'], // Lächeln
+    ...both([0.9, -0.172, FOOT_H + 0.22, 0.06, 0.005, 0.05, C.cheek, C.cheek]), // Bäckchen
+  ];
+}
+/** So viele Stellungen haben ihre Fühler beim Wackeln */
+export const FEEL_STEPS = 3;
 
 /** Das Haus aus rosa Kristall auf dem Rücken: rund gestuft, mit Facetten und einer hellen Windung (`coil`) an jeder Seite */
 function house(lit: boolean): Part[] {
@@ -206,23 +235,107 @@ const FIGURE: readonly Part[] = figureParts(LOOK)
  */
 export const SCHNIRKEL_SPARE = { f: HOUSE_F, r: 0, z: HOUSE_TOP, scale: 0.5 } as const;
 
-/** Wie Schnirkel gerade aussieht: Stellung der Welle (`wave`, 0 … `WAVE_STEPS` − 1), glimmendes Haus, Kind, Goldsaum */
-export type SchnirkelLook = { wave?: number; lit?: boolean; rider?: boolean; gold?: boolean };
+/**
+ * Wie Schnirkel gerade aussieht: Stellung der Welle (`wave`, 0 … `WAVE_STEPS` − 1), glimmendes Haus, Kind, Goldsaum; seit
+ * PZ11 die Fühler (`feel`, 0 … `FEEL_STEPS` − 1) und ins Haus zurückgezogen (`tucked`)
+ */
+export type SchnirkelLook = {
+  wave?: number;
+  lit?: boolean;
+  rider?: boolean;
+  gold?: boolean;
+  feel?: number;
+  tucked?: boolean;
+};
 
-/** Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Stellung, dann die Schalter */
-export const schnirkelKey = (k: SchnirkelLook): string => `${k.wave ?? 0}:${+!!k.lit}${+!!k.rider}${+!!k.gold}`;
+/**
+ * Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Stellung, dann die Schalter; Fühler und Rückzug (PZ11)
+ * nur, wenn gesetzt (sonst wie in PZ10, der Goldsaum zuletzt)
+ */
+export const schnirkelKey = (k: SchnirkelLook): string =>
+  `${k.wave ?? 0}:${+!!k.lit}${+!!k.rider}${+!!k.gold}${k.feel || k.tucked ? `:${k.feel ?? 0}${+!!k.tucked}` : ''}`;
+
+/** Schnirkel allein, ohne Wägelchen: Fuß, Kopf (zurückgezogen keiner) und Haus */
+const snail = (k: SchnirkelLook): Part[] => {
+  const w = (((k.wave ?? 0) % WAVE_STEPS) + WAVE_STEPS) % WAVE_STEPS;
+  const f = (((k.feel ?? 0) % FEEL_STEPS) + FEEL_STEPS) % FEEL_STEPS;
+  return [...dress([...foot(w, !!k.tucked), ...(k.tucked ? [] : head(f))], SCHNIRKEL_DRESS), ...house(!!k.lit)];
+};
 
 /** Schnirkel mit dem Blattwägelchen in diesem Aussehen */
-export const schnirkelParts = (k: SchnirkelLook): Part[] => {
-  const w = (((k.wave ?? 0) % WAVE_STEPS) + WAVE_STEPS) % WAVE_STEPS;
-  return [
-    ...dress([...foot(w), ...HEAD], SCHNIRKEL_DRESS),
-    ...house(!!k.lit),
-    ...dress(WHEELS, SCHNIRKEL_DRESS),
-    ...leaf(!!k.gold),
-    ...PENNANT,
-    ...(k.rider ? FIGURE : []),
+export const schnirkelParts = (k: SchnirkelLook): Part[] => [
+  ...snail(k),
+  ...dress(WHEELS, SCHNIRKEL_DRESS),
+  ...leaf(!!k.gold),
+  ...PENNANT,
+  ...(k.rider ? FIGURE : []),
+];
+
+/** Teile um `k` vergrößert (vorn, quer und Höhe; Farben bleiben) */
+const scaled = (parts: readonly Part[], k: number): Part[] =>
+  parts.map(([f, r, z, l, w, h, ...rest]): Part => [f * k, r * k, z * k, l * k, w * k, h * k, ...rest]);
+/** Teile um `df` nach vorn verschoben */
+const shifted = (parts: readonly Part[], df: number): Part[] => parts.map(([f, ...rest]): Part => [f + df, ...rest]);
+
+/**
+ * Schnirkel als Wesen (#298 PZ11), ohne Wägelchen, um die Mitte ihres Fußes: das Modell der Art `schnirkel` (sie trägt
+ * die Steine einer abgebauten Plattform, `CARRIER`) und ihr Umriss in „Noch nicht“ am Pilztor (Grundform)
+ */
+export const SCHNIRKEL_UP: readonly Part[] = shifted(snail({}), -(FOOT_B + FOOT_F) / 2);
+
+/**
+ * Die kleine Schnecke der Nacht (#298 PZ11, Konzept: „Auf der Decke sitzt eine kleine Kristallschnecke mit rosa
+ * glimmendem Haus“): Schnirkel in klein, das Haus glimmt (`halo`), so groß, dass sie auf der Decke gut zu sehen ist
+ */
+export const NACHTSCHNECKE_SCALE = 0.42;
+export const NACHTSCHNECKE: readonly Part[] = scaled(
+  shifted(snail({ lit: true }), -(FOOT_B + FOOT_F) / 2),
+  NACHTSCHNECKE_SCALE,
+);
+
+/** Farben am Pilztor im Ritual (#298 PZ11): Sporen wie Seifenblasen, das Licht in den Fühlern; Rosa und Weiß, kein Gold */
+export const RITUAL_COLORS = {
+  spore: ['#efe6ff', '#fbf7ff'], // Sporen: hell, fast weiß mit einem Hauch Lila
+  sporeRim: ['#d9c8f6', '#e8dcfb'],
+  light: ['#f6c2db', '#fde6f1'], // Licht der Fühler: die helle Windung des Hauses
+  rim: ['#b9d0ff', '#dfe9ff'], // der Rand des Pilzhuts leuchtet hell, wenn das Kind darauf tritt
+} as const;
+
+/** Eine Spore, die langsam aufsteigt wie eine Seifenblase (Größe `size` 0 … 1): rund, hell, mit Glanz */
+export const sporeParts = (size: number): Part[] => {
+  const a = 0.05 + 0.05 * size;
+  const [s, t] = RITUAL_COLORS.spore;
+  return dress(
+    [
+      [-a / 2, -a / 2, 0, a, a, a, s, t],
+      [-a / 3, -a / 2 - 0.004, a / 4, (2 * a) / 3, a + 0.008, a / 2, ...RITUAL_COLORS.sporeRim],
+    ],
+    { [s]: { halo: true } },
+  );
+};
+
+/** Ein Lichtpunkt, der aus Schnirkels Fühlern zu den Ranken läuft (rosa wie die Windung, leuchtet aus sich) */
+export const FUEHLER_LICHT: readonly Part[] = dress([[-0.06, -0.06, 0, 0.12, 0.12, 0.12, ...RITUAL_COLORS.light]], {
+  [RITUAL_COLORS.light[0]]: { halo: true },
+});
+
+/**
+ * Ein Ring flach um den blauen Pilzhut (die Torplatte: 3 Felder längs der Torfront, 1 Feld tief), aus vier Leisten ganz
+ * außerhalb der Platte, längs (vorn) entlang der Torfront: golden, solange das Kind darauf treten kann (Aktion), danach
+ * hell leuchtend (`lit`), solange es darauf steht
+ */
+export const HUT_HALF = [1.5, 0.5] as const;
+export const hutRing = (lit: boolean): Part[] => {
+  const [s, t]: readonly [string, string] = lit ? RITUAL_COLORS.rim : [GOLD.side, GOLD.top];
+  const [lf, lr] = HUT_HALF;
+  const [i, o] = [0.05, 0.13]; // Abstand innen und außen vom Rand der Platte
+  const ring: Part[] = [
+    [-lf - i, -lr - o, 0, 2 * (lf + i), o - i, 0.02, s, t],
+    [-lf - i, lr + i, 0, 2 * (lf + i), o - i, 0.02, s, t],
+    [-lf - o, -lr - i, 0, o - i, 2 * (lr + i), 0.02, s, t],
+    [lf + i, -lr - i, 0, o - i, 2 * (lr + i), 0.02, s, t],
   ];
+  return lit ? dress(ring, { [s]: { halo: true } }) : ring;
 };
 
 /** Halteplatz: ein großes, flaches Blatt mit Mittelader und Seitenadern, flach unter Schnirkel (an beiden Halten) */

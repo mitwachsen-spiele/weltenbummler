@@ -562,6 +562,35 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(late.packs.wasser).toEqual({ otter: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
     expect(devProgress(['wasser'], '?entwickler=wasser', given)).toBe(given); // ohne `&otter=1` nichts
   });
+
+  it('`?entwickler=pilze&schnecke=1` (#298 PZ11): holt alle Welten davor und die Fahr-Engine, Bett aus `&bett=` (alle acht)', () => {
+    expect(glimpse('?entwickler=pilze&schnecke=1', PACK_IDS)).toEqual({
+      packs: ['pilze', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'],
+      home: 'lichtung',
+    });
+    for (const bett of ['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand', 'wasser'] as const)
+      expect(glimpse(`?entwickler=pilze&schnecke=1&bett=${bett}`, PACK_IDS).home).toBe(bett);
+    expect(glimpse('?entwickler=pilze&schnecke=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=pilze', PACK_IDS).home).toBe('pilze'); // ohne: im Pilzbett
+    expect(glimpse('?entwickler=wasser&schnecke=1', PACK_IDS).packs).toEqual(['wasser']); // nur mit dem Pilzwald
+  });
+
+  it('spielt Schnirkel vor: alle Tore vor dem Pilzwald offen, alle Arten samt Wasserwelt getroffen, fällig am Bett; `&abend=1` im Haus', () => {
+    const p = devProgress(
+      ['pilze', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'],
+      '?entwickler=pilze&schnecke=1&bett=wasser',
+      given,
+    );
+    expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser']);
+    const all = REGIONS.filter((x) => x.id !== 'pilze').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.met.some((id) => id.startsWith('pilze:'))).toBe(false); // Arten des Pilzwalds zählen für sie nie mit
+    expect(p.packs.wasser).toEqual({ otter: { stage: 'offen' } });
+    expect(p.packs.pilze).toEqual({ bote: { stage: 'faellig' }, bett: 'wasser' });
+    const late = devProgress(['pilze'], '?entwickler=pilze&schnecke=1&abend=1', given);
+    expect(late.packs.pilze).toEqual({ bote: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
+    expect(devProgress(['pilze'], '?entwickler=pilze', given)).toBe(given); // ohne `&schnecke=1` nichts
+  });
 });
 
 describe('Test-Gang der Pyramide (#234 P0)', () => {

@@ -91,6 +91,10 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
   },
   pilze: {
     title: 'Tor zum Pilzwald',
-    text: 'Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Dort wohnen Schnecken, die ihr Haus immer mitnehmen und überhaupt keine Eile haben. Das Tor ist noch zu. Aber die Schnecken sagen, sie warten gern.',
+    text: 'Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Dort wohnen Schnecken, die ihr Haus immer mitnehmen und überhaupt keine Eile haben. Eine heißt Schnirkel. Das Tor ist noch zu. Aber Schnirkel sagt, sie wartet gern.',
+  },
+  'pilze-offen': {
+    title: 'Am offenen Pilztor',
+    text: 'Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Jetzt ist das Tor offen. Du bist auf den blauen Pilzhut getreten, und Schnirkel hat mit ihren Fühlern die Ranken aufgerollt. Sie hat gern auf dich gewartet. Jetzt fährt sie dich im Blattwägelchen bis an dein Bett unter dem großen Schirmpilz.',
   },
 };

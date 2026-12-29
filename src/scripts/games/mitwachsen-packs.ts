@@ -15,6 +15,7 @@ import {
   insideWanted,
   lavaWanted,
   needsPack,
+  pilzeWanted,
   sandWanted,
   wasserWanted,
   waldWanted,
@@ -35,7 +36,7 @@ import { beyondRing } from './mitwachsen-world';
 /**
  * Auslöser der späten Welten: Ihr Paket kommt schon vor dem Tor, sobald ihr Bote kommen kann (Glitzi `wolkenWanted`,
  * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9; die Erdmännchen `sandWanted`, #217 Aufgabe 10;
- * die Otter `wasserWanted`, #235 W11).
+ * die Otter `wasserWanted`, #235 W11; Schnirkel `pilzeWanted`, #298 PZ11).
  * Die Pyramide von innen (#234 P11, freigeschaltet am 26.12.2026): ab Stufe 4 mit offenem Sandtor (`insideWanted`)
  */
 const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
@@ -44,6 +45,7 @@ const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
   wald: waldWanted,
   sand: sandWanted,
   wasser: wasserWanted,
+  pilze: pilzeWanted,
   pyramide: (need) => insideWanted('pyramide', need),
 };
 
@@ -103,7 +105,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // `?entwickler=wald&innen=1`
   biberbau: () => import('./worlds/biberbau').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // `WASSER_LIVE` (#235, seit W12 an); schon vor dem Tor, wenn die Otter kommen können (`wasserWanted`, W11)
-  pilze: () => import('./worlds/pilze').then((m) => m.pack), // hinter `PILZ_LIVE` (#298, aus bis PZ15): bis PZ11 nur per Entwickler-Schalter
+  pilze: () => import('./worlds/pilze').then((m) => m.pack), // hinter `PILZ_LIVE` (#298, aus bis PZ15); schon vor dem Tor, wenn Schnirkel kommen kann (`pilzeWanted`, PZ11)
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

@@ -98,7 +98,7 @@ export type TorSpec = {
   readonly straight?: number;
   /**
    * Wo es vor seinem Tor nicht hält (#235 W11, das Muschelboot: im Schatten des Muscheltors, `shaded` in
-   * worlds/wasser/mitwachsen-muscheltor-schatten.ts; dort wartet das Kind mit den Ottern, das Bild muss es zeigen). Liegt
+   * mitwachsen-gate-shade.ts; dort wartet das Kind mit den Ottern, das Bild muss es zeigen). Liegt
    * das Feld des Halts einer Reihe darin, hält es auf derselben Spur weiter draußen, in der ersten Reihe davor, die nicht
    * darin liegt (höchstens `HOLD_FAR` Reihen vor der Tür). Geht so keine Spur, die Reihen wie ohne, und es hält auf dem
    * Weg dorthin am letzten Feld davor, das nicht darin liegt (`backOf`, höchstens `HOLD_BACK` Felder davor)

@@ -10,6 +10,10 @@
 // (`SPUR`, nur unterwegs und nicht bei reduzierter Bewegung; kein Gold). Am Halt steht sie in der Richtung der nächsten
 // Fahrt; nach dem Ankommen dreht sie sich in `TURN_TICKS` Takten auf der Stelle dorthin. Abends glimmt ihr Haus
 // (`RideAt.evening`).
+// Seit PZ11 (Öffnung, Bild der kleinen Schnecke und des Rituals in mitwachsen-schnirkel-bote-look.ts): Auf der Fahrt der
+// Öffnung gibt es keine Halteplätze; am Morgen wackelt sie mit den Fühlern (`feelAt`), zur „ins Bett“-Zeit hat sie sich
+// ins Haus zurückgezogen (`tucked`), und solange das Kind auf dem blauen Pilzhut steht, sitzt es nicht im Wägelchen
+// (`kindOut`).
 // Töne (Konzept: ruhig, „nichts im Takt“): einmal beim Anfahren ein weiches „blubb“ C5 → E5, beim Ankommen ein
 // einzelnes D5, sonst ein leises Blubb beim Anstoßen; unterwegs still. „Gute Nacht“: Steht sie in Sichtweite des
 // Lichtungsbetts, klingt das D5 ganz leise.
@@ -43,7 +47,9 @@ import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { SCHNIRKEL, SCHNIRKEL_SPEC } from './mitwachsen-schnirkel';
-import { schnirkel } from './mitwachsen-schnirkel-fahrt';
+import { feelAt } from './mitwachsen-schnirkel-bote';
+import { kindOut } from './mitwachsen-schnirkel-bote-look';
+import { schnirkel, torAsleep, torOn } from './mitwachsen-schnirkel-fahrt';
 
 /** Kennung von Schnirkel samt Wägelchen, in dem die Figur sitzt (`ride:` trifft das Antippen) */
 export const SCHNIRKEL_ID = `ride:${SCHNIRKEL}`;
@@ -138,14 +144,22 @@ export function schnirkelBodies(state: State, world: World, at: RideAt): readonl
   const b = r && bendFor(r);
   if (!r || !b) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const out = pads(r, h);
+  const out = torOn(state) ? [] : pads(r, h); // die Fahrt der Öffnung hat keine Halteplätze (PZ11)
   const pose = pendelPose(POSE, state, world, r, b, h, at);
   if (!pose) return out;
   const ride = own(state);
   const dusk = (at.evening ?? 0) >= DUSK;
   const gold = !ride && !state.ride && !ridden(state.packs, SCHNIRKEL) && !state.dozing?.includes(SCHNIRKEL);
   const perch = !!ride && state.animals.some((a) => a.aboard); // Glitzi sitzt oben auf dem Haus
-  const look = model({ wave: waveAt(pose.done), lit: dusk && !!at.lit, rider: !!ride, gold });
+  const seated = !!ride && !kindOut(state, at.frac, at.reduced); // auf dem Pilzhut sitzt es nicht darin (PZ11)
+  const look = model({
+    wave: waveAt(pose.done),
+    lit: dusk && !!at.lit,
+    rider: seated,
+    gold,
+    feel: feelAt(state, at.reduced), // am Morgen der Öffnung wackelt sie mit den Fühlern (PZ11)
+    tucked: !ride && torAsleep(state), // zur „ins Bett“-Zeit ins Haus zurückgezogen (PZ11)
+  });
   out.push(...spurOf(b, pose, h, heightOf(r, h)), {
     id: SCHNIRKEL_ID,
     key: look.key,
@@ -155,7 +169,7 @@ export function schnirkelBodies(state: State, world: World, at: RideAt): readonl
     dir: pose.dir,
     yaw: pose.yaw,
     parts: look.parts,
-    ...(ride && { seat: true as const }),
+    ...(seated && { seat: true as const }),
     ...(perch && { spare: SCHNIRKEL_SPARE }),
   });
   return out;

@@ -36,6 +36,8 @@ import {
 } from './mitwachsen-hutrutsche-look';
 import { schnirkelBodies, schnirkelFx, schnirkelGoodNight } from './mitwachsen-schnirkel-look';
 import { KARUSSELL_DECOS, karussellBodies, karussellBoxes, karussellFx } from './mitwachsen-karussell-look';
+import { boteBodies, boteFx, lacks } from './mitwachsen-schnirkel-bote-look';
+import { pilzAjar } from './mitwachsen-pilz-ritual';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -78,6 +80,10 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...hutrutscheBodies(state, world, at), // das Blatt der Hutrutsche mit Kind und Glitzi (PZ8)
     ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
     ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
+    ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
+  heraldFx: (e) => boteFx(e), // die kleine Schnecke, Schnirkels „blubb“, das „pomf“ und die Melodie (PZ11)
+  ajar: (state, reduced) => pilzAjar(state, reduced), // das Pilztor im Ritual (PZ11)
+  lacks, // „Noch nicht“ am Pilztor: eine Art, sonst Schnirkel (PZ11)
 });

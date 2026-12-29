@@ -141,9 +141,11 @@ describe('Schalter PILZ_LIVE (PZ0)', () => {
     expect(roomOf(pilze)).toEqual(PILZE_ROOM);
   });
 
-  it('das Pilztor geht nie auf, auch mit dem Blick hinein (Schlüssel erst mit PZ11)', () => {
+  it('das Pilztor geht ohne Schalter nie auf; mit dem Blick hinein öffnet es Schnirkel nach der Wasserwelt (PZ11)', () => {
     expect(GATES.find((g) => g.id === 'pilze')?.opens).toBe('never');
     tryLive('pilze');
+    expect(GATES.find((g) => g.id === 'pilze')?.opens).toEqual({ key: 'schnirkel', after: 'wasser' });
+    tryLive('pilze', false);
     expect(GATES.find((g) => g.id === 'pilze')?.opens).toBe('never');
   });
 });

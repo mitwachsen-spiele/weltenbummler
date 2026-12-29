@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell) und PZ10 (Schnirkel und Blattwägelchen) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen) und PZ11 (Öffnen) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -41,7 +41,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ8 | Hutrutsche (**gebaut**, unten) | vom Weltenpilz ins Moospolster | PZ5 |
 | PZ9 | Pilzkarussell (**gebaut**, unten) | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
 | PZ10 | Schnirkel und Blattwägelchen (**gebaut**, unten) | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
-| PZ11 | Öffnen | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
+| PZ11 | Öffnen (**gebaut**, unten) | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
 | PZ12 | Tag, Abend, Nacht | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
 | PZ13 | Das Besondere | Rückblick auf dem Weltenpilz, Fest auf der Lichtung mit Boten, Wimpelkette, Reise-Geschichte; Messung Ladezeit und Bildrate | PZ5, PZ11, PZ12 |
 | PZ14 | Review der ganzen Welt | mit Bildern (2D und 3D), Nachbesserungen | alle davor |
@@ -143,7 +143,7 @@ Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der
 Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`PILZE` in `src/data/games/worlds/pilze/mitwachsen-pilze.ts`), das Tor im Süden, die Mitte der Fläche bei (0, −1). Der Bau steht in `src/scripts/games/worlds/pilze/mitwachsen-pilze.ts`, angelehnt an Skizze 5 des Plans („Plan von oben“).
 
 - **Fläche:** Ellipse 32 × 37 (aus PZ0), die hinteren Ecken abgeschnitten wie in Wüste und Wasserwelt, um die Lage des Betts: |quer + 5| + (Norden − Mitte) ≤ 46 (`PILZE.corner`). Weiter lägen Felder über 80 Schritte vom Bett. Was abgeschnitten ist, wird Pilzwall; ringsum der **Pilzwall** (`pilzwall`, fest, Gegend `border`), bis PZ2 ein Platzhalter.
-- **Vorplatz** zwischen Mündung und Ringweg: links des Hauptwegs das **Pilzbett** bei (−5, −32) (seit PZ3 unter dem Schirmpilz, mit Hut- und Schalentrog, `HOMES.pilze`), rechts **Schnirkels Halt** (Platz `halt` um (6, −31), PZ10), am Hauptweg gleich hinter der Mündung der Platz des **Klangsteins** des Pilztors (4, −35; PZ11). Unten links und rechts die zwei Plätze der **Walderdbeeren** (seit PZ3 je drei Erdbeerbüsche).
+- **Vorplatz** zwischen Mündung und Ringweg: links des Hauptwegs das **Pilzbett** bei (−5, −32) (seit PZ3 unter dem Schirmpilz, mit Hut- und Schalentrog, `HOMES.pilze`), rechts **Schnirkels Halt** (Platz `halt` um (6, −31), PZ10), am Hauptweg der Platz des **Klangsteins** des Pilztors (bis PZ10 (4, −35) gleich hinter der Mündung, seit PZ11 links am Hauptweg bei (−2, −25), siehe „PZ11: Öffnen“). Unten links und rechts die zwei Plätze der **Walderdbeeren** (seit PZ3 je drei Erdbeerbüsche).
 - **Hauptweg** aus Erdpfad (`path`), zwei Felder breit (quer 0 und 1), von der Mündung über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes (Reihe −7); dort der Platz der **Hutklappe** (X7).
 - **Ringweg** aus Erdpfad um die Mitte: zwischen den Ellipsen 18 × 20 und 20 × 22 um (0, 2), zwei Felder breit, ein geschlossener Ring (252 Felder). Wer von der Mitte zum Pilzwall läuft, kreuzt ihn (Test).
 - **Mitte:** der **Stiel des Weltenpilzes** (Kreis mit Halbmesser 2,5 um (0, 2), 21 Felder, fest; bis PZ5 ein heller Block), ringsum Moos im Platz `mitte` (Halbmesser 7) für die Rampe. Seit PZ5 stehen dort Hut und Rampe (Abschnitt „PZ5: Weltenpilz“); der Stiel ist kein eigenes Feld mehr, er trägt den Hut.
@@ -760,8 +760,65 @@ Welt-Paket Pilze 108,0 KB (PZ8: 74,3 KB) über der Grenze 81,7 KB, nach der Rege
 
 - Mit Jonas ausprobieren, ob ihm das Tempo und der Halt am Vorplatz gefallen.
 - Die engen Stellen hinter dem Pilztor (6 von 100 Seeds unter 1,5 Felder) liegen auf der Lichtung; weiter wird es nur, wenn dort etwas rückt, und das darf die Lichtung nicht. Am deutlichsten Seed 24: Schnirkel kriecht dort eine Minute lang durch einen Streifen Schilf zwischen Teich und Felsen (Messung oben). Ob das so bleiben darf oder ob sie in solchen Welten zur Not anders fährt (etwa immer auch über Schilf, oder ein Teich hinter dem Pilztor rückt beim Bau), entscheidet der Vater.
-- Schnirkel am Bett, Nachtschnecke und die Fahrt der Öffnung von allen acht Bett-Arten (PZ11).
+- Schnirkel am Bett, Nachtschnecke und die Fahrt der Öffnung von allen acht Bett-Arten (PZ11, gebaut).
 
 ### Tests
 
 `worlds/pilze/mitwachsen-schnirkel.test.ts` (Eintrag, Farben, Halte und Strecke je Seed samt Glitzerspur, nichts rückt, fahren hin und zurück, Bild, Töne), `mitwachsen-schnirkel-lichtung.test.ts` (Plätze von Traktor, Segler und Muschelboot), der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ (`test-bogen-guard.ts`, Fahrt `schnirkel`; in den engsten Seeds `mitwachsen-bogen-guard-schnirkel.test.ts`), `e2e/smoke.spec.ts` („Spiel: Schnirkel gleitet vom Vorplatz auf die Lichtung und zurück …“), angepasst `mitwachsen-dev.test.ts` (`&tor=1`), `mitwachsen-abbau.test.ts`, `mitwachsen-muschelboot-lichtung.test.ts` (Reihenfolge), `mitwachsen-pilze-tiere.test.ts` (Ziele), `mitwachsen-hutrutsche.test.ts` und die Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`. Messung im Browser: `RIDE=schnirkel` (mit `SEED=<n>` in einer anderen Welt) in `scripts/measure-ride.ts`.
+
+## PZ11: Öffnen (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist das Pilztor zu wie bisher (`opens: 'never'`) und der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze&schnecke=1&bett=<Bett>` (Bett eines der acht: `lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald`, `sand`, `wasser`; mit `&abend=1` hat sie sich ins Haus zurückgezogen). Muster war die Öffnung der Wasserwelt (W11, docs/games/wasserwelt.md).
+
+### Gebaut
+
+- **Schlüssel** (`GATES` in `src/data/games/mitwachsen.ts`): Das Pilztor öffnet Schnirkel nach der Wasserwelt, nur mit dem Schalter (`opens` ist ein Getter: `liveOn('pilze') ? { key: 'schnirkel', after: 'wasser' } : 'never'`). `schnirkel` ist ein Wesen des Pilzwalds (`PILZE_BEINGS` in `mitwachsen-pilze.ts`, mit Ton und Gang), keine Art der Leiste. Der Platzhalter-Träger beim Abbau ist jetzt sie (`CARRIER.pilze` = `schnirkel`, vorher der Igel).
+- **Auslöser und Spielstand** (`worlds/pilze/mitwachsen-schnirkel-bote.ts`, `mitwachsen-schnirkel-save.ts` im Kern): Hat das Kind in allen erreichten Gegenden jede Art getroffen, die der Wasserwelt eingeschlossen (`OPENING.pilze`, getroffen genügt), wird sie beim nächsten Einschlafen in irgendeinem Bett fällig (`packs.pilze.bote`, `bett`; kein neues Format, auf dem gemeinsamen Spielstand der Boten `heraldSave` wie die Otter). Das Paket kommt schon vorher (`pilzeWanted` in `mitwachsen-pack.ts`).
+- **Nachtschnecke**: In dieser Nacht sitzt eine kleine Kristallschnecke mit rosa glimmendem Haus auf der Decke (`NACHTSCHNECKE`, 0,42 so groß wie Schnirkel, gleitet nach 1 s sanft vom Fußende herauf; reduziert sitzt sie gleich da). Die Taste, die weckt, tippt sie an: einmal ein ganz leises „blubb“ (gespeichert `blubbte`, nie wieder).
+- **Schnirkel am Bett**: Morgens wartet sie mit dem Blattwägelchen gleich neben genau diesem Bett (höchstens 3 Felder; am Wolkenbett am Fuß der Treppe, Glitzi fliegt das Kind hin, `schnirkelWaits` über `waitsAtFoot`), Glitzi oben auf ihrem Haus. Sie wackelt ein paar Sekunden mit den Fühlern (`feelAt`, reduziert still) und macht einmal „blubb“, wo das Kind sie sieht. Glitzi führt zu ihr mit Vorrang (`torSight`); am Bett keine Halteplätze. Zur „ins Bett“-Zeit oder am Abend vor dem Einsteigen zieht sie sich ins Haus zurück (Fuß eingezogen, `tucked`; das Fahrzeug schläft, Anstoßen gibt nur „Zzz“), am nächsten Spieltag ist sie wieder draußen (`dawnPilze`). Schläft das Kind wieder ein, wartet sie am neuen Bett.
+- **Öffnungsfahrt von allen acht Bett-Arten** (`worlds/pilze/mitwachsen-schnirkel-tor.ts`, `torOf` aus `mitwachsen-ride-tor.ts`): vom Platz am Bett aus der Welt des Betts durch ihr Tor (aus der Grotte durch den Gang, aus Wüste und Wasserwelt durch ihr Tor) über die Lichtung, gerade auf ihre Spur neben dem blauen Pilzhut (`straight` 5), Halt davor nie im Schatten des Torhauses (`avoid: shaded`; dafür ist `shaded` aus der Wasserwelt in den Kern gezogen, `mitwachsen-gate-shade.ts`, für das Muschelboot unverändert), dann durch das Pilztor bis an ihren Halt am Pilzbett. Nur hin, Tempo wie das Pendel. Beim Einsteigen werden die Hände frei. Angekommen ist der Pilzwald offen (`offen`), sie pendelt.
+- **Ritual am Pilztor** (`worlds/pilze/mitwachsen-pilz-ritual.ts`, Zustand in `State.heave` mit dem neuen Feld `hop`, nicht gespeichert): Am Halt bekommt der blaue Pilzhut (die Torplatte) ab 1,6 s einen goldenen Rand (die einzige Aktion). Ein Pfeil oder Antippen lässt das Kind aus dem Wägelchen auf den Hut hüpfen, sonst tut es das nach weiteren 2,5 s von selbst: „pomf“ (der Klang der Torplatte des Pilzwalds), der Rand leuchtet hell, Sporen steigen langsam wie Seifenblasen. Dann läuft Licht aus Schnirkels Fühlern in einem Bogen zu den Ranken (1,4 s); berührt es sie, spielt Glitzi die Melodie der Tor-Geschichte, und die Ranken rollen sich auf, wie die Öffnung des Pilztors gebaut ist (Licht läuft die Ranken entlang, sie rollen sich ein, `pilzAjar` für 2D, 3D und Postkarte, 3,5 s; reduziert springt es). Offen: gespeichert (`gate`), das Kind hüpft zurück ins Wägelchen, nach 3 s gleitet sie weiter. Weitere Pfeile auf dem Hut federn mit „pomf“ (höchstens alle 0,5 s); jede Taste, solange es nicht treten kann, lässt die Figur nur hüpfen. Kein Fehlerton, kein Falsch.
+- **Neu laden** mitten im Ritual: Das Tor ist zu, sie wartet wieder am Bett. Geladen mit offenem Tor ohne Fahrt: `offen`, sie steht an ihrem Halt am Pilzbett.
+- **„Noch nicht“** am Pilztor (`lacks`): die erste noch nicht getroffene Art, sonst Schnirkels Umriss (`outlines`, `SCHNIRKEL_UP`); vor der Wasserwelt nichts von ihr.
+- **Tor-Geschichte**: „Tor zum Pilzwald“ endet jetzt mit „Eine heißt Schnirkel. Das Tor ist noch zu. Aber Schnirkel sagt, sie wartet gern.“; neu „Am offenen Pilztor“ (`pilze-offen`) mit gleichem erstem Satz und gleicher Melodie (`PILZE_MELODY`), wortgleich in docs/games/mitwachsen.md.
+- **Entwickler**: `&schnecke=1` (mit `?entwickler=pilze`) spielt alles bis zur Wasserwelt vor (Tore offen, Otter zu Hause, alle Arten samt Wasserwelt getroffen) und Schnirkel fällig am Bett aus `&bett=`.
+
+### Töne
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Aufwachen neben der kleinen Schnecke | ganz leises „blubb“ C5, E5 (höchstens 0,018) | einmal überhaupt |
+| Morgen, wo das Kind sie sieht | „blubb“ C5, E5 (0,028) | einmal je Morgen |
+| Tritt auf den Pilzhut | „pomf“ der Torplatte des Pilzwalds und der nächste Ton ihres Motivs | je Tritt, höchstens alle 0,5 s |
+| Schnirkel berührt die Ranken | die Melodie der Tor-Geschichte (Dreieck, 0,15 so laut), ein Herz und Sporen | einmal |
+| fällig, ins Haus, Halt am Tor, Berühren | keiner | |
+
+### Gemessen
+
+- **Fahrt der Öffnung von allen acht Betten**: in der Stichprobe der Seeds (`SAMPLE_SEEDS` und Seed 24, der engste des Pendels) von jedem Bett ein Platz am Bett und eine Fahrt bis ans Pilzbett, nur an Land, über keine Torplatte, Halt vor dem Pilzhut auf der Lichtung und nie im Schatten des Torhauses (`worlds/pilze/mitwachsen-schnirkel-tor.test.ts`, im tiefen Lauf Seeds 1–20 und die engen Seeds 24, 29, 51, 83, 89). Die Fahrten vom Wolkenbett (Fuß der Treppe), aus der Grotte, der Wüste und der Wasserwelt dauern in Seed 1 jede mehr als 10 s und unter anderthalb Minuten (ohne feste Dauer).
+- **Ganzes Ritual** in Seed 7 von jedem der acht Betten über `step` mit allen Paketen wie im Spiel: ohne Taste nach 4,1 s der Tritt, 4,9 s bis das Tor offen ist, 3 s danach weiter; mit Pfeil ab 1,6 s.
+- **Pendel unverändert**: Mit dem Klangstein links am Hauptweg fährt Schnirkel wie in PZ10 (Halt, Strecke und engster Halbmesser in der Stichprobe gleich; `mitwachsen-schnirkel.test.ts` ohne Änderung grün). Am bis PZ10 frei gehaltenen Platz (4, −35) wäre ihr Halt um ein bis zwei Felder gewandert, Seed 42 mit engstem Halbmesser 2,06 statt 3,41 (Selbst entschieden, 6.).
+- **Seed-Verschiebung**: keine. Ohne Schalter ist der Abdruck derselbe; mit Schalter liegt nur der Klangstein neu im Pilzwald.
+- **Im Browser** (Seed der Bilder, `?entwickler=pilze&schnecke=1&bett=lichtung`, 2D und 3D): Nachtschnecke auf der Decke, Schnirkel am Morgen gleich unter dem Bett, Fahrt über die Lichtung bis vor das Pilztor, goldener Rand um den Hut, das Kind auf dem Hut mit hellem Rand und Sporen, Herz und Melodie, die Ranken rollen sich auf, das Tor offen, Ankunft am Pilzbett. Bilder außerhalb des Repos neben dem Worktree (`pilz-pz11-bilder/`) und auf dem Bilder-Zweig `bilder/298-pz11`.
+
+### Paketzeile
+
+Welt-Paket Pilze 136,3 KB (PZ9 und PZ10 zusammen: 115,7 KB) über der Grenze 118,8 KB, nach der Regel gemessen + 10 % = 149,9 KB (`scripts/verify-bundles.ts`). Gut 20 KB wie das Öffnen der Wasserwelt (W11, gut 26 KB): Bote, Ritual, Bild und Ton, dazu die geteilte Fahrt der Öffnung (`mitwachsen-ride-tor.ts`), die der Pilzwald jetzt mit Wüste und Wasserwelt teilt. Der Kern (index.html) bleibt bei 320,0 KB von 339,1 KB.
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Ein Tritt genügt**: Das Konzept sagt „Das Kind tritt auf den blauen Pilzhut“; anders als die vier Wellensteine gibt es nur den einen Hut, darum öffnet der erste Tritt, weitere federn nur.
+2. **Die Ranken rollen sich so auf, wie das Pilztor seit PZ0 öffnet** (Licht läuft entlang, sie rollen sich ein); die Torpilze heben ihre Hüte nicht eigens, das Tor bleibt wie gebaut.
+3. **Das Licht aus den Fühlern** ist eine Reihe kleiner rosa Lichtpunkte im Bogen vom Kopf zu den Ranken (nur Bild, kein Gold), statt Fühler, die bis ans Tor reichen.
+4. **Morgens kein Herankommen**: Schnirkel steht schon da und wackelt mit den Fühlern (das Muschelboot rollt herauf); eine Schnecke, die zwanzig Felder herankriecht, wäre zu langsam für einen Morgen.
+5. **Die kleine Schnecke** ist Schnirkel selbst klein und leuchtend (gleiche Form), nicht eine der vier Kristallschnecken der Leiste.
+6. **Der Klangstein des Pilztors steht links am Hauptweg** bei (−2, −25), nicht mehr am Platz (4, −35) gleich hinter der Mündung, den PZ1 frei hielt: Jeder Klangstein hält mit seinen Nachbarn Bodenfahrzeuge fern (`stonesNear` in `mitwachsen-ride-ground.ts`). Dort rechts vom Hauptweg zwang er Schnirkels Pendel auf einen anderen Halt und engere Bögen (Seed 42: engster Halbmesser 2,06 statt 3,41; auch (2, −36) gab in Seeds 7, 233 und 287 noch unter 2,25). Links des Hauptwegs liegt das Pilzbett; der Stein bleibt außerhalb des Zuhauses (mehr als 7 Felder vom Bett) und ändert am Pendel nichts. Das Kind kommt auf dem Weg zum Weltenpilz daran vorbei.
+
+### Offen
+
+- Mit Jonas ausprobieren, ob ihm der Hut als Ritual reicht (bei den Ottern waren es vier Steine).
+- Seed 24 (enge Stelle hinter dem Tor, PZ10) gilt auch für die Fahrt der Öffnung.
+
+### Tests
+
+`mitwachsen-schnirkel-bote.test.ts` (Schlüssel und Auslöser, Spielstand, Nacht und Morgen an allen acht Betten, Abend, neues Bett, Wolkenbett mit Glitzis Flug, Fahrt und Ritual von allen acht Betten bis ans Pilzbett, Pfeile, neu laden, „Noch nicht“, Töne und Farben, mit dem Schalter aus nichts), `worlds/pilze/mitwachsen-schnirkel-tor.test.ts` (Wegsuche von jedem Bett je Seed, Sonderfälle), `mitwachsen-pilz-live.test.ts` (Schlüssel nur mit Schalter), `mitwachsen-dev.test.ts` (`&schnecke=1`), `mitwachsen-stories.test.ts` (Tor-Geschichte).

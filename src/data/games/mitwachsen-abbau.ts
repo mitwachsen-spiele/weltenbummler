@@ -18,7 +18,8 @@ export const WAY_BACK: Readonly<Partial<Record<GateId, PortalId>>> = { eis: ICE_
 /**
  * Wer die Steine einer abgebauten Plattform wegträgt (#187 E2, Vorschlag aus dem Issue): das Tier, das die Welt geöffnet
  * hat oder sie zeigt. Eis: der Pinguin, Höhle: Tok, Lava: Pünktchen, Wald: der alte Specht, Wüste: ein Erdmännchen
- * (#217 Aufgabe 10), Wasserwelt: ein Otter (#235 W11, vorher Platzhalter Ente). Wolkenwelt: Glitzi ist der Begleiter und fliegt ohnehin neben der Figur, darum trägt ein
+ * (#217 Aufgabe 10), Wasserwelt: ein Otter (#235 W11, vorher Platzhalter Ente), Pilzwald: Schnirkel (#298 PZ11, vorher
+ * Platzhalter Igel). Wolkenwelt: Glitzi ist der Begleiter und fliegt ohnehin neben der Figur, darum trägt ein
  * Wolkenalpaka. Welten, die nie aufgehen, brauchen keins;
  * ihr Eintrag ist nur der Vollständigkeit halber da. Sein Modell bringt meist das Paket seiner Welt (`addModels`); fehlt
  * es, blendet die Plattform nur aus.
@@ -31,7 +32,7 @@ export const CARRIER: Readonly<Record<GateId, SpeciesId>> = {
   wolken: 'wolkenalpaka',
   sand: 'erdmaennchen',
   wasser: 'otter',
-  pilze: 'igel',
+  pilze: 'schnirkel',
 };
 
 /**

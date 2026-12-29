@@ -69,8 +69,13 @@
 // `PILZ_LIVE`, #298, aus bis PZ15): schaltet seinen Schalter an (`livesIn`, `tryLive`), holt sein Paket und speichert
 // nichts; seit PZ1 (Grundriss) wacht die Figur im Pilzbett am Vorplatz auf (bis PZ3 Bett, Moos und zwei Tröge), das
 // Pilztor bleibt zu (Schlüssel erst mit PZ11); mit `&tor=1` (#298 PZ10) ist es offen (`devGates`), und die Fahr-Engine
-// kommt mit: Schnecke Schnirkel mit dem Blattwägelchen pendelt zwischen Vorplatz und Lichtung. Mit `&probe=pilze` oder
-// `dicht` zeichnet sein Paket die Pilz-Probe rund um die Figur (worlds/pilze/mitwachsen-pilze-probe.ts).
+// kommt mit: Schnecke Schnirkel mit dem Blattwägelchen pendelt zwischen Vorplatz und Lichtung. Mit `&schnecke=1` (#298
+// PZ11) ist Schnirkel fällig: wie mit `?entwickler=wasser&otter=1`, dazu das Muscheltor offen (die Otter zu Hause,
+// Stufe `offen`) und jede Art auch der Wasserwelt getroffen (die Pakete aller Welten davor und die Fahr-Engine kommen
+// mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald`, `sand`,
+// `wasser`, sonst die Lichtung), daneben wartet am Morgen Schnirkel mit dem Blattwägelchen (am Wolkenbett am Fuß der
+// Treppe, Glitzi fliegt hin); mit `&abend=1` hat sie sich ins Haus zurückgezogen. Mit `&probe=pilze` oder `dicht`
+// zeichnet sein Paket die Pilz-Probe rund um die Figur (worlds/pilze/mitwachsen-pilze-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';
@@ -182,6 +187,21 @@ const otterIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null =>
   if (!own.includes('wasser') || q.get(DEV_OTTER) !== '1') return null;
   const bed = q.get(DEV_BED) as RegionId;
   return OTTER_BEDS.includes(bed) ? bed : 'lichtung';
+};
+/**
+ * Schnirkel vorspielen (`&schnecke=1`, mit `?entwickler=pilze`, #298 PZ11): wie die Otter, dazu das Muscheltor offen
+ * (die Otter zu Hause, Stufe `offen`), jede Art auch der Wasserwelt getroffen, Schnirkel fällig (`packs.pilze.bote`,
+ * Stufe `faellig`) am Bett aus `&bett=` (eines der acht Betten vor dem Pilzwald, sonst die Lichtung); die Figur wacht
+ * dort auf, daneben wartet am Morgen Schnirkel mit dem Blattwägelchen. Mit `&abend=1` hat sie sich ins Haus zurückgezogen
+ */
+export const DEV_SCHNECKE = 'schnecke';
+/** Betten, die `&bett=` mit `&schnecke=1` kennt: die aller acht Welten vor dem Pilzwald */
+const SCHNECKE_BEDS: readonly RegionId[] = [...OTTER_BEDS, 'wasser'];
+/** Bett aus `&bett=` (sonst die Lichtung), wenn Schnirkel vorgespielt wird; sonst null */
+const schneckeIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('pilze') || q.get(DEV_SCHNECKE) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return SCHNECKE_BEDS.includes(bed) ? bed : 'lichtung';
 };
 /** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */
 const PINGUIN = animalId('eis', 'pinguin');
@@ -320,6 +340,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const specht = spechtIn(own, new URLSearchParams(search));
   const erd = erdIn(own, new URLSearchParams(search));
   const otter = otterIn(own, new URLSearchParams(search));
+  const schnecke = schneckeIn(own, new URLSearchParams(search));
   const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search), ...inside])].filter((id) =>
     ids.includes(id),
   );
@@ -330,6 +351,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
   const home =
     inside[0] ??
+    schnecke ??
     otter ??
     erd ??
     specht ??
@@ -362,6 +384,7 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
     ...(erdIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'] as const) : []),
     ...(otterIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'fahrt'] as const) : []),
+    ...(schneckeIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'] as const) : []),
   ];
 }
 
@@ -495,8 +518,8 @@ function withSpecht(given: Progress, bed: RegionId, late: boolean): Progress {
 }
 
 /**
- * Die Boten der späten Welten vorspielen: den alten Specht (`&specht=1`), die Erdmännchen (`&erdmaennchen=1`) und die
- * Otter (`&otter=1`)
+ * Die Boten der späten Welten vorspielen: den alten Specht (`&specht=1`), die Erdmännchen (`&erdmaennchen=1`), die
+ * Otter (`&otter=1`) und Schnirkel (`&schnecke=1`)
  */
 function withLate(p: Progress, dev: readonly PackId[], q: URLSearchParams): Progress {
   const late = q.get(DEV_EVENING) === '1';
@@ -505,7 +528,9 @@ function withLate(p: Progress, dev: readonly PackId[], q: URLSearchParams): Prog
   const erd = erdIn(dev, q);
   const erded = erd ? withErdmaennchen(spechted, erd, late) : spechted;
   const otter = otterIn(dev, q);
-  return otter ? withOtter(erded, otter, late) : erded;
+  const ottered = otter ? withOtter(erded, otter, late) : erded;
+  const schnecke = schneckeIn(dev, q);
+  return schnecke ? withSchnecke(ottered, schnecke, late) : ottered;
 }
 
 /**
@@ -552,6 +577,30 @@ function withOtter(given: Progress, bed: RegionId, late: boolean): Progress {
       ...p.packs,
       sand: { ...record(given.packs.sand), erdmaennchen: { stage: 'offen' } },
       wasser: { ...wasser, otter, bett: bed },
+    },
+  };
+}
+
+/**
+ * Schnirkel vorspielen: wie die Otter (`withOtter`, mit Glitzi am Bett `bed`; am Bett im Pfahlhaus wie am
+ * Lichtungsbett), dazu das Muscheltor offen (die Otter zu Hause, Stufe `offen`), jede Art der Wasserwelt getroffen und
+ * Schnirkel fällig am Bett `bed` (mit `late` ins Haus zurückgezogen, `schlaeft`), außer der Spielstand ist schon weiter
+ */
+function withSchnecke(given: Progress, bed: RegionId, late: boolean): Progress {
+  const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const p = withOtter(given, bed === 'wasser' ? 'lichtung' : bed, false);
+  const wasser =
+    REGIONS.find((r) => r.id === 'wasser')?.animals.map(({ species }) => animalId('wasser', species)) ?? [];
+  const pilze = record(p.packs.pilze);
+  const bote = record(pilze.bote).stage ? pilze.bote : { stage: 'faellig', ...(late && { schlaeft: true }) };
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'wasser' as const])],
+    met: [...new Set([...p.met, ...wasser])].sort(),
+    packs: {
+      ...p.packs,
+      wasser: { ...record(given.packs.wasser), otter: { stage: 'offen' } },
+      pilze: { ...pilze, bote, bett: bed },
     },
   };
 }

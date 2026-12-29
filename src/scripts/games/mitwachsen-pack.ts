@@ -128,6 +128,18 @@ export const wasserWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<N
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.wasser);
 
 /**
+ * Kann Schnirkel kommen (#298 PZ11)? Ihr Schlüssel ist im Spiel (`keyInPlay`: nur mit dem Schalter `PILZ_LIVE` oder
+ * `?entwickler=pilze`, nach der Wasserwelt), das Pilztor ist zu und jede Art aller erreichten Gegenden getroffen, die
+ * Wasserwelt eingeschlossen (`OPENING.pilze`, „getroffen genügt“). Dann holt das Spiel das Paket des Pilzwalds schon vor
+ * seinem Tor (`Packs.want`), damit Schnirkel beim nächsten Einschlafen in jedem Bett fällig werden kann
+ * (worlds/pilze/mitwachsen-schnirkel-bote.ts)
+ */
+export const pilzeWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Need, 'garden'>>): boolean =>
+  keyInPlay('pilze', s.openGates) &&
+  !s.openGates.includes('pilze') &&
+  allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.pilze);
+
+/**
  * Auslöser eines Innenraums (#234 P11 „Freischalten“, neutral für die Geheimorte #255): Sein Paket kommt, sobald der Ort
  * freigeschaltet ist (`placeLive`: sein Schalter und der seiner Welt), die Spielstufe der Welt reicht (`minAge`, die
  * Eltern stellen sie von Hand) und das Tor seiner Welt offen ist. Mit Stufe 3 nie: Dann wird nichts geholt und die Welt

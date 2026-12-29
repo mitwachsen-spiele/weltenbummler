@@ -141,8 +141,12 @@ export const PILZE = {
     [18, -21],
     [21, -22],
   ] as readonly Spot[],
-  /** Platz des Klangsteins des Pilztors (zweite Fassung der Tor-Geschichte, PZ11): am Vorplatz gleich hinter der Mündung */
-  gateStone: [4, -35] as Spot,
+  /**
+   * Platz des Klangsteins des Pilztors (zweite Fassung der Tor-Geschichte „Am offenen Pilztor“, PZ11): am Vorplatz links
+   * am Hauptweg, gleich außerhalb des Zuhauses. Bis PZ10 frei gehalten bei (4, −35) gleich hinter der Mündung; dort hielt
+   * der Stein mit seinen Nachbarn Schnirkels Pendel von seinem Halt fern (engere Bögen), darum hier, wo kein Fahrzeug fährt
+   */
+  gateStone: [-2, -25] as Spot,
   // ——— Tiere (PZ6, worlds/pilze/mitwachsen-pilze-tiere.ts) ———
   /**
    * Lieblingsorte der acht Arten (Konzept „Tiere: 8 Arten zu je 4“, was jede Art gern tut): Das erste Tier jeder Art
