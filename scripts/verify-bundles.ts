@@ -378,7 +378,7 @@ export const RULES: Rule[] = [
       // `?entwickler=pilze&probe=…`), PZ1 der Grundriss (Vorplatz, Hauptweg und Ringweg, Stiel des Weltenpilzes,
       // Tauteich, Zonen) mit Platzhaltern im Bild, PZ2 der Pilzwall (Riesenpilze mit Moosbank, Höhe und Hutfarbe beim
       // Bau, Bild in 2D und 3D), PZ3 das Zuhause (Schirmpilz über dem Pilzbett, Hut- und Schalentrog,
-      // Erdbeerbüsche), PZ4 die Riesenpilze und kleinen Pilze der Fläche, PZ6 die Tiere (Modelle der acht Arten,
+      // Erdbeerbüsche), PZ4 die Riesenpilze und kleinen Pilze der Fläche, PZ5 der Weltenpilz (Hut, Rampe, Flecken), PZ6 die Tiere (Modelle der acht Arten,
       // Lieblingsorte, Begegnung aus dem gemeinsamen Modul `mitwachsen-meet.ts`); hinter `PILZ_LIVE`, bis PZ11 nur per
       // Entwickler-Schalter geholt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },

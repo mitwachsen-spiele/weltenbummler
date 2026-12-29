@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung) und PZ6 (Tiere) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz) und PZ6 (Tiere) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -35,7 +35,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ2 | Rand Pilzwall (**gebaut**, unten) | mit Moosbank, 2D, 3D und Kontrast | PZ1 |
 | PZ3 | Zuhause (**gebaut**, unten) | Pilzbett unter dem Schirmpilz, Tröge, Walderdbeeren, Durchsicht des Huts | PZ1 |
 | PZ4 | Pilze und Füllung (**gebaut**, unten) | Riesenpilze in drei Farben, kleine Pilze, Hüte durchsichtig über der Figur, Bildrate | PZ1 |
-| PZ5 | Weltenpilz | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
+| PZ5 | Weltenpilz (**gebaut**, unten) | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
 | PZ6 | Tiere | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
 | PZ7 | Orte, die antworten | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
 | PZ8 | Hutrutsche | vom Weltenpilz ins Moospolster | PZ5 |
@@ -146,7 +146,7 @@ Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`PILZE` in `src/data
 - **Vorplatz** zwischen Mündung und Ringweg: links des Hauptwegs das **Pilzbett** bei (−5, −32) (seit PZ3 unter dem Schirmpilz, mit Hut- und Schalentrog, `HOMES.pilze`), rechts **Schnirkels Halt** (Platz `halt` um (6, −31), PZ10), am Hauptweg gleich hinter der Mündung der Platz des **Klangsteins** des Pilztors (4, −35; PZ11). Unten links und rechts die zwei Plätze der **Walderdbeeren** (seit PZ3 je drei Erdbeerbüsche).
 - **Hauptweg** aus Erdpfad (`path`), zwei Felder breit (quer 0 und 1), von der Mündung über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes (Reihe −7); dort der Platz der **Hutklappe** (X7).
 - **Ringweg** aus Erdpfad um die Mitte: zwischen den Ellipsen 18 × 20 und 20 × 22 um (0, 2), zwei Felder breit, ein geschlossener Ring (252 Felder). Wer von der Mitte zum Pilzwall läuft, kreuzt ihn (Test).
-- **Mitte:** der **Stiel des Weltenpilzes** (Kreis mit Halbmesser 2,5 um (0, 2), 21 Felder, fest; bis PZ5 ein heller Block), ringsum Moos im Platz `mitte` (Halbmesser 7) für die Rampe.
+- **Mitte:** der **Stiel des Weltenpilzes** (Kreis mit Halbmesser 2,5 um (0, 2), 21 Felder, fest; bis PZ5 ein heller Block), ringsum Moos im Platz `mitte` (Halbmesser 7) für die Rampe. Seit PZ5 stehen dort Hut und Rampe (Abschnitt „PZ5: Weltenpilz“); der Stiel ist kein eigenes Feld mehr, er trägt den Hut.
 - **Zonen** (`PlanCell.zone`): Vorplatz, Hauptweg, Ringweg, Mitte, innen (zwischen Mitte und Ringweg), außen (zwischen Ringweg und Pilzwall). Die **Plätze** der späteren Lieferungen (`PILZE.places`, Kreise) liegen wie in der Skizze: Hüpfhutwiese links innen am Ring (PZ7), Moospolster rechts unten innen am Ring als Ende der Hutrutsche (PZ8), Pustepilzhain oben links außen (PZ7), Tanzkreis mit dem Pilzkarussell oben außen (PZ7, PZ9), dazu Mitte, Hutklappe, Halt und Walderdbeeren. Der Grundriss hält sie frei: Moos und Weg bleiben, kein Wasser und kein Pilzwall (Test).
 - **Tauteich:** Ellipse 5 × 8 um (25, 1), rechts gleich außen am Ringweg (der Ring führt an seinem Westufer entlang), eine Stufe tiefer, nie begehbar, 119 Felder. Ringsum Ufer aus Moos, auch zwischen Teich und Pilzwall: Man kommt um ihn herum.
 - **Eben:** Moos und Erdpfad auf einer Höhe, der Teich eine Stufe tiefer; keine Stufe höher als eins. Schmale Spitzen (Felder mit weniger als zwei begehbaren Nachbarn) werden Pilzwall: keine Sackgasse.
@@ -189,7 +189,7 @@ Empfehlung: 1, weil es nichts an den früheren Welten ändert und nur 4 von 900 
 
 - **Tauteich kleiner als in PZ0 gerechnet:** PZ0 rechnete grob mit 11 × 8 Halbachsen (knapp 280 Felder). So groß passt er zwischen Ringweg und Pilzwall nicht, ohne den Ring zu schneiden oder das Ufer zum Pilzwall zu verlieren; die Skizze zeigt ihn ohnehin klein (etwa 10 × 13 Felder). Gebaut: 5 × 8, 119 Felder. Der Test des Raums prüft darum nicht mehr „Fläche ohne Teich höchstens 3 500“, sondern der Grundriss zählt das Begehbare (3 432).
 - **Hauptweg zwei Felder breit, rechts der Mitte** (quer 0 und 1): So stehen die Tröge am Bett in jeder Lage des Gangs auf dem Moos und das Bett liegt nah an der Mündung (9 Schritte). Breiter oder mittig rückte das Bett eine Spalte weiter weg, und gerade hinter dem Gang wären es bis 21 Schritte statt höchstens 20.
-- **Stiel des Weltenpilzes schon in PZ1:** Er steht im Grundriss (fest), damit die Tests von Anfang an mit ihm rechnen; Rampe und Hut kommen mit PZ5 (wie der Sockel des Leuchtturms in W1).
+- **Stiel des Weltenpilzes schon in PZ1:** Er steht im Grundriss (fest), damit die Tests von Anfang an mit ihm rechnen; Rampe und Hut kommen mit PZ5 (wie der Sockel des Leuchtturms in W1). Mit PZ5 wurden seine Felder Felder des Huts (oben begehbar, Höhe 5).
 - **Hutklappe weiter vom Bett als in der Skizze:** Die Skizze („Hinein“ im Lichternetz) legt die Hutklappe an die Seite des Pilzbetts, etwa 15 Schritte vom Bett. Hier liegt sie am Fuß des Weltenpilzes (Platz `hutklappe`, quer 0, nach Norden −6), gemessen 30 Schritte zu Fuß von neben dem Bett (Test des Grundrisses), denn der Weltenpilz steht in der Mitte und das Bett gleich an der Mündung. X7 (Lichternetz, „Tür von jedem Bett nah“) nimmt die 30 Schritte hin oder rückt die Klappe an die Seite der Rampe, die zum Vorplatz zeigt.
 - **Zonen als Feld-Merkmal** (`zone`) statt eigener Flächen: Vorplatz, Hauptweg, Ringweg, Mitte, innen und außen ergeben sich aus Ringweg und Mitte; die späteren Lieferungen legen ihre Dinge in die Plätze (`place`).
 
@@ -388,6 +388,67 @@ Welt-Paket Pilze 20,7 KB (21 171 Bytes; PZ3: 16,1 KB), über der Grenze 17,8 KB,
 ### Tests
 
 `worlds/pilze/mitwachsen-pilze-riesen.test.ts` (Grundriss: Dichte wie die Probe, ringsum freies Moos, keiner ums Pilzbett, Abstand, drei Größen und Hutfarben nach Gegend, Farben je Zone: rot an der Hüpfhutwiese, blau am Tauteich, orange am Tanzkreis; kleine Pilze sparsam, nie auf dem Vorplatz, am Fuß dichter und in der Farbe des Riesenpilzes, nie neben einem Busch; Bild: die Figur passt unter jeden Hut, drei Lagen, alles am Hut `see`, nur die Knolle fest, Schatten nur von Stiel und Knolle, Tupfen nur auf roten Hüten und sichtbar, kein Gold, Fliegenpilzrot nur auf roten Hüten, kleine Pilze flach im Feld; 2D und 3D dieselben Quader, Karte; gebaut Seeds 1, 2, 309: fest mit Größe und Farbe, die Hutfarbe jedes Riesenpilzes der Welt ist die seiner Lage im Grundriss (`hutAt`, übersteht die Drehung in die Welt), kleine Pilze begehbar auf freiem Moos, in 2D verdeckt Festes die Figur unter und hinter jedem Riesenpilz höchstens zu einem Viertel und jeder Hut über ihr scheint durch, in 3D sieht die Kamera durch Hut und Stiel, Hülle der Hüte), `worlds/pilze/mitwachsen-pilze.test.ts` (Wohnplätze dürfen kleine Pilze tragen), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D: Riesenpilz und kleine Pilze im Bild, gegen den Stiel bleibt die Figur stehen). Bilder (2D und 3D vom Stand des Commits, Seed 1, am Bett, am Vorplatz, unter einem Hut, hinter einem Hut, in der Mitte und an den drei Zonen des Grundrisses: Hüpfhutwiese, Tauteich, Tanzkreis) liegen außerhalb des Repos neben dem Worktree (`pilz-pz4-bilder/`).
+
+## PZ5: Weltenpilz (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`, Abdrücke unverändert). Zu sehen mit `?entwickler=pilze`: In der Mitte steht der Weltenpilz, eine Rampe aus Erdpfad führt außen um den Stiel hinauf auf den Hut, auf dem acht matte Flecken liegen (Konzept „Pilzwelt öffnen“ Nr. 3 und Skizze 3). Noch ohne Rückblick: Die Flecken leuchten erst mit PZ13. Muster: die Sandberge der Wüste (Höhe im Gelände, Säule nur bis zum Fuß, `Cell.swell`) und die Hüte der Riesenpilze aus PZ4 (Bild, Durchscheinen).
+
+### Gebaut
+
+- **Hut** (`weltenpilzAt` in `worlds/pilze/mitwachsen-pilze.ts`, Maße `PILZE.weltenpilz`): rund um die Mitte (0, 2), Halbmesser 4,5, 69 Felder, eben auf Höhe 5 (vier Stufen über dem Moos), die Kuppe 3 × 3 eine Stufe höher (6). Die Felder des Stiels aus PZ1 sind jetzt Felder des Huts: Man steht nie unter ihm, oben läuft man. In der Welt Deko `weltenpilz`, nicht fest, mit `Cell.swell` = Höhe des Mooses: Der Kern zeichnet die Säule nur bis zum Moos, Stiel und Hut zeichnet das Paket (`swell` wie die Dünen der Wüste).
+- **Rampe** (Art `rampe` im Grundriss, in der Welt Erdpfad `path`): zwei Felder breit (Halbmesser 4,5 bis 6,5), 52 Felder, vom Fuß im Südwesten über Süden, gerade vor dem Ende des Hauptwegs (3 Schritte), über Osten und Norden bis Nordwesten; drei gleich lange Stücke (je 90°) auf Höhe 2, 3 und 4, vom obersten tritt man auf den Hut. Im Westen liegt der Hut frei über dem Moos; dort sieht man den Stiel. Keine Stufe höher als eins.
+- **Kante** (`kanteBump` in `worlds/pilze/mitwachsen-weltenpilz.ts`, Regel `rules.bump` des Pakets): Hinab geht es sonst überall; im Pilzwald höchstens eine Stufe. Am Rand des Huts und der Rampe bleibt die Figur stehen und stößt sanft an (`bump`, der weiche Ton des Kerns). So fällt das Kind nie vom Hut, und jeder Weg hinab ist die Rampe. Vom Moos auf den Hut geht es ohnehin nicht (vier Stufen).
+- **Acht Flecken** (`PILZE.weltenpilz.flecken`, in der Welt `Cell.note` 0–7): einer je Welt in der Reihenfolge der Reise (`FLECKEN`: Eis, Grotte, Wolken, Lava, Wald, Wüste, Wasser, Pilzwald), gegen den Uhrzeiger alle 45° ab dem Fuß der Rampe; die ersten sieben liegen neben der Rampe, der letzte, der Pilzwald, über dem freien Westen. Matt: die Farbe ihrer Welt (die Blumen der Welten, `MEADOW_FLOWERS`) zur Hälfte im Lila des Huts (`fleckTone`). Flach, mit abgeschnittenen Ecken.
+- **Bild** (`weltenpilzBoxes` in `worlds/pilze/mitwachsen-weltenpilz-look.ts`, gleich in 2D und 3D, je Feld des Huts nur in seinem eigenen Feld): Knolle, heller Stiel (Muster `haar` wie die Stiele) mit einem cremeweißen Ring auf halber Höhe, darüber cremeweiße Lamellen, der Hut in Lila (`PILZE_COLORS.weltenpilz`) mit Decke obenauf, über der Kuppe die hellere Kuppe, die Flecken. Rund, weil jedes Feld nur die Viertel-Stücke zeichnet, deren Mitte im Kreis liegt (`disc`); unter dem Rand des Huts Luft. Alles `see` wie an den Hüten der Riesenpilze. Nur der Stiel wirft in 3D Schatten. Kein Gold, kein Rot.
+- **Mitte für das Paket** (`weltenpilzOf`): die Felder des Huts und ihre Mitte in der Welt, je Welt einmal gesucht (rund um das Pilzbett); daraus rechnet das Bild in jeder Lage des Tors.
+- Karte: Hut in hellem Lila (`PILZE_MAP.hut`), die Rampe als Erdpfad. Kern: nur der Typ des Ereignisses `bump` für Regeln der Pakete (`mitwachsen-pack-types.ts`) und Kommentare; keine neue Deko-Art (`weltenpilz` gab es seit PZ1).
+- Der Platzhalter aus PZ1 (`mitwachsen-pilze-look.ts`) ist weg.
+
+### Töne
+
+Keine neuen. An der Kante der weiche Ton des Anstoßens aus dem Kern, wie an jedem festen Ding.
+
+### Gemessen
+
+| Was | Wert |
+| --- | --- |
+| Hut, Rampe | 69 Felder (davon 9 Kuppe), 52 Felder (17, 17, 18 je Stufe) |
+| begehbar im Grundriss | 3 387 Felder (PZ1: 3 432; Riesenpilze und Hut), Konzept „3 000 bis 3 500“ |
+| vom Bett auf die Kuppe | 62 Schritte (Grundriss), gebaut in den Seeds 1–20, 309 und 729 höchstens 80 |
+| vom Ende des Hauptwegs an den Fuß der Rampe / auf die Kuppe | 3 / 27 Schritte |
+| längster Weg im Grundriss | weiter 78 von der ungünstigsten Seite des Betts (der Hut steht auf dem Weg nach Norden; mit der Rampe im Osten statt im Westen wären es 81 gewesen, unten) |
+
+**Seed-Verschiebung: keine.** Hut und Rampe sind Felder der eigenen Welt, nur mit Schalter.
+
+**Bildrate:** nicht neu gemessen. Der Weltenpilz ist ein Ding wie ein großer Riesenpilz (wenige Quader je Feld über 69 Felder, ohne Schatten des Huts); gemessen wird mit dem Rückblick in PZ13 (Plan: „Messung Ladezeit und Bildrate“).
+
+**Bilder** (2D und 3D, Seed 1, vom Stand des Commits): vor dem Pilz, am Fuß der Rampe, auf der Rampe, auf dem Hut, auf der Kuppe, hinter dem Hut, im Westen und an der freien Seite; liegen außerhalb des Repos neben dem Worktree (`pilz-pz5-bilder/`). Nach dem ersten Ansehen nachgebessert: Decke und Flecken waren fest, damit der Durchblick in 3D den Boden unter der Figur nicht weglässt; hinter dem Hut verschwand die Figur in 3D dann ganz. Der Durchblick setzt bei der Figur erst 0,2 über ihrem Fuß an (Ziel 0,9 über dem Fuß, `SEE.below` 0,7), Decke und Flecken enden auf ihrer Höhe: Jetzt ist alles `see`, und beides gilt (Tests „3D: …“).
+
+### Paketzeile
+
+Welt-Paket Pilze 30,7 KB (PZ6: 28,0 KB), unter der Grenze 30,9 KB: nicht angehoben, aber nur noch 0,2 KB Luft; PZ7 wird nach der Regel anheben. Kern und vorab gespeichert (ohne Three.js 1 964,7 von 2 057,9 KiB): nicht angehoben.
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Der Hut ist Gelände** (Höhe 5 in `Cell.h`), nicht eine Ebene über den Feldern wie die Krone des Riesenbaums (`Deck`): Jedes Feld hat im Kern genau eine Höhe, und unter dem Hut muss niemand stehen. So gehen Schritte, Hinaufsteigen, Tiere und Glitzi nach den Regeln des Kerns.
+2. **Rampe aus Erdpfad im Gelände** wie die Wege des Pilzwalds (Konzept: „eine Rampe führt außen um den Stiel hinauf“), in drei Stufen statt einer weichen Schräge: Der Kern kennt nur ganze Stufen.
+3. **Rampe im Westen offen, nicht im Osten:** Zuerst lag der Fuß rechts vom Hauptweg und das offene Stück vorn im Süden. Dann versperrten Rampe und Hut den Weg nach Norden, und der längste Weg vom Bett wurde 81 bis 82 Schritte (über 78). Mit dem Fuß im Südwesten und dem offenen Stück im Westen bleibt es bei 78, ohne die Fläche zu beschneiden; der Fuß liegt jetzt gerade vor dem Ende des Hauptwegs.
+4. **Kante als Regel des Pakets** (`rules.bump`) statt Geländer: Ein Geländer am Rand des Huts hätte den Rand zu einem festen Ring gemacht und die Flecken am Rand verdeckt. Die Regel gilt im ganzen Pilzwald, greift aber nur am Weltenpilz (sonst ist alles eben, der Tauteich ist nie begehbar).
+5. **Flecken gegen den Uhrzeiger ab dem Fuß der Rampe**, alle 45°: Geht das Kind die Rampe hinauf, kommt es an den Welten in der Reihenfolge seiner Reise vorbei; mit dem Rückblick (PZ13) leuchtet je Kehre einer auf.
+6. **Matte Farben aus den Blumen der Welten** (`MEADOW_FLOWERS`), halb im Lila des Huts: Jede Welt hat dort schon eine eigene Farbe, keine neue Palette.
+7. **Kein Wahrzeichen im Nebel** (`View2D.landmarks`): Die Ansicht fragt nur das erste Paket, das Wahrzeichen hat (`renderer.first` in `larmic-mitwachsen.ts`); mit dem Wald geladen käme der Pilzwald nie dran. Gefunden, nicht geändert (Kern), unten offen.
+8. **Kein Leitpunkt für Glitzi** (`Sight`) zum Weltenpilz: Wohin Glitzi führt, entscheidet der Rückblick (PZ13).
+
+### Offen
+
+- Mit Jonas ansehen: Findet er die Rampe vom Hauptweg aus, und traut er sich auf den Hut? Stört das Anstoßen an der Kante?
+- Glitzis Wegsuche (`aheadOf` in `mitwachsen-sight.ts`) kennt die Kante nicht: Sie erlaubt Schritte mehr als eine Stufe hinab. Führt Glitzi später vom Hut weg (PZ13), zeigt sie vielleicht über die Kante; das Kind stößt dann an und geht die Rampe.
+- Wahrzeichen: `renderer.first(v => v.landmarks?.(world))` (`larmic-mitwachsen.ts`) fragt nur das erste Paket mit Wahrzeichen; mit Wald und Wüste geladen kommt die Pyramide wohl nie dran (vorhanden vor PZ5, nicht geändert).
+- Folgt ein Tier der Figur auf den Hut, lässt der Durchblick in 3D vor ihm ein wenig von der Decke weg (bei Tieren setzt er 0,1 unter dem Fuß an). Im Bild nicht gesehen; mit PZ13 ansehen.
+
+### Tests
+
+`worlds/pilze/mitwachsen-weltenpilz.test.ts` (Grundriss: Hut rund um den Stiel, Kuppe, Rampe zwei Felder breit gegen den Uhrzeiger mit drei Stufen vor dem Hauptweg, im Westen keine Rampe, keine Stufe höher als eins, vom Bett auf die Kuppe, auf den Hut nur über die Rampe, von jedem Feld wieder hinunter, Flecken in der Reihenfolge der Reise alle 45°; gebaut Seeds 1–20 im tiefen Lauf, 309, 729: Höhen, Deko, `swell`, Flecken, Erdpfad, Mitte in jeder Lage, höchstens 80 Schritte, kein Tier auf dem Hut; Karte; im Spiel Seeds 1, 2, 5, 16: die Rampe hinauf bis auf die Kuppe und zurück, an jeder Kante stehen bleiben und anstoßen, eine Stufe hinab geht; `kanteBump`; Bild: 2D und 3D dieselben Quader je Feld im eigenen Feld, rund und oben eben, der Stiel unter dem Hut und Luft unter dem Rand, alles `see`, in 3D bleibt der Boden unter der Figur oben ganz und hinter dem Hut sieht die Kamera durch, Flecken matt in eigenen Farben, kein Gold, kein Rot, `disc`), `mitwachsen-pilze-plan.test.ts` (Schritte wie im Spiel: höchstens eine Stufe hinab; eben bis auf den Weltenpilz; die Mitte; der Ringweg ohne Abkürzung ab der Hutklappe), `mitwachsen-pilze.test.ts` (Hut begehbar, Tauteich nie; Karte), Browser-Test „Spiel: Welt pilze wird gezeichnet“ (2D und 3D, vom Moos gegen den Rand des Huts bleibt die Figur stehen).
 
 ## PZ6: Tiere (#298, 28.12.2026)
 

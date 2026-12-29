@@ -1,6 +1,6 @@
 // Der gebaute Pilzwald (#298 PZ1 „Grundriss“, Plan docs/games/pilzwelt.md) über Seeds, wie die Tests der Wasserwelt: Er
 // liegt hinter dem Pilztor, der Grundriss (`pilzPlan`, geprüft in mitwachsen-pilze-plan.test.ts) steht so in der Welt,
-// der Tauteich und der Stiel des Weltenpilzes sind nie begehbar, alles ist vom Bett aus zu Fuß erreichbar, kein Feld
+// der Tauteich ist nie begehbar, der Weltenpilz nur oben (seit PZ5), alles ist vom Bett aus zu Fuß erreichbar, kein Feld
 // weiter als 80 Schritte, ein Erdpfad führt vom Gang auf den Vorplatz. Bis PZ15 nur mit dem Schalter
 // (`tryLive('pilze')`). Ganze Welten: im tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“), dazu die Seeds,
 // in denen der Pilzwald die Grotte am weitesten rückt (309, 729; Messung in PZ0).
@@ -11,11 +11,10 @@ import { PILZE, PILZE_COLORS } from '../../../../data/games/worlds/pilze/mitwach
 import { ERDBEER_FRUIT } from '../../../../data/games/mitwachsen-erdbeere';
 import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
 import { glimpse } from '../../mitwachsen-dev';
-import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachsen-world';
+import { kesselPlace, standHeight, stegPlace } from '../../mitwachsen-world';
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { PILZE_PACK, reachable, seedRange, seedsFor, walkSteps, worldOf } from '../../test-worlds';
 import { PILZWALL, cellOf, pilzPlan, placePilze, walkable } from './mitwachsen-pilze';
-import { PILZE_DECOS, pilzBoxes } from './mitwachsen-pilze-look';
 import { pack } from '.';
 
 beforeAll(() => tryLive('pilze'));
@@ -48,7 +47,7 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
       if (nearBed(bed, ...p) || way.has(key(...p))) continue;
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
-      const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid';
+      const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid'; // Hut und Rampe des Weltenpilzes: begehbar
       if (kind !== want || cell.h !== c.h) bad.push(`${c.u},${c.v}: ${kind} ${cell.h} statt ${want} ${c.h}`);
       if (cell.biome !== 'pilze') bad.push(`${c.u},${c.v}: Biom ${cell.biome}`);
       if (c.kind === 'path' && cell.ground !== 'path') bad.push(`${c.u},${c.v}: Weg aus ${cell.ground}`);
@@ -58,7 +57,7 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
   });
 
   it.each(SEEDS)(
-    'Seed %i: Tauteich und Weltenpilz nie begehbar; vom Bett aus jedes begehbare Feld, höchstens 80 Schritte',
+    'Seed %i: Tauteich nie begehbar, der Weltenpilz nur oben; vom Bett aus jedes begehbare Feld, höchstens 80 Schritte',
     (seed) => {
       const w = pilzWorld(seed);
       const { at, bed } = placeOf(seed);
@@ -70,8 +69,9 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
         const n = dist.get(key(...p));
         if (walkable(c) && !nearBed(bed, ...p) && n === undefined) bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (n !== undefined) far = Math.max(far, n);
-        if ((c.kind === 'water' || c.kind === 'stem') && standHeight(w, ['pilze'], ...p) !== null)
+        if (c.kind === 'water' && standHeight(w, ['pilze'], ...p) !== null)
           bad.push(`Stand auf ${c.kind} ${c.u},${c.v}`);
+        if (c.kind === 'hut' && standHeight(w, ['pilze'], ...p) !== c.h) bad.push(`unter dem Hut ${c.u},${c.v}`);
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
       expect(far, `Seed ${seed}`).toBeLessThanOrEqual(80);
@@ -159,37 +159,18 @@ describe('Pilzwald: Paket, Entwickler-Schalter und Bild', () => {
     expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'pilze' });
   });
 
-  // den Pilzwall (seit PZ2) prüft worlds/pilze/mitwachsen-pilzwall.test.ts
-  it('die Platzhalter des Pilzwalds: in 2D und 3D dieselben Quader, im eigenen Feld, nie rot und nie golden', async () => {
-    const w = { cell: () => ({ h: 1, ground: 'moss', deco: null }), homes: {} } as unknown as World;
-    const at = { picked: {}, packs: {} } as never;
-    const v3 = await pack.view3d!();
-    expect([...PILZE_DECOS].sort()).toEqual(['weltenpilz']);
-    for (const deco of PILZE_DECOS) {
-      const c = { ...PILZWALL, deco };
-      const flat = pack.view!.decos[deco]!(w, c, 4, 7, at);
-      expect(flat, deco).toEqual(v3.decos[deco]!(w, c, 4, 7, at));
-      expect(flat, deco).toEqual(pilzBoxes(c, 4, 7));
-      for (const [x, y, , wd, dp, , side, top] of flat!) {
-        expect(x >= 4 && x + wd <= 5 && y >= 7 && y + dp <= 8, deco).toBe(true);
-        for (const col of [side, top]) {
-          const [r, g, b] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)) as [number, number, number];
-          expect(r - Math.max(g, b) < 90, `${deco} ${col}`).toBe(true); // kein Rot
-          expect(['#e0b23c', '#ffd98a', '#ffd45a'].includes(col.toLowerCase()), `${deco} ${col}`).toBe(false); // kein Gold
-        }
-      }
-    }
-  });
-
-  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Weltenpilz wie sein Platzhalter oben, Schirmpilz wie sein Hut, Erdbeerbusch wie seine Blätter', () => {
+  // den Pilzwall (seit PZ2) prüft worlds/pilze/mitwachsen-pilzwall.test.ts, den Weltenpilz (seit PZ5, vorher ein
+  // Platzhalter) worlds/pilze/mitwachsen-weltenpilz.test.ts
+  it('Farben der Karte: Pilzwall im Ton seiner Moosbank, Stiele hell, der Hut des Weltenpilzes wie oben, Schirmpilz wie sein Hut, Erdbeerbusch wie seine Blätter', () => {
     expect(PILZE_MAP).toEqual({
       wall: PILZE_COLORS.bank[1],
       stem: PILZE_COLORS.stem[1],
+      hut: PILZE_COLORS.weltenpilz.hut[1],
       schirm: PILZE_COLORS.schirm.hut[1],
       busch: ERDBEER_FRUIT.blatt[1],
     });
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'beere', h: 1 }))).toBe(PILZE_MAP.busch);
     expect(mapColor(PILZWALL)).toBe(PILZE_MAP.wall);
-    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'stem', h: 1 }))).toBe(PILZE_MAP.stem);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'hut', h: 5 }))).toBe(PILZE_MAP.hut);
   });
 });
