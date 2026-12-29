@@ -157,6 +157,12 @@ export type Region = {
    * fern aller Welten. Ihre Welt meldet nur die Tür (`Kessel.doors`); ohne Tür baut die Welt sie nicht
    */
   far?: GeheimortId;
+  /**
+   * Hat sie Kanten, an denen es mehr als eine Stufe hinabgeht, und niemand geht dort hinab (`kante` in
+   * mitwachsen-world.ts)? Der Pilzwald (#298 PZ5): Hut und Rampe des Weltenpilzes. Tiere gehen dort nur, wo sie auch
+   * zurückkönnen (`canWalk`: Schritte der Tiere, ihr Weg heim); die Figur hält die Regel ihres Pakets an (`rules.bump`)
+   */
+  ledges?: true;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */

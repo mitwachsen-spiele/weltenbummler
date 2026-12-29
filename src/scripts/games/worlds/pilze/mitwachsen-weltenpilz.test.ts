@@ -19,7 +19,7 @@ import { initialState, step, type Cmd, type GameEvent, type State } from '../../
 import { CAM_REST, camPose } from '../../mitwachsen-camera';
 import { seeCut } from '../../mitwachsen-crowns';
 import type { Box } from '../../mitwachsen-view';
-import { kesselPlace, standHeight, type World } from '../../mitwachsen-world';
+import { canWalk, kante, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { PILZE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { cellOf, pilzPlan, placePilze, walkable, weltenpilzAt, type PlanCell } from './mitwachsen-pilze';
 import { kanteBump, weltenpilzOf } from './mitwachsen-weltenpilz';
@@ -366,6 +366,91 @@ describe.each([1, 2, 5, 16])('Weltenpilz im Spiel (Seed %i)', (seed) => {
   });
 });
 
+/**
+ * Tiere des Pilzwalds auf `starts` (je eins, in der Reihenfolge ihrer Kennung), die Figur wach am Bett, weit weg; dann
+ * `ticks` Takte. Liefert jeden Schritt eines Tiers, der mehr als eine Stufe hinabging, und wie viele Tiere hoch genug
+ * standen, dass es zum Moos mehr als eine Stufe hinabginge (damit der Lauf auch wirklich an die Kanten kommt)
+ */
+function wander(w: World, starts: readonly (readonly [number, number])[], ticks: number) {
+  const s0 = initialState(w);
+  const own = s0.animals.filter((a) => a.realm === 'pilze' && a.mode === 'wander');
+  expect(own.length).toBeGreaterThanOrEqual(8);
+  const animals = starts.map(([x, y], i) => ({ ...own[i % own.length]!, id: `kante-${i}`, x, y, rest: 1 + (i % 7) }));
+  const [bx, by] = w.homes.pilze.wake[0]!;
+  let s: State = { ...s0, animals, followers: [], sleeping: false, wokeAt: -1000, player: { x: bx, y: by, dir: 's' } };
+  const drops: string[] = [];
+  const high = new Set<string>();
+  for (let t = 0; t < ticks; t++) {
+    const before = new Map(s.animals.map((a) => [a.id, [a.x, a.y] as const]));
+    s = step(s, w, TICK, undefined, undefined, [PILZE_PACK]).state;
+    for (const a of s.animals) {
+      const was = before.get(a.id);
+      if (!was) continue;
+      if (standHeight(w, [], a.x, a.y)! - PILZE.floor > 1) high.add(a.id);
+      const drop = standHeight(w, [], ...was)! - standHeight(w, [], a.x, a.y)!;
+      if (drop > 1) drops.push(`Takt ${t}: ${a.id} ${key(...was)} → ${key(a.x, a.y)} (${drop} Stufen)`);
+    }
+  }
+  return { drops, high: high.size };
+}
+
+describe.each([1, 2, 5, 16])('Weltenpilz: Tiere fallen nicht (Seed %i)', (seed) => {
+  let w: World;
+  let map: ReturnType<typeof placePilze>['at'];
+  beforeAll(() => {
+    w = pilzWorld(seed);
+    map = placeOf(seed).at;
+  });
+
+  it('ein Tier am Rand des Huts und auf der Rampe neben dem Moos geht nie mehr als eine Stufe hinab', () => {
+    // jedes Feld oben an einer Kante (Hut, oberstes Stück der Rampe neben dem Moos), auf jedem ein Tier
+    const tops = [...hut, ...rampe].filter((c) =>
+      FOUR.some(([du, dv]) => {
+        const n = at(c.u + du, c.v + dv);
+        return walkable(n) && c.h - n.h > 1;
+      }),
+    );
+    expect(tops.some((c) => c.kind === 'hut')).toBe(true);
+    expect(tops.some((c) => c.kind === 'rampe' && c.h === W.rampe.levels[2])).toBe(true);
+    const { drops, high } = wander(
+      w,
+      tops.map((c) => map(c.u, c.v)),
+      1500,
+    );
+    expect(drops).toEqual([]);
+    expect(high).toBeGreaterThan(0);
+  });
+
+  it('langer Lauf: Tiere vom Fuß der Rampe steigen hinauf, aber kein Schritt geht je mehr als eine Stufe hinab', () => {
+    const foot = rampe.filter((c) => c.h === W.rampe.levels[0]).map((c) => map(c.u, c.v));
+    const { drops, high } = wander(w, foot, 5000);
+    expect(drops).toEqual([]);
+    expect(high, 'kein Tier stieg über die erste Stufe, der Lauf prüft keine Kante').toBeGreaterThan(0);
+  });
+});
+
+describe('kante und canWalk: die Kante im Kern', () => {
+  const cell = (h: number, region: Cell['region'] = 'pilze'): Cell => ({
+    h,
+    ground: 'moss',
+    deco: null,
+    region,
+    solid: false,
+  });
+  it('nur im Pilzwald und nur mehr als eine Stufe hinab; anderswo bleibt jeder Schritt, wie er war', () => {
+    expect(kante(cell(5), cell(1))).toBe(true);
+    expect(kante(cell(4), cell(2))).toBe(true);
+    expect(kante(cell(3), cell(2))).toBe(false);
+    expect(kante(cell(1), cell(2))).toBe(false);
+    for (const region of ['lichtung', 'eis', 'sand', 'wasser', 'wald', 'wolken', 'lava', 'hoehle'] as const)
+      expect(kante(cell(5, region), cell(1, region)), region).toBe(false);
+    const w = { cell: (x: number) => cell(x === 0 ? 5 : x === 1 ? 1 : 4) } as unknown as World;
+    expect(canWalk(w, [], 0, 0, 1, 0)).toBe(false); // vom Hut auf das Moos
+    expect(canWalk(w, [], 0, 0, 2, 0)).toBe(true); // eine Stufe hinab
+    expect(canWalk(w, [], 1, 0, 0, 0)).toBe(false); // hinauf geht ohnehin nur eine Stufe
+  });
+});
+
 describe('kanteBump: die Regel an der Kante', () => {
   const cell = (h: number, region: Cell['region'] = 'pilze'): Cell => ({
     h,
@@ -466,9 +551,24 @@ describe('Weltenpilz im Bild', () => {
       if (d > WELTENPILZ_LOOK.knolle.r + 0.8) expect(low, `${x},${y}`).toEqual([]); // unter dem Rand Luft
       for (const b of boxes) expect(b[8], `${x},${y} ${b[2]}`).toBe('see');
     }
-    const mid = all().find(({ x, y }) => Math.abs(x + 0.5 - mx) < 0.6 && Math.abs(y + 0.5 - my) < 0.6)!;
-    expect(mid.boxes.some((b) => b[2] <= PILZE.floor + EPS)).toBe(true); // der Stiel steht auf dem Moos
-    expect(Math.min(...mid.boxes.map((b) => b[2]))).toBe(PILZE.floor);
+    // der Stiel ist eine Wand wie ein Rohr: ringsum ohne Lücke, auf dem Moos bis unter den Hut; innen nichts
+    const L = WELTENPILZ_LOOK;
+    const hutUnder = PILZE.weltenpilz.hut.top - L.dick;
+    const at = (px: number, py: number) =>
+      all()
+        .find(({ x, y }) => x === Math.floor(px) && y === Math.floor(py))!
+        .boxes.filter((b) => px >= b[0] && px <= b[0] + b[3] && py >= b[1] && py <= b[1] + b[4]);
+    const gaps: number[] = [];
+    for (let deg = 0; deg < 360; deg += 2) {
+      const r = L.stiel - L.wand / 2;
+      const [px, py] = [mx + r * Math.cos((deg * Math.PI) / 180), my + r * Math.sin((deg * Math.PI) / 180)];
+      const here = at(px, py);
+      const foot = Math.min(...here.map((b) => b[2]));
+      const stem = here.some((b) => b[2] < PILZE.floor + 1 && b[2] + b[5] >= hutUnder - EPS);
+      if (foot !== PILZE.floor || !stem) gaps.push(deg);
+    }
+    expect(gaps, 'Lücke in der Wand des Stiels').toEqual([]);
+    expect(at(mx, my).every((b) => b[2] >= hutUnder - EPS)).toBe(true); // innen nichts, nur der Hut darüber
   });
 
   // Punkte oben auf den Quadern (Mitte und Ecken der Oberseite), wie in 3D: x, Höhe, z

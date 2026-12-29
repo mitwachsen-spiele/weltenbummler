@@ -5,7 +5,9 @@
 // die Regel an seinen Kanten und seine Lage in der gebauten Welt:
 // - Kante (`kanteBump`, `rules.bump` des Pakets): Wo es mehr als eine Stufe hinabginge (vom Rand des Huts, von der
 //   Rampe), bleibt die Figur stehen und stößt sanft an wie an jeder Wand; nichts fällt (wie oben auf der Krone des
-//   Riesenbaums, #161 B3). Hinab geht es nur über die Rampe. Tiere gehen ohnehin nur, wo sie auch zurückkönnen.
+//   Riesenbaums, #161 B3). Hinab geht es nur über die Rampe. Ob es eine solche Kante ist, sagt der Kern (`kante` in
+//   mitwachsen-world.ts, `ledges` am Pilzwald): Dort halten auch die Tiere an (`canWalk`, für ihre Schritte und ihren
+//   Weg heim), sonst stiege ein Tier die Rampe hinauf und spränge vom Hut auf das Moos.
 // - Lage (`weltenpilzOf`): die Mitte des Stiels in Feldern der Karte und die Felder des Huts, je Welt einmal gesucht
 //   (das Bild rechnet Stiel, Hut und Rand daraus, in jeder Lage des Tors gleich rund).
 // Rein und deterministisch, Teil des Welt-Pakets des Pilzwalds.
@@ -13,14 +15,14 @@
 
 import { PILZE } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import type { WorldRules } from '../../mitwachsen-pack-types';
-import type { World } from '../../mitwachsen-world';
+import { kante, type World } from '../../mitwachsen-world';
 
 /**
  * Die Figur will von `here` auf das Feld `c`: Ginge es im Pilzwald mehr als eine Stufe hinab (vom Hut oder von der Rampe
  * des Weltenpilzes), bleibt sie stehen und stößt sanft an (true). Alles andere geht weiter wie immer
  */
 export const kanteBump: WorldRules['bump'] = (_s, c, _x, _y, events, { here, walks }) => {
-  if (!walks || here.region !== 'pilze' || here.h - c.h <= 1) return false;
+  if (!walks || !kante(here, c)) return false;
   events.push({ type: 'bump' });
   return true;
 };

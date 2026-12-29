@@ -1012,3 +1012,20 @@ export function canStep(
   const to = standHeight(world, open, tx, ty);
   return from !== null && to !== null && to - from <= 1;
 }
+
+/** Gegenden mit Kanten, die niemand hinabgeht (`Region.ledges`: der Pilzwald mit dem Weltenpilz, #298 PZ5) */
+const LEDGES: ReadonlySet<string> = new Set(REGIONS.filter((r) => r.ledges).map((r) => r.id));
+
+/**
+ * Ginge es von `here` auf `to` in einer Gegend mit Kanten (`Region.ledges`) mehr als eine Stufe hinab? Dort geht das
+ * niemand: die Figur nicht (die Regel ihres Pakets, `kanteBump` in worlds/pilze/mitwachsen-weltenpilz.ts) und kein Tier
+ * (`canWalk`). In allen anderen Gegenden immer false
+ */
+export const kante = (here: Cell, to: Cell): boolean => LEDGES.has(here.region) && here.h - to.h > 1;
+
+/**
+ * Ein Schritt eines Tiers (zufällig, heim, zur Seite; auch der Weg heim): wie `canStep`, aber an einer Kante (`kante`)
+ * geht es nicht hinab, so kommt es überall auch wieder zurück. Ohne Kanten genau `canStep`
+ */
+export const canWalk = (world: World, open: readonly GateId[], fx: number, fy: number, tx: number, ty: number) =>
+  canStep(world, open, fx, fy, tx, ty) && !kante(world.cell(fx, fy), world.cell(tx, ty));

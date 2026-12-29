@@ -708,9 +708,13 @@ export class Renderer {
       return this.glut.add(P, world, x, y, sc, (c.biome && this.views.get(c.biome)?.cool?.(sc)) || 0, this.dpr);
     const flat = flatColors(c);
     if (flat) {
-      // Böden der Welten hinter den Toren: einfache Blöcke in ihren Farben
-      const frontH = world.cell(x, y + 1).h;
-      for (let k = Math.max(0, Math.min(c.h - 1, frontH)); k < c.h; k++)
+      // Böden der Welten hinter den Toren: einfache Blöcke in ihren Farben; unter einem glatten Hang (`Cell.swell`) wie
+      // unten nur bis zu seinem Fuß (der Hut des Weltenpilzes im Pilzwald, #298 PZ5: sonst stünde unter ihm eine Säule
+      // aus Moos bis auf seine Höhe und verdeckte den Stiel)
+      const h = c.swell ?? c.h;
+      const front = world.cell(x, y + 1);
+      const frontH = front.swell ?? front.h;
+      for (let k = Math.max(0, Math.min(h - 1, frontH)); k < h; k++)
         box(this.ctx, P, x, y, k, 1, 1, 1, ...flat, undefined, null);
       if (c.trail && c.biome === 'sand') trailTop(this.ctx, P, (nx, ny) => world.cell(nx, ny), x, y); // ohne Fuge
       // Rutschspur zum Schneebett (aus dem Welt-Paket): flach im Boden, unter Kanten und Nebelrand
@@ -721,9 +725,9 @@ export class Renderer {
           this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening, sc.night),
           null,
         );
-      this.edges(P, world, x, y, c.h);
+      this.edges(P, world, x, y, h);
       this.plate(P, world, c, x, y, sc);
-      return this.haze(P, x, y, c.h, sc);
+      return this.haze(P, x, y, h, sc);
     }
     // unter einem glatten Hang (`Cell.swell`, weiche Dünen der Wüste) nur bis zu seinem Fuß, den Hang zeichnet das Paket
     const h = c.swell ?? c.h;

@@ -147,4 +147,5 @@ export const PILZE_REGION = {
   yields: true, // frühere Welten rücken ihretwegen nicht, sie weicht Wald, Wüste und Wasserwelt aus
   wayClear: true, // ihr Weg samt Abstand bleibt fern der früheren Welten, auch gerade hinter dem Gang (wie Wüste und Wasserwelt)
   rescues: true, // findet sie so keine Lage, rückt sie trotzdem, und die Grotte rückt (wie die Wasserwelt seit #235 W1)
+  ledges: true, // vom Hut und von der Rampe des Weltenpilzes geht niemand mehr als eine Stufe hinab, auch kein Tier (PZ5)
 } as const;
