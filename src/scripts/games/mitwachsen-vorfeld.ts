@@ -7,8 +7,8 @@
 // Torplatte (`PLATE_STONE`, kein Gold: es ist keine Aktion), und die Felder sind eine Blickplatte (`Front`,
 // mitwachsen-front.ts): Steht die Figur darauf, dreht die Kamera in 3D genau wie an den Torplatten und der
 // Pyramidenplatte zur Tür (Drehung zur Torfront, mitwachsen-turn-3d.ts, mit dem kleineren Ziel `DOOR_REACH`); bei
-// reduzierter Bewegung und „Kamera bewegen: aus“ kommt in 3D die Postkarte der Tür. In 2D ist die Tür gleich neben der
-// Figur im Bild, darum keine Postkarte (mitwachsen-card.ts). Sonst geschieht nichts: kein Text, kein Ton, nichts geht
+// reduzierter Bewegung und „Kamera bewegen: aus“ kommt in 3D die Postkarte der Tür. In 2D keine Postkarte
+// (mitwachsen-card.ts, `shownOf`; offen für den Vater, siehe PR). Sonst geschieht nichts: kein Text, kein Ton, nichts geht
 // auf. Ist die Tür wach, fallen Stein und Drehung weg (ihr eigenes Bild mit Wach-Stern zeigt dann, dass es hineingeht).
 // Neutral: kein bestimmter Ort, so bekommen spätere Orte (Riff, Lichternetz) das Vorfeld von selbst, sobald ihre Welt
 // die Tür meldet.
@@ -39,6 +39,23 @@ export const VORFELD = { h: 0.05, end: 0.1, depth: 0.12, round: 0.1 } as const;
 type Doors = { readonly doors?: ReadonlyMap<RegionId, InsideDoor> };
 type Packs = Readonly<Record<string, unknown>>;
 
+/** Zuletzt gebaut je Welt: mit denselben Paketen (`State.packs`, dasselbe Objekt) und derselben Stufe dasselbe Ergebnis */
+type Memo<T> = WeakMap<object, { packs: Packs; age: Age; v: T }>;
+
+/**
+ * Je Welt gemerkt (#327, Durchsicht): Die Kern-Schleife fragt Blickplatten und Stein in jedem Bild ab, sie ändern sich
+ * aber nur, wenn die Pakete (eine Tür wacht auf) oder die Stufe sich ändern; so entsteht je Bild nichts Neues
+ */
+function memo<T>(cache: Memo<T>, world: object, packs: Packs, age: Age, make: () => T): T {
+  const hit = cache.get(world);
+  if (hit && hit.packs === packs && hit.age === age) return hit.v;
+  const v = make();
+  cache.set(world, { packs, age, v });
+  return v;
+}
+const FRONTS: Memo<readonly Front[]> = new WeakMap();
+const BODIES: Memo<readonly RideBody[]> = new WeakMap();
+
 /** Mitte einer Reihe von Feldern */
 const centre = (cells: readonly Point[]): Point => {
   const [sx, sy] = cells.reduce(([a, b], [x, y]) => [a + x, b + y], [0, 0]);
@@ -67,7 +84,11 @@ export const vorfeldOf = (d: InsideDoor): readonly Point[] => d.vorfeld ?? d.por
  * Die Blickplatten vor den verschlossenen Türen (`View2D.fronts` des Kerns): Platte die Felder davor, Blick von dort zur
  * Tür (`out`), Mitte der Tür in Bruchteilen (`at`), Feld am Boden davor (`mid`)
  */
-export function doorFronts(world: Doors, packs: Packs, age: Age): Front[] {
+export function doorFronts(world: Doors, packs: Packs, age: Age): readonly Front[] {
+  return memo(FRONTS, world, packs, age, () => buildFronts(world, packs, age));
+}
+
+function buildFronts(world: Doors, packs: Packs, age: Age): Front[] {
   return shutDoors(world, packs, age).map(([region, d]) => {
     const plate = vorfeldOf(d);
     const [cx, cy] = centre(d.gate);
@@ -88,7 +109,13 @@ export function doorFronts(world: Doors, packs: Packs, age: Age): Front[] {
  * seiner Reihe unter der Figur), zusammen ein flacher, ovaler Stein über alle Felder davor, die Ecken außen gerundet
  * (zwei Lagen, die untere etwas schmaler und tiefer), in den Farben der Torplatte; kein Gold, kein Leuchten
  */
-export function vorfeldBodies(world: Doors & { cell(x: number, y: number): { h: number } }, packs: Packs, age: Age) {
+export function vorfeldBodies(world: Ground, packs: Packs, age: Age): readonly RideBody[] {
+  return memo(BODIES, world, packs, age, () => buildBodies(world, packs, age));
+}
+
+type Ground = Doors & { cell(x: number, y: number): { h: number } };
+
+function buildBodies(world: Ground, packs: Packs, age: Age): RideBody[] {
   const out: RideBody[] = [];
   const [side, top] = PLATE_STONE;
   const { h, end, depth, round } = VORFELD;

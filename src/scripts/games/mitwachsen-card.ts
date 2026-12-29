@@ -20,10 +20,10 @@ import type { World } from './mitwachsen-world';
 
 /**
  * Was die Postkarte zeigt: nichts, wenn die 3D-Ansicht selbst zur Front dreht; in 2D die Front einer Blickplatte nur mit
- * einer Postkarte aus ihrem Paket (die Pyramide), vor einer verschlossenen Tür (#327) keine: Sie steht gleich neben der
- * Figur im Bild
+ * einer Postkarte aus ihrem Paket (die Pyramide), vor einer verschlossenen Tür (#327) keine: Ein Bild der Tür für die
+ * 2D-Postkarte gibt es nicht (in 3D zeichnet die Szene selbst sie); offen für den Vater
  */
-function shownOf(
+export function shownOf(
   id: GateId | Front | null,
   r3d: Pick<World3D, 'turns'> | null,
   own: (front: Front) => FrontCard | undefined,
