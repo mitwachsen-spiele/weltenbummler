@@ -136,6 +136,19 @@ function coverPlaces(world: World, realm: RegionId, list: readonly Sheltering[],
 }
 
 /**
+ * Gerade heimgekommen oder Regen bzw. Wind: Das Tier läuft zu seinem Platz `goal` auf der Wiese bzw. unter dem Dach (im
+ * Pilzwald bei Nieselregen auch frei umher unter einen großen Hut, #298 PZ12). `wet`: Der Platz liegt im Trockenen
+ */
+export function arrivingAt(
+  a: { mode: string; x: number; y: number },
+  wet: boolean,
+  goal: readonly [number, number],
+): boolean {
+  const gap = Math.abs(a.x - goal[0]) + Math.abs(a.y - goal[1]);
+  return (a.mode === 'home' || wet) && gap > (wet ? 0 : 2);
+}
+
+/**
  * Wohin die Tiere der Wiesen gerade Schutz suchen (Kennung → Platz), je Gegend nach ihrem eigenen Wetter (`storm`):
  * jedes an einen eigenen Platz unter dem Unterstand oder dicht daneben, in der Reihenfolge der Tiere; wo es große Hüte
  * gibt (Pilzwald), die frei umherlaufenden Tiere dazu unter den nächsten Hut (`coverPlaces`). Im Iglu

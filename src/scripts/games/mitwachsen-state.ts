@@ -33,6 +33,7 @@ import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
 import { sheltering } from './mitwachsen-weather';
 import { PENGUIN, atHome, makeWay, meadowSpots, shelterPlaces, windOk, type Home } from './mitwachsen-meadow';
 import { comesHome, homeward, ownSpot, restAt, walkHome } from './mitwachsen-arrive';
+import { arrivingAt } from './mitwachsen-meadow';
 import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
 import { full, lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
@@ -511,10 +512,7 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
     const spot = places.get(a.id);
     const wet = spot !== undefined;
     const goal = spot ?? a.spawn;
-    const gap = Math.abs(a.x - goal[0]) + Math.abs(a.y - goal[1]);
-    // Gerade heimgekommen oder Regen bzw. Wind: Es läuft zu seinem Platz auf der Wiese bzw. unter dem Dach (im Pilzwald
-    // bei Nieselregen auch frei umher unter einen großen Hut, #298 PZ12)
-    const arriving = (a.mode === 'home' || wet) && gap > (wet ? 0 : 2);
+    const arriving = arrivingAt(a, wet, goal);
     if (wet && !arriving) {
       a.rest = Math.max(a.rest, 5); // bleibt im Trockenen bzw. Windstillen
       continue;
