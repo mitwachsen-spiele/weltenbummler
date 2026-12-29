@@ -12,7 +12,7 @@
 
 import { bendFor, rememberBend, type Laid } from '../../lib/games/bend';
 import { poseOnBend } from '../../lib/games/bend-pose';
-import { arcAt } from '../../lib/games/curve';
+import { arcAt, cellsAlong, roundPath } from '../../lib/games/curve';
 import type { Dir } from '../../lib/games/front';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
 import type { RideId } from '../../data/games/mitwachsen-rides';
@@ -34,6 +34,37 @@ const smooth = (t: number) => {
  */
 export const profileAt = (top: number, foot: number, length: number, s: number): number =>
   foot + (top - foot) * (1 - smooth(length > 0 ? s / length : 1));
+
+/**
+ * Die Bahn auf dem Bogen in Feldern der Welt (`at`): die Wegpunkte `pts` [quer, nach Norden] abgebildet, jede Ecke ein
+ * Kreisbogen mit ihrem Halbmesser aus `radii` (an den Enden 0; `roundPath`, gemeinsames Bogen-Modul), die Felder darunter
+ * (`cellsAlong`: je Feld ein Schritt, Start und Landeplatz genau auf ihren Feldern). Hängt nur an der Lage: Der Bau setzt
+ * die Rinne auf dieselben Felder, auf denen später die Strecke fährt (`Laid.path`). Für Muschel- und Hutrutsche (#298 PZ8)
+ */
+export function laidFrom(
+  pts: readonly (readonly [number, number])[],
+  radii: readonly number[],
+  at: (u: number, v: number) => Point,
+): Laid {
+  const curve = roundPath(
+    pts.map(([u, v]) => at(u, v)),
+    radii,
+  );
+  const { path, arcs } = cellsAlong(curve);
+  return { curve, path, arcs };
+}
+
+/**
+ * Höhe eines Felds unter der Rinne (Feld `i`, Stellen `arcs` längs des Bogens, Rinne von `top` bis `foot`): ganz,
+ * höchstens so hoch, dass die Rinne am tiefsten Punkt über dem Feld (am Ende zum Landeplatz hin) noch `bed` über ihm
+ * liegt, nie unter dem Boden der Welt (`floor`). Für Dünen-, Muschel- und Hutrutsche (#298 PZ8)
+ */
+export const fieldHeightFor =
+  (floor: number, bed: number) =>
+  (top: number, foot: number, laid: Pick<Laid, 'arcs' | 'curve'>, i: number): number => {
+    const s = Math.min(laid.curve.length, (laid.arcs[i] ?? 0) + 0.5);
+    return Math.max(floor, Math.floor(profileAt(top, foot, laid.curve.length, s) - bed));
+  };
 
 /** Was eine Rutsche über sich sagt */
 export type SlideSpec = {

@@ -19,6 +19,7 @@ import { BLATT_COLORS, BLATT_SPARE, blattParts } from '../../../../data/games/wo
 import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
 import type { Dir } from '../../../../lib/games/front';
 import { rideTicks } from '../../../../lib/games/ramp';
+import { fineSinks, sinkOf } from '../../mitwachsen-fine-chunk-3d';
 import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
 import { TAP_REACH, parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -647,6 +648,28 @@ describe('Hutrutsche: Bild', () => {
         .map((bx) => bx[2] + bx[5]);
       expect(Math.max(...tops)).toBeLessThanOrEqual(HUT_RUN.zAt(w, 0) + 0.05);
       expect(Math.min(...tops)).toBeGreaterThanOrEqual(HUT_RUN.zAt(w, b.curve.length) - 0.05);
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  it.each(seedsFor(seedRange(1, 4), [1, 16]))(
+    'Seed %i: Rinne und Rücken scheinen überall vor der Figur durch (`see`), auch über der Rampe und gleich danach: in 3D liegen sie in der Geometrie des Durchblicks',
+    (seed) => {
+      const w = pilzWorld(seed);
+      const path = hutCells(w);
+      const sinks = fineSinks();
+      const bad: string[] = [];
+      let bridge = 0;
+      path.slice(1, -1).forEach((p, j) => {
+        const c = w.cell(...p);
+        const boxes = view3d.decos[c.deco!]!(w, c, ...p, { picked: {}, packs: {} } as never) ?? [];
+        if (!c.solid) bridge++;
+        // über der Rampe und auf dem Feld danach liegt die Rinne vor einer Figur auf der Rampe
+        if (!boxes.length) bad.push(`Feld ${j + 1}: leer`);
+        for (const bx of boxes)
+          if (bx[8] !== 'see' || sinkOf(sinks, bx) !== sinks.see) bad.push(`Feld ${j + 1}: nicht durchscheinend`);
+      });
+      expect(bridge, `Seed ${seed}: Brücke`).toBeGreaterThanOrEqual(1);
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );

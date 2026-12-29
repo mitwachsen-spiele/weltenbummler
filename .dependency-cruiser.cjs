@@ -228,16 +228,18 @@ module.exports = {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:
-        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest; mitwachsen-ride-stand.ts: Stellplätze am Portalstein, Glutballon und Traktor; mitwachsen-ride-sled.ts: wo der Schlitten auf der Lichtung fährt, hält und wartet, für den Traktor; seit #235 W10a mitwachsen-ride-ground.ts: der Weg eines Bodenfahrzeugs einer Welt, `groundOf`, und mitwachsen-ride-tor.ts: seine Fahrt der Öffnung von jedem Bett, `torOf`, aus dem Sandsegler gezogen, damit das Muschelboot der Wasserwelt sie ohne Kopie nutzt; seit #235 W7 mitwachsen-ride-slide.ts: die Fahrt einer Rutsche nur bergab, `slideRun`, aus der Dünenrutsche gezogen, für die Muschelrutsche der Wasserwelt; seit #235 W8 mitwachsen-ride-loop.ts: die Rundfahrt mit Halten einer Welt, `haltLoop`, samt Glocke am Halt und Bild der Ereignisse, aus der Dattelbahn gezogen, damit das Glasbodenboot der Wasserwelt sie ohne Kopie nutzt; seit #235 W10b mitwachsen-ride-pendel.ts: das Pendel eines Bodenfahrzeugs zwischen seiner Welt und der Lichtung, `pendelOf`, samt der Reihenfolge der Halte am Portalstein, aus dem Sandsegler gezogen, für das Muschelboot) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
+        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest; mitwachsen-ride-stand.ts: Stellplätze am Portalstein, Glutballon und Traktor; mitwachsen-ride-sled.ts: wo der Schlitten auf der Lichtung fährt, hält und wartet, für den Traktor; seit #235 W10a mitwachsen-ride-ground.ts: der Weg eines Bodenfahrzeugs einer Welt, `groundOf`, und mitwachsen-ride-tor.ts: seine Fahrt der Öffnung von jedem Bett, `torOf`, aus dem Sandsegler gezogen, damit das Muschelboot der Wasserwelt sie ohne Kopie nutzt; seit #235 W7 mitwachsen-ride-slide.ts: die Fahrt einer Rutsche nur bergab, `slideRun`, aus der Dünenrutsche gezogen, für die Muschelrutsche der Wasserwelt; seit #298 PZ8 mitwachsen-ride-slide-look.ts: das Bild einer Rutsche, Rinne `slideTrough`, Fahrzeug `slideBoat`, Landeplatz `padBoxes`, aus der Muschelrutsche gezogen, damit die Hutrutsche des Pilzwalds sie ohne Kopie nutzt; seit #235 W8 mitwachsen-ride-loop.ts: die Rundfahrt mit Halten einer Welt, `haltLoop`, samt Glocke am Halt und Bild der Ereignisse, aus der Dattelbahn gezogen, damit das Glasbodenboot der Wasserwelt sie ohne Kopie nutzt; seit #235 W10b mitwachsen-ride-pendel.ts: das Pendel eines Bodenfahrzeugs zwischen seiner Welt und der Lichtung, `pendelOf`, samt der Reihenfolge der Halte am Portalstein, aus dem Sandsegler gezogen, für das Muschelboot) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
-          '^src/scripts/games/mitwachsen-ride-(kit|toots|stand|sled|ground|tor|slide|loop|pendel)\\.ts$',
+          '^src/scripts/games/mitwachsen-ride-(kit|toots|stand|sled|ground|tor|slide|slide-look|loop|pendel)\\.ts$',
           '^src/scripts/games/test-bogen-guard\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand|sled|ground|tor|slide|loop|pendel)\\.ts$' },
+      to: {
+        path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand|sled|ground|tor|slide|slide-look|loop|pendel)\\.ts$',
+      },
     },
     {
       name: 'turn-lives-in-3d',

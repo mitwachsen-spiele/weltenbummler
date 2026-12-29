@@ -368,9 +368,9 @@ export const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
   'scripts/games/worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
   'scripts/games/worlds/sand/mitwachsen-sand-rutsche-look.ts': ['duenenrutsche'],
   'scripts/games/worlds/sand/mitwachsen-dattelbahn-look.ts': ['dattelbahn'],
-  'scripts/games/worlds/wasser/mitwachsen-wasser-rutsche-look.ts': ['muschelrutsche'],
-  'scripts/games/worlds/pilze/mitwachsen-hutrutsche-look.ts': ['hutrutsche'],
   'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
+  // das gemeinsame Bild der Rutschen (#298 PZ8): Rinne der Muschel- und der Hutrutsche (`slideTrough`)
+  'scripts/games/mitwachsen-ride-slide-look.ts': ['muschelrutsche', 'hutrutsche'],
 };
 /**
  * Dateien, die eine Strecke kennen und Quader zeichnen, aber keine Spur (begründet; Pfad relativ zu src): Fahrzeuge ohne

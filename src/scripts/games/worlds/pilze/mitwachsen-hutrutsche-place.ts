@@ -15,9 +15,9 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { PILZE, type Spot } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import type { Laid } from '../../../../lib/games/bend';
-import { cellsAlong, roundPath } from '../../../../lib/games/curve';
+import { roundPath } from '../../../../lib/games/curve';
 import type { Cell } from '../../mitwachsen-cell';
-import { profileAt } from '../../mitwachsen-ride-slide';
+import { fieldHeightFor, laidFrom, profileAt } from '../../mitwachsen-ride-slide';
 
 const key = (x: number, y: number) => `${x},${y}`;
 
@@ -34,17 +34,12 @@ export function slideSpots(): { pts: Spot[]; radii: number[] } {
 
 /**
  * Die Bahn auf dem Bogen in Feldern der Welt (`at`): die Wegpunkte abgebildet, die Ecke ein Kreisbogen mit ihrem
- * Halbmesser (`roundPath`, gemeinsames Bogen-Modul), die Felder darunter (`cellsAlong`). Hängt nur an der Lage: Der Bau
- * setzt die Rinne auf dieselben Felder, auf denen später die Strecke fährt (`Laid.path`)
+ * Halbmesser, die Felder darunter (`laidFrom`, gemeinsam mit der Muschelrutsche). Hängt nur an der Lage: Der Bau setzt
+ * die Rinne auf dieselben Felder, auf denen später die Strecke fährt (`Laid.path`)
  */
 export function slideLaid(at: (u: number, v: number) => Point): Laid {
   const { pts, radii } = slideSpots();
-  const curve = roundPath(
-    pts.map(([u, v]) => at(u, v)),
-    radii,
-  );
-  const { path, arcs } = cellsAlong(curve);
-  return { curve, path, arcs };
+  return laidFrom(pts, radii, at);
 }
 
 /** Höhe der Rinne oben (auf dem Moospolster des Startplatzes) und unten (auf dem Moospolster), Blöcke wie `Cell.h` */
@@ -53,12 +48,10 @@ export const slideEnds = () =>
 
 /**
  * Höhe eines Felds des Moosrückens (Feld `i`, Stellen `arcs` längs des Bogens): ganz, höchstens so hoch, dass die Rinne
- * am tiefsten Punkt über dem Feld noch `BED` über ihm liegt, nie unter dem Moos
+ * am tiefsten Punkt über dem Feld noch `BED` über ihm liegt, nie unter dem Moos (`fieldHeightFor`, gemeinsam mit Dünen-
+ * und Muschelrutsche)
  */
-export function fieldHeight(top: number, foot: number, laid: Pick<Laid, 'arcs' | 'curve'>, i: number): number {
-  const s = Math.min(laid.curve.length, (laid.arcs[i] ?? 0) + 0.5);
-  return Math.max(PILZE.floor, Math.floor(profileAt(top, foot, laid.curve.length, s) - BED));
-}
+export const fieldHeight = fieldHeightFor(PILZE.floor, BED);
 
 /**
  * Tiefster Punkt der Unterseite der Rinne über dem Feld `i` (von seinem Anfang bis zu seinem Ende längs des Bogens): Über

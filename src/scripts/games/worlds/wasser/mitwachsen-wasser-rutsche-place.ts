@@ -16,9 +16,8 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { WASSER, type Spot } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Laid } from '../../../../lib/games/bend';
 import { hash } from '../../../../lib/games/rng';
-import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import type { Cell } from '../../mitwachsen-cell';
-import { profileAt } from '../../mitwachsen-ride-slide';
+import { fieldHeightFor, laidFrom } from '../../mitwachsen-ride-slide';
 
 const key = (x: number, y: number) => `${x},${y}`;
 
@@ -50,22 +49,15 @@ export function slideSpots(): { pts: Spot[]; radii: number[] } {
  */
 export function slideLaid(at: (u: number, v: number) => Point): Laid {
   const { pts, radii } = slideSpots();
-  const curve = roundPath(
-    pts.map(([u, v]) => at(u, v)),
-    radii,
-  );
-  const { path, arcs } = cellsAlong(curve);
-  return { curve, path, arcs };
+  return laidFrom(pts, radii, at);
 }
 
 /**
  * Höhe eines Felds der Rinne (Feld `i`, Stellen `arcs` längs des Bogens): ganz, höchstens so hoch, dass die Rinne am
- * tiefsten Punkt über dem Feld noch `BED` über ihm liegt, nie unter dem Strand. So trägt ein Sims aus Fels die Rinne
+ * tiefsten Punkt über dem Feld noch `BED` über ihm liegt, nie unter dem Strand (`fieldHeightFor`, seit #298 PZ8
+ * gemeinsam mit Dünen- und Hutrutsche). So trägt ein Sims aus Fels die Rinne
  */
-export function fieldHeight(top: number, foot: number, laid: Pick<Laid, 'arcs' | 'curve'>, i: number): number {
-  const s = Math.min(laid.curve.length, (laid.arcs[i] ?? 0) + 0.5);
-  return Math.max(WASSER.floor, Math.floor(profileAt(top, foot, laid.curve.length, s) - BED));
-}
+export const fieldHeight = fieldHeightFor(WASSER.floor, BED);
 
 /**
  * Höhe des Rutschfelsens im Bild über dem Strand (Blöcke) im Abstand `d` von seiner Mitte: in der Mitte am höchsten, je
