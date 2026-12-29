@@ -409,7 +409,7 @@ export class InsideScene {
     fig.group.rotation.y = quarterYaw(quarter);
     const moving = Math.hypot(body.x - state.player.x, body.y - state.player.y) > 0.01;
     swingLegs(fig.legs, moving && !sc.reduced, sc.now);
-    this.footAt(body, pose.z, asleep);
+    this.footAt(body, pose.z, seen === 'schulter');
     this.pal.sleeperAt(asleep ? bed : null, look);
     this.syncBeings(world, sc.rides);
     this.light(b, pose, dt, fresh, this.pal.frame(b.grid, state, world, this.realm, pose, sc, dt, fresh, seen));
@@ -518,12 +518,12 @@ export class InsideScene {
   }
 
   /**
-   * #336 R1: der Lichtkreis unter der Figur (`footPool`, mit dem ersten Bild gebaut), im Schlaf keiner, in hellen Zonen
-   * schwächer
+   * #336 R1: der Lichtkreis unter der Figur (`footPool`, mit dem ersten Bild gebaut), nur über der Schulter (`shown`; dort
+   * dreht man zu früh, von oben und im Schlaf keiner), in hellen Zonen schwächer
    */
-  private footAt(body: { x: number; y: number }, z: number, asleep: boolean) {
+  private footAt(body: { x: number; y: number }, z: number, shown: boolean) {
     if (!this.pool) this.scene.add((this.pool = footPool(this.look.light.nearColor)));
-    this.pool.visible = !asleep;
+    this.pool.visible = shown;
     this.pool.position.set(body.x + 0.5, z + FOOT_POOL.up, body.y + 0.5);
     // in hellen Zonen schwächer, wie das Licht um die Figur (#255 X1e)
     const k = liftedNear(1, this.liftNow ?? 0);

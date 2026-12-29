@@ -1,7 +1,8 @@
 // „Ecke mitnehmen“ drinnen (#336 R1, Rückmeldung vom 28.12.2026, entschieden am 29.12.2026): Wer über der Schulter ein
 // Feld zu früh dreht, geht erst den Schritt und dreht dann. Hier die Lage der Felder (`cornerAhead`) an einem Plan aus
 // Text, die Regel an jeder Abzweigung aller drei Etagen der Pyramide und der gebauten Geheimorte (aus beiden Spuren und
-// beiden Richtungen), nie an Treppe, Tür, Bett, Geheimwand oder Wesen, „vor“ und von oben wie bisher, das Bild Bild für
+// beiden Richtungen, gegen ein Orakel aus den Feldern mit fest gezählten Öffnungen je Etage), nie an Treppe, Tür, Bett,
+// Geheimwand (mit den echten Wänden jedes Orts) oder Wesen, „vor“ und von oben wie bisher, das Bild Bild für
 // Bild (erst gleiten, dann drehen, nie schneller als 200° je Sekunde), das Licht neben der Figur und ein Bildtest: wo die
 // eigene Reihe und die Öffnung im Bild liegen, vorher und nachher.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -36,6 +37,18 @@ import {
   WOLKEN_PACK,
 } from './test-worlds';
 import { PYRAMIDE_PLACE } from './worlds/pyramide/mitwachsen-pyramide';
+import { geheimOf } from './worlds/pyramide/mitwachsen-pyramide-geheim';
+import { schmelzOf } from './worlds/eisgrotte/mitwachsen-eisgrotte-geschichte';
+import { durchOf } from './worlds/glutkueche/mitwachsen-glutkueche-geschichte';
+import { kuschelOf } from './worlds/wolkenschloss/mitwachsen-wolkenschloss-geschichte';
+import { hinterOf } from './worlds/biberbau/mitwachsen-biberbau-geschichte';
+import { OPENED, type Geheim } from './mitwachsen-inside-geheim';
+import { BIBERBAU_PLACE } from './worlds/biberbau/mitwachsen-biberbau';
+import { WOLKENSCHLOSS_PLACE } from './worlds/wolkenschloss/mitwachsen-wolkenschloss';
+import { GARTEN_PLACE } from './worlds/garten/mitwachsen-garten';
+import { GLUTKUECHE_PLACE } from './worlds/glutkueche/mitwachsen-glutkueche';
+import { EISGROTTE_PLACE } from './worlds/eisgrotte/mitwachsen-eisgrotte';
+import type { InsidePlace } from './mitwachsen-inside-zonen';
 
 const DIRS4: readonly Dir[] = CLOCK;
 const turn = (dir: Dir): MoveCmd => ({ type: 'move', dir, turn: true, fresh: true });
@@ -154,26 +167,99 @@ function casesOf(w: World, region: string, way: InsideWay): { cells: Point[]; ca
   return { cells, cases };
 }
 
-/** Zusammenhängende Gruppen (acht Nachbarn) von Feldern: je Abzweigung eine */
-function junctions(cells: readonly Point[]): number {
-  const left = new Set(cells.map(([x, y]) => `${x},${y}`));
+const walksIn = (w: World, region: string) => ({
+  walks: (x: number, y: number, u: number, v: number) => w.realm(u, v) === region && canStep(w, [], x, y, u, v),
+});
+
+const add = (p: Point, d: Dir, n = 1): Point => [p[0] + STEP[d][0] * n, p[1] + STEP[d][1] * n];
+const key = (c: Pick<Case, 'from' | 'facing' | 'to'>) => `${c.from.join()}|${c.facing}|${c.to}`;
+
+/**
+ * Orakel ohne `cornerAhead` (Review R1): jede Öffnung eines Gangs zur Seite, nur aus den Feldern gelesen. Ein Gang ist
+ * quer höchstens zwei Spuren breit (die Spur an der Seite `to` hat dort eine Wand); eine Öffnung ist die erste Reihe, in
+ * der diese Wand fehlt und hinter ihr mindestens zwei Felder Gang liegen (keine Nische von einem Feld). Je Öffnung und
+ * Richtung, aus der man kommt, die Stellen ein Feld davor: aus jeder Spur eine. Die Mündung (`mouth`, das erste Feld
+ * hinter der Wandlinie) nennt die Abzweigung
+ */
+function openings(g: CornerGrid, cells: readonly Point[]): (Case & { mouth: Point })[] {
+  const out: (Case & { mouth: Point })[] = [];
+  for (const from of cells)
+    for (const facing of DIRS4)
+      for (const to of [turned(facing, -1), turned(facing, 1)]) {
+        const ahead = add(from, facing);
+        if (!g.walks(...from, ...ahead)) continue;
+        // die Spuren quer zum Gang in dieser Reihe: zur Seite `to` und zurück
+        const toSide = g.walks(...from, ...add(from, to)) ? 1 : 0;
+        const near = add(from, to, toSide); // die Spur an der Seite `to`
+        if (toSide && g.walks(...near, ...add(near, to))) continue; // dort geht es schon weiter: richtig gedreht
+        const back = g.walks(...from, ...add(from, BACK[to])) ? 1 : 0;
+        if (back && g.walks(...add(from, BACK[to]), ...add(from, BACK[to], 2))) continue; // drei Spuren: ein Raum
+        if (toSide + back + 1 > LANES) continue;
+        // ein Feld voraus: über die Wandlinie neben `near` hinaus zwei Felder Gang
+        const nearAhead = add(near, facing);
+        if (toSide && !g.walks(...ahead, ...nearAhead)) continue;
+        const mouth = add(nearAhead, to);
+        if (!g.walks(...nearAhead, ...mouth) || !g.walks(...mouth, ...add(mouth, to))) continue;
+        out.push({ from, facing, to, ahead, mouth });
+      }
+  return out;
+}
+
+/** Abzweigungen: zusammenhängende Mündungen (vier Nachbarn) je Seite, zu der sie abgehen */
+function mouths(found: readonly { mouth: Point; to: Dir }[]): number {
+  const groups = new Map<Dir, Point[]>();
+  for (const o of found) groups.set(o.to, [...(groups.get(o.to) ?? []), o.mouth]);
   let n = 0;
-  for (const k of [...left]) {
-    if (!left.delete(k)) continue;
-    n++;
-    const todo = [k];
-    while (todo.length) {
-      const [x, y] = todo.pop()!.split(',').map(Number) as [number, number];
-      const ring = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => `${x + dx},${y + dy}`));
-      todo.push(...ring.filter((r) => left.delete(r)));
+  for (const cells of groups.values()) {
+    const left = new Set(cells.map((p) => p.join()));
+    for (const k of [...left]) {
+      if (!left.delete(k)) continue;
+      n++;
+      const todo = [k];
+      while (todo.length) {
+        const [x, y] = todo.pop()!.split(',').map(Number) as [number, number];
+        todo.push(
+          ...[`${x + 1},${y}`, `${x - 1},${y}`, `${x},${y + 1}`, `${x},${y - 1}`].filter((r) => left.delete(r)),
+        );
+      }
     }
   }
   return n;
 }
 
-const walksIn = (w: World, region: string) => ({
-  walks: (x: number, y: number, u: number, v: number) => w.realm(u, v) === region && canStep(w, [], x, y, u, v),
-});
+/**
+ * Öffnungen zur Seite (Mündungen, `mouths`) und Stellen der Regel (ein Feld davor, aus jeder Spur, aus jeder Richtung) je
+ * Etage oder Kammer, fest gezählt aus den Plänen (29.12.2026). Gezählt wird jede Öffnung, an der man ein Feld zu früh
+ * drehen kann: Abzweigungen, Biegungen, Kreuzungen und Türen von Räumen (der Plan des Irrgartens zählt nur seine sechs
+ * Abzweigungen der Wege). Ändert sich ein Plan, die Zahlen hier mitziehen
+ */
+const OPENINGS: Record<string, Record<string, [number, number]>> = {
+  pyramide: { irrgarten: [45, 108], grabkammer: [34, 68], halle: [19, 40] },
+  garten: { glashaus: [6, 12], garten: [2, 4], moosstufen: [23, 46], wurzeltunnel: [3, 6] },
+  eisgrotte: { eissee: [3, 6], flockensaal: [2, 4], klanghalle: [4, 8], eisgang: [7, 13] },
+  glutkueche: { speisesaal: [4, 8], kuechenhalle: [1, 2], backstube: [6, 12], warmgang: [9, 20] },
+  wolkenschloss: { tuerme: [5, 10], glockensaal: [4, 8], schlosshof: [12, 24], wolkenwege: [7, 14] },
+  biberbau: { teichgang: [6, 12], wohnkessel: [4, 8], vorrat: [8, 16], dammtunnel: [14, 28] },
+};
+
+/** Die Zonen (Etagen, Kammern) je Ort */
+const PLACE_OF: Record<string, InsidePlace> = {
+  pyramide: PYRAMIDE_PLACE,
+  garten: GARTEN_PLACE,
+  eisgrotte: EISGROTTE_PLACE,
+  glutkueche: GLUTKUECHE_PLACE,
+  wolkenschloss: WOLKENSCHLOSS_PLACE,
+  biberbau: BIBERBAU_PLACE,
+};
+
+/** Die Geheimwände je Ort (der Garten hat keine) */
+const WALLS: Record<string, { of: (w: World) => readonly Geheim[]; pack: string }> = {
+  pyramide: { of: geheimOf, pack: 'pyramide' },
+  eisgrotte: { of: schmelzOf, pack: 'eisgrotte' },
+  glutkueche: { of: durchOf, pack: 'glutkueche' },
+  wolkenschloss: { of: kuschelOf, pack: 'wolkenschloss' },
+  biberbau: { of: hinterOf, pack: 'biberbau' },
+};
 
 describe.each(PLACES)('Ecke mitnehmen an jeder Abzweigung: $id', (place) => {
   let w: World;
@@ -242,6 +328,76 @@ describe.each(PLACES)('Ecke mitnehmen an jeder Abzweigung: $id', (place) => {
     expect(pairs).toBeGreaterThan(cases.length * 0.8);
   });
 
+  it('Orakel aus den Feldern: jede Öffnung zur Seite, aus beiden Spuren und beiden Richtungen, genau die Stellen der Regel', () => {
+    const { cells } = casesOf(w, place.id, way);
+    const expected = openings(walksIn(w, place.id), cells);
+    const got = new Map(cases.map((c) => [key(c), c]));
+    for (const o of expected) {
+      const where = `${o.from.join()} ${o.facing}→${o.to}`;
+      expect(got.get(key(o))?.ahead, where).toEqual(o.ahead);
+    }
+    // und die Regel greift nirgends sonst
+    expect(new Set(expected.map(key))).toEqual(new Set(got.keys()));
+    // Anzahl der Öffnungen und Stellen je Etage fest: geht eine verloren (Plan geändert, Regel schweigt), fällt das auf
+    const byFloor: Record<string, typeof expected> = {};
+    for (const o of expected)
+      (byFloor[zoneOf(w, place.id as never, PLACE_OF[place.id]!, o.mouth) ?? '?'] ??= []).push(o);
+    const counts = Object.fromEntries(Object.entries(byFloor).map(([k, v]) => [k, [mouths(v), v.length]]));
+    expect(counts).toEqual(OPENINGS[place.id]);
+  });
+
+  it('nie an einer Geheimwand: vor ihr zur Wand gedreht, nur drehen; geschlossen und offen', () => {
+    const walls = WALLS[place.id];
+    if (!walls) return; // der Garten hat keine Geheimwand
+    const gs = walls.of(w);
+    expect(gs.length).toBeGreaterThan(0);
+    const spots = gs.flatMap((g) =>
+      [false, true].flatMap((open) =>
+        g.from.flatMap((from) => [turned(g.into, -1), turned(g.into, 1)].map((facing) => ({ g, open, from, facing }))),
+      ),
+    );
+    for (const { g, open, from, facing } of spots) {
+      const s = standing(w, from, facing);
+      if (open) s.packs = { ...s.packs, [walls.pack]: { geheim: { [g.id]: OPENED } } };
+      const where = `${g.id} ${from.join()} ${facing}→${g.into} ${open ? 'offen' : 'zu'}`;
+      expect(insideCorner(s, w, turn(g.into)), where).toBeNull();
+      const r = go(s, turn(g.into));
+      expect(at(r.state), where).toEqual(from);
+      expect(r.state.player.dir, where).toBe(g.into);
+      expect(
+        r.events.some((e) => e.type === 'inside'),
+        where,
+      ).toBe(false);
+    }
+  });
+
+  it('nie durch eine offene Geheimwand: vor ihr stehend zur Seite gedreht, keine Ecke; „vor“ schlüpft hindurch (echtes Paket)', () => {
+    const walls = WALLS[place.id];
+    if (!walls) return;
+    for (const g of walls.of(w))
+      for (const from of g.from) {
+        const s = standing(w, from, g.into);
+        s.packs = { ...s.packs, [walls.pack]: { geheim: { [g.id]: OPENED } } };
+        const where = `${g.id} ${from.join()}`;
+        for (const to of [turned(g.into, -1), turned(g.into, 1)]) {
+          expect(insideCorner(s, w, turn(to)), where).toBeNull();
+          const r = go(s, turn(to));
+          expect(
+            r.events.some((e) => e.type === 'inside'),
+            where,
+          ).toBe(false);
+          expect(at(r.state), where).toEqual(from);
+          expect(r.state.player.dir, where).toBe(to);
+        }
+        // die Wand ist wirklich offen: „vor“ schlüpft hindurch (Ereignis `inside`)
+        const vor = go(s, { type: 'move', dir: g.into, fresh: true });
+        expect(
+          vor.events.some((e) => e.type === 'inside'),
+          where,
+        ).toBe(true);
+      }
+  });
+
   it('„vor“ bleibt; von oben (2D, reduzierte Bewegung) gelten die Pfeile wie draußen', () => {
     for (const c of cases.slice(0, 12)) {
       const s = standing(w, c.from, c.facing);
@@ -277,17 +433,11 @@ describe('Ecke mitnehmen: die drei Etagen der Pyramide', () => {
   const go = (s: State, cmd: MoveCmd, rules: readonly unknown[] = RULES) =>
     step(s, w, cmd, undefined, undefined, rules as never);
 
-  it('Abzweigungen in allen drei Etagen, im Irrgarten mindestens die sechs des Plans', () => {
+  it('Öffnungen in allen drei Etagen, im Irrgarten mehr als die sechs Abzweigungen des Plans (dazu Biegungen, Räume)', () => {
     const { cases } = casesOf(w, 'pyramide', way);
-    const byFloor = new Map<string, Point[]>();
-    for (const c of cases) {
-      const f = zoneOf(w, 'pyramide', PYRAMIDE_PLACE, c.ahead) ?? '?';
-      byFloor.set(f, [...(byFloor.get(f) ?? []), c.ahead]);
-    }
-    expect([...byFloor.keys()].sort()).toEqual(['grabkammer', 'halle', 'irrgarten']);
-    expect(junctions(byFloor.get('irrgarten')!)).toBeGreaterThanOrEqual(6);
-    expect(junctions(byFloor.get('grabkammer')!)).toBeGreaterThanOrEqual(2);
-    expect(junctions(byFloor.get('halle')!)).toBeGreaterThanOrEqual(2);
+    const floors = new Set(cases.map((c) => zoneOf(w, 'pyramide', PYRAMIDE_PLACE, c.ahead) ?? '?'));
+    expect([...floors].sort()).toEqual(['grabkammer', 'halle', 'irrgarten']);
+    expect(OPENINGS.pyramide!.irrgarten![0]).toBeGreaterThanOrEqual(6);
   });
 
   it('an der Ankunft hinter der Tür: links und rechts drehen auf der Stelle wie bisher', () => {
@@ -520,7 +670,7 @@ describe('Licht neben der Figur (#336 R1)', () => {
     const ahead = (p: readonly number[]) => (p[0]! - 4.5) * fx + (p[2]! - 4.5) * fz;
     expect(ahead(pal)).toBeCloseTo(COMPANION.ahead, 6);
     expect(ahead(light)).toBeCloseTo(COMPANION.ahead * (1 - NEAR_LIGHT.back), 6);
-    expect(ahead(light)).toBeLessThan(COMPANION.ahead - 0.5);
+    expect(ahead(light)).toBeLessThan(COMPANION.ahead - 0.3);
     expect(ahead(nearLightAt(pose, null))).toBeLessThan(0.9);
     expect(nearLightAt(pose, null)[1]).toBeCloseTo(NEAR_LIGHT.up, 6);
   });
