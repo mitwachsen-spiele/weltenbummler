@@ -18,6 +18,7 @@ import { bendFor, pointAt } from '../../../../lib/games/bend';
 import { keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { OTTER_GATE, otterBett, otterOf, withOtter } from '../../mitwachsen-otter-save';
 import type { Ride } from '../../mitwachsen-pack-types';
+import { besideStop } from '../../mitwachsen-ride-pendel';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import { handsFree, notDuring, torSightOf } from '../../mitwachsen-ride-tor';
 import type { Rider, Vehicle } from '../../mitwachsen-rider';
@@ -28,6 +29,9 @@ import { BEDS, holdOf, muschelTor } from './mitwachsen-muschelboot-tor';
 import { GATE } from './mitwachsen-muschelboot-weg';
 
 type Tor = Pick<Rider, 'packs' | 'openGates'> & { ride?: Ride };
+
+/** Neben der Schale aussteigen: so viele Felder längs des Kurses versetzt, die besten zuerst (`besideStop`) */
+const BESIDE = [0, -1, 1] as const;
 
 /**
  * Gilt das Ereignis der Öffnung? Die Otter sind fällig, ihr Schlüssel im Spiel (nur mit dem Schalter, nach der Wüste)
@@ -60,18 +64,8 @@ export function besideOf(s: Tor, world: World, end: 'home' | 'out'): Point[] {
   const rest = torOn(s) ? muschelbootRoute(world) : r;
   const b = rest && bendFor(rest);
   if (!r || !b) return [];
-  const [x, y] = r.stops[end];
   const yaw = pointAt(b.curve, torOn(s) || end === 'home' ? 0 : b.curve.length).yaw;
-  const [fx, fy] = [Math.cos(yaw), Math.sin(yaw)];
-  const sides = ([1, -1] as const).map((k): Point => [Math.round(-fy * k), Math.round(fx * k)]);
-  sides.sort((a, c) => Math.abs(c[0]) - Math.abs(a[0]) || c[0] - a[0]);
-  const ahead: Point = [Math.round(fx), Math.round(fy)];
-  const out: Point[] = [];
-  for (const [sx, sy] of sides) {
-    if (!sx && !sy) continue;
-    out.push([x + sx, y + sy], [x + sx - ahead[0], y + sy - ahead[1]], [x + sx + ahead[0], y + sy + ahead[1]]);
-  }
-  return out;
+  return besideStop(r.stops[end], yaw, BESIDE);
 }
 
 /**

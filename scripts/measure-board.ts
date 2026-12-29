@@ -88,7 +88,8 @@ type Game = {
   apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
   lift(): void;
 };
-type Probe = { __gaps: number[]; __stop: boolean; __until: number };
+/** `__path`: je Bild [Zeit (ms), x, y] des Fahrzeugs, solange die Figur darin fährt (`speedOf`) */
+type Probe = { __gaps: number[]; __stop: boolean; __until: number; __path: [number, number, number][] };
 
 /** Spielstand vorbereiten (`Board.prep`) */
 async function prepare(page: Page, prep: Board['prep']) {
@@ -174,20 +175,73 @@ export async function board<T>(
     await into(page, which, still);
   }
   if (!still && !(await riding())) throw new Error(`Nicht eingestiegen: ${which.seat}`);
-  await game.evaluate((node, ms) => {
-    const el = node as unknown as Game;
-    Object.assign(el.gl3d?.stats ?? {}, { frames: 0, ms: 0, maxMs: 0, built: 0, buildMs: 0, maxBuildMs: 0, holes: 0 });
-    const w = window as unknown as Probe;
-    w.__gaps = [];
-    w.__stop = false;
-    w.__until = el.state.ride ? Infinity : performance.now() + ms;
-    let last = performance.now();
-    const loop = (t: number) => {
-      w.__gaps.push(t - last);
-      last = t;
-      if (!w.__stop) requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }, stillMs);
+  await game.evaluate(
+    (node, [ms, seat]) => {
+      const el = node as unknown as Game;
+      Object.assign(el.gl3d?.stats ?? {}, {
+        frames: 0,
+        ms: 0,
+        maxMs: 0,
+        built: 0,
+        buildMs: 0,
+        maxBuildMs: 0,
+        holes: 0,
+      });
+      const w = window as unknown as Probe;
+      w.__gaps = [];
+      w.__path = [];
+      w.__stop = false;
+      w.__until = el.state.ride ? Infinity : performance.now() + ms;
+      let last = performance.now();
+      const loop = (t: number) => {
+        w.__gaps.push(t - last);
+        last = t;
+        const b = el.state.ride ? el.rides.find((r) => r.id === seat) : undefined;
+        if (b) w.__path.push([t, b.x, b.y]);
+        if (!w.__stop) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    },
+    [stillMs, which.seat] as const,
+  );
   return finish(page);
+}
+
+/** So lange (ms) mittelt `speedOf` das Tempo: gut zwei Takte, so zählt kein einzelnes spätes Bild */
+const WINDOW = 250;
+/** So viele Felder vom Anfang und vom Ende zählen nicht für `langsamst`: sanftes An- und Abfahren (`ease` 8) mit Rand */
+const EDGE = 10;
+
+/**
+ * Tempo der Fahrt aus `__path` (#298 PZ10 Review: Kriecht Schnirkel in der engsten Ecke?), in Feldern je s:
+ * `reise` der Median des über `WINDOW` gemittelten Tempos, `langsamst` das kleinste unterwegs ohne die ersten und
+ * letzten `EDGE` Felder, `bei` die Stelle dort und `felder` die Länge (Felder längs des Bogens); leer im Stand
+ */
+export function speedOf(page: Page): Promise<{ felder?: number; reise?: number; langsamst?: number; bei?: number }> {
+  return page.evaluate(
+    ([win, edge]) => {
+      const path = (window as unknown as Probe).__path ?? [];
+      if (path.length < 10) return {};
+      const at = [0]; // Felder längs des Wegs je Bild
+      for (let i = 1; i < path.length; i++)
+        at.push(at[i - 1]! + Math.hypot(path[i]![1] - path[i - 1]![1], path[i]![2] - path[i - 1]![2]));
+      const len = at.at(-1)!;
+      const v: { s: number; v: number }[] = [];
+      for (let i = 0, j = 0; i < path.length; i++) {
+        while (path[i]![0] - path[j]![0] > win) j++;
+        const dt = path[i]![0] - path[j]![0];
+        if (dt >= win / 2) v.push({ s: (at[i]! + at[j]!) / 2, v: ((at[i]! - at[j]!) / dt) * 1000 });
+      }
+      const sorted = v.map((x) => x.v).sort((a, b) => a - b);
+      const mid = v.filter((x) => x.s > edge && x.s < len - edge);
+      const slow = mid.reduce((a, x) => (x.v < a.v ? x : a), mid[0] ?? { s: 0, v: 0 });
+      return {
+        felder: +len.toFixed(1),
+        reise: +(sorted[Math.floor(sorted.length / 2)] ?? 0).toFixed(2),
+        langsamst: +slow.v.toFixed(2),
+        bei: +slow.s.toFixed(1),
+      };
+    },
+    [WINDOW, EDGE] as const,
+  );
 }

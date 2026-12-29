@@ -26,9 +26,12 @@
 // `RIDE=segler` (#217 Aufgabe 9) der Sandsegler (`?entwickler=sand&tor=1`): vom Halt in der Oase auf die Lichtung. Mit
 // `RIDE=muschelboot` (#235 W10b) das Muschelboot (`?entwickler=wasser&tor=1`): vom Halt am Strand auf die Lichtung. Mit
 // `RIDE=schnirkel` (#298 PZ10) Schnecke Schnirkel (`?entwickler=pilze&tor=1`): vom Halt am Vorplatz auf die Lichtung.
+// Mit `RIDE=…` dazu das Tempo (`speedOf` in measure-board.ts): Reisetempo, langsamste Stelle unterwegs ohne An- und
+// Abfahren und wo sie liegt. `SEED=<n>` misst in einer anderen Welt als Seed 1 (#298 PZ10 Review: Schnirkels engste
+// Ecken, Seeds 24 und 83).
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
-import { BOARD, board } from './measure-board.ts';
+import { BOARD, board, speedOf } from './measure-board.ts';
 
 const PORT = 4339;
 const BASE = `http://localhost:${PORT}`;
@@ -40,6 +43,8 @@ const GRUBE = !!process.env.GRUBE;
 const RAUPE = !!process.env.RAUPE;
 const NATURAL = !!process.env.NATURAL;
 const TWO_D = !!process.env.TWO_D;
+/** Seed der Welt (`SEED=24`, #298 PZ10 Review: die engsten Ecken von Schnirkel), sonst 1 */
+const SEED = Number(process.env.SEED) || 1;
 /** Eines der Fahrzeuge aus `BOARD` (`RIDE=ballon` …) */
 const RIDE = process.env.RIDE ?? '';
 /** Ausgewählt, sobald die Ansicht fertig ist: in 3D mit Klasse `three` */
@@ -415,19 +420,20 @@ try {
   if (RIDE && !boarded) throw new Error(`RIDE=${RIDE}: eins von ${Object.keys(BOARD).join(', ')}`);
   for (const v of FLY || KRONE || GRUBE || RAUPE || boarded ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
-    // Seed 1 (wie der Browser-Test des Zugs): die erste neue Welt bekommt den Seed aus crypto.getRandomValues
-    await ctx.addInitScript(() => {
+    // Seed 1 (wie der Browser-Test des Zugs), sonst `SEED`: die erste neue Welt bekommt den Seed aus crypto.getRandomValues
+    await ctx.addInitScript((seed) => {
       const real = crypto.getRandomValues.bind(crypto);
       const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
-        a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+        a instanceof Uint32Array && a.length === 1 ? a.fill(seed) : real(a);
       Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
-    });
+    }, SEED);
     const page = await ctx.newPage();
     rows.push(
       boarded
         ? {
             fahrt: v ? boarded.name : 'Stand',
             ...(await board(page, boarded, !v, 12_000, { base: BASE, settled: SETTLED, finish })),
+            ...(await speedOf(page)),
           }
         : RAUPE
           ? { fahrt: v ? 'Schneeraupe, eine Runde' : 'Stand', ...(await raupe(page, !v, 12_000)) }

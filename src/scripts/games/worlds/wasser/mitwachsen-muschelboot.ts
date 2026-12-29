@@ -19,8 +19,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { WASSER } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell } from '../../mitwachsen-cell';
-import { padOf } from '../../mitwachsen-ride-ground';
-import { pendelOf } from '../../mitwachsen-ride-pendel';
+import { homesIn, pendelOf } from '../../mitwachsen-ride-pendel';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { GROUND } from './mitwachsen-muschelboot-weg';
@@ -109,27 +108,23 @@ const spots = new WeakMap<World, Point[]>();
  * Plätze für den Halt am Strand (je Welt einmal), die nächsten am Bett zuerst: im Kreis der Portale ums Bett im
  * Pfahlhaus (`HALT_RING`, `strandOk`), ein Platz 3 × 3 in der Wasserwelt auf Sand, eben und befahrbar, kein Wasser
  * daneben (`padFree`: auch keine Wiese, kein Pfahlhaus, keine Palme), nicht neben Rutsche, Becken, Stegen und Brücke;
- * bei Gleichstand nach quer, dann nach Norden im Grundriss (so in jeder Lage des Tors gleich)
+ * bei Gleichstand nach quer, dann nach Norden im Grundriss (so in jeder Lage des Tors gleich). Die Suche rechnet `homesIn` im gemeinsamen Pendel
  */
 export function haltSpots(world: World): Point[] {
   let out = spots.get(world);
-  if (out) return out;
-  const at = wasserField(world);
-  const found: { p: Point; d: number; u: number; v: number }[] = [];
-  const r = Math.ceil(HALT_RING.to);
-  for (let dv = -r; dv <= r; dv++)
-    for (let du = -r; du <= r; du++) {
-      const [u, v] = [WASSER.bed[0] + du, WASSER.bed[1] + dv];
-      if (!at || !strandOk(u, v)) continue;
-      const p = at(u, v);
-      const pad = padOf(p);
-      if (!pad.every((q) => world.realm(...q) === 'wasser' && world.cell(...q).ground === 'sand')) continue;
-      if (!PENDEL.padFree(world, p)) continue;
-      if (pad.some(([x, y]) => padOf([x, y]).some((q) => busy(world.cell(...q))))) continue;
-      found.push({ p, d: Math.hypot(du, dv), u, v });
-    }
-  found.sort((a, b) => a.d - b.d || a.u - b.u || a.v - b.v);
-  spots.set(world, (out = found.map((f) => f.p)));
+  if (!out)
+    spots.set(
+      world,
+      (out = homesIn(world, {
+        ground: GROUND,
+        field: wasserField(world),
+        center: WASSER.bed,
+        r: Math.ceil(HALT_RING.to),
+        ok: strandOk,
+        floor: (c) => c.ground === 'sand',
+        busy,
+      })),
+    );
   return out;
 }
 

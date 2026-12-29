@@ -10,6 +10,7 @@
 
 import { bendFor, pointAt } from '../../../../lib/games/bend';
 import type { Point } from '../../../../data/games/mitwachsen';
+import { besideStop } from '../../mitwachsen-ride-pendel';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { Rider, Vehicle } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
@@ -17,27 +18,23 @@ import { SCHNIRKEL, SCHNIRKEL_SPEC, schnirkelRoute } from './mitwachsen-schnirke
 import { GATE } from './mitwachsen-schnirkel-weg';
 
 /**
+ * Neben dem Blattwägelchen aussteigen: so viele Felder längs des Kurses versetzt, die besten zuerst (`besideStop`):
+ * ein Feld hinter der Mitte (dort sitzt das Kind), daneben vorn, weiter hinten
+ */
+const BESIDE = [-1, 0, -2] as const;
+
+/**
  * Wo die Figur am Halt `end` am liebsten aussteigt (`Vehicle.exit`, die besten zuerst; die Engine nimmt das erste freie,
  * sonst das nächste freie Feld): quer zur Richtung, in der Schnirkel am Halt steht (die der nächsten Fahrt), neben dem
  * Blattwägelchen (ein Feld hinter der Mitte, dort sitzt das Kind), auf der Seite mehr nach Osten oder Westen in der Karte
- * (bei Gleichstand Osten), dann daneben vorn und weiter hinten; erst dann die andere Seite
+ * (bei Gleichstand Osten), dann daneben vorn und weiter hinten; erst dann die andere Seite (`besideStop` im gemeinsamen
+ * Pendel, wie das Muschelboot)
  */
 export function besideOf(s: Pick<Rider, 'packs' | 'openGates'>, world: World, end: 'home' | 'out'): Point[] {
   const r = schnirkel.route(world, s);
   const b = r && bendFor(r);
   if (!r || !b) return [];
-  const [x, y] = r.stops[end];
-  const yaw = pointAt(b.curve, end === 'home' ? 0 : b.curve.length).yaw;
-  const [fx, fy] = [Math.cos(yaw), Math.sin(yaw)];
-  const sides = ([1, -1] as const).map((k): Point => [Math.round(-fy * k), Math.round(fx * k)]);
-  sides.sort((a, c) => Math.abs(c[0]) - Math.abs(a[0]) || c[0] - a[0]);
-  const ahead: Point = [Math.round(fx), Math.round(fy)];
-  const out: Point[] = [];
-  for (const [sx, sy] of sides) {
-    if (!sx && !sy) continue;
-    out.push([x + sx - ahead[0], y + sy - ahead[1]], [x + sx, y + sy], [x + sx - 2 * ahead[0], y + sy - 2 * ahead[1]]);
-  }
-  return out;
+  return besideStop(r.stops[end], pointAt(b.curve, end === 'home' ? 0 : b.curve.length).yaw, BESIDE);
 }
 
 /** Schnirkel für die Fahr-Engine (`pack.rules.vehicle`): Pendel nur bei offenem Pilztor, vom ersten Besuch an da */

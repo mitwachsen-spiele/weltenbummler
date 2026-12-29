@@ -19,8 +19,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { PILZE } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import type { Cell } from '../../mitwachsen-cell';
-import { padOf } from '../../mitwachsen-ride-ground';
-import { pendelOf } from '../../mitwachsen-ride-pendel';
+import { homesIn, pendelOf } from '../../mitwachsen-ride-pendel';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { pilzField } from './mitwachsen-pilze-feld';
@@ -73,28 +72,23 @@ const spots = new WeakMap<World, Point[]>();
  * Plätze für ihren Halt am Vorplatz (je Welt einmal), die nächsten an der Mitte des Platzes `halt` zuerst (`haltOk`):
  * ein Platz 3 × 3 im Pilzwald auf Moos oder Erdpfad ohne Zierde, eben und befahrbar, kein Wasser daneben (`padFree`), nicht neben
  * Rinne und Moospolster der Hutrutsche; bei Gleichstand nach quer, dann nach Norden im Grundriss (so in jeder Lage des
- * Tors gleich)
+ * Tors gleich). Die Suche rechnet `homesIn` im gemeinsamen Pendel
  */
 export function haltSpots(world: World): Point[] {
   let out = spots.get(world);
-  if (out) return out;
-  const at = pilzField(world);
-  const found: { p: Point; d: number; u: number; v: number }[] = [];
-  const r = Math.ceil(HALT.r);
-  for (let dv = -r; dv <= r; dv++)
-    for (let du = -r; du <= r; du++) {
-      const [u, v] = [HALT.at[0] + du, HALT.at[1] + dv];
-      if (!at || !haltOk(u, v)) continue;
-      const p = at(u, v);
-      const pad = padOf(p);
-      const plain = (c: Cell) => ['moss', 'path'].includes(c.ground) && !c.deco; // auch keine kleinen Pilze
-      if (!pad.every((q) => world.realm(...q) === 'pilze' && plain(world.cell(...q)))) continue;
-      if (!PENDEL.padFree(world, p)) continue;
-      if (pad.some(([x, y]) => padOf([x, y]).some((q) => busy(world.cell(...q))))) continue;
-      found.push({ p, d: Math.hypot(du, dv), u, v });
-    }
-  found.sort((a, b) => a.d - b.d || a.u - b.u || a.v - b.v);
-  spots.set(world, (out = found.map((f) => f.p)));
+  if (!out)
+    spots.set(
+      world,
+      (out = homesIn(world, {
+        ground: GROUND,
+        field: pilzField(world),
+        center: HALT.at,
+        r: Math.ceil(HALT.r),
+        ok: haltOk,
+        floor: (c) => ['moss', 'path'].includes(c.ground) && !c.deco, // auch keine kleinen Pilze
+        busy,
+      })),
+    );
   return out;
 }
 

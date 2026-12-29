@@ -3,7 +3,8 @@
 // Körper: an beiden Halten ein großes, flaches Blatt als Halteplatz; Schnirkel mit dem Wägelchen (darin die Figur, oben
 // auf dem Haus Glitzi) am Halt der Gegend der Figur oder unterwegs. Unterwegs folgt sie dem Bogen der Strecke, zwischen
 // den Takten gleitend wie die Regeln fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), in 3D stufenlos
-// gedreht, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`). Ihr Fuß wellt mit dem gefahrenen Weg (`waveAt`: je
+// gedreht, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`); wo sie steht, rechnet das gemeinsame Bild des Pendels
+// (`pendelPose` in mitwachsen-ride-pendel-look.ts, wie beim Muschelboot). Ihr Fuß wellt mit dem gefahrenen Weg (`waveAt`: je
 // `WAVE_STEP` Felder eine Stellung; Konzept, Risiken: „schnelles Wellen des Fußes zeigt: sie gleitet“; bei reduzierter
 // Bewegung und am Halt ruht er). Hinter ihr glitzert eine helle Spur aus Silber und Rosa, die nach hinten kleiner wird
 // (`SPUR`, nur unterwegs und nicht bei reduzierter Bewegung; kein Gold). Am Halt steht sie in der Richtung der nächsten
@@ -15,11 +16,6 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“, Schnirkel)
 
 import { bendFor, pointAt as pointOn, type Bend } from '../../../../lib/games/bend';
-import { arcAt } from '../../../../lib/games/curve';
-import { PER, faceAt, faces, wrap } from '../../../../lib/games/facing';
-import type { Dir } from '../../../../lib/games/front';
-import { ridePos } from '../../../../lib/games/glide-clock';
-import { smoothRamp } from '../../../../lib/games/smooth-ramp';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   SCHNIRKEL_PAD,
@@ -30,9 +26,16 @@ import {
   spurParts,
   type SchnirkelLook,
 } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
-import { dirTo } from '../../mitwachsen-free';
-import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
-import { bedSight, parked } from '../../mitwachsen-ride-kit';
+import type { RideEvent } from '../../mitwachsen-pack-types';
+import { bedSight } from '../../mitwachsen-ride-kit';
+import {
+  heightOf,
+  pendelPose,
+  progressAt,
+  type H,
+  type PendelPose,
+  type PoseSpec,
+} from '../../mitwachsen-ride-pendel-look';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
@@ -63,13 +66,6 @@ export const DUSK = 0.5;
 export const SPUR = 6;
 export const SPUR_GAP = 0.45;
 export const SPUR_FROM = 1.0;
-/** So viele Felder breit glättet sie die Höhe über Stufen */
-const RAMP = 1.5;
-
-type Spot = { x: number; y: number; z: number; yaw: number; dir: Dir; wave: number; s?: number; back?: boolean };
-type H = (x: number, y: number) => number;
-
-const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** Schnirkel fährt gerade selbst */
 const own = (state: Pick<State, 'ride'>) => (state.ride?.id === SCHNIRKEL ? state.ride : undefined);
@@ -78,107 +74,8 @@ const own = (state: Pick<State, 'ride'>) => (state.ride?.id === SCHNIRKEL ? stat
 export const waveAt = (s: number): number =>
   ((Math.floor(Math.max(0, s) / WAVE_STEP) % WAVE_STEPS) + WAVE_STEPS) % WAVE_STEPS;
 
-/** Fortschritt (Feld der Strecke, gebrochen) an der Stelle `s` des Bogens */
-function progressAt(arcs: readonly number[], s: number): number {
-  const n = arcs.length - 1;
-  if (s <= 0) return 0;
-  if (s >= arcs[n]!) return n;
-  let [lo, hi] = [0, n];
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (arcs[mid]! <= s) lo = mid;
-    else hi = mid;
-  }
-  const span = arcs[hi]! - arcs[lo]!;
-  return lo + (span > 0 ? (s - arcs[lo]!) / span : 0);
-}
-
-const ramps = new WeakMap<RideRoute, (p: number) => number>();
-/** Höhe längs der Strecke je Fortschritt, sanft über Stufen (je Strecke einmal) */
-function heightOf(r: RideRoute, h: H): (p: number) => number {
-  let f = ramps.get(r);
-  if (!f)
-    ramps.set(
-      r,
-      (f = smoothRamp(
-        r.path.map(([x, y]) => h(x, y)),
-        RAMP,
-      )),
-    );
-  return f;
-}
-
-/** Kurs an der Stelle `s` des Bogens, rückwärts gefahren umgedreht */
-const yawAt = (b: Bend, s: number, back: boolean) => pointOn(b.curve, s).yaw + (back ? Math.PI : 0);
-
-const looks = new WeakMap<Bend, Dir[][]>();
-/** Blickrichtungen in 2D längs der Fahrt (`PER` Proben je Feld, mit Hysterese), je Bogen und Richtung einmal */
-function facesOf(b: Bend, back: boolean): Dir[] {
-  let l = looks.get(b);
-  if (!l) looks.set(b, (l = []));
-  const k = +back;
-  if (!l[k]) {
-    const n = b.arcs.length - 1;
-    const yaws: number[] = [];
-    for (let i = 0; i <= n * PER; i++) yaws.push(yawAt(b, arcAt(b.arcs, back ? n - i / PER : i / PER), back));
-    l[k] = faces(yaws);
-  }
-  return l[k];
-}
-
-/** Kurs zum Winkel als Blickrichtung in 2D (ohne Hysterese) */
-const dirOf = (yaw: number): Dir => dirTo(Math.cos(yaw), Math.sin(yaw));
-
-/** Wo Schnirkel gerade ist (unterwegs oder am Halt), mit Blickrichtung und Stellung der Welle; undefined, wenn nicht da */
-function poseOf(state: State, world: World, r: RideRoute, b: Bend, h: H, at: RideAt): Spot | undefined {
-  const len = r.path.length - 1;
-  const z = heightOf(r, h);
-  const ride = own(state);
-  if (ride) return riding(r, b, ride, z, at);
-  const stop = parked(SCHNIRKEL_SPEC, r, state, world);
-  if (!stop) return undefined;
-  // am Halt: in der Richtung der nächsten Fahrt
-  const home = stop.end === 'home';
-  const [sx, sy] = stop.seat;
-  let yaw = yawAt(b, home ? 0 : b.curve.length, !home);
-  // gerade angekommen: Sie dreht sich vom Ende der Fahrt auf der Stelle dorthin
-  const since = state.alighted?.id === SCHNIRKEL ? state.tick - state.alighted.at + at.frac : Infinity;
-  if (since < TURN_TICKS && !at.reduced) {
-    const from = yawAt(b, home ? 0 : b.curve.length, home);
-    yaw = from + wrap(yaw - from) * ease(Math.max(0, since) / TURN_TICKS);
-  }
-  return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), wave: 0 };
-}
-
-/** Unterwegs: zwischen den Takten weiter wie die Regeln fahren, bei reduzierter Bewegung in Sprüngen auf den Feldern */
-function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at: RideAt): Spot {
-  const len = r.path.length - 1;
-  const back = ride.to !== 'out';
-  let q = ridePos(ride, at); // Fortschritt dieser Fahrt
-  if (at.reduced && q < len) q = Math.floor(q / JUMP) * JUMP;
-  const p = back ? len - q : q; // Feld von `home` aus
-  if (at.reduced) {
-    const cell = (i: number) => r.path[Math.max(0, Math.min(len, Math.round(i)))]!;
-    const [tx, ty] = cell(p);
-    const [ax, ay] = cell(back ? p - 1 : p + 1);
-    const yaw = Math.atan2(ay - ty, ax - tx);
-    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), wave: 0 };
-  }
-  const s = arcAt(b.arcs, p);
-  const pt = pointOn(b.curve, s);
-  const yaw = pt.yaw + (back ? Math.PI : 0);
-  const done = back ? b.curve.length - s : s; // so weit ist sie auf dieser Fahrt geglitten
-  return {
-    x: pt.x,
-    y: pt.y,
-    z: z(progressAt(b.arcs, s)),
-    yaw,
-    dir: faceAt(facesOf(b, back), q),
-    wave: waveAt(done),
-    s,
-    back,
-  };
-}
+/** Ihre Pose aus dem gemeinsamen Pendel (`pendelPose`): Sprünge bei reduzierter Bewegung, Drehen nach dem Ankommen */
+const POSE: PoseSpec = { spec: SCHNIRKEL_SPEC, jump: JUMP, turnTicks: TURN_TICKS };
 
 /** Halteplatz an beiden Halten */
 function pads(r: RideRoute, h: H): RideBody[] {
@@ -199,7 +96,7 @@ function pads(r: RideRoute, h: H): RideBody[] {
  * Die Glitzerspur hinter ihr, unterwegs (`SPUR` Glanzpunkte längs des Bogens hinter dem Blatt, nach hinten kleiner, im
  * Wechsel Silber und Rosa, flach am Boden); hinter dem Anfang der Strecke keine
  */
-function spurOf(b: Bend, pose: Spot, h: H, z: (p: number) => number): RideBody[] {
+function spurOf(b: Bend, pose: PendelPose, h: H, z: (p: number) => number): RideBody[] {
   if (pose.s === undefined) return [];
   const out: RideBody[] = [];
   for (let i = 0; i < SPUR; i++) {
@@ -242,13 +139,13 @@ export function schnirkelBodies(state: State, world: World, at: RideAt): readonl
   if (!r || !b) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
   const out = pads(r, h);
-  const pose = poseOf(state, world, r, b, h, at);
+  const pose = pendelPose(POSE, state, world, r, b, h, at);
   if (!pose) return out;
   const ride = own(state);
   const dusk = (at.evening ?? 0) >= DUSK;
   const gold = !ride && !state.ride && !ridden(state.packs, SCHNIRKEL) && !state.dozing?.includes(SCHNIRKEL);
   const perch = !!ride && state.animals.some((a) => a.aboard); // Glitzi sitzt oben auf dem Haus
-  const look = model({ wave: pose.wave, lit: dusk && !!at.lit, rider: !!ride, gold });
+  const look = model({ wave: waveAt(pose.done), lit: dusk && !!at.lit, rider: !!ride, gold });
   out.push(...spurOf(b, pose, h, heightOf(r, h)), {
     id: SCHNIRKEL_ID,
     key: look.key,

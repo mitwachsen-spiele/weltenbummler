@@ -128,9 +128,21 @@ const worldFor = (seed: number) => worldOf(seed, [...OTHERS, PILZE_PACK], SAVED)
  * Seeds, in denen das Pendel vor dem Pilztor eng biegt, mit der gemessenen Grenze (Halbmesser, Felder; Messung über
  * Seeds 1–100 in docs/games/pilzwelt.md, „PZ10“); sonst mindestens `WIDE_BEND` − 0,75
  */
-const NARROW: Readonly<Record<number, number>> = { 8: 0.9, 11: 1.8, 13: 2.1, 24: 0.3 };
-/** Stichprobe und die engsten Seeds der Messung (8, 24), im tiefen Lauf Seeds 1–20 und 24 */
-const SEEDS = seedsFor([...seedRange(1, 20), 24], [...SAMPLE_SEEDS, 8, 24]);
+const NARROW: Readonly<Record<number, number>> = {
+  8: 0.9,
+  11: 1.8,
+  13: 2.1,
+  24: 0.3,
+  29: 1.1,
+  51: 0.8,
+  83: 0.4,
+  89: 0.6,
+};
+/**
+ * Stichprobe und die engsten Seeds der Messung (8, 24), im tiefen Lauf Seeds 1–20 und alle Seeds der Messung unter 1,5
+ * Feldern (24, 29, 51, 83, 89; 8 liegt in 1–20)
+ */
+const SEEDS = seedsFor([...seedRange(1, 20), 24, 29, 51, 83, 89], [...SAMPLE_SEEDS, 8, 24]);
 
 /** Ein Feld neben dem Sitz `seat` (in seiner Gegend, begehbar, nicht auf Halt oder Strecke) und die Richtung zu ihm */
 function besideSeat(w: World, r: RideRoute, seat: Point): { at: Point; dir: Dir } {

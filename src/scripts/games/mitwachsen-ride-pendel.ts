@@ -185,6 +185,68 @@ function padFree(world: World, p: Point, road: Road, step: number): boolean {
   );
 }
 
+/** Wo ein Pendel in seiner Welt seinen Halt sucht (`homesIn`); was ein Platz dort braucht, sagt sein Paket */
+export type HomeSearch = {
+  /** Sein Weg (`groundOf`): Welt des Halts und befahrbar (`padFree`) */
+  readonly ground: Ground;
+  /** Feld seiner Welt: Punkte des Grundrisses [quer, nach Norden] in Feldern dieser Welt; undefined ohne gebaute Welt */
+  readonly field: ((u: number, v: number) => Point) | undefined;
+  /** Mitte der Suche im Grundriss (nach dem Abstand dorthin geordnet) und so weit (Felder) quer und längs um sie herum */
+  readonly center: readonly [number, number];
+  readonly r: number;
+  /** Ist [u, v] (Grundriss) ein Platz für den Halt, ohne die Felder der Karte? */
+  readonly ok: (u: number, v: number) => boolean;
+  /** Taugt dieses Feld des Platzes 3 × 3 als Boden des Halts (Sand, Moos …)? */
+  readonly floor: (c: Cell) => boolean;
+  /** Liegt auf dem Feld etwas eines anderen Fahrzeugs oder Spielgeräts seiner Welt? Daneben hält es nicht */
+  readonly busy: (c: Cell) => boolean;
+};
+
+/**
+ * Plätze für den Halt eines Pendels in seiner Welt (`PendelSpec.homes`; #298 PZ10 Review, aus dem Muschelboot gezogen),
+ * die nächsten an der Mitte zuerst: jeder Punkt des Grundrisses im Quadrat `r` um `center`, der `ok` ist, mit einem
+ * Platz 3 × 3 in seiner Welt auf `floor`, eben und befahrbar, kein Wasser daneben (`padFree`), nicht neben etwas, das
+ * `busy` ist; bei Gleichstand nach quer, dann nach Norden im Grundriss (so in jeder Lage des Tors gleich)
+ */
+export function homesIn(world: World, s: HomeSearch): Point[] {
+  const at = s.field;
+  if (!at) return [];
+  const road = s.ground.roadOf(world);
+  const found: { p: Point; d: number; u: number; v: number }[] = [];
+  for (let dv = -s.r; dv <= s.r; dv++)
+    for (let du = -s.r; du <= s.r; du++) {
+      const [u, v] = [s.center[0] + du, s.center[1] + dv];
+      if (!s.ok(u, v)) continue;
+      const p = at(u, v);
+      const pad = padOf(p);
+      if (!pad.every((q) => world.realm(...q) === s.ground.region && s.floor(world.cell(...q)))) continue;
+      if (!padFree(world, p, road, 0)) continue;
+      if (pad.some(([x, y]) => padOf([x, y]).some((q) => s.busy(world.cell(...q))))) continue;
+      found.push({ p, d: Math.hypot(du, dv), u, v });
+    }
+  found.sort((a, b) => a.d - b.d || a.u - b.u || a.v - b.v);
+  return found.map((f) => f.p);
+}
+
+/**
+ * Wo die Figur an einem Halt am liebsten aussteigt (`Vehicle.exit`, die besten zuerst; #298 PZ10 Review, aus dem
+ * Muschelboot gezogen): quer zum Kurs `yaw`, in dem das Fahrzeug am Halt `at` steht, auf der Seite mehr nach Osten oder
+ * Westen in der Karte (bei Gleichstand Osten), dort so viele Felder längs des Kurses versetzt wie `order` sagt (in
+ * dieser Reihenfolge, negativ: dahinter); erst dann die andere Seite
+ */
+export function besideStop([x, y]: Point, yaw: number, order: readonly number[]): Point[] {
+  const [fx, fy] = [Math.cos(yaw), Math.sin(yaw)];
+  const sides = ([1, -1] as const).map((k): Point => [Math.round(-fy * k), Math.round(fx * k)]);
+  sides.sort((a, c) => Math.abs(c[0]) - Math.abs(a[0]) || c[0] - a[0]);
+  const [ax, ay]: Point = [Math.round(fx), Math.round(fy)];
+  const out: Point[] = [];
+  for (const [sx, sy] of sides) {
+    if (!sx && !sy) continue;
+    for (const k of order) out.push([x + sx + k * ax, y + sy + k * ay]);
+  }
+  return out;
+}
+
 const bases = new WeakMap<World, Fleet>();
 /**
  * Was auf der Lichtung den Fahrzeugen gehört, die jedes Bodenfahrzeug meidet (je Welt einmal, wie `fleetOf` beim
