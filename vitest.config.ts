@@ -16,7 +16,7 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
-// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:13`): Die Schwellen gelten erst für die zusammengeführte
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:19`): Die Schwellen gelten erst für die zusammengeführte
 // Abdeckung (`test:cov:merge`), ein Teil allein deckt nur einen Teil ab
 const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
@@ -165,10 +165,23 @@ const DEEP_CUTS = [
  * allein 328 s, `-tor` lief nach 9 min noch, und der Teil samt Wasserwelt und Wolkenwelt bis vor `wolken/mitwachsen-flight`
  * riss seine 9 min (540 s, #300). Darum je ein eigener Teil: geschnitten vor `wasser/mitwachsen-muschelboot` (beginnt mit
  * `-tor`, „-“ steht vor „.“), `wasser/mitwachsen-muschelboot.test` und `wasser/mitwachsen-wasser`; die übrige Wasserwelt mit der Wolkenwelt bis vor
- * `wolken/mitwachsen-flight` (Tests dort etwa 620 s auf drei Workern) in einem Teil.
+ * `wolken/mitwachsen-flight` (Tests dort etwa 620 s auf drei Workern) in einem Teil. Seit 29.12.2026 (#331) achtzehn:
+ * Im Lauf des Branches lag Teil 9 (Lava ab `lava-abnahme`, Pilze, Pyramide, Wüste bis vor den Segler) auch mit
+ * gemerkten Sandbergen bei 451 s Jobdauer (84 % seiner 9 min; Tests 1214 s auf drei Workern, gewachsen mit
+ * `lava-mix`, `pilze-tiere` und `pilze-weg`), Teil 2 (Erdmännchen bis vor `mitwachsen-ride-height`, auf main 336 und
+ * 360 s) auf einem langsamen Runner bei 541 s und riss seine 9 min (Tests 1373 s, `mitwachsen-pilz-live` allein 305 s).
+ * Geschnitten vor `worlds/pyramide` (Lava und Pilze etwa 650 s, Pyramide und Wüste etwa 560 s auf demselben Runner)
+ * und vor `mitwachsen-lava-live` (bis dorthin etwa 580 s, ab dort etwa 795 s, `mitwachsen-pilz-live` auf einem Worker).
+ * Dann neunzehn: Mit 18 Teilen lag Teil 1 (alles vor den Erdmännchen) auf einem gewöhnlichen Runner (Kalibrierung
+ * 127 ms) bei 483 s Jobdauer (89 %; Tests 1257 s, `mitwachsen-bogen-guard` 334 s, `-muschelboot` 271 s, `-segler`
+ * 170 s, `mitwachsen-eisgrotte-live` 149 s). Geschnitten vor `mitwachsen-bogen-guard.test` (beginnt mit `-muschelboot`
+ * und `-segler`, „-“ steht vor „.“): bis dorthin etwa 760 s auf drei Workern, das Muschelboot mit 271 s am längsten; ab
+ * dort der Guard selbst mit 334 s auf einem Worker samt Eisgrotte (etwa 500 s).
  */
 const COV_CUTS = [
+  'src/scripts/games/mitwachsen-bogen-guard.test',
   'src/scripts/games/mitwachsen-erdmaennchen',
+  'src/scripts/games/mitwachsen-lava-live',
   'src/scripts/games/mitwachsen-ride-height',
   'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-tracks',
@@ -176,6 +189,7 @@ const COV_CUTS = [
   'src/scripts/games/worlds/bahn/mitwachsen-rail-look',
   'src/scripts/games/worlds/eis/mitwachsen-valley',
   'src/scripts/games/worlds/lava/mitwachsen-lava-abnahme',
+  'src/scripts/games/worlds/pyramide',
   'src/scripts/games/worlds/sand/mitwachsen-segler',
   'src/scripts/games/worlds/wald/mitwachsen-traktor.test',
   'src/scripts/games/worlds/wasser/mitwachsen-muschelboot',
@@ -193,7 +207,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/16`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/19`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief

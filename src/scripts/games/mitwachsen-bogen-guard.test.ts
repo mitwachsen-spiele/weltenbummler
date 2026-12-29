@@ -22,7 +22,8 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
 
 // Die Maschinerie liegt in test-bogen-guard.ts; der Sandsegler (#217 Aufgabe 9) fährt in mitwachsen-bogen-guard-segler.test.ts
-// (eigene Datei, eigener Teil des tiefen Laufs: mit ihm brauchte diese Datei am Stück bis 453 s von 8 min)
+// (eigene Datei, eigener Teil des tiefen Laufs: mit ihm brauchte diese Datei am Stück bis 453 s von 8 min), das
+// Muschelboot (#235 W10b) samt seinem Bild in mitwachsen-bogen-guard-muschelboot.test.ts (#331)
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -67,10 +68,13 @@ import {
 } from './test-bogen-guard';
 
 /**
- * Die Fahrten des Sandseglers: in mitwachsen-bogen-guard-segler.test.ts; die des Muschelboots (#235 W10b): in
- * mitwachsen-bogen-guard-muschelboot.test.ts
+ * Die Fahrten des Sandseglers: auf dem Bogen in mitwachsen-bogen-guard-segler.test.ts, im Bild hier in eigenen Tests;
+ * die des Muschelboots (#235 W10b): auf dem Bogen und im Bild in mitwachsen-bogen-guard-muschelboot.test.ts (#331)
  */
-const SEGLER: ReadonlySet<string> = new Set(['segler', 'segler-tor', 'muschelboot', 'muschelboot-tor']);
+const SEGLER: ReadonlySet<string> = new Set(['segler', 'segler-tor']);
+const BOOT: ReadonlySet<string> = new Set(['muschelboot', 'muschelboot-tor']);
+/** Alle übrigen Fahrten: ihre Strecken baut je Seed der Test „jede Fahrt fährt auf dem Bogen“, das Bild nutzt sie mit */
+const REST = JOURNEYS.filter((j) => !SEGLER.has(j.id) && !BOOT.has(j.id));
 
 // die Wüste und die Wasserwelt (#235 W7: die Muschelrutsche braucht ihre Welt) mit Schalter
 beforeAll(() => (tryLive('sand'), tryLive('wasser')));
@@ -87,6 +91,9 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(new Set(JOURNEYS.map((j) => j.id)).size).toBe(JOURNEYS.length);
     expect([...TRACKED].filter((id) => !known.has(id) || !TRACKS[id])).toEqual([]);
     expect(Object.keys(TRACKS).filter((id) => !TRACKED.has(id))).toEqual([]);
+    // Sandsegler und Muschelboot prüfen eigene Tests und Dateien (#331): genau ihre Fahrten, keine fällt heraus
+    const of = (id: RideId) => JOURNEYS.filter((j) => j.vehicle.spec.id === id).map((j) => j.id);
+    expect([of('segler'), of('muschelboot')]).toEqual([[...SEGLER], [...BOOT]]);
   });
 
   it('jede Datei, die eine Strecke baut, trägt sie im Bogen-Modul ein (ohne Ausnahme)', () => {
@@ -130,30 +137,54 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
   // ohne Sandsegler und Muschelboot: Pendel und Fahrt der Öffnung prüfen mitwachsen-bogen-guard-segler.test.ts und
   // mitwachsen-bogen-guard-muschelboot.test.ts über dieselben Seeds
   it.each(SEEDS)('Seed %i: jede Fahrt fährt auf dem Bogen und natürlich', (seed) => {
-    expect(
-      problemsOf(
-        JOURNEYS.filter((j) => !SEGLER.has(j.id)),
-        worldFor(seed),
-        seed,
-      ),
-    ).toEqual([]);
+    expect(problemsOf(REST, worldFor(seed), seed)).toEqual([]);
   });
 
-  // Im Bild (#210 J1): die echte Fahr-Engine samt Tieren auf der Strecke, gelesen aus der glatten Uhr wie die Spielseite
+  // Im Bild (#210 J1): die echte Fahr-Engine samt Tieren auf der Strecke, gelesen aus der glatten Uhr wie die Spielseite.
+  // Welt und Strecken baut je Seed schon der Test oben (`worldFor` und jede Fahrt merken sie je Welt): Das Bild kostet nur
+  // das Abfahren. Bis #331 baute dieser Test die Strecken von Sandsegler und Muschelboot (Wegsuche von jedem Bett) noch
+  // einmal und riss mit Seed 7 auf dem Runner mit Abdeckung die Frist (65 s, davon das Bild selbst unter 3 %). Das
+  // Muschelboot fährt darum im Bild in mitwachsen-bogen-guard-muschelboot.test.ts, wo seine Strecken schon gebaut sind,
+  // der Sandsegler in eigenen Tests hier (in dieser Welt mit dem Schalter der Wasserwelt, wie bisher)
   it.each(PICTURE_SEEDS)(
     'Seed %i: jede Fahrt im Bild ohne Stillstand und Ruck, auch mit Tieren auf der Strecke (#210 J1)',
     (seed) => {
-      expect(picturesOf(JOURNEYS, worldFor(seed), seed)).toEqual([]);
+      expect(picturesOf(REST, worldFor(seed), seed)).toEqual([]);
+    },
+  );
+  it.each(PICTURE_SEEDS)(
+    'Seed %i: der Sandsegler im Bild ohne Stillstand und Ruck, auch mit Tieren auf der Strecke, Pendel und Öffnung (#210 J1)',
+    (seed) => {
+      expect(
+        picturesOf(
+          JOURNEYS.filter((j) => SEGLER.has(j.id)),
+          worldFor(seed),
+          seed,
+        ),
+      ).toEqual([]);
     },
   );
 
   // Die Ausweichwege des Traktors aus #199 I1 (anderer Halt auf der Lichtung, zur Not über Schilf, anderes gerades
-  // Stück am Höhlenbett, Hofplatz vor dem Tor) gibt es in den Seeds oben kaum: je Ursache eine Welt, in der sie fahren
-  it.each(TRAKTOR_SEEDS)('Seed %i: der Traktor fährt auch auf den Ausweichwegen natürlich (#199 I1)', (seed) => {
-    const traktor = JOURNEYS.filter((j) => j.vehicle.spec.id === 'traktor');
-    expect(traktor.map((j) => j.id)).toEqual(expect.arrayContaining(['traktor', 'traktor-tor']));
-    expect(problemsOf(traktor, worldFor(seed))).toEqual([]);
+  // Stück am Höhlenbett, Hofplatz vor dem Tor) gibt es in den Seeds oben kaum: je Ursache eine Welt, in der sie fahren.
+  // Pendel und Öffnung je Seed in zwei Tests wie beim Muschelboot (#300), geprüft wird dasselbe: zusammen brauchte Seed
+  // 3698163125 auf dem Runner mit Abdeckung 37 s, über der halben Frist eines Tests (#331; fast nur Welt und Wegsuche,
+  // die Fahrt der Öffnung von jedem Bett nutzt das Pendel desselben Seeds aus dem Test davor mit)
+  const traktor = JOURNEYS.filter((j) => j.vehicle.spec.id === 'traktor');
+  it('der Traktor hat Pendel und Fahrt der Öffnung (#199 I1)', () => {
+    expect(traktor.map((j) => j.id)).toEqual(['traktor', 'traktor-tor']);
   });
+  it.each(TRAKTOR_SEEDS.flatMap((seed) => traktor.map((j) => [seed, j.id] as const)))(
+    'Seed %i: der Traktor fährt auch auf den Ausweichwegen natürlich (%s, #199 I1)',
+    (seed, id) => {
+      expect(
+        problemsOf(
+          traktor.filter((j) => j.id === id),
+          worldFor(seed),
+        ),
+      ).toEqual([]);
+    },
+  );
 
   it('eine erfundene neue RideId ohne Bogen lässt den Guard scheitern', () => {
     const w = worldFor(SEEDS[0]!);
