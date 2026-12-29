@@ -196,7 +196,7 @@ const WASSER_DECO: Partial<Record<Deco, string>> = {
  * wären die bunten Hüte vom Moos kaum als Rand zu lesen; 3 : 1 gegen das Moos), bis PZ5 der Stiel des Weltenpilzes hell,
  * seit PZ5 sein Hut in hellem Lila wie oben (gleich `PILZE_COLORS.bank`, `.stem` und `.weltenpilz.hut`); seit PZ3 der Stiel des Schirmpilzes am Pilzbett cremeweiß wie sein Hut
  * (`PILZE_COLORS.schirm.hut`) und die Erdbeerbüsche waldgrün wie ihre Blätter (`ERDBEER_FRUIT.blatt`); seit PZ4 die Stiele
- * der Riesenpilze hell wie der Stiel des Weltenpilzes (die kleinen Pilze bleiben Moos); seit PZ8 die Hutrutsche orange und ihr Moospolster hell (`PILZE_COLORS.rutsche`). Die Werte stehen
+ * der Riesenpilze hell wie der Stiel des Weltenpilzes (die kleinen Pilze bleiben Moos); seit PZ8 die Hutrutsche orange und ihr Moospolster hell (`PILZE_COLORS.rutsche`), seit PZ9 das Karussell orange wie sein Hut. Die Werte stehen
  * hier, weil der Kern die Daten des Pakets nicht lädt (worlds/pilze/mitwachsen-pilze.test.ts hält sie gleich)
  */
 export const PILZE_MAP = {
@@ -211,6 +211,7 @@ export const PILZE_MAP = {
   stein: '#a3a0ad',
   rutsche: '#ec8a4c',
   polster: '#b9a4e6',
+  karussell: '#ec8a4c',
 } as const;
 const PILZE_DECO: Partial<Record<Deco, string>> = {
   pilzwall: PILZE_MAP.wall,
@@ -226,6 +227,8 @@ const PILZE_DECO: Partial<Record<Deco, string>> = {
   // Hutrutsche (PZ8): die Rinne orange wie ihre Platten, das Moospolster hell (oben gleich `PILZE_COLORS.rutsche`)
   hutrutsche: PILZE_MAP.rutsche,
   moospolster: PILZE_MAP.polster,
+  // Pilzkarussell (PZ9): orange wie sein Hut (oben gleich `PILZE_COLORS.karussell.hut`)
+  karussell: PILZE_MAP.karussell,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald-, Wüsten-, Wasserwelt oder des Pilzwalds (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide, Stege, Weltenpilz); sonst undefined */

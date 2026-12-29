@@ -301,6 +301,38 @@ export const PILZE = {
     seat: 0.3,
     cushion: 0.15,
   },
+  // ——— Pilzkarussell (PZ9, worlds/pilze/mitwachsen-karussell*.ts) ———
+  /**
+   * Das Pilzkarussell mitten im Tanzkreis (Konzept, „Die Rundfahrt: das Pilzkarussell“: „Ein großer, flacher Pilz, dessen
+   * Hut sich langsam dreht. Darauf sitzen kleine Pilzsitze. Jonas läuft hinein und sitzt“; Skizze 5 Nr. 7). Lagen [quer,
+   * nach Norden] wie alles hier, mitten im Kreis der Glockenpilze (`orte.glocken`, Halbmesser 3):
+   * - `at`: das Feld des Stiels (fest), ringsum die acht Felder unter dem Hut (der Ring, alle zum Einsteigen)
+   * - `halt`: der Sitz am Halt, im Süden zum Ringweg hin (dort kommt man in den Tanzkreis); `toward`: dorthin dreht er
+   *   zuerst (nach Osten, gegen den Uhrzeiger von oben gesehen)
+   * - `r`: auf diesem Kreis läuft der Sitz um die Mitte (Felder); `ease`: so sanft (Felder) an und in den Halt
+   * - `exit`: dort steigt die Figur nach der Runde aus (vor dem Halt, außerhalb des Rings), die besten zuerst
+   * - `seats`: hier warten folgende Tiere am Rand des Tanzkreises (zwischen den Glockenpilzen, nie auf dem Lieblingsort
+   *   des Hütchens)
+   */
+  karussell: {
+    at: [4, 27] as Spot,
+    halt: [4, 26] as Spot,
+    toward: [5, 27] as Spot,
+    r: 1.05,
+    ease: 1.2,
+    exit: [
+      [4, 25],
+      [3, 25],
+      [5, 25],
+    ] as readonly Spot[],
+    seats: [
+      [6, 26],
+      [2, 28],
+      [6, 28],
+      [3, 29],
+      [5, 29],
+    ] as readonly Spot[],
+  },
 } as const;
 
 /**
@@ -407,6 +439,21 @@ export const PILZE_COLORS = {
     polster: ['#9e86d2', '#b9a4e6'] as const,
     bausch: ['#b9a4e6', '#d2c3f2'] as const,
     flocke: ['#e6dcf7', '#f3efe6'] as const,
+  },
+  /**
+   * Das Pilzkarussell (PZ9): der flache Hut orange wie die Hüte am Tanzkreis (`hut`, der Rand dunkler `rand`, oben eine
+   * hellere Kuppe `kuppe`), darauf cremeweiße Tupfen (`tupfen`, wie die Riesenpilze); Stiel und Mast cremeweiß wie die
+   * Stiele (`stiel`); die Spitze oben ein kleiner orange Hut (`spitze`); die Pilzsitze mit kleinen Hüten in Rot, Blau
+   * und Orange (die Hutfarben, `PILZE_COLORS.hut`) auf hellen Stielchen. Kein Gold außer dem Rand des Sitzes am Halt bis
+   * zur ersten Fahrt
+   */
+  karussell: {
+    hut: ['#e2702e', '#ec8a4c'] as const,
+    rand: ['#c45e24', '#d46a2c'] as const,
+    kuppe: ['#ec8a4c', '#f3a676'] as const,
+    tupfen: ['#f3efe6', '#f3efe6'] as const,
+    stiel: ['#e6dccb', '#f3efe6'] as const,
+    spitze: ['#e97f3e', '#f6b688'] as const,
   },
   trog: {
     futter: ['#e2702e', '#e97f3e'] as const,

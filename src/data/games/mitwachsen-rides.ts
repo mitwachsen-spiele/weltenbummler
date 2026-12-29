@@ -49,7 +49,8 @@ export type RideId =
   | 'glasboot' // Glasbodenboot der Wasserwelt (#235 W8): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen
   | 'muschelboot' // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b): rollt nur an Land
   | 'hutrutsche' // Hutrutsche des Pilzwalds (#298 PZ8): nur bergab vom Hut des Weltenpilzes ins Moospolster
-  | 'schnirkel'; // Schnecke Schnirkel mit dem Blattwägelchen, das Pendel des Pilzwalds zur Lichtung (#298 PZ10): gleitet nur an Land
+  | 'schnirkel' // Schnecke Schnirkel mit dem Blattwägelchen, das Pendel des Pilzwalds zur Lichtung (#298 PZ10): gleitet nur an Land
+  | 'karussell'; // Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9): dreht sich am Ort, eine Runde in etwa 20 s
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -619,6 +620,25 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     color: '#f4a6cc',
     pennant: 'pilz',
     out: 'bereit',
+    always: true,
+    perch: true,
+  },
+  // Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9, Plan docs/games/pilzwelt.md, Konzept „Pilzwelt öffnen“, „Die
+  // Rundfahrt: das Pilzkarussell“): ein großer, flacher Pilz mitten im Kreis der Glockenpilze, dessen Hut sich langsam
+  // dreht, darauf kleine Pilzsitze. Neue Fahrart „drehen am Ort“ (`RideRoute.spin`, mitwachsen-ride-spin.ts): eine
+  // Rundfahrt (`loop`) mit einem Halt, der Sitz läuft auf einem Kreis um den Stiel. Vom ersten Besuch an da (`always`),
+  // Glitzi sitzt oben auf der Spitze (`perch`). Konzept „Mit einer Runde in etwa 20 Sekunden ist es sehr ruhig“: `pace`
+  // 0,044 längs des Kreises (Halbmesser 1,05, 6,6 Felder), mit dem sanften Anfahren und dem gleichmäßigen Bremsen in
+  // den Halt gemessen gut 20 s je Runde; `ticks` 100 bis 400 halten nur Ausreißer. Aussteigen per Antippen wie bei jeder Rundfahrt. Signal E5 → G5 → C6 (eigene Töne, kein Ruf
+  // eines Tiers): eine ganz leise Spieluhr beim Anfahren, beim Ankommen ein leises G5; dazwischen still
+  {
+    id: 'karussell',
+    gate: 'pilze',
+    ticks: [100, 400],
+    pace: 0.044,
+    signal: [659.25, 783.99, 1046.5],
+    color: '#f3a676',
+    loop: true,
     always: true,
     perch: true,
   },

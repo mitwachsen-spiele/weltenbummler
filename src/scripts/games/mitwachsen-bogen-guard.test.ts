@@ -104,10 +104,12 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     // die Suche findet die Strecken überhaupt (Zug, Grubenbahn, Schlitten, Traktor, Glutballon, …)
     expect(found.length).toBeGreaterThan(10);
     // eingetragen selbst oder über den gemeinsamen Bau einer Rundfahrt mit Halten (`haltLoop`, Dattelbahn und
-    // Glasbodenboot, #235 W8), der sie selbst einträgt
-    const shared = readFileSync(join(root, 'mitwachsen-ride-loop.ts'), 'utf8');
-    expect(shared).toContain('rememberBend');
-    const bends = (f: string) => /\brememberBend\b|\bhaltLoop\(/.test(readFileSync(join(root, f), 'utf8'));
+    // Glasbodenboot, #235 W8) oder eines Karussells (`spinRoute`, Fahrart „drehen am Ort“, #298 PZ9), der sie selbst
+    // einträgt
+    for (const f of ['mitwachsen-ride-loop.ts', 'mitwachsen-ride-spin.ts'])
+      expect(readFileSync(join(root, f), 'utf8')).toContain('rememberBend');
+    const bends = (f: string) =>
+      /\brememberBend\b|\bhaltLoop\(|\bspinRoute\(/.test(readFileSync(join(root, f), 'utf8'));
     expect(found.filter((f) => !bends(f))).toEqual([]);
   });
 

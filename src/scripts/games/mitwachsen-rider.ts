@@ -205,6 +205,13 @@ export type RideRoute = {
    * (`nudge`), und sein Halt lockt nur von oben (`haltSight`)
    */
   atop?: { ride: RideId; deck: Deck };
+  /**
+   * Dreht am Ort (Fahrart „drehen am Ort“, #298 PZ9: das Pilzkarussell im Tanzkreis, mitwachsen-ride-spin.ts): Nur mit
+   * `loop`. `path` läuft auf einem kleinen Kreis mit Halbmesser `r` um das Feld `at` (die Mitte, der Stiel) und zurück
+   * zum Halt; für die Fahr-Engine eine Rundfahrt wie jede andere (Tempo, Aussteigen per Antippen, Tiere), das Bild dreht
+   * das ganze Fahrzeug um `at`, so weit, wie der Sitz auf dem Kreis gekommen ist
+   */
+  spin?: { at: Point; r: number };
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */

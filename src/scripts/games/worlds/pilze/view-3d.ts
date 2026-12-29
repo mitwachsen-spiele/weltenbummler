@@ -18,6 +18,7 @@ import { pilzwallDeco } from './mitwachsen-pilzwall-look';
 import { kleinBoxes, riesenBoxes, riesenCanopy } from './mitwachsen-pilze-riesen-look';
 import { ORTE_DECOS, orteBoxes } from './mitwachsen-pilze-orte-bild';
 import { HUTRUTSCHE_DECOS, hutrutscheBoxes, startBoxes } from './mitwachsen-hutrutsche-look';
+import { KARUSSELL_DECOS, karussellBoxes } from './mitwachsen-karussell-look';
 
 /** Der Weltenpilz (PZ5) wie in 2D, auf dem Startplatz der Hutrutsche ihr Moospolster (PZ8) */
 const look: DrawDeco = (world, c, x, y) => [...weltenpilzBoxes(world, c, x, y), ...startBoxes(world, c, x, y)];
@@ -37,6 +38,8 @@ export const view3d: View3D = {
     // Stiel der Hüpfhüte und der Krötenstein wie in 2D; die Körper kommen aus `View2D.bodies` (PZ7)
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, (_world, c, x, y) => orteBoxes(c, x, y)])),
     ...Object.fromEntries(HUTRUTSCHE_DECOS.map((d) => [d, rutsche])), // Hutrutsche und Moospolster wie in 2D (PZ8)
+    // das Karussell (PZ9): die Felder zeichnen nichts, Hut, Sitze und Spitze sind Körper aus `View2D.bodies`
+    ...Object.fromEntries(KARUSSELL_DECOS.map((d) => [d, karussellBoxes])),
   },
   canopy: riesenCanopy, // Hüte der Riesenpilze: ein Tier dahinter bekommt den Durchblick zuerst (PZ4)
   ground: () => null,

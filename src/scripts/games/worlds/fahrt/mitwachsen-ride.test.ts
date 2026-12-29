@@ -197,7 +197,8 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     // #96 das Topfboot in der Lava-Welt (bis #125 Aufgabe 3 der Stapftopf; der Drehkran ist seitdem der Hebekran, ein
     // Spielgerät zwischen zwei Halten: „jede Welt hat eine Rundfahrt“, Kritik „Keine Rundfahrt mehr“), seit #147 Aufgabe 6
     // die Eichelgondel in der Wald-Welt, seit #217 Aufgabe 8 die Dattelbahn in der Wüstenwelt (eine Schleife mit Halten),
-    // seit #235 W8 das Glasbodenboot in der Wasserwelt (eine Schleife mit Halten auf dem See)
+    // seit #235 W8 das Glasbodenboot in der Wasserwelt (eine Schleife mit Halten auf dem See), seit #298 PZ9 das
+    // Pilzkarussell im Pilzwald (dreht am Ort, `RideRoute.spin`)
     expect(RIDES.filter((r) => r.loop).map((r) => [r.id, r.out, r.pennant])).toEqual([
       ['grube', undefined, undefined],
       ['raupe', undefined, undefined],
@@ -206,6 +207,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['krone', undefined, undefined],
       ['dattelbahn', undefined, undefined],
       ['glasboot', undefined, undefined],
+      ['karussell', undefined, undefined],
     ]);
   });
 

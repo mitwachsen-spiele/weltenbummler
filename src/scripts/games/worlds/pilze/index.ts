@@ -45,6 +45,7 @@ import { kanteBump } from './mitwachsen-weltenpilz';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-pilze-orte';
 import { hutrutsche } from './mitwachsen-hutrutsche';
 import { schnirkel } from './mitwachsen-schnirkel-fahrt';
+import { karussell } from './mitwachsen-karussell';
 import { haltSight } from '../../mitwachsen-ride-kit';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
@@ -54,16 +55,17 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   place: placePilze,
   // am Rand des Huts und der Rampe des Weltenpilzes fällt niemand hinab: stehen bleiben, sanft anstoßen (PZ5);
   // Pustepilze und Glockenpilze antworten auf Dagegenlaufen und Antippen, alle anderen Orte nach jedem Schritt (PZ7);
-  // die Hutrutsche vom Hut ins Moospolster (PZ8); Schnirkel, das Pendel zur Lichtung (PZ10)
+  // die Hutrutsche vom Hut ins Moospolster (PZ8); Schnirkel, das Pendel zur Lichtung (PZ10); das Pilzkarussell im
+  // Tanzkreis, das sich am Ort dreht (PZ9)
   rules: {
     bump: (...a) => orteBump(...a) || kanteBump(...a),
     herald: ORTE_RULES,
     vehicle: schnirkel,
-    more: [hutrutsche],
+    more: [hutrutsche, karussell],
   },
   // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), zu den Orten, die antworten (PZ7), zum Blatt
-  // der Hutrutsche (PZ8) und zu Schnirkel (PZ10), je bis zur ersten Fahrt
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(hutrutsche), haltSight(schnirkel)],
+  // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Sitz am Halt des Karussells (PZ9), je bis zur ersten Fahrt
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(hutrutsche), haltSight(schnirkel), haltSight(karussell)],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: PILZE_FINE_MODELS, // die acht Arten fein (PZ6)
