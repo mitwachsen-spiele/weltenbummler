@@ -677,6 +677,8 @@ Nichts klingt im Takt der Runde.
 
 Welt-Paket Pilze 115,7 KB (mit dem gemeinsamen `loopFx` aus der Review; vorher 114,3 KB) (PZ10: 108,0 KB), unter der Grenze 118,8 KB (`scripts/verify-bundles.ts`); keine neue Grenze.
 
+**Teile des tiefen Laufs:** Im ersten Lauf auf dem Runner brauchte das Karussell im tiefen Lauf 203 s am Stück, der Teil des Pilzwalds (auf main 404 s mit Schnirkel 241 s) riss seine 8 min. Nach der Regel in `vitest.config.ts` ein weiterer Teil (einunddreißig), geschnitten vor `pilze/mitwachsen-schnirkel`: Karussell und Schnirkel liegen in verschiedenen Teilen.
+
 ### Selbst entschieden (nächst am Konzept)
 
 1. **Eine Rundfahrt statt einer neuen Fahrt-Art in der Engine:** „Drehen am Ort“ ist ein kleiner Kreis um den Stiel; so gelten Tempo, Antippen, Tiere und der Glätte-Test der Rundfahrten ohne neue Regel. Neu ist nur `RideRoute.spin` für das Bild und das gemeinsame Modul `mitwachsen-ride-spin.ts`.
