@@ -67,7 +67,7 @@ import { StoneNotes } from './mitwachsen-story-3d';
 import { stoneBoxes } from './mitwachsen-stone-look';
 import type { WorldPack } from './mitwachsen-pack-types';
 import type { Scene } from './mitwachsen-render';
-import { footOf, SHEER, VEIL, type RideBody } from './mitwachsen-ride-view';
+import { footOf, SHEER, sitsIn, VEIL, type RideBody } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
 import type { MoveCmd } from './mitwachsen-rider';
 import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
@@ -1094,7 +1094,7 @@ export class World3D {
         contacts.push({ ...at, z: ground ?? b.z, hop: ground === undefined ? (b.hop ?? 0) : 0, foot: foot * size });
       if (model.halos.length) this.bodyHalos.push(...placeHalos(model.halos, at, m.rotation.y, size, id));
     };
-    if (!state.sleeping && !state.ride) {
+    if (!state.sleeping && !state.ride && !sitsIn(sc.rides)) {
       // Korb auf dem Rücken, Eimer (Kanne) und Netz in den Händen, Buch beim Lesen; beim Lesen schaut die Figur zum Betrachter
       const book = sc.pose !== 'stand';
       const doze = sc.pose === 'doze';

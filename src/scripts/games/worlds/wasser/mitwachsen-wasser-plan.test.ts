@@ -96,8 +96,13 @@ describe('Wasserwelt, Grundriss: Platz, Größe und Wege', () => {
     expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 10
   });
 
-  it('eben: Land, Stege und Brücke auf einer Höhe, das Wasser eine Stufe tiefer', () => {
-    expect(new Set(cells.filter(walkable).map((c) => c.h))).toEqual(new Set([WASSER.floor]));
+  // #336 R3a: nur der Bogen der Brücke liegt eine Stufe höher (darunter fährt das Tretboot hindurch), man geht hinauf
+  it('eben: Land, Stege und Brücke auf einer Höhe (der Bogen eine Stufe höher), das Wasser eine Stufe tiefer', () => {
+    expect(new Set(cells.filter((c) => walkable(c) && !c.arch).map((c) => c.h))).toEqual(new Set([WASSER.floor]));
+    const arch = cells.filter((c) => c.arch);
+    expect(arch.map((c) => c.kind)).toEqual(arch.map(() => 'bridge'));
+    expect(arch.map((c) => c.h)).toEqual(arch.map(() => WASSER.floor + 1));
+    expect(arch).toHaveLength(4);
     expect(kind('water').every((c) => c.h === 0)).toBe(true);
   });
 });

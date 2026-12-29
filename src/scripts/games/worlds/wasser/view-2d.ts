@@ -23,6 +23,8 @@
 // das leise Rauschen des Wasserfalls (`score`, mitwachsen-wasser-orte-bild.ts).
 // W11 (Öffnen): Muschel, Otter, Wellensteine und das Kind darauf (`bodies`), ihre Töne (`heraldFx`), das Muscheltor im
 // Ritual (`ajar`) und „Noch nicht“ an der Torplatte (`lacks`, mitwachsen-otter-look.ts).
+// #336 R3a (Tretboot): das Boot und die Bojen (`bodies`, gleich in 2D und 3D, mitwachsen-tretboot-look.ts); der Bogen
+// der Brücke über dem Wasser bei den Planken (mitwachsen-wasser-look.ts). Kein Ton.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -41,6 +43,7 @@ import { ORTE_DECOS, orteDeco } from './mitwachsen-wasser-orte-look';
 import { orteBodies, orteScore } from './mitwachsen-wasser-orte-bild';
 import { lacks, otterBodies, otterFx } from './mitwachsen-otter-look';
 import { wasserAjar } from './mitwachsen-wasser-ritual';
+import { tretBodies } from './mitwachsen-tretboot-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -76,6 +79,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...muschelbootBodies(state, world, at), // das Muschelboot, das Pendel zur Lichtung (W10b)
     ...orteBodies(state, world, at), // Leuchtturm, Wasserfall, Schilf, Fische, Flaschenpost (W6)
     ...otterBodies(state, world, at), // Muschel, Otter, Wellensteine und das Kind darauf (Öffnung, W11)
+    ...tretBodies(state, world, at), // das Tretboot und seine Bojen (#336 R3a)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste

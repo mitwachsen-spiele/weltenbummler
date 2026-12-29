@@ -19,4 +19,5 @@ export const WASSERORT_SIGHT: Record<WasserOrt, string | null> = {
   post: 'wasser:post',
   kokos: 'wasser:kokos',
   seegras: 'wasser:seegras',
+  tretboot: 'wasser:tretboot', // #336 R3a: gefunden mit dem ersten Einsteigen
 };

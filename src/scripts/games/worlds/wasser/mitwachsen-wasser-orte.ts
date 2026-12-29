@@ -39,7 +39,7 @@ import { wasserField } from './mitwachsen-wasser-schwimmer';
 const key = (x: number, y: number) => `${x},${y}`;
 type Answers = { push(e: WasserortEvent): unknown };
 /** Orte, die im Bild antworten (nicht die, die nur gefunden melden) */
-export type Ort = Exclude<WasserOrt, 'kokos' | 'seegras'>;
+export type Ort = Exclude<WasserOrt, 'kokos' | 'seegras' | 'tretboot'>;
 
 /** So lange (Takte zu 0,1 s) antwortet ein Ort; so lange antwortet er nicht noch einmal */
 export const ANSWER_TICKS: Readonly<Record<Ort, number>> = {

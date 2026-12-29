@@ -307,6 +307,42 @@ export const WASSER = {
     post: [-5, -61] as Spot,
     nights: 3,
   },
+  // ——— Tretboot „Plitsch“ (#336 R3a, worlds/wasser/mitwachsen-tretboot*.ts) ———
+  /**
+   * Das Tretboot (Rückmeldung vom 28.12.2026, Punkt 4, entschieden am 29.12.2026): die erste Ausnahme von „gelenkt wird
+   * nie“, nur dieses Boot und nur auf dem Wasser. `steg`: ein kleiner Steg am Weststrand links neben dem Brückenkopf
+   * (Rechteck mit Grenzen eingeschlossen, Planken nur über dem Wasser wie bei den anderen Stegen; zwischen den beiden
+   * Seekühen westlich der Brücke, genau gegenüber dem Bogen); `home`: Dort liegt das Boot, wenn niemand fährt, gleich vor
+   * dem Ende des Stegs (Mitte des Boots, Lage im Grundriss, auch zwischen Feldern). Gebiet (`tretGebiet` in
+   * mitwachsen-tretboot.ts): freies Wasser des Sees im Westteil, an der Brücke entlang, um die Westseite der Insel bis an
+   * die Klippe; südlich der Insel (`south.v`, nach Norden höchstens) nur bis `south.u` quer, nördlich bis `north.u`. So
+   * liegt kein Feld des Gebiets auf der Runde des Glasbodenboots (Test). Um jeden Schwimmer bleibt es weniger als `keep`
+   * Felder weg (Mitte zu Mitte), so streift das Boot keine Seekuh. Unter der
+   * Plankenbrücke fährt es durch den Bogen (`arch`: diese Reihen der Brücke liegen eine Stufe höher, darunter ist Wasser,
+   * oben geht man eine Stufe hinauf). `buoys`: helle Bojen auf Feldern des Sees gleich außerhalb des Gebiets, eine Kette
+   * von der Brücke zur Inselspitze im Süden und eine von der Inselspitze im Norden bis an die Klippe
+   */
+  tretboot: {
+    steg: { x0: -14, y0: -33, x1: -12, y1: -32 },
+    home: [-11, -32.5] as Spot,
+    arch: { y0: -32, y1: -31 },
+    south: { v: -24, u: 0 },
+    north: { u: -5 },
+    keep: 2,
+    buoys: [
+      [1, -39],
+      [1, -37],
+      [1, -35],
+      [1, -33],
+      [1, -31],
+      [-4, -16],
+      [-4, -12],
+      [-4, -8],
+      [-4, -4],
+      [-4, 0],
+      [-4, 3],
+    ] as readonly Spot[],
+  },
 } as const;
 
 /**
@@ -409,6 +445,12 @@ export const WASSER_BED = ['#a39c90', '#bdb6a9', 'holz', '#5fb3c2'] as const;
  * (quer zur Laufrichtung). Bei Stegen steht darunter, welcher Steg es ist (0 … 3)
  */
 export const RUN_X = 4;
+
+/**
+ * In `Cell.note` der Planken: Dieses Feld der Brücke ist ihr Bogen (#336 R3a, `WASSER.tretboot.arch`): eine Stufe höher,
+ * darunter Wasser, unter ihm fährt das Tretboot hindurch
+ */
+export const ARCH = 8;
 
 /** Kennung eines Orts der Wasserwelt (`WASSER.places`) */
 export type WasserPlace = keyof typeof WASSER.places;

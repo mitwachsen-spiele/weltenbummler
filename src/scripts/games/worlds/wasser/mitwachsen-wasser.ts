@@ -22,6 +22,7 @@
 
 import { REGIONS, roomOf, type Point, type Room } from '../../../../data/games/mitwachsen';
 import {
+  ARCH,
   WASSER,
   RUN_X,
   WASSER_ROOM,
@@ -55,9 +56,10 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Land (Strand oder Wiese, `ground`), Wasser (der See samt Bucht), Steg (`'steg'`, welcher
- * in `steg`), Brücke (Planken), Leuchtturm (Sockel, fest), Riff am Rand (fest); seit W4 Kokospalme (fest)
+ * in `steg`), Brücke (Planken), Leuchtturm (Sockel, fest), Riff am Rand (fest); seit W4 Kokospalme (fest); seit #336 R3a
+ * der Steg des Tretboots (`'jetty'`, Planken wie die Brücke)
  */
-export type PlanKind = 'floor' | 'water' | 'steg' | 'bridge' | 'tower' | 'rim' | 'palm';
+export type PlanKind = 'floor' | 'water' | 'steg' | 'bridge' | 'jetty' | 'tower' | 'rim' | 'palm';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe, Boden des Landes (Sand am Strand, Gras auf der Wiese); `place`
  * der Ort, in dem es liegt; `steg` welcher Steg; `keep`: bleibt frei (Zuhause, Klangstein); `grass`: Seegras im Wasser
@@ -73,6 +75,7 @@ export type PlanCell = {
   steg?: WasserSteg;
   keep?: true;
   grass?: true;
+  arch?: true; // #336 R3a: Bogen der Brücke, eine Stufe höher, darunter Wasser (`WASSER.tretboot.arch`)
 };
 
 /** Reihenfolge der Stege in `Cell.note` (0 lang, 1 Insel, 2 Bucht, 3 Tauchsteg; dazu `RUN_X`, wenn man längs x läuft) */
@@ -142,15 +145,7 @@ export function wasserPlan(): ReadonlyMap<string, PlanCell> {
   const [v0, v1] = [centre[1] - shape.ry - rim.south, centre[1] + shape.ry + rim.north];
   for (let v = v0; v <= v1; v++)
     for (let u = u0; u <= u1; u++) if (inWasserwelt(u, v)) out.set(key(u, v), baseCell(u, v));
-  /** Planken über dem Wasser: nur auf Feldern des Sees, die Ufer bleiben Land */
-  const lay = (b: Block, kind: 'steg' | 'bridge', more: Partial<PlanCell> = {}) => {
-    for (const [u, v] of blockSpots(b)) {
-      const c = out.get(key(u, v));
-      if (c?.kind === 'water') Object.assign(c, { kind, h: WASSER.floor }, more);
-    }
-  };
-  lay(WASSER.bridge, 'bridge');
-  for (const steg of STEGS) lay(WASSER.stegs[steg], 'steg', { steg });
+  layPlanks(out);
   for (const [u, v] of blockSpots(WASSER.tower)) Object.assign(out.get(key(u, v))!, { kind: 'tower' }); // auf der Insel
   // Futter am Strand (W4): Kokospalmen nur auf dem Land, Seegras nur im Wasser am Ufer
   for (const p of WASSER.shore.palms) {
@@ -185,7 +180,26 @@ export function wasserPlan(): ReadonlyMap<string, PlanCell> {
   return out;
 }
 
-const WALK = new Set<PlanKind>(['floor', 'steg', 'bridge']);
+/** Planken über dem Wasser: nur auf Feldern des Sees, die Ufer bleiben Land */
+function lay(out: Map<string, PlanCell>, b: Block, kind: 'steg' | 'bridge' | 'jetty', more: Partial<PlanCell> = {}) {
+  for (const [u, v] of blockSpots(b)) {
+    const c = out.get(key(u, v));
+    if (c?.kind === 'water') Object.assign(c, { kind, h: WASSER.floor }, more);
+  }
+}
+
+/** Brücke samt Bogen, Steg des Tretboots und die Stege in den Grundriss legen */
+function layPlanks(out: Map<string, PlanCell>) {
+  lay(out, WASSER.bridge, 'bridge');
+  // der Bogen der Brücke (#336 R3a): eine Stufe höher, darunter fährt das Tretboot hindurch
+  const { y0, y1 } = WASSER.tretboot.arch;
+  for (const c of out.values())
+    if (c.kind === 'bridge' && c.v >= y0 && c.v <= y1) Object.assign(c, { h: WASSER.floor + 1, arch: true });
+  lay(out, WASSER.tretboot.steg, 'jetty'); // der Steg des Tretboots am Weststrand (#336 R3a)
+  for (const steg of STEGS) lay(out, WASSER.stegs[steg], 'steg', { steg });
+}
+
+const WALK = new Set<PlanKind>(['floor', 'steg', 'bridge', 'jetty']);
 /** Ist ein Feld des Grundrisses begehbar (Land, Stege, Brücke)? */
 export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
 
@@ -249,7 +263,14 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h, c.ground), deco: 'kokospalme', solid: true };
     case 'steg': // Planken über dem See, auf der Höhe des Landes (`note` welcher Steg)
       return { ...base(c.h), ground: 'path', deco: 'steg', note: STEGS.indexOf(c.steg!) };
-    case 'bridge':
+    case 'bridge': // im Bogen (#336 R3a) eine Stufe höher; die Säule zeichnen die Ansichten nicht (`swell` 0), darunter Wasser
+      return {
+        ...base(c.h),
+        ground: 'path',
+        deco: 'planke',
+        ...(c.arch && { swell: 0, note: ARCH }),
+      };
+    case 'jetty': // der Steg des Tretboots (#336 R3a): Planken wie die Brücke
       return { ...base(c.h), ground: 'path', deco: 'planke' };
     case 'tower': // Fußfelder des Leuchtturms: nie begehbar; den Leuchtturm zeichnet sein Paket als Körper (W6)
       return { ...base(c.h, 'stone'), deco: 'leuchtturm', solid: true };
@@ -264,7 +285,14 @@ export function cellOf(c: PlanCell): Cell {
  * Gang der Welt (`at`)
  */
 function runs(cell: Cell, c: PlanCell, at: Place['at']): Cell {
-  const block = c.kind === 'steg' ? WASSER.stegs[c.steg!] : c.kind === 'bridge' ? WASSER.bridge : undefined;
+  const block =
+    c.kind === 'steg'
+      ? WASSER.stegs[c.steg!]
+      : c.kind === 'bridge'
+        ? WASSER.bridge
+        : c.kind === 'jetty'
+          ? WASSER.tretboot.steg
+          : undefined;
   if (!block) return cell;
   const [o, run] = [at(0, 0), block.y1 - block.y0 > block.x1 - block.x0 ? at(0, 1) : at(1, 0)];
   return run[0] === o[0] ? cell : { ...cell, note: (cell.note ?? 0) | RUN_X };

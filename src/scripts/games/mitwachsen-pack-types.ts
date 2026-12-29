@@ -345,10 +345,11 @@ export type WasserortEvent = {
  * Wasserfalls, dort wird es hell und still; `fische` am Ende des langen Stegs springt der Fischschwarm; `becken` im
  * Gezeitenbecken; `schilf` das Schilf wiegt sich wie eine Welle, ein Ohr taucht in der Lagune auf; `post` die
  * Flaschenpost zeigt ihre Postkarte (`n`: die wievielte); `kokos`, `seegras`: nur gefunden (gepflückt; Bild und Ton
- * macht der Handgriff des Kerns)
+ * macht der Handgriff des Kerns); seit #336 R3a `tretboot`: das Kind steigt ins Tretboot (`n` 0) oder aus (1), Glitzi
+ * ruft zu ihm (2); still
  */
 export type WasserOrt =
-  'leuchtturm' | 'rauschen' | 'vorhang' | 'fische' | 'becken' | 'schilf' | 'post' | 'kokos' | 'seegras';
+  'leuchtturm' | 'rauschen' | 'vorhang' | 'fische' | 'becken' | 'schilf' | 'post' | 'kokos' | 'seegras' | 'tretboot';
 
 /**
  * Ein Ort des Pilzwalds antwortet (`PackEvent` `pilzort`, #298 PZ7): `greets` Kennungen der Tiere, die dazu still einen

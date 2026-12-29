@@ -61,6 +61,11 @@ export type RideBody = {
    */
   carry?: true;
   /**
+   * #336 R3a: mit `carry` sitzt die Figur in diesem Körper, sein Modell zeigt sie schon (das Tretboot der Wasserwelt, das
+   * Kind darin dreht sich stufenlos mit dem Bug): Kern zeichnet sie nicht noch einmal stehend, wie in einer Fahrt
+   */
+  sits?: true;
+  /**
    * #255 X5b: mit `carry` ein Hinweis für die Kamera drinnen über der Schulter (`CamHint`, mitwachsen-inside-camera.ts):
    * von welchem Boden aus sie rechnet (nicht vom Bogen), wie weit sie sich hebt und zurückzieht. Danach gleitet sie zurück
    */
@@ -161,6 +166,8 @@ export type GoodNight = { id?: RideId; score: readonly Scored[] };
 
 /** Der Körper, in dem die Figur sitzt (nur während der Fahrt) */
 export const seatOf = (rides: readonly RideBody[]) => rides.find((r) => r.seat);
+/** Sitzt die Figur ohne Fahrt in einem Körper, dessen Modell sie zeigt (`RideBody.sits`, #336 R3a: das Tretboot)? */
+export const sitsIn = (rides: readonly RideBody[]) => !!seatOf(rides)?.sits;
 
 /** Das Fahrzeug, dem ein Körper gehört, aus seiner Kennung `ride:<Fahrzeug>…`; undefined, wenn er keinem gehört */
 export const rideOfBody = (id: string): RideId | undefined =>

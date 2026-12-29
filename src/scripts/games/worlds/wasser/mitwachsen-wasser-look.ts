@@ -8,7 +8,9 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
-import { RUN_X, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { GAME_COLORS } from '../../../../data/games/mitwachsen';
+import { ARCH, RUN_X, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { WATER_TOP } from '../../mitwachsen-world';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
 
@@ -19,6 +21,11 @@ const STEIN: Fine = {};
  * zur Laufrichtung: Läuft man längs x (`RUN_X` in `note`), liegen sie längs y
  */
 function plankBoxes(c: Cell, x: number, y: number): Box[] {
+  return (c.note ?? 0) & ARCH ? [...archBoxes(c, x, y), ...boards(c, x, y)] : boards(c, x, y);
+}
+
+/** Die zwei Bretter auf einem Feld der Planken */
+function boards(c: Cell, x: number, y: number): Box[] {
   const [side, top] = C.planks;
   if ((c.note ?? 0) & RUN_X)
     return [
@@ -28,6 +35,22 @@ function plankBoxes(c: Cell, x: number, y: number): Box[] {
   return [
     [x, y + 0.04, c.h, 1, 0.44, 0.08, side, top, undefined, STEIN],
     [x, y + 0.52, c.h, 1, 0.44, 0.08, side, top, undefined, STEIN],
+  ];
+}
+
+/** Dicke des Bogens der Brücke unter den Planken (#336 R3a) */
+export const ARCH_DECK = 0.16;
+
+/**
+ * Der Bogen der Plankenbrücke (#336 R3a, `ARCH` in `note`): eine Stufe höher als die Brücke, darunter Wasser (das Feld
+ * hat keine Säule, `swell` 0), so fährt das Tretboot hindurch. Unten das Wasser bis zur Wasserlinie, oben eine dünne
+ * Platte aus Holz (darauf die Bretter wie überall)
+ */
+function archBoxes(c: Cell, x: number, y: number): Box[] {
+  const [side] = C.planks;
+  return [
+    [x, y, 0, 1, 1, WATER_TOP, GAME_COLORS.water, GAME_COLORS.water],
+    [x, y, c.h - ARCH_DECK, 1, 1, ARCH_DECK, side, side, undefined, STEIN],
   ];
 }
 
