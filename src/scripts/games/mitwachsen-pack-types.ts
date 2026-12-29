@@ -117,7 +117,14 @@ export type InsideSlot = {
  * Tür einer Welt zu einem Geheimort an der Stelle weit weg (#255 K0, `Kessel.doors`): die Felder der Tür draußen wie bei
  * `InsideSlot`; Rechteck und Abbildung kommen vom Platz des Orts (`farSlot` in mitwachsen-ferne.ts), nicht von der Welt
  */
-export type InsideDoor = Pick<InsideSlot, 'door' | 'gate' | 'porch' | 'open'>;
+export type InsideDoor = Pick<InsideSlot, 'door' | 'gate' | 'porch' | 'open'> & {
+  /**
+   * #327: die Felder vor der verschlossenen Tür (Vorfeld, mitwachsen-vorfeld.ts), wenn es nicht `porch` ist: dort liegt
+   * der Stein, dort schwenkt die Kamera zur Tür (die Glutküche: am Westufer, die Platten über die Lava kommen erst mit
+   * dem Ort)
+   */
+  vorfeld?: readonly Point[];
+};
 
 /**
  * Der Weg durch die Tür eines Innenraums (#234 P5), aus der freien Stelle (`InsideSlot`) und den Etagen des Pakets
@@ -152,6 +159,8 @@ export type InsideBuilt = Pick<Kessel, 'realm' | 'spots' | 'spawns'> & {
 /** Was die Spielseite von den Innenräumen der Welt sieht (`World` erfüllt es; hier ohne sie, weil die Welt diese Datei kennt) */
 export type InsideWorld = {
   insides?: ReadonlyMap<RegionId, InsideWay>;
+  /** Türen zu Geheimorten, wie ihre Welten sie melden, auch ohne Schalter (`Realms.doors`, #327) */
+  doors?: ReadonlyMap<RegionId, InsideDoor>;
   realm(x: number, y: number): RegionId;
 };
 

@@ -4,10 +4,13 @@
 // Liste. Ändert eine Lieferung von X5 sie ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert
 // sich draußen kein einziges Feld: Das Aufzug-Wölkchen sitzt als Bild auf zwei Feldern des Wulsts der Kuschelwolke; das
 // Schloss selbst liegt im Platz weit weg.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) steht die Tür
+// auch ohne den Schalter in ihrer Welt (`TUEREN_LIVE`); die Abdrücke „ohne Schalter“ unten gelten darum wie vor #327 mit
+// `withoutTueren` (sonst ändert sich nichts), was die verschlossene Tür ändert, prüft mitwachsen-tueren-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
-import { WOLKENSCHLOSS_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
+import { WOLKENSCHLOSS_LIVE, insideOn, tryInside, withoutTueren } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import { WOLKEN } from '../../data/games/worlds/wolken/mitwachsen-wolken';
 import {
@@ -76,7 +79,7 @@ describe('ohne WOLKENSCHLOSS_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdr
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket des Wolkenschlosses', (seed, print) => {
-    expect(printOf(createWorld(seed, [...PACKS, WOLKENSCHLOSS_PACK]))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, WOLKENSCHLOSS_PACK])))).toBe(print);
   });
 
   it.each([
@@ -87,7 +90,7 @@ describe('ohne WOLKENSCHLOSS_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdr
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
     [367, 'dc3f66af'],
   ])('Seed %i mit allen Paketen samt Geheimorten und Wolkenschloss, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
 
   // die Welt, die das Kind wirklich hat: mit dem Paket des Wolkenschlosses in der Liste dieselben Abdrücke
@@ -100,11 +103,23 @@ describe('ohne WOLKENSCHLOSS_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdr
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
     [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Wolkenschloss, ohne Pyramide', (seed, print) => {
-    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, WOLKENSCHLOSS_PACK], BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, WOLKENSCHLOSS_PACK], BUILT)))).toBe(
+      print,
+    );
   });
 
-  it('ohne Schalter kein Aufzug-Wölkchen, auch mit dem Paket: Die Wolkenwelt meldet keine Tür, das Bild zeigt nichts', () => {
+  it('seit #327 ohne Schalter: das Wölkchen schläft, auch wenn der Spielstand es wach nennt; kein Schloss', () => {
     const w = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
+    expect(w.insides?.has('wolkenschloss') ?? false).toBe(false);
+    expect(aufzugOf(w)).toBeDefined();
+    const s = initialState(w, { openGates: ['eis', 'wolken'], packs: { innen: { wach: ['wolkenschloss'] } } }, 1, 4);
+    expect(w.doors?.get('wolkenschloss')?.open(s.packs, 4)).toBe(false);
+    const ids = aufzugBodies(s, w, { now: 0, frac: 0, reduced: false, lit: true }).map((b) => b.id);
+    expect(ids).toEqual(['wolken:aufzug']); // kein Wach-Stern
+  });
+
+  it('wie vor #327 (`withoutTueren`) ohne Schalter kein Aufzug-Wölkchen: keine Tür, das Bild zeigt nichts', () => {
+    const w = withoutTueren(() => createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]));
     expect(w.insides?.has('wolkenschloss') ?? false).toBe(false);
     expect(aufzugOf(w)).toBeUndefined();
     const s = initialState(w, { openGates: ['eis', 'wolken'], packs: { innen: { wach: ['wolkenschloss'] } } }, 1, 4);
@@ -123,7 +138,7 @@ function changes(a: World, b: World, at: readonly [number, number], r: number): 
 
 describe('mit dem Schalter: das Aufzug-Wölkchen am Rand der Kuschelwolke, das Schloss weit weg', () => {
   it.each([1, 42, 96, 7])('Seed %i: draußen ändert sich kein Feld; die Tür liegt im Wulst, davor Wolke', (seed) => {
-    const before = createWorld(seed, [WOLKEN_PACK]);
+    const before = withoutTueren(() => createWorld(seed, [WOLKEN_PACK])); // wie vor #327: ohne Tür
     tryInside('wolkenschloss');
     const after = createWorld(seed, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
     const bed = after.homes.wolken.bed;

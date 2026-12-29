@@ -13,8 +13,9 @@
 //   Jonas drinnen die große Flocke zum Leuchten gebracht (`keepsakes`), ziehen für immer türkise, leuchtende Adern durch
 //   den Eisfall links, rechts und über dem Spalt, dazwischen ein paar helle Glitzer. Nur Bild, kein Feld ändert sich, kein
 //   Tier.
-// Nur mit dem Schalter `EISGROTTE_LIVE` (sonst gibt es den Spalt nicht, `spaltOn`). Wo er sitzt, sagt die Tür, die die
-// Welt gelegt hat (`World.insides`, `spaltOf`), nicht ein zweites Suchen auf der Karte.
+// Den Spalt gibt es seit #327 immer (ohne den Schalter `EISGROTTE_LIVE` schlafend, verschlossen); das Andenken nur mit
+// dem Schalter (`spaltOn`). Wo er sitzt, sagt die Tür, die die Welt gelegt hat (`World.insides`, ohne Schalter
+// `World.doors`; `spaltOf`), nicht ein zweites Suchen auf der Karte.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -185,7 +186,7 @@ export const STERN_AT = { out: 0.5, z: 2.9 } as const;
  * des Tals), Blick hinein gegen `outward` (wie die Regeln drinnen); ohne Tür (Schalter aus, Paket noch nicht da) undefined.
  * Eine Quelle für Bau, Regeln und Bild, kein zweites Suchen auf der Karte
  */
-export const spaltOf = (world: Pick<World, 'insides'>): Spalt | undefined => doorOf(world, 'eisgrotte');
+export const spaltOf = (world: Pick<World, 'insides' | 'doors'>): Spalt | undefined => doorOf(world, 'eisgrotte');
 
 const body = (
   id: string,
@@ -198,10 +199,9 @@ const body = (
 
 /**
  * Die Tür zur Eisgrotte je Bild: der Block mit dem Spalt, das Eisbärkind, wach dazu der Wach-Stern, nach der Geschichte
- * das Andenken im Eisfall (alles nur mit `EISGROTTE_LIVE`)
+ * das Andenken im Eisfall (das nur mit `EISGROTTE_LIVE`; ohne ihn schläft der Spalt, #327)
  */
 export function spaltBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!spaltOn()) return [];
   const spalt = spaltOf(world);
   if (!spalt) return [];
   const wach = spaltWach(state.packs, state.age);
@@ -216,7 +216,7 @@ export function spaltBodies(state: State, world: World, at: RideAt): RideBody[] 
   const paw: 0 | 1 | 2 = !wach ? 0 : still ? 2 : Math.floor(at.now / BAER_WAVE) % 2 ? 1 : 2;
   const bodies: RideBody[] = [
     body('eis:spalt', `eis:spalt:${wach}`, mid, z, out, spaltParts(wach)),
-    ...(keepsakes(state.packs).includes('eisgrotte')
+    ...(spaltOn() && keepsakes(state.packs).includes('eisgrotte')
       ? [body('eis:andenken', 'eis:andenken', mid, z, out, andenkenParts())]
       : []),
     body(

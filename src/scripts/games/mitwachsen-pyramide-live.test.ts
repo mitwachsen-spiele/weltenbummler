@@ -115,11 +115,14 @@ describe('Welt des Kindes mit Stufe 3: das Paket der Pyramide kommt nie, die Wel
   // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts: ohne das Paket der Pyramide, so wie Jonas spielt
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
-    [7, '5e8a9f2a'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
+    [7, '4647774e'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
-    [861, 'cf798f88'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cf798f88)
+    [861, 'd67a417d'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
-    [367, 'b0b08978'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0b08978)
+    [367, '2479a087'],
   ])('Seed %i mit allen Paketen samt Wüste, ohne das der Pyramide, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, [...CHILD, SAND_PACK], BUILT))).toBe(print);
   });
@@ -131,10 +134,12 @@ describe('ohne PYRAMIDE_LIVE: die Welt bleibt, wie sie ist, auch mit ihrem Paket
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
-    [1, '5d07e200'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
+    [1, '598611f1'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
-    [42, 'f2833ed9'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
+    [42, '878068a0'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
     expect(withoutInside('pyramide', () => printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK])))).toBe(print);
   });
@@ -142,11 +147,14 @@ describe('ohne PYRAMIDE_LIVE: die Welt bleibt, wie sie ist, auch mit ihrem Paket
   // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, f9ede629, 3ccce48d: die Welt ohne sie)
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
-    [7, '5e8a9f2a'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
+    [7, '4647774e'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
-    [861, 'cf798f88'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cf798f88)
+    [861, 'd67a417d'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
-    [367, 'b0b08978'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0b08978)
+    [367, '2479a087'],
   ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
     expect(withoutInside('pyramide', () => printOf(createWorld(seed, ALL, BUILT)))).toBe(print);
   });
@@ -155,7 +163,8 @@ describe('ohne PYRAMIDE_LIVE: die Welt bleibt, wie sie ist, auch mit ihrem Paket
     // seit #217 Aufgabe 14 ist die Wüste an: zum Vergleich hält `withoutLive` sie zurück, dann die Welt von vorher (seit
     // #235 W12 auch die Wasserwelt, die erst danach kam)
     expect(withoutLive('wasser', () => withoutLive('sand', () => printOf(createWorld(7, ALL, BUILT))))).toBe(
-      '44cad025',
+      // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 44cad025)
+      '1b9a01d1',
     );
   });
 
@@ -178,11 +187,14 @@ describe('mit PYRAMIDE_LIVE und ihrem Paket (Stufe 4): nur die Gegend in der fre
   // worlds/pyramide/mitwachsen-pyramide.test.ts („die Gegend liegt ganz in der freien Stelle der Wüste …“)
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
-    [7, '4af8a0dc'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4af8a0dc)
+    [7, '9a2b7b10'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d02bdf4e)
-    [861, '1d28f091'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 1d28f091)
+    [861, 'caa6eaae'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
-    [367, 'dc3f66af'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher dc3f66af)
+    [367, '37710602'],
   ])('Seed %i mit allen Paketen samt Wüste und Pyramide, ganz gebautem Gleis', (seed, print) => {
     const world = createWorld(seed, ALL, BUILT);
     expect(world.worlds).toContain('pyramide');
@@ -196,7 +208,8 @@ describe('mit PYRAMIDE_LIVE und ihrem Paket (Stufe 4): nur die Gegend in der fre
     expect(world.worlds).toContain('pyramide');
     expect(world.insides?.has('pyramide')).toBe(true);
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
-    expect(printOf(world)).toBe('4af8a0dc');
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4af8a0dc)
+    expect(printOf(world)).toBe('9a2b7b10');
     expect(chunks.length).toBeGreaterThan(0); // nur die Stücke der freien Stelle werden neu berechnet
     expect(world.attach(PYRAMIDE_PACK).world).toBe(world); // ein zweites Mal: nichts
   });

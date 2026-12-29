@@ -79,7 +79,8 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher bae4c94e)
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
-    [1, '5d07e200'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
+    [1, '598611f1'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 36e24cc0)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 7705c023)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 0dd57b3c)
@@ -89,7 +90,8 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher b1242a7f)
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
-    [42, 'f2833ed9'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
+    [42, '878068a0'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -135,7 +137,8 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher fa6f02ff)
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 61bfe28d)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d22f3a3e)
-    expect(printOf(w)).toBe('92514a11'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 92514a11)
+    expect(printOf(w)).toBe('444578d4'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

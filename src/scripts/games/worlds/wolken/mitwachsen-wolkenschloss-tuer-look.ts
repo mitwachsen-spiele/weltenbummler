@@ -7,8 +7,9 @@
 //   Lächeln, vorn obenauf ein schmaler goldener Rand (Gold ist Aktion: hier steigt man auf), darüber der weiße Wach-Stern
 //   wie an jeder wachen Tür (mitwachsen-inside-stern.ts).
 // Das Wölkchen sitzt auf den zwei Feldern Wulst der Tür, sein Bauch ragt über den Himmel hinaus, das Gesicht schaut
-// zum Boden der Kuschelwolke. Nur mit dem Schalter `WOLKENSCHLOSS_LIVE` (sonst gibt es keine Tür, `aufzugOn`). Wo es
-// sitzt, sagt die Tür, die die Welt gemeldet hat (`World.insides`, `aufzugOf`), nicht ein zweites Rechnen.
+// zum Boden der Kuschelwolke. Seit #327 immer (ohne den Schalter `WOLKENSCHLOSS_LIVE` schlafend); das Andenken nur
+// mit dem Schalter (`aufzugOn`). Wo es sitzt, sagt die Tür, die die Welt gemeldet hat (`World.insides`, ohne Schalter
+// `World.doors`; `aufzugOf`), nicht ein zweites Rechnen.
 // - Das Andenken (#255 X5d; Hub-Seite: „Mit allen vier spielt das Schloss das Wolkenlied, und ein Regenbogen geht
 //   hinunter zur Kuschelwolke. Er bleibt dort als Andenken“): Hat das Schloss sein Wolkenlied (`keepsakes`), steht für
 //   immer neben dem Aufzug-Wölkchen ein Regenbogen in denselben Pastellfarben wie drinnen: Sein Fuß ruht auf dem Wulst
@@ -44,7 +45,7 @@ export const STERN_AT = { out: 0.9, z: 2.4, edge: AUFZUG_COLORS.eye } as const;
  * Das Aufzug-Wölkchen einer Welt, wie sie es gemeldet hat: die Tür des Wolkenschlosses (`World.insides`), Blick hinein
  * gegen `outward`; ohne Tür (Schalter aus, Paket noch nicht da) undefined. Eine Quelle für Bau, Regeln und Bild
  */
-export const aufzugOf = (world: Pick<World, 'insides'>): Aufzug | undefined => doorOf(world, 'wolkenschloss');
+export const aufzugOf = (world: Pick<World, 'insides' | 'doors'>): Aufzug | undefined => doorOf(world, 'wolkenschloss');
 
 /**
  * Der Regenbogen des Andenkens: Fuß so weit quer neben der Mitte des Wölkchens (rechts, vom Boden aus gesehen), Bogen
@@ -85,7 +86,7 @@ export function andenkenParts(): Part[] {
 
 /** Das Andenken je Bild: der Regenbogen neben dem Aufzug-Wölkchen, sobald das Wolkenlied klingt */
 export function andenkenBodies(state: State, world: World, a: Aufzug): RideBody[] {
-  if (!keepsakes(state.packs).includes('wolkenschloss')) return [];
+  if (!aufzugOn() || !keepsakes(state.packs).includes('wolkenschloss')) return [];
   const [g0, g1] = a.gate as [Point, Point];
   const out = a.inward; // hinaus über den Himmel (`inward` zeigt vom Boden in die Tür)
   const [rx, ry] = RIGHT[a.inward]; // rechts, vom Boden zur Tür geschaut
@@ -111,11 +112,10 @@ export function andenkenBodies(state: State, world: World, a: Aufzug): RideBody[
 }
 
 /**
- * Das Aufzug-Wölkchen je Bild: schlafend oder wach, wach dazu der Wach-Stern, nach der Geschichte das Andenken (alles nur
- * mit `WOLKENSCHLOSS_LIVE`)
+ * Das Aufzug-Wölkchen je Bild: schlafend oder wach, wach dazu der Wach-Stern, nach der Geschichte das Andenken (das nur
+ * mit `WOLKENSCHLOSS_LIVE`; ohne ihn schläft das Wölkchen, #327)
  */
 export function aufzugBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!aufzugOn()) return [];
   const a = aufzugOf(world);
   if (!a) return [];
   const wach = aufzugWach(state.packs, state.age);

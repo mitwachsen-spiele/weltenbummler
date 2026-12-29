@@ -14,7 +14,7 @@ import { glimpse } from '../../mitwachsen-dev';
 import { kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { lavaRow } from '../../mitwachsen-apron';
 import { PACK_IDS } from '../../mitwachsen-packs';
-import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { doorAt, EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lanePath, lavaPlan, onStegOf, placeLava } from './mitwachsen-lava';
 import { organSpots } from './mitwachsen-lava-spielorte-place';
 import { bankBoxes, plinthBoxes } from './mitwachsen-lava-rand-look';
@@ -55,6 +55,7 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       const p = at(c.u, c.o);
       if (home.has(key(...p)) || onSteg(c.u, c.o)) continue; // das Zuhause liegt im Raster der Karte
       if (ORGAN.has(`${c.u},${c.o}`)) continue; // die Säulen der Orgel stehen höher (Aufgabe 10, eigener Test)
+      if (doorAt(w, ...p)) continue; // #327: die Ofenklappe steht von Anfang an (Vater, 28.12.2026), eigener Test
       const cell = w.cell(...p);
       const kind =
         cell.ground === 'lava'
@@ -208,6 +209,7 @@ describe('Lava-Welt: Rand `lava`', () => {
     const kinds = new Map<string, Set<string | null>>();
     for (const c of lavaPlan().values()) {
       if (onSteg(c.u, c.o) || Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1]) < 9) continue; // Damm, Glutpfütze am Bett
+      if (doorAt(w, ...at(c.u, c.o))) continue; // #327: die Ofenklappe steht von Anfang an (Vater, 28.12.2026)
       const set = kinds.get(c.kind) ?? new Set();
       set.add(edgeOf(w.cell(...at(c.u, c.o))));
       kinds.set(c.kind, set);

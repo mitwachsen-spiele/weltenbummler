@@ -5,7 +5,8 @@
 // mitwachsen-postcard.ts, nur wenn sich etwas ändert (Tor öffnet, Pinguin führt). Gleich bei reduzierter Bewegung. Dreht
 // die 3D-Ansicht zur Torfront (mit Bewegung und Elternschalter „Kamera bewegen: an“, `World3D.turns`), zeigt sie die
 // Front selbst: dann keine Postkarte. Ebenso vor der Front einer Blickplatte aus einem Welt-Paket (mitwachsen-front.ts,
-// die Pyramide der Wüste, #217 Aufgabe 11c): in 3D mit deren Kamera, in 2D zeichnet das Paket sie (`View2D.frontCard`).
+// die Pyramide der Wüste, #217 Aufgabe 11c): in 3D mit deren Kamera, in 2D zeichnet das Paket sie (`View2D.frontCard`);
+// ohne Postkarte aus einem Paket (das Vorfeld einer verschlossenen Tür, #327, mitwachsen-vorfeld.ts) in 2D keine.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Postkarte der Torfront)
 
 import type { GateId } from '../../data/games/mitwachsen';
@@ -16,6 +17,21 @@ import type { FrontCard } from './mitwachsen-view';
 import type { State } from './mitwachsen-state';
 import type { Guest } from './mitwachsen-guest-look';
 import type { World } from './mitwachsen-world';
+
+/**
+ * Was die Postkarte zeigt: nichts, wenn die 3D-Ansicht selbst zur Front dreht; in 2D die Front einer Blickplatte nur mit
+ * einer Postkarte aus ihrem Paket (die Pyramide), vor einer verschlossenen Tür (#327) keine: Sie steht gleich neben der
+ * Figur im Bild
+ */
+function shownOf(
+  id: GateId | Front | null,
+  r3d: Pick<World3D, 'turns'> | null,
+  own: (front: Front) => FrontCard | undefined,
+): GateId | Front | null {
+  if (r3d?.turns()) return null; // die Kamera dreht selbst zur Front
+  if (!r3d && id && typeof id !== 'string' && !own(id)) return null;
+  return id;
+}
 
 /**
  * Postkarte auf `canvas`: liefert eine Funktion für jedes Bild, vor dem Bild der 3D-Ansicht (`r3d`, sonst 2D): `id`
@@ -42,7 +58,7 @@ export function postcardView(canvas: HTMLCanvasElement) {
     guestAt: (world: World, state: State) => Guest | null,
     own: (front: Front) => FrontCard | undefined = () => undefined,
   ) => {
-    if (r3d?.turns()) id = null; // die Kamera dreht selbst zur Front
+    id = shownOf(id, r3d, own);
     const key = id === null || typeof id === 'string' ? id : id.id;
     const o = (typeof id === 'string' && open.get(id)) || 0;
     if (key !== shown) {

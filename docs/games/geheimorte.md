@@ -12,6 +12,10 @@ Kurz, vollständig im Issue #255:
 - Reihenfolge der Kette: Pyramide, Garten oben, Riff (nach der Wasserwelt), Eisgrotte, Glutküche, Wolkenschloss, Biberbau. Eine Tür je Nacht.
 - **Alle Orte kommen an die Stelle weit weg, die K0 zuerst misst. Kein Tal wird gekürzt, keine Welt verschoben.** Die Pyramide bleibt in der Wüste, ihr Platz war gratis.
 
+## Entschieden (28.12.2026): Tore von Anfang an sichtbar (#327)
+
+Der Vater: „Ich würde gerne alle Tore sehen. Die sollten für jeden von Anfang an sichtbar sein. Aber die sind halt noch verschlossen. Also mit Feld davor und die Kamera schwenkt entsprechend um.“ Jede gebaute Tür steht seitdem in ihrer Welt, auch mit dem Schalter ihres Orts aus: verschlossen (schlafend, kein Wach-Stern), davor ein flacher Stein, auf ihm dreht die Kamera in 3D zur Tür. Das Innere, sein Paket, der Platz weit weg, Andenken und Geheimweg bleiben hinter dem Schalter. Die Glutküche zeigt ohne Schalter nur die Klappe; die Platten über die Lava kommen mit dem Ort, das Vorfeld liegt am Westufer gegenüber. Regeln: docs/specs/mitwachsen.md, Abschnitt „Tore von Anfang an sichtbar (#327)“.
+
 ## K0 Teil 1: Platz gemessen
 
 Nur gelesen und gemessen (Kommentar in #255 vom 25.12.2026). Die Seeds 1 bis 900 einzeln gebaut, mit allen Paketen und allen Schaltern an (auch Wüste und Pyramide, nur im Messlauf), im Feld ±520. Gezählt: jedes Feld einer Welt, die Lichtung bis zum Felsring, das Land der Welten mit Platz (Hülle, Steg und die Lage daneben) und für die Wasserwelt, die noch keinen Raum hat, der größte Raum (85 × 51) gerade hinter ihrem Gang. Abstand von der Mitte der Lichtung als der größere der beiden Achsenwerte.

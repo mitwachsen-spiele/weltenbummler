@@ -3,7 +3,7 @@
 // mitwachsen-eisgrotte-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
-import { tryInside } from '../../../../data/games/mitwachsen-live';
+import { tryInside, withoutTueren } from '../../../../data/games/mitwachsen-live';
 import { KESSEL_COLORS } from '../../../../data/games/worlds/eis/mitwachsen-kessel';
 import type { Cell } from '../../mitwachsen-cell';
 import { STERN_COLORS } from '../../mitwachsen-inside-stern';
@@ -69,12 +69,20 @@ describe('wo der Spalt liegt (`spaltAt`, rein)', () => {
     expect(SPALT.across).toEqual([0, 1]);
   });
 
-  it('ohne Schalter: keine Tür gemeldet, kein Feld geändert, nichts im Bild', () => {
-    const map = new Map<string, Cell>([['0,-8', FALL]]);
-    expect(placeSpalt([0, 0], [0, 50], map)).toBeUndefined();
-    expect(map.get('0,-8')).toBe(FALL);
+  it('wie vor #327 (`withoutTueren`) ohne Schalter: keine Tür gemeldet, kein Feld geändert, nichts im Bild', () => {
+    withoutTueren(() => {
+      const map = new Map<string, Cell>([['0,-8', FALL]]);
+      expect(placeSpalt([0, 0], [0, 50], map)).toBeUndefined();
+      expect(map.get('0,-8')).toBe(FALL);
+      const w = createWorld(1, [EIS_PACK]);
+      expect(spaltBodies(state(w, true), w, AT)).toEqual([]);
+    });
+  });
+
+  it('seit #327 ohne Schalter (Vater, 28.12.2026): der Spalt steht, schlafend, auch mit `wach` im Spielstand', () => {
     const w = createWorld(1, [EIS_PACK]);
-    expect(spaltBodies(state(w, true), w, AT)).toEqual([]);
+    expect(w.insides?.get('eisgrotte')).toBeUndefined();
+    expect(spaltBodies(state(w, true), w, AT).map((b) => b.id)).toEqual(['eis:spalt', 'eis:eisbaerkind']);
   });
 
   it('mit Schalter: die zwei Felder werden fest und niedrig in der Farbe des Falls, sie bleiben als Fall erkennbar', () => {
@@ -175,8 +183,8 @@ describe('Das Andenken der Eisgrotte (#255 X3d)', () => {
     for (const p of parts) expect(p[2] + p[5]).toBeLessThan(5);
     for (const c of [SPALT_COLORS.keepsake, SPALT_COLORS.keepsakeGlint]) expect(c).not.toBe(ACTION_GOLD);
     expect(spaltOf(w)!.gate.map((p) => ({ ...w.cell(...p) }))).toEqual(gate);
-    // ohne Schalter kein Spalt und kein Andenken
+    // ohne Schalter kein Andenken; der Spalt steht seit #327 trotzdem, schlafend (Vater, 28.12.2026)
     tryInside('eisgrotte', false);
-    expect(spaltBodies(kept, w, AT)).toEqual([]);
+    expect(spaltBodies(kept, w, AT).map((b) => b.id)).toEqual(['eis:spalt', 'eis:eisbaerkind']);
   });
 });

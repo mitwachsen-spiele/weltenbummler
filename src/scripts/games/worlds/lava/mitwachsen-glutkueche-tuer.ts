@@ -9,13 +9,16 @@
 // Felder breit, vier lang, auf der Höhe der Lava: so gleitet das Topfboot auf seiner Runde flach darüber hinweg, nichts
 // steht ihm im Weg). Die zwei Felder vor der Klappe sind die letzten Platten (`porch`), dort steht man nach dem
 // Hinausgehen. Alle anderen Felder bleiben, wie sie sind (geprüft in mitwachsen-glutkueche-live.test.ts je Seed).
-// Nur mit dem Schalter `GLUTKUECHE_LIVE` (aus; im Blick hinein `tryInside('glutkueche')`): Sonst ändert sich an der Welt
-// kein Feld (Abdruck-Tests). Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf
-// aufgewacht ist (`doorAwake`, Tür-Kette #255 K2). Bild: mitwachsen-glutkueche-tuer-look.ts.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) liegt die
+// Klappe in jeder Lava-Welt, auch ohne den Schalter `GLUTKUECHE_LIVE`: zu, mit dem Vorfeld am Westufer gegenüber
+// (`UFER`, mitwachsen-vorfeld.ts); die Platten über die Lava legen sich erst mit dem Ort. Die Glutküche selbst, ihr
+// Paket, der Platz weit weg, Pünktchen an der Klappe und das Andenken bleiben hinter dem Schalter (`ofenklappeOn`).
+// Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf aufgewacht ist (`doorAwake`,
+// Tür-Kette #255 K2). Bild: mitwachsen-glutkueche-tuer-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Glutküche: Tür und Zone 1 (#255 X4b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { insideOn } from '../../../../data/games/mitwachsen-live';
+import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import type { Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { DIRS, RIGHT } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
@@ -42,6 +45,15 @@ export const OFENKLAPPE = {
  * `porch`)
  */
 export const PLATTEN: readonly Spot[] = [-7, -6, -5, -4].flatMap((u) => OFENKLAPPE.gate.map(([, o]): Spot => [u, o]));
+
+/**
+ * #327: das Vorfeld der verschlossenen Klappe ohne den Schalter `GLUTKUECHE_LIVE`: die zwei Felder des Westufers, wo die
+ * Platten ansetzen würden, mit dem Blick über die Lava zur Klappe
+ */
+export const UFER: readonly Spot[] = OFENKLAPPE.gate.map(([, o]): Spot => [
+  Math.min(...PLATTEN.map(([u]) => u)) - 1,
+  o,
+]);
 
 /**
  * Ein Feld der Platten: erkalteter Basalt auf der Höhe der Lava (eine Stufe unter dem Saum), begehbar, hell wie die
@@ -74,16 +86,22 @@ export function ofenklappeAt(at: (u: number, o: number) => Point): Ofenklappe {
   return doorPairAt(OFENKLAPPE.gate, OFENKLAPPE.out, at);
 }
 
-/** Ist die Glutküche in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es Klappe und Platten */
+/**
+ * Ist die Glutküche in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Die Klappe gibt es seit #327 immer, die
+ * Platten nur mit dem Ort
+ */
 export const ofenklappeOn = (): boolean => insideOn('glutkueche');
 
 /**
- * Platten und Klappe in die Karte legen (`PLATTE_CELL`, `KLAPPE_CELL`) und die Tür melden. Ohne Schalter nichts:
- * undefined, kein Feld ändert sich
+ * Platten und Klappe in die Karte legen (`PLATTE_CELL`, `KLAPPE_CELL`) und die Tür melden. Seit #327 immer, auch ohne
+ * Schalter (dann bleibt die Klappe zu)
  */
 export function placeOfenklappe(at: (u: number, o: number) => Point, map: Map<string, Cell>): InsideDoor | undefined {
-  if (!ofenklappeOn()) return undefined;
-  for (const [u, o] of PLATTEN) map.set(at(u, o).join(','), PLATTE_CELL);
+  if (!tuerShown('glutkueche')) return undefined;
+  const on = ofenklappeOn();
+  // die Platten legen sich erst mit dem Ort (Hub: „ein kurzer Weg aus erkalteten Basaltplatten legt sich zur Insel“);
+  // bis dahin bleibt der See, wie er ist, und das Vorfeld liegt am Westufer gegenüber der Klappe (#327)
+  if (on) for (const [u, o] of PLATTEN) map.set(at(u, o).join(','), PLATTE_CELL);
   const klappe = ofenklappeAt(at);
   for (const [x, y] of klappe.gate) map.set(`${x},${y}`, KLAPPE_CELL);
   return {
@@ -91,12 +109,13 @@ export function placeOfenklappe(at: (u: number, o: number) => Point, map: Map<st
     gate: klappe.gate,
     porch: klappe.porch,
     open: (packs, age) => doorAwake(packs, 'glutkueche', age),
+    ...(on ? {} : { vorfeld: UFER.map(([u, o]) => at(u, o)) }),
   };
 }
 
 /**
  * Für den Bau der Lava-Welt (mitwachsen-lava.ts): Platten und Klappe ganz zuletzt legen (nach allem, was würfelt und
- * wohnt, so ändert sich sonst kein Feld und kein Wohnplatz), und die Tür melden; ohne Schalter nichts
+ * wohnt, so ändert sich sonst kein Feld und kein Wohnplatz), und die Tür melden (seit #327 immer)
  */
 export function ofenklappeDoors(at: (u: number, o: number) => Point, map: Map<string, Cell>): Pick<Kessel, 'doors'> {
   const glutkueche = placeOfenklappe(at, map);

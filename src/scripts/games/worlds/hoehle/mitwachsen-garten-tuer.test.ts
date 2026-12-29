@@ -3,7 +3,7 @@
 // des Gartens: ein Lichtfleck um das Höhlenbett, sobald die Sonnenblume oben aufgegangen ist.
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
-import { tryInside } from '../../../../data/games/mitwachsen-live';
+import { tryInside, withoutTueren } from '../../../../data/games/mitwachsen-live';
 import { STERN_COLORS } from '../../mitwachsen-inside-stern';
 import type { Part } from '../../../../lib/games/front';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -44,11 +44,19 @@ const state = (w: World, wach: boolean, age: 3 | 4 = 4): State =>
 const colors = (parts: readonly (readonly unknown[])[]) => new Set(parts.flatMap((p) => [p[6], p[7]]));
 
 describe('Tür zum Garten oben (#255 X1b)', () => {
-  it('ohne Schalter: keine Tür gemeldet, kein Feld geändert, nichts im Bild', () => {
-    const map = new Map([['0,0', { h: 1, ground: 'grass', deco: null, region: 'hoehle', solid: false } as const]]);
-    expect(placeTuer([5, 3], map)).toBeUndefined();
+  it('wie vor #327 (`withoutTueren`) ohne Schalter: keine Tür gemeldet, kein Feld geändert, nichts im Bild', () => {
+    withoutTueren(() => {
+      const map = new Map([['0,0', { h: 1, ground: 'grass', deco: null, region: 'hoehle', solid: false } as const]]);
+      expect(placeTuer([5, 3], map)).toBeUndefined();
+      const w = createWorld(1, [HOEHLE_PACK]);
+      expect(tuerBodies(state(w, true), w, AT)).toEqual([]);
+    });
+  });
+
+  it('seit #327 ohne Schalter (Vater, 28.12.2026): die Treppe steht, schlafend, auch mit `wach` im Spielstand', () => {
     const w = createWorld(1, [HOEHLE_PACK]);
-    expect(tuerBodies(state(w, true), w, AT)).toEqual([]);
+    expect(w.insides?.get('garten')).toBeUndefined();
+    expect(tuerBodies(state(w, true), w, AT).map((b) => b.id)).toEqual(['hoehle:gartentreppe', 'hoehle:ranke']);
   });
 
   it('schlafend: Wurzeltreppe mit Vorhang, Ranke nur oben mit Knospe, kein Stern', () => {

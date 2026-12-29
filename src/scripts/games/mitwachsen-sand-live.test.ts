@@ -60,13 +60,20 @@ const WITH_SAND = [...CHILD, SAND_PACK] as const;
  * gut 600 Felder, vom Vater am 20.12.2026 angenommen); 320: Dort findet die Wüste keinen freien Platz (Messung in Aufgabe 0)
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
-  [7, '44cad025'],
-  [861, 'f9ede629'],
-  [28, '4bbf82ff'],
-  [96, 'a7fbc1ce'],
-  [320, '4340e743'],
-  [367, '3ccce48d'],
-  [640, '482ab831'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 44cad025)
+  [7, '1b9a01d1'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f9ede629)
+  [861, '1088eb58'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4bbf82ff)
+  [28, '10560013'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher a7fbc1ce)
+  [96, '64aa949c'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4340e743)
+  [320, '61cf9d26'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 3ccce48d)
+  [367, '4dbcf281'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 482ab831)
+  [640, '0e34a432'],
 ];
 /**
  * Abdrücke der ganzen Welt des Kindes mit dem Schalter (seit Aufgabe 14, 25.12.2026), ohne das Paket der Wüste: dieselben
@@ -75,28 +82,38 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
  */
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher febd4bc7)
-  [7, '2062beea'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2062beea)
+  [7, 'e234719e'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher ae8dc099)
-  [861, 'ad926912'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ad926912)
+  [861, '1ff31777'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d4141121)
-  [28, '331a31da'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 331a31da)
+  [28, '4eb23a12'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 9fe5a4eb)
-  [96, 'e779aa39'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher e779aa39)
+  [96, 'a4ccfbf1'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 1f79feeb)
-  [320, 'ede7747b'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ede7747b)
+  [320, 'ab60f072'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 815e8d9e)
-  [367, '0427b09b'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0427b09b)
+  [367, 'f3f065fa'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 76123f51)
-  [640, '7c785ca9'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7c785ca9)
+  [640, 'ba79d192'],
 ];
 /** Dieselbe Welt samt dem Paket der Wüste (ihre Welt mit Oase, Pyramide und Sandbergen): 7, 320 (schmaler Steg) und 367 */
 const SAND_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
-  [7, '5e8a9f2a'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
+  [7, '4647774e'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 4fccbce4)
-  [320, '2199e3b8'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2199e3b8)
+  [320, '6b736cdc'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
-  [367, 'b0b08978'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0b08978)
+  [367, '2479a087'],
 ];
 /** Die Welt von vor der Freischaltung der Wüste: Wüste und die spätere Wasserwelt (#235 W12) zurückgehalten */
 const before = <T>(run: () => T): T => withoutLive('wasser', () => withoutLive('sand', run));
@@ -182,16 +199,20 @@ describe('mit SAND_LIVE (Freischaltung, Aufgabe 14): die Welt des Kindes, bewuss
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
-    [1, '5d07e200'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
+    [1, '598611f1'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
-    [42, 'f2833ed9'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
+    [42, '878068a0'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 2d5bb6e3)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu, die Grotte rückt (vorher 1e92a242)
-    [48, '7619a48d'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7619a48d)
+    [48, '247d4aa7'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher a82d5615)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher fd578614)
-    [123, 'b0becff5'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0becff5)
+    [123, '3ccd0cf5'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -204,7 +225,8 @@ describe('mit SAND_LIVE (Freischaltung, Aufgabe 14): die Welt des Kindes, bewuss
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 61bfe28d)
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d22f3a3e)
-  it.each([[1, '92514a11']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 92514a11)
+  it.each([[1, '444578d4']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 

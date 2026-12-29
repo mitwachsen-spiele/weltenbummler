@@ -11,9 +11,10 @@
 //   aber kein neues Tier“): Ist die Geschichte drinnen erzählt (`keepsakes`), hängt über dem runden Eingang für immer
 //   eine kleine Lichterkette im Bogen, sieben warme Lichter in den kräftigen Farben der Lichterkette im Wohnkessel
 //   (Bernstein und Pfirsich aus `BIBERBAU_LICHTER`), schlafend wie wach; nur Bild.
-// Nur mit dem Schalter `BIBERBAU_LIVE` (sonst gibt es keine Tür, `eingangOn`). Wo er sitzt, sagt die Tür, die die Welt
-// gemeldet hat (`World.insides`, `eingangOf`), nicht ein zweites Rechnen. Stumm: Den Ton der wachen Tür spielt der Kern
-// als Antwort, wenn Jonas hineingeht.
+// Den Eingang gibt es seit #327 immer (ohne den Schalter `BIBERBAU_LIVE` verschlossen); das Andenken nur mit dem
+// Schalter (`eingangOn`). Wo er sitzt, sagt die Tür, die die Welt gemeldet hat (`World.insides`, ohne Schalter
+// `World.doors`; `eingangOf`), nicht ein zweites Rechnen. Stumm: Den Ton der wachen Tür spielt der Kern als Antwort,
+// wenn Jonas hineingeht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zone 4 und
 // die Geschichte (#255 X6d)“)
 
@@ -181,15 +182,17 @@ export function trittsteinParts(): Part[] {
  * Der Eingang einer Welt, wie sie ihn gemeldet hat: die Tür des Biberbaus (`World.insides`), Blick hinein gegen
  * `outward`; ohne Tür (Schalter aus, Paket noch nicht da) undefined. Eine Quelle für Bau, Regeln und Bild
  */
-export const eingangOf = (world: Pick<World, 'insides'>): Eingang | undefined => doorOf(world, 'biberbau');
+export const eingangOf = (world: Pick<World, 'insides' | 'doors'>): Eingang | undefined => doorOf(world, 'biberbau');
 
-/** Der Eingang je Bild: schlafend oder wach, wach dazu Trittstein und Wach-Stern (alles nur mit `BIBERBAU_LIVE`) */
+/**
+ * Der Eingang je Bild: schlafend oder wach, wach dazu Trittstein und Wach-Stern, nach der Geschichte das Andenken (das
+ * nur mit `BIBERBAU_LIVE`; ohne ihn bleibt der Eingang verschlossen, #327)
+ */
 export function eingangBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!eingangOn()) return [];
   const e = eingangOf(world);
   if (!e) return [];
   const wach = eingangWach(state.packs, state.age);
-  const keep = keepsakes(state.packs).includes('biberbau');
+  const keep = eingangOn() && keepsakes(state.packs).includes('biberbau');
   const face = BACK[e.inward]; // der Eingang schaut hinaus zum Ufer
   const [g0, g1] = e.gate as [Point, Point];
   const mid: [number, number] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];

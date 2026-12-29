@@ -35,10 +35,14 @@ export function doorPairAt(
 }
 
 /**
- * Die Tür eines Orts, wie die Welt sie gemeldet hat (`World.insides`), Blick hinein gegen `outward`; ohne Tür (Schalter
- * aus, Paket noch nicht da) undefined. Eine Quelle für Bau, Regeln und Bild, kein zweites Rechnen
+ * Die Tür eines Orts, wie die Welt sie gemeldet hat: gebaut (`World.insides`, Blick hinein gegen `outward`), sonst die
+ * verschlossene Tür, die die Welt seit #327 auch ohne Schalter des Orts meldet (`World.doors`, Blick hinein von davor zur
+ * Tür); ohne Tür (Welt nicht gebaut) undefined. Eine Quelle für Bau, Regeln und Bild, kein zweites Rechnen
  */
-export function doorOf(world: Pick<InsideWorld, 'insides'>, place: RegionId): DoorPair | undefined {
+export function doorOf(world: Pick<InsideWorld, 'insides' | 'doors'>, place: RegionId): DoorPair | undefined {
   const way = world.insides?.get(place);
-  return way && { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
+  if (way) return { gate: way.gate, porch: way.porch, inward: BACK[way.outward] };
+  const door = world.doors?.get(place);
+  const [g, p] = [door?.gate[0], door?.porch[0]];
+  return door && g && p ? { gate: door.gate, porch: door.porch, inward: axisDir(g[0] - p[0], g[1] - p[1]) } : undefined;
 }

@@ -69,14 +69,22 @@ const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand'] as const;
  * freien Platz (Messung in W0)
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
-  [1, 'b5558289'],
-  [2, '0c5099a5'],
-  [7, '2c4f399f'],
-  [861, '38ea1070'],
-  [48, '8aa008b4'],
-  [660, '67040e34'],
-  [874, '7d9bc44c'],
-  [209, 'be13151f'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b5558289)
+  [1, '25507358'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0c5099a5)
+  [2, '14a27a39'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2c4f399f)
+  [7, '0b1e4eb3'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 38ea1070)
+  [861, '11633813'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 8aa008b4)
+  [48, 'fabde363'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 67040e34)
+  [660, '40b25c3f'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7d9bc44c)
+  [874, '3baf75f1'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher be13151f)
+  [209, 'aa0cd489'],
 ];
 /**
  * Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 48 und 660 mit gerückter Grotte (Messung); 209,
@@ -90,20 +98,31 @@ const MOVED_SEEDS = [1, 2, 48, 660, 209, 745, 851] as const;
  * (Grotten-Liste aus W1). Feld für Feld nachgeprüft beim Freischalten: sonst ändert sich kein Feld
  */
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
-  [1, 'f7581b5c'],
-  [2, '7c50889a'],
-  [7, '5e8a9f2a'],
-  [861, 'cf798f88'],
-  [48, '35ef7571'],
-  [660, 'eeecdfaf'],
-  [874, '36f58f17'],
-  [209, '2c14d15d'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f7581b5c)
+  [1, '61fc013b'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7c50889a)
+  [2, 'c734a5fa'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
+  [7, '4647774e'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cf798f88)
+  [861, 'd67a417d'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 35ef7571)
+  [48, 'e5afd39b'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher eeecdfaf)
+  [660, 'f1cc992f'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 36f58f17)
+  [874, '843f4b04'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2c14d15d)
+  [209, '0a01a5f4'],
 ];
 /** Dieselbe Welt samt dem Paket der Wasserwelt (ihre Welt mit See, Insel, Pfahlhaus und Riff): 1, 660 und 209 (gerettet) */
 const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
-  [1, '4e31a113'],
-  [660, 'ae93ad73'],
-  [209, '089814e5'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
+  [1, 'fd20a8b5'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ae93ad73)
+  [660, 'e314d703'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 089814e5)
+  [209, '9524593a'],
 ];
 
 describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {

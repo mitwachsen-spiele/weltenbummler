@@ -1462,7 +1462,7 @@ Plan: docs/games/geheimorte.md, Abschnitt „K1“. Was nach der Pyramide (#234 
 | **Zonen als Etagen:** Jede Zone ist eine Etage (`InsideFloor`), Übergänge sind Treppen-Paare mit kurzem Abblenden (`InsideStair`, `INSIDE_FADE.stair` 300 ms, seit P5 neutral). Neutral in `mitwachsen-inside-zonen.ts` (`InsidePlace`: Zonen, Tür, begehbar): vom Plan auf die Karte `planToMap` (aus dem Weg durch die Tür, in jeder Lage und an der Stelle weit weg), je Welt einmal `placeMap`, Zone eines Felds `zoneOf` (jedes Feld im Umriss einer Zone, seit K1 auch Wandfelder; bis K1 hatte `floorOf` der Pyramide für Wände keine Zone, gefragt wird nur auf begehbaren Feldern), Felder eines Zeichens `planCells`. Die Pyramide reicht `PYRAMIDE_PLACE`; `planToMap`, `floorOf` und `planCells` der Pyramide rufen nur noch diese | `worlds/pyramide/mitwachsen-pyramide-baukasten.test.ts` („Zonen als Etagen“; „Seed …: Tür, Treppen, Funde, Käferwand, Wegweiser und Zonen der Pyramide wie vor K1“ pinnt die Werte vom Stand vor K1 für vier Lagen), die Tests der Pyramide unverändert |
 | **Geheimwand für jeden Ort:** neutral in `mitwachsen-inside-geheim.ts` (`geheimWalls` mit Gegend, Schlüssel im Spielstand `packs[pack].geheim`, Zonen, Plänen `GeheimPlan` und Namen `who`): gleitet beim Hineinlaufen von der tiefen Seite auf (`SLIDE` Takte, Ereignis `innenwesen` mit `who`), bleibt offen (`OPENED`), dann hindurch mit `insideSlip`; kein Feld der Welt ändert sich. Die Käferwand der Pyramide ist ein Nutzer (`KAEFER`, Ausfuhren wie bisher) | `worlds/pyramide/mitwachsen-pyramide-baukasten.test.ts` („Geheimwand für jeden Ort“), `worlds/pyramide/mitwachsen-pyramide-geschichte.test.ts` |
 | **Wach-Stern:** An jeder wachen Tür steht ein kleiner weißer Stern (`mitwachsen-inside-stern.ts`: `sternParts`, sechs Arme entlang der drei Achsen, `STERN_COLORS` weiß, nie Gold), der langsam in drei Stufen funkelt (`starStep`, `STERN_EVERY` 1,2 s, nie ein Sprung, still bei reduzierter Bewegung und „Kamera bewegen: aus“). Die zwei Töne der wachen Tür (`WACH_TOENE`, C4 und E4) klingen nur als Antwort, wenn Jonas gegen die wache Tür läuft (einmal je Annäherung, wie seit #234 P2). Die Tür der Pyramide trägt ihn (`doorBodies`, Körper `sand:stern`), im Eingang vor der Vorhalle, sichtbar erst mit wacher Tür, also hinter `PYRAMIDE_LIVE` | `worlds/pyramide/mitwachsen-pyramide-baukasten.test.ts` („Wach-Stern“), `worlds/sand/mitwachsen-sand-pyramide.test.ts`, `worlds/sand/mitwachsen-sand-toene.test.ts` |
-| **Ohne Schalter ändert sich nichts:** Mit allen Schaltern aus baut die Welt keinen Ort, keine Tür wacht, kein Stern erscheint, die Abdrücke der Welt bleiben gleich | Abdrücke in `mitwachsen-sand-live.test.ts`, `mitwachsen-pyramide-live.test.ts`; `mitwachsen-stage.test.ts`; `mitwachsen-ferne.test.ts` |
+| **Ohne Schalter ändert sich nichts:** Mit allen Schaltern aus baut die Welt keinen Ort, keine Tür wacht, kein Stern erscheint, die Abdrücke der Welt bleiben gleich (seit #327 mit Ausnahme der verschlossenen Türen und ihres Vorfelds, Abschnitt „Tore von Anfang an sichtbar (#327)“) | Abdrücke in `mitwachsen-sand-live.test.ts`, `mitwachsen-pyramide-live.test.ts`; `mitwachsen-stage.test.ts`; `mitwachsen-ferne.test.ts` |
 
 ### Tür-Kette (#255 K2)
 
@@ -1477,6 +1477,19 @@ Plan: docs/games/geheimorte.md, Abschnitt „K2“ (entschieden am 24.12.2026, F
 | **Alte Spielstände:** Ohne `betreten` gilt kein Ort als betreten, ohne `morgen` gibt es keinen Ruf; wache Türen eines alten Stands bleiben wach, auch mehrere, die Kette füllt die erste Lücke. Kaputte Einträge gelten als leer, unbekannte Orte fallen weg, andere Schlüssel bleiben. Mit allen Schaltern aus bleibt der Spielstand der Pakete dasselbe Objekt | „alte Spielstände“, `mitwachsen-stage.test.ts` |
 | **Morgen-Ruf:** Die Tür, die in einer Nacht aufwacht, merkt sich der Spielstand (`packs.innen.morgen`). Beim nächsten Aufwachen (`wake` in mitwachsen-state.ts, `morningSpot`) bringt Glitzi Jonas mit langem warmem Abblenden (`MORNING_FADE` 1,4 s, wie der Flug am Schluss der Pyramide; bei reduzierter Bewegung ein Schnitt) vor diese Tür: aus jedem Bett jeder Welt, auch aus der Bettkammer der Pyramide, auf ein freies Feld vor ihr (`InsideWay.porch`, in der Gegend davor), den Blick zur Tür, zwei Schritte vor ihr (dazwischen die Säulen des Eingangs). Ereignis `inside` mit `what: 'morgen'` (still: Das Aufwachen klingt schon), danach ist der Ruf erledigt; ebenso, wenn Jonas den Ort vorher selbst betritt. Ist die Tür nicht wach (Stufe 3, Schalter aus), ihr Ort nicht in der Welt (Paket noch nicht da) oder vor ihr kein Feld frei, wacht Jonas wie immer im Bett auf, und der Ruf wartet. Gerufen wird nur zu einem Ort, den Jonas noch nie betreten hat: Wacht nach Herunter- und Hochstellen der Stufe eine bekannte Tür wieder auf, wacht Jonas im Bett auf; ein Ruf zu einem betretenen Ort fällt beim Einschlafen weg. Die Blickrichtung rechnet `wake` mit `dirTo` (mitwachsen-free.ts) aus dem Feld der Tür, das `morningSpot` mitgibt | „am Morgen: Glitzi bringt Jonas nah an die neue Tür, aus jedem Bett“ (Seeds 1 und 42, jedes Bett; Paket fehlt, Vorplatz voll, Bett drinnen, Stufe herunter und wieder hoch) |
 | **Glitzi dabei:** Als Begleiter wacht er am Bett mit Jonas auf, und weil Jonas weit weg vor der Tür steht, ist er gleich neben ihm (`catchUp`), wie nach jeder Reise. Sein Bett (`packs.wolken.bett`) bleibt; das Fahrzeug liegt nicht weit weg | „Glitzi als Begleiter: Er landet gleich neben Jonas …“ |
+
+### Tore von Anfang an sichtbar (#327)
+
+Entscheidung des Vaters vom 28.12.2026 (Teil von #255): „Ich würde gerne alle Tore sehen. Die sollten für jeden von Anfang an sichtbar sein. Aber die sind halt noch verschlossen. Also mit Feld davor und die Kamera schwenkt entsprechend um.“ Für die Türen gilt damit nicht mehr „mit allen Schaltern aus ist die Welt des Kindes unverändert“; alles andere der Geheimorte bleibt hinter seinem Schalter. Neutral im Kern (`src/scripts/games/mitwachsen-vorfeld.ts`), ohne bestimmten Ort: Riff und der Ort des Lichternetzes bekommen es mit ihrer Tür.
+
+| Regel | Test |
+| --- | --- |
+| **Jede gebaute Tür steht von Anfang an:** Die Welten legen ihre Tür zu einem Geheimort und melden sie (`Kessel.doors`), auch wenn der Schalter des Orts aus ist (`tuerShown` in `mitwachsen-live.ts`: `TUEREN_LIVE` an, oder der Schalter des Orts). Die Welt sammelt sie in `World.doors` (`doorsOf` in mitwachsen-home.ts), auch ohne gebauten Ort. Das sind die Wurzeltreppe in der Grotte (Garten oben), der Spalt im Eisfall (Eisgrotte), die Ofenklappe am Kochtopfberg (Glutküche), das Aufzug-Wölkchen (Wolkenschloss) und der Eingang am Biberteich (Biberbau). Nur zum Vergleich mit dem Stand vor #327 baut ein Test mit `withoutTueren(run)` (nur Tests) | `mitwachsen-tueren-live.test.ts` („jede gebaute Tür steht da …“), je Ort „seit #327 ohne Schalter …“ in `mitwachsen-*-live.test.ts` und `worlds/*/mitwachsen-*-tuer.test.ts` |
+| **Nur die Türen und ihr Vorfeld:** Ohne Schalter baut die Welt keinen Ort, kein Paket kommt, an der Stelle weit weg (`FERNE`) liegt nichts, kein Andenken, kein Pünktchen an der Klappe, keine Platten über die Lava. Gegenüber der Welt vor #327 sind höchstens die Felder der Türen anders (`gate`, bei der Wurzeltreppe dazu die zwei Felder dahinter; das Aufzug-Wölkchen ist nur Bild); jedes Feld davor liegt höchstens 80 Schritte vom Aufwachen in seiner Welt, und was vorher zu Fuß erreichbar war, ist es noch. Die Abdrücke der Welt sind bewusst neu gesetzt; die alten bleiben mit `withoutTueren` geprüft | `mitwachsen-tueren-live.test.ts` („nur die Felder der Türen …“), Abdrücke in `mitwachsen-*-live.test.ts`, `mitwachsen-stage.test.ts`, `mitwachsen-wegweiser.test.ts` |
+| **Verschlossen:** Ohne Schalter wacht keine Tür (`doorAwake`), also das schlafende Bild jeder Tür: ruhig und zu, kein Wach-Stern, kein Licht von innen, nichts geht auf. Hineinlaufen tut nichts: kein Text, kein Ton, kein Hineingehen | `worlds/*/mitwachsen-*-tuer.test.ts` („seit #327 ohne Schalter …“), `mitwachsen-tueren-live.test.ts` |
+| **Feld davor:** Vor jeder verschlossenen Tür liegt auf den Feldern davor (`InsideDoor.porch`, bei der Glutküche ohne Schalter `InsideDoor.vorfeld`: die zwei Felder am Westufer gegenüber der Klappe, die Platten kommen erst mit dem Ort) ein flacher, ovaler Stein in den Farben der Torplatte (`PLATE_STONE`, kein Gold, kein Leuchten; `vorfeldBodies`, ein Körper je Feld, gleich in 2D und 3D). Das Feld ändert sich nicht, man läuft darüber | `mitwachsen-tueren-live.test.ts` |
+| **Die Kamera schwenkt:** Die Felder davor sind eine Blickplatte (`doorFronts`, `Front` aus mitwachsen-front.ts, Kennung `tuer:<Gegend>`): Steht die Figur darauf, dreht die Kamera in 3D wie an den Torplatten und der Pyramidenplatte zur Tür (dieselbe Drehung, `PlateTurn` in mitwachsen-turn-3d.ts, mit kleinerem Ziel `DOOR_REACH`); bei reduzierter Bewegung und „Kamera bewegen: aus“ zeigt 3D die Postkarte der Tür (`DOOR_CARD`). In 2D steht die Tür neben der Figur im Bild: keine Postkarte (mitwachsen-card.ts) | `mitwachsen-tueren-live.test.ts` („Vorfeld und Blickplatte …“), Bilder in 2D und 3D im PR |
+| **Wach fällt beides weg:** Ist die Tür wach (Schalter an, Stufe 4, über Schlaf), gibt es keinen Stein und keine Drehung; ihr eigenes Bild mit Wach-Stern zeigt, dass es hineingeht. Mit dem Schalter (oder `?entwickler=…&innen=1`) ist alles wie vor #327 | `mitwachsen-tueren-live.test.ts` („wach …: kein Stein, keine Drehung …“), die Tests der Orte |
 
 ### Wegweiser (#255 K3)
 
@@ -1513,7 +1526,7 @@ Plan: docs/games/garten-oben.md (Hub-Seite „Geheimorte“, Abschnitt „Der Ga
 
 ### Garten oben: Tür und Zone 1 (#255 X1b)
 
-Plan: docs/games/garten-oben.md, Abschnitt „Schritt b“. Hinter `GARTEN_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket des Gartens in der Liste (Abdrücke wie in `mitwachsen-pyramide-live.test.ts`). Im Blick hinein: `?entwickler=hoehle&innen=1` (mit `&messen=1` die Leiste zum Messen auf dem Tablet).
+Plan: docs/games/garten-oben.md, Abschnitt „Schritt b“. Hinter `GARTEN_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket des Gartens in der Liste (Abdrücke wie in `mitwachsen-pyramide-live.test.ts`). Im Blick hinein: `?entwickler=hoehle&innen=1` (mit `&messen=1` die Leiste zum Messen auf dem Tablet). Ohne Schalter liegt in der Welt seit #327 die verschlossene Tür mit ihrem Vorfeld, sonst nichts davon (Abschnitt „Tore von Anfang an sichtbar (#327)“).
 
 | Regel | Test |
 | --- | --- |
@@ -1604,7 +1617,7 @@ Plan: docs/games/eisgrotte.md (Hub-Seite „Geheimorte“, Abschnitt „Die Eisg
 
 ### Eisgrotte: Tür und Zone 1 (#255 X3b)
 
-Plan: docs/games/eisgrotte.md, Abschnitt „Schritt b“. Hinter `EISGROTTE_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket der Eisgrotte in der Liste (Abdrücke wie in `mitwachsen-garten-live.test.ts`). Im Blick hinein: `?entwickler=eis&innen=1` (mit `&messen=1` die Leiste zum Messen auf dem Tablet).
+Plan: docs/games/eisgrotte.md, Abschnitt „Schritt b“. Hinter `EISGROTTE_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket der Eisgrotte in der Liste (Abdrücke wie in `mitwachsen-garten-live.test.ts`). Im Blick hinein: `?entwickler=eis&innen=1` (mit `&messen=1` die Leiste zum Messen auf dem Tablet). Ohne Schalter liegt in der Welt seit #327 die verschlossene Tür mit ihrem Vorfeld, sonst nichts davon (Abschnitt „Tore von Anfang an sichtbar (#327)“).
 
 | Regel | Test |
 | --- | --- |
@@ -1690,7 +1703,7 @@ Plan: docs/games/glutkueche.md (Hub-Seite „Geheimorte“, Abschnitt „Die Glu
 
 ### Glutküche: Tür und Zone 1 (#255 X4b)
 
-Plan: docs/games/glutkueche.md, Abschnitt „Schritt b“. Hinter `GLUTKUECHE_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket der Glutküche in der Liste (Abdrücke wie in `mitwachsen-eisgrotte-live.test.ts`). Im Blick hinein: `?entwickler=lava&innen=1` (mit `&messen=1` die Leiste zum Messen auf dem Tablet).
+Plan: docs/games/glutkueche.md, Abschnitt „Schritt b“. Hinter `GLUTKUECHE_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket der Glutküche in der Liste (Abdrücke wie in `mitwachsen-eisgrotte-live.test.ts`). Im Blick hinein: `?entwickler=lava&innen=1` (mit `&messen=1` die Leiste zum Messen auf dem Tablet). Ohne Schalter liegt in der Welt seit #327 die verschlossene Klappe mit ihrem Vorfeld am Westufer, ohne die Platten (Abschnitt „Tore von Anfang an sichtbar (#327)“).
 
 | Regel | Test |
 | --- | --- |
@@ -1777,7 +1790,7 @@ Plan: docs/games/wolkenschloss.md (Hub-Seite „Geheimorte“, Abschnitt „Das 
 
 ### Wolkenschloss: Tür und Zone 1 (#255 X5b)
 
-Plan: docs/games/wolkenschloss.md, Abschnitt „Schritt b“. Hinter `WOLKENSCHLOSS_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket des Wolkenschlosses in der Liste (Abdrücke wie in `mitwachsen-glutkueche-live.test.ts`). Im Blick hinein: `?entwickler=wolken&innen=1`.
+Plan: docs/games/wolkenschloss.md, Abschnitt „Schritt b“. Hinter `WOLKENSCHLOSS_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket des Wolkenschlosses in der Liste (Abdrücke wie in `mitwachsen-glutkueche-live.test.ts`). Im Blick hinein: `?entwickler=wolken&innen=1`. Ohne Schalter liegt in der Welt seit #327 die verschlossene Tür mit ihrem Vorfeld, sonst nichts davon (Abschnitt „Tore von Anfang an sichtbar (#327)“).
 
 | Regel | Test |
 | --- | --- |
@@ -1867,7 +1880,7 @@ Plan: docs/games/biberbau.md (Hub-Seite „Geheimorte“, Abschnitt „Der Biber
 
 ### Biberbau: Tür und Zone 1 (#255 X6b)
 
-Plan: docs/games/biberbau.md, Abschnitt „Schritt b“. Hinter `BIBERBAU_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket des Biberbaus in der Liste (Abdrücke in `mitwachsen-biberbau-live.test.ts`). Im Blick hinein: `?entwickler=wald&innen=1`.
+Plan: docs/games/biberbau.md, Abschnitt „Schritt b“. Hinter `BIBERBAU_LIVE` (aus): Ohne Schalter ändert sich an der Welt des Kindes kein Feld, auch mit dem Paket des Biberbaus in der Liste (Abdrücke in `mitwachsen-biberbau-live.test.ts`). Im Blick hinein: `?entwickler=wald&innen=1`. Ohne Schalter liegt in der Welt seit #327 die verschlossene Tür mit ihrem Vorfeld, sonst nichts davon (Abschnitt „Tore von Anfang an sichtbar (#327)“).
 
 | Regel | Test |
 | --- | --- |

@@ -89,6 +89,7 @@ import {
   signpostIn,
 } from './mitwachsen-dev';
 import { wegweiserBodies } from './mitwachsen-wegweiser-look';
+import { doorFronts, vorfeldBodies } from './mitwachsen-vorfeld';
 import { randomId, randomSeed, savedOrNew, showName } from './mitwachsen-world-list';
 import { platformLift, portalColor } from './mitwachsen-portal';
 import { isRazed } from './mitwachsen-abbau';
@@ -1024,6 +1025,7 @@ class LarmicMitwachsen extends HTMLElement {
       this.friend.bodies(this.state.lure, ground, t, at.reduced),
       this.raze.bodies(ground, t),
       wegweiserBodies(this.state, this.world), // der Wegweiser zu den Geheimorten auf der Lichtung (#255 K3)
+      vorfeldBodies(this.world, this.state.packs, this.state.age ?? 3), // Stein vor jeder verschlossenen Tür (#327)
     );
   }
 
@@ -1350,6 +1352,13 @@ class LarmicMitwachsen extends HTMLElement {
   }
 
   /** Elternschalter „Kamera bewegen: aus“: an der Spielfläche (das Menü setzt ihn), sonst aus dem Speicher (wie die 3D-Ansicht) */
+  /** Blickplatten: aus den Paketen (die Pyramidenplatte) und vor jeder verschlossenen Tür eines Geheimorts (#327) */
+  private fronts(): Front[] {
+    return [...this.renderer.views.values()]
+      .flatMap((v) => v.fronts?.(this.world) ?? [])
+      .concat(doorFronts(this.world, this.state.packs, this.state.age ?? 3));
+  }
+
   private calm(): boolean {
     this.calmAt ??= this.store.getItem('larmic.games.calm') === '1';
     return this.dataset.calm === undefined ? this.calmAt : this.dataset.calm === '1';
@@ -1434,7 +1443,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (ajar) gates.set(ajar[0], ajar[1]);
 
     const { dpr, w, h, zoom } = this.size;
-    const fronts = [...this.renderer.views.values()].flatMap((v) => v.fronts?.(this.world) ?? []); // Blickplatten
+    const fronts = this.fronts();
     const mood = this.world.climate(Math.round(player.x), Math.round(player.y));
     const realm = this.world.realm(Math.round(player.x), Math.round(player.y));
     const { weather, glance, aurora } = this.air.frame(this.world, this.state, this.paused(), this.reduced.matches);
