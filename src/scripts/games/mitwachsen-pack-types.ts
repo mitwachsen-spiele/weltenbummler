@@ -76,6 +76,8 @@ export type Kessel = {
   realm: ReadonlySet<string>;
   spots: readonly Point[];
   spawns: ReadonlyMap<string, Point>;
+  /** Ruheplätze einzelner Tiere (`World.rests`, #336 R2: die Gäste unter den Akazien und an der Säule der Wüste) */
+  rests?: ReadonlyMap<string, Point>;
   stone: Point;
   /** weitere Klangsteine dieser Welt mit eigener Geschichte (Grotte: `lichtgeister` in der Kristallhalle) */
   more?: readonly [StoryId, Point][];

@@ -4,7 +4,8 @@
 //   im Wechsel, mit leichtem Hüpfen), wächst am Anfang und wird am Ende kleiner; läuft die Figur hinein, hüpft er sanft
 //   weiter. Nur im Sandwind, nie bei reduzierter Bewegung oder „Kamera bewegen: aus“.
 // - Sandrose: eine kleine rosa Sandrose halb im Sand (das Modell der großen Sandrose der Nacht, kleiner); steht die Figur
-//   auf ihr, funkelt sie einmal in Vanille und Rosa (kein Gold: keine Aktion), bei reduzierter Bewegung ohne Funkeln.
+//   auf ihr, funkelt sie einmal in Himmelblau und Rosa vor der Figur (kein Gold: keine Aktion), bei reduzierter Bewegung
+//   ohne Funkeln.
 // Beides stumm. Teil des Welt-Pakets der Wüste.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Boden und Gruppen)
 
@@ -57,9 +58,22 @@ const bush = (k: number, s: number) => {
   return parts;
 };
 
-/** Was der Busch dieser Runde weiß: seine Bahn und wie weit er schon gehüpft ist (Felder), ein Hüpfer gerade */
-type Roll = { r: number; lane: ReturnType<typeof laneOf>; by: number; hop?: number };
+/**
+ * Was der Busch dieser Runde weiß: seine Bahn, wie weit er schon gehüpft ist (Felder), ein Hüpfer gerade und seit wann er
+ * nach einem Hüpfer am Ende der freien Bahn liegt (dort schrumpft er aus, statt wegzuspringen)
+ */
+type Roll = { r: number; lane: ReturnType<typeof laneOf>; by: number; hop?: number; end?: number };
 const rolls = new WeakMap<World, Roll>();
+
+/** Wie weit der Busch zur Zeit `now` gehüpft ist (Felder) und wie hoch er gerade ist; ein fertiger Hüpfer zählt dazu */
+function hopped(roll: Roll, now: number): { by: number; up: number } {
+  if (roll.hop === undefined) return { by: roll.by, up: 0 };
+  const h = hopAt(now - roll.hop);
+  if (!h.done) return { by: roll.by + h.by, up: h.up };
+  roll.by += HOP.by;
+  roll.hop = undefined;
+  return { by: roll.by, up: 0 };
+}
 
 /**
  * Der Steppenläufer je Bild: Nur in der Wüste, im Sandwind über `ROLL.wind`, in einer Runde (`rollRound`); die Bahn steht
@@ -81,21 +95,16 @@ export function steppenBodies(state: State, world: World, at: RideAt): RideBody[
   const lane = roll.lane;
   if (!lane) return [];
   const along = rollAt(lane, round.t, round.dur);
-  let { by } = roll;
-  let up = 0;
-  if (roll.hop !== undefined) {
-    const h = hopAt(at.now - roll.hop);
-    if (h.done) {
-      roll.by += HOP.by;
-      roll.hop = undefined;
-      by = roll.by;
-    } else [by, up] = [roll.by + h.by, h.up];
-  }
-  const x = along + by;
+  const { by, up } = hopped(roll, at.now);
+  const last = lane.x0 + lane.len - 1;
   const y = lane.y;
-  if (x > lane.x0 + lane.len - 1) return []; // am Ende der freien Bahn ist er davongeweht
-  if (roll.hop === undefined && Math.hypot(x - state.player.x, y - state.player.y) < HOP.near) roll.hop = at.now;
-  const s = Math.round(rollScale(round.t, round.dur) * 4) / 4;
+  // über das Ende der freien Bahn gehüpft: er bleibt dort liegen und schrumpft aus, wie davongeweht
+  if (along + by > last && roll.end === undefined) roll.end = at.now;
+  const x = Math.min(along + by, last);
+  const gone = roll.end === undefined ? 1 : 1 - (at.now - roll.end) / ROLL.fade;
+  if (roll.end === undefined && roll.hop === undefined && Math.hypot(x - state.player.x, y - state.player.y) < HOP.near)
+    roll.hop = at.now;
+  const s = Math.round(Math.max(0, Math.min(rollScale(round.t, round.dur), gone)) * 4) / 4;
   if (s <= 0) return [];
   const k = ((Math.floor((x / TURN) * FRAMES) % FRAMES) + FRAMES) % FRAMES;
   const bounce = 0.04 * Math.abs(Math.sin((x / TURN) * Math.PI * 2));
@@ -120,13 +129,18 @@ export const ROSE_KLEIN: readonly Part[] = scaled(SANDROSE_NACHT, 0.7);
 /** So weit (Felder) um die Figur zeigt das Bild die Sandrose */
 export const ROSE_SEE = 24;
 
-/** Ein Funke beim Finden: kleiner Würfel in Vanille oder Rosa */
-const spark = (color: string): readonly Part[] => [[-0.035, -0.035, 0, 0.07, 0.07, 0.07, color, color]];
+/** Ein Funke beim Finden: kleiner Würfel in Himmelblau oder Rosa */
+const spark = (color: string): readonly Part[] => [[-0.07, -0.07, 0, 0.14, 0.14, 0.14, color, color]];
+/**
+ * Wo die Funken steigen: ein Stück vor der Figur, zur Kamera hin (`front` Felder; sonst stünde die Figur auf der Rose
+ * und verdeckte sie in 2D), im Kreis mit `ring` Feldern, von `from` bis `from + rise` über dem Boden
+ */
+export const SPARK = { front: 0.45, ring: 0.45, from: 0.35, rise: 1.1, n: 6 } as const;
 const SPARKS = [spark(C.funkeln[0]), spark(C.funkeln[1])] as const;
 
 const found = new WeakMap<World, { day: number; since: number }>();
 
-/** Die Sandrose des Tages, wenn sie nah bei der Figur liegt; beim Finden ein stilles Funkeln (vier Funken steigen) */
+/** Die Sandrose des Tages, wenn sie nah bei der Figur liegt; beim Finden ein stilles Funkeln (sechs Funken steigen vor der Figur) */
 export function roseBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!inSand(world, state)) return [];
   const p = roseOf(world, state.day);
@@ -144,14 +158,14 @@ export function roseBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!mine || mine.day !== state.day || still(at)) return out;
   const t = (at.now - mine.since) / ROSE.sparkle;
   if (t < 0 || t >= 1) return out;
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * 2 * Math.PI + t * 2;
+  for (let i = 0; i < SPARK.n; i++) {
+    const a = (i / SPARK.n) * 2 * Math.PI + t * 2;
     out.push({
       id: `sand:sandrose:funke:${i}`,
       key: `sand:sandrose:funke:${i % 2}`,
-      x: x + 0.28 * Math.cos(a),
-      y: y + 0.28 * Math.sin(a),
-      z: z + 0.15 + 0.6 * t,
+      x: x + SPARK.ring * Math.cos(a),
+      y: y + SPARK.front + SPARK.ring * 0.5 * Math.sin(a),
+      z: z + SPARK.from + SPARK.rise * t,
       dir: 'e',
       parts: SPARKS[i % 2]!,
       foot: 0,

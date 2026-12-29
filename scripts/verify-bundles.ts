@@ -222,10 +222,8 @@ export const RULES: Rule[] = [
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-sand-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-sand)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 216,6 KB (25.12.2026, Aufgabe 14 „Messung und Freischalten“, nach Wetter, Abend und den Reviews A bis C),
-    // 1,1 % Luft unter der Grenze 219,1 KB, darum gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste).
-    // Gemessen 245,4 KB (29.12.2026, #336 R2: Windrippeln, Tonpfanne, Kies, feste Gruppen, Steppenläufer und Sandrose,
-    // gut 12,6 KB), über der Grenze von 238,3 KB, darum gemessen + 10 %
+    // Gemessen 245,4 KB (29.12.2026, #336 R2: Boden, Gruppen, Steppenläufer, Sandrose), über der Grenze 238,3 KB,
+    // darum gemessen + 10 %
     budget: 269.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },

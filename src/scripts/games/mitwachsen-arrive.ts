@@ -73,6 +73,33 @@ export function walkHome(s: Crowd, world: World, a: Walker, goal: readonly [numb
 }
 
 /**
+ * Ein Tier mit Ruheplatz in seinem Ruheabschnitt (#336 R2, `goal` aus `restGoal`, sonst nichts zu tun): Steht es dort,
+ * ruht es; sonst geht es, wenn seine Pause um ist, einen Schritt auf dem kürzesten Weg hin, nur wohin es darf (`may`);
+ * ist das Feld gerade besetzt, wartet es kurz. Liefert false ohne Ruheplatz oder ohne Weg (dann läuft es wie sonst)
+ */
+export function restAt(
+  s: Crowd,
+  world: World,
+  a: Walker,
+  goal: readonly [number, number] | undefined,
+  may: (x: number, y: number) => boolean,
+): boolean {
+  if (!goal) return false;
+  if (a.x === goal[0] && a.y === goal[1]) {
+    a.rest = Math.max(a.rest, 5);
+    return true;
+  }
+  if (--a.rest > 0) return true;
+  const way = wayHome(world, s.openGates, [a.x, a.y], goal);
+  if (!way) return false;
+  a.rest = 3;
+  a.dir = way;
+  const [tx, ty] = [a.x + DIRS[way][0], a.y + DIRS[way][1]];
+  if (may(tx, ty)) [a.x, a.y] = [tx, ty];
+  return true;
+}
+
+/**
  * Erster Schritt auf dem kürzesten Weg zu `goal`: Breitensuche über Felder, auf die man steigen kann, nicht über
  * Durchgänge (außer auf der Wiese). Andere Tiere zählen nicht, sie gehen ja weiter. Ohne Weg null.
  */

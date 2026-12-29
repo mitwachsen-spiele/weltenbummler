@@ -6,6 +6,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Höhlen-Tiere“)
 
 import type { Dir, Part } from '../../lib/games/front';
+import { hash } from '../../lib/games/rng';
 import { SPECIES, type Point, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import { perRealm } from './mitwachsen-home';
@@ -51,6 +52,37 @@ export const liesStill = (a: { species: SpeciesId }, late: boolean): boolean => 
  */
 export const staysPut = (a: { species: SpeciesId; mode: string }, c: Cell, late: boolean, arriving: boolean): boolean =>
   roostAt(a, c) !== undefined || (!arriving && liesStill(a, late));
+
+/**
+ * Ruheplatz (#336 R2, `World.rests`): Ein Tier mit Ruheplatz ruht dort ab und zu eine Weile. Der Tag ist in Abschnitte
+ * von `block` Takten (2 Minuten) geteilt; in etwa `rests` von `of` Abschnitten (fest aus Seed, Tag, Abschnitt und Tier,
+ * nie im Takt) geht es hin und bleibt dort, sonst läuft es umher
+ */
+export const REST = { block: 1200, of: 5, rests: 2 } as const;
+
+/** Eine Zahl aus der Kennung eines Tiers (für `hash`) */
+const idNumber = (id: string) => [...id].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), 7);
+
+/**
+ * Wo dieses Tier gerade ruhen will (`t`: Takte seit Tagesanfang): sein Ruheplatz, wenn es einen hat und der Abschnitt
+ * des Tages sein Ruheabschnitt ist, sonst undefined
+ */
+export function restSpot(world: Pick<World, 'seed' | 'rests'>, id: string, day: number, t: number): Point | undefined {
+  const p = world.rests?.get(id);
+  if (!p) return undefined;
+  return hash(world.seed, day, Math.floor(t / REST.block), idNumber(id), 931) % REST.of < REST.rests ? p : undefined;
+}
+
+/**
+ * Wohin dieses Tier gerade zum Ruhen will (`s`: Tag und Takt des Spiels): nur frei umherlaufend und nicht gerade unter
+ * einem Dach (`wet`), sonst `restSpot`
+ */
+export const restGoal = (
+  world: Pick<World, 'seed' | 'rests'>,
+  a: { id: string; mode: string },
+  s: { day: number; tick: number; dayStart: number },
+  wet: boolean,
+): Point | undefined => (a.mode === 'wander' && !wet ? restSpot(world, a.id, s.day, s.tick - s.dayStart) : undefined);
 
 /** Ruht der Körper eines Tiers im Bild auf seinem Feld (kein Hüpfer, kein Gleiten zum nächsten Feld)? Ohne Körper: ja */
 export const atRest = (a: { x: number; y: number }, b?: { x: number; y: number; hop: number }): boolean =>

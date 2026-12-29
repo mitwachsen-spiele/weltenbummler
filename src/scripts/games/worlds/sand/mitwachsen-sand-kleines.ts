@@ -18,8 +18,9 @@ import { soft } from './mitwachsen-sand-spuren';
 import { openSand } from './mitwachsen-sand-wetter';
 
 /**
- * Steppenläufer: Runden von `round` ms; jede beginnt um bis zu `jitter` ms versetzt und dauert `min` bis `min + spread` ms;
- * je drei Runden bleibt im Mittel eine leer. Erst ab so viel Wind (`wind`, 0 … 1). Die Bahn beginnt `reach` Felder links
+ * Steppenläufer: Runden von `round` ms; jede beginnt um bis zu `jitter` ms versetzt und dauert `min` bis `min + spread` ms,
+ * höchstens bis zum Ende ihrer Runde (so schrumpft er immer aus, statt mitten auf der Bahn zu verschwinden); je drei
+ * Runden bleibt im Mittel eine leer. Erst ab so viel Wind (`wind`, 0 … 1). Die Bahn beginnt `reach` Felder links
  * der Figur in einer Reihe neben ihr (`tries`, nach Seed gedreht), höchstens `lane` Felder lang, mindestens `minLane`;
  * `radius` des Buschs (Felder), so lange (ms) wächst er am Anfang und schrumpft am Ende (`fade`)
  */
@@ -46,8 +47,10 @@ export type Round = { readonly r: number; readonly t: number; readonly dur: numb
 export function rollRound(seed: number, now: number): Round | null {
   const r = Math.floor(now / ROLL.round);
   if (hash(seed, r, 911) % 3 === 0) return null; // leere Runde
-  const start = r * ROLL.round + (hash(seed, r, 912) % ROLL.jitter);
-  const dur = ROLL.min + (hash(seed, r, 913) % ROLL.spread);
+  const late = hash(seed, r, 912) % ROLL.jitter;
+  const start = r * ROLL.round + late;
+  // nie über das Ende der Runde: sonst bräche die nächste Runde ihn mitten auf der Bahn in voller Größe ab
+  const dur = Math.min(ROLL.min + (hash(seed, r, 913) % ROLL.spread), ROLL.round - late - 1);
   const t = now - start;
   return t >= 0 && t <= dur ? { r, t, dur } : null;
 }

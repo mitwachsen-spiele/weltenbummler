@@ -497,11 +497,14 @@ export const SAND_COLORS = {
   tropfen: '#9fdcec',
   /** Fußspuren im Sand (Spurenfeld und überall auf dem Sand): warmer Schatten, halb durchsichtig gezeichnet, kein Gold */
   spur: '#8a5a2e',
-  // ——— Boden lebendiger (#336 R2): alles heller als die Fußspur und dunkler als der helle Pfad (Test) ———
+  // ——— Boden lebendiger (#336 R2): alles heller als die Fußspur und dunkler als der helle Pfad, mit Abstand (Test) ———
   /** Windrippeln: heller Kamm und schmaler Schatten dahinter, nah am Sand (`PAL_SAND`) */
   riffel: ['#eddca8', '#d6bf86'] as const,
-  /** Tonpfanne: hell und glatt (Seite, oben), Risse wie Puzzleteile */
-  tonpfanne: ['#d8c19c', '#e8d3b0'] as const,
+  /**
+   * Tonpfanne: hell und glatt (Seite, oben), Risse wie Puzzleteile. Oben so dunkel wie der Sand gegen den Pfad (etwa
+   * 1,2:1), damit die große flache Fläche nicht als Pfad oder Platz gelesen wird
+   */
+  tonpfanne: ['#d8c19c', '#e2cba4'] as const,
   tonRiss: '#b8996c',
   /** Kiesel am Fuß der Sandberge: grau-braun und hell */
   kies: ['#a99474', '#8f7c62', '#cbb994'] as const,
@@ -521,9 +524,12 @@ export const SAND_COLORS = {
   // ——— Kleines, das sich bewegt (#336 R2, Vorschlag C) ———
   /** Steppenläufer: Zweige in Braun bis hellem Stroh */
   steppenlaeufer: ['#94723f', '#b38f58', '#d0ad75'] as const,
-  /** Sandrose: Blätter in zartem Rosa, innen etwas kräftiger; beim Finden funkeln Vanille und Rosa (kein Gold) */
+  /**
+   * Sandrose: Blätter in zartem Rosa, innen etwas kräftiger; beim Finden funkeln Himmelblau und Rosa wie Glitzis Funken
+   * (kein Gold; Vanille verschwand auf dem hellen Sand)
+   */
   sandrose: ['#e3a59a', '#f2c6ba', '#d28b80'] as const,
-  funkeln: ['#fbe9a6', '#f29ab8'] as const,
+  funkeln: ['#9fd8f0', '#f29ab8'] as const,
 };
 
 /** Kennung eines Orts der Wüste (`SAND.places`) */

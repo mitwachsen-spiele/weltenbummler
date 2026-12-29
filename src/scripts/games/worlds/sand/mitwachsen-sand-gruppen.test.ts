@@ -9,12 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { SAND, SAND_COLORS as C } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { SAND_TRAIL } from '../../mitwachsen-ground-2d';
+import { BLOCK, FADE, kindOf } from '../../mitwachsen-weather';
 import type { RideAt } from '../../mitwachsen-ride-view';
-import { initialState, type State } from '../../mitwachsen-state';
+import { REST, restSpot } from '../../mitwachsen-roost';
+import { initialState, step, type State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Cell } from '../../mitwachsen-cell';
 import { SAND_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { lum } from '../../test-contrast';
+import { contrast, lum } from '../../test-contrast';
 import {
   BED_FREE,
   BUDDEL_FREE,
@@ -115,8 +117,39 @@ describe('Feste Gruppen (#336 R2, Vorschlag B)', () => {
         return !near(p, 1, (x, y) => ['akazie', 'sandsaeule'].includes(w.cell(x, y).deco ?? ''));
       });
       expect(far, `Seed ${seed}`).toEqual([]);
+      expect([...(w.rests?.keys() ?? [])].sort(), `Seed ${seed}`).toEqual([...guests].sort());
     },
   );
+
+  it('Ruheplatz: in manchen Abschnitten des Tages (nie im Takt), nur für die Gäste', () => {
+    const w = sandWorld(1);
+    const ids = [...(w.rests?.keys() ?? [])];
+    const share = ids.map((id) => {
+      const on = Array.from({ length: 200 }, (_, b) => restSpot(w, id, 3, b * REST.block + 5) !== undefined);
+      return on.filter(Boolean).length / on.length;
+    });
+    expect(share.every((q) => q > 0.25 && q < 0.55)).toBe(true);
+    expect(restSpot(w, 'sand:oryx', 3, 0)).toBeUndefined(); // das erste Tier hat seinen Lieblingsort, keinen Ruheplatz
+  });
+
+  it.each([1, 7])('Seed %i: jeder Gast geht in seinem Ruheabschnitt zu Akazie oder Säule und ruht dort', (seed) => {
+    const w = sandWorld(seed);
+    const bad: string[] = [];
+    for (const [id, p] of w.rests ?? []) {
+      const s0 = { ...initialState(w, {}), sleeping: false };
+      // der erste Ruheabschnitt des Tages
+      const b = Array.from({ length: 50 }, (_, i) => i).find((i) => restSpot(w, id, s0.day, i * REST.block + 1))!;
+      let s: State = { ...s0, tick: s0.dayStart + b * REST.block + 1 };
+      let there = 0;
+      for (let i = 0; i < 900; i++) {
+        s = step(s, w, { type: 'tick' }).state;
+        const a = s.animals.find((t) => t.id === id);
+        if (a && Math.max(Math.abs(a.x - p[0]), Math.abs(a.y - p[1])) <= 1) there++;
+      }
+      if (there < 300) bad.push(`${id}: nur ${there} Takte am Ruheplatz`);
+    }
+    expect(bad, `Seed ${seed}`).toEqual([]);
+  });
 
   it('Schirmakazie: Krone flach und breit, durchscheinend über der Figur (`see`), ohne Schatten', () => {
     const w = sandWorld(1);
@@ -205,9 +238,14 @@ describe('Boden lebendiger (#336 R2, Vorschlag A)', () => {
     expect(new Set(Array.from({ length: 20 }, (_, i) => JSON.stringify(crackMarks(i, 7)))).size).toBeGreaterThan(5);
   });
 
-  it('der helle Pfad bleibt der hellste Boden; die Fußspur ist dunkler als jeder neue Boden', () => {
+  // 3:1 gegen den Pfad (Wunsch der Entwurfsseite) geht mit hellem Boden nicht: schon der Sand hat gegen den Pfad nur
+  // etwa 1,2:1. Darum ein fester Abstand, der nicht unbemerkt auf null schrumpfen kann; die große Tonpfanne so weit
+  // wie der Sand, damit sie nicht als Pfad oder Platz gelesen wird
+  it('der helle Pfad bleibt der hellste Boden, mit Abstand; die Fußspur ist dunkler als jeder neue Boden', () => {
     const tones = [...C.riffel, ...C.tonpfanne, C.tonRiss, ...C.kies];
     expect(tones.filter((t) => lum(t) >= lum(SAND_TRAIL.top))).toEqual([]);
+    expect(tones.filter((t) => contrast(SAND_TRAIL.top, t) < 1.05)).toEqual([]);
+    expect(C.tonpfanne.filter((t) => contrast(SAND_TRAIL.top, t) < 1.2)).toEqual([]);
     expect(tones.filter((t) => lum(t) <= lum(C.spur))).toEqual([]);
   });
 });
@@ -233,6 +271,57 @@ describe('Steppenläufer und Sandrose (#336 R2, Vorschlag C)', () => {
     expect(new Set(starts).size).toBeGreaterThan(10);
     expect(lens.size).toBeGreaterThan(10);
     expect(empty).toBeGreaterThan(5);
+  });
+
+  it.each([1, 7, 42])(
+    'Seed %i: jede Runde endet in ihrem Takt und klein (nie mitten auf der Bahn in voller Größe weg)',
+    (seed) => {
+      const FRAME = 16;
+      const bad: string[] = [];
+      for (let r = 0; r < 400; r++) {
+        let last: { t: number; dur: number } | null = null;
+        for (let now = r * ROLL.round; now < (r + 1) * ROLL.round + ROLL.min + ROLL.spread; now += FRAME) {
+          const round = rollRound(seed, now);
+          if (round?.r === r) last = round;
+          if (round && round.r !== r && now < (r + 1) * ROLL.round) bad.push(`Runde ${r}: fremde Runde ${round.r}`);
+        }
+        if (last && rollScale(last.t, last.dur) >= 0.25)
+          bad.push(`Runde ${r}: endet bei ${rollScale(last.t, last.dur)}`);
+        if (last && (r + 1) * ROLL.round - (r * ROLL.round + last.t) < 0) bad.push(`Runde ${r}: über ihr Ende`);
+      }
+      expect(bad).toEqual([]);
+    },
+  );
+
+  it('verschwindet im Bild nie in voller Größe, auch nicht nach einem Hüpfer über das Ende der Bahn', () => {
+    const w = sandWorld(1);
+    let b = 1;
+    while (kindOf(w.seed, 0, b, 'sand') !== 'sandwind') b++;
+    const s0 = initialState(w);
+    const windy = { ...s0, sleeping: false, tick: 10_000 + b * BLOCK + FADE + 50, dayStart: 10_000 };
+    const scale = (bodies: readonly { key: string }[]) => Number(bodies[0]?.key.split(':')[3] ?? 0);
+    let checked = 0;
+    const bad: string[] = [];
+    for (let r = 0; r < 40 && checked < 6; r++) {
+      const first = Array.from({ length: ROLL.round / 16 }, (_, i) => r * ROLL.round + i * 16).find(
+        (now) => rollRound(w.seed, now)?.r === r,
+      );
+      if (first === undefined) continue;
+      const start = w.spotsOf('sand').find(([x, y]) => laneOf(w, x, y, r));
+      if (!start) continue;
+      const lane = laneOf(w, start[0], start[1], r)!;
+      const p0 = { ...windy, player: { ...windy.player, x: start[0], y: start[1] } };
+      // die Figur steht kurz vor dem Ende der Bahn: der Busch rollt hinein, hüpft und landet hinter dem Ende
+      const p1 = { ...windy, player: { ...windy.player, x: lane.x0 + lane.len - 1.4, y: lane.y } };
+      let prev = scale(steppenBodies(p0, w, { ...AT, now: first }));
+      for (let now = first + 16; now < (r + 1) * ROLL.round; now += 16) {
+        const cur = scale(steppenBodies(p1, w, { ...AT, now }));
+        if (prev > 0.25 && cur === 0) bad.push(`Runde ${r}, ${now} ms: weg bei ${prev}`);
+        prev = cur;
+      }
+      checked++;
+    }
+    expect({ checked: checked >= 3, bad }).toEqual({ checked: true, bad: [] });
   });
 
   it('rollt auf einer freien, ebenen Bahn neben der Figur, wächst und schrumpft, hüpft sanft', () => {

@@ -59,6 +59,12 @@ export type World = Realms & {
    * (`WorldPack.away`; Bahn: der erste Maulwurf sitzt bis Bau 2 auf Toks Helm): Sie werden nicht verteilt
    */
   readonly away?: ReadonlySet<string>;
+  /**
+   * Ruheplätze einzelner Tiere (Kennung → Feld, `Kessel.rests`; #336 R2: Oryx und Strauße unter den Schirmakazien, der
+   * Klippschliefer an der Säule der Wüste): Beim Verteilen bleibt das Tier nah daran, und ab und zu geht es hin und ruht
+   * dort eine Weile (`restSpot` in mitwachsen-roost.ts)
+   */
+  readonly rests?: ReadonlyMap<string, Point>;
   /** Alle vom Bett aus erreichbaren Felder einer Gegend außerhalb der Wiese: hier dürfen ihre Tiere wohnen */
   spotsOf(realm: RegionId): readonly Point[];
   /**
@@ -212,6 +218,7 @@ function stonesOf(places: readonly Layout[]): Map<StoryId, Point> {
 type Start = {
   map: Map<string, Cell>;
   spawns: Map<string, Point>;
+  rests: Map<string, Point>;
   spots: Point[];
   inner: Map<RegionId, Behind>;
   laid: [StoryId, Point][];
@@ -372,7 +379,8 @@ function buildStart(
       id,
       stones.filter((p) => stoneOf(map.get(key(...p)))),
     );
-  return { map, spawns, spots, inner, laid, waystones };
+  const rests = new Map([...inner.values()].flatMap((b) => [...(b.rests ?? [])]));
+  return { map, spawns, rests, spots, inner, laid, waystones };
 }
 
 /**
@@ -916,7 +924,7 @@ function build(
 ): { world: World; chunks: readonly string[] } {
   const places = layouts(seed);
   const built = [...packs]; // gebaut mit diesen Paketen (die Liste draußen kann danach noch wachsen)
-  const { map: regions, spawns, spots, inner, laid, waystones } = buildStart(seed, places, built, saved);
+  const { map: regions, spawns, rests, spots, inner, laid, waystones } = buildStart(seed, places, built, saved);
   const realms = realmsOf(inner);
   const worlds = [...inner.values()];
   const cache = new ChunkCache<Cell>((cx, cy) => {
@@ -958,6 +966,7 @@ function build(
     ...realms,
     gates: gatesOf(places),
     spawns,
+    rests,
     away: new Set(built.flatMap((p) => p.away?.(saved) ?? [])),
     spotsOf: (realm) => (realm === lichtung.id ? spots : (inner.get(realm)?.spots ?? [])),
     portals: new Map([...portalsOf(places), ...worlds.flatMap((b) => b.portals)]),
