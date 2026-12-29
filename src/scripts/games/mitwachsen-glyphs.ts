@@ -192,20 +192,30 @@ export function steamPuff([sx, sy]: readonly [number, number], zoom: number): Pa
     size: 6 * zoom,
     soft: { wait: 0, grow: 0.12 * zoom, full: BUBBLE_LIFE },
   };
-  const puffs = Array.from({ length: 4 }, (_, i): Particle => {
+  return [bubble, ...cloudlet([sx - 4 * zoom, sy], zoom, BUBBLE_LIFE)];
+}
+
+/**
+ * Ein kleines weißes Wölkchen aus vier runden, halb durchsichtigen Bällchen: Es steigt langsam auf, wird etwas größer
+ * und verblasst, ohne Schwerkraft. Nach dem Dampf an der Lava (`steamPuff`, nach der Blase, `wait` Bilder später) auch
+ * das Wölkchen, das der Pustling des Pilzwalds beim ersten Treffen pustet (#298 PZ6, `PUFFY`; `scale`: so viel größer,
+ * damit es neben Herz und Note als Wölkchen zu lesen ist)
+ */
+export function cloudlet([sx, sy]: readonly [number, number], zoom: number, wait = 0, scale = 1): Particle[] {
+  const z = zoom * scale;
+  return Array.from({ length: 4 }, (_, i): Particle => {
     const life = 46 + i * 6;
     return {
-      x: sx + (i - 1.5) * 4 * zoom - 4 * zoom,
+      x: sx + (i - 1.5) * 4 * z,
       y: sy,
       vx: (i - 1.5) * 0.06 * zoom,
       vy: -(0.45 + (i % 2) * 0.15) * zoom,
       life,
       color: STEAM[i % STEAM.length]!,
-      size: (7 + (i % 2) * 3) * zoom,
-      soft: { wait: BUBBLE_LIFE + i * 3, grow: 0.1 * zoom, full: life },
+      size: (7 + (i % 2) * 3) * z,
+      soft: { wait: wait + i * 3, grow: 0.1 * zoom, full: life },
     };
   });
-  return [bubble, ...puffs];
 }
 
 /** Farben der zwei Blätter am Tannendickicht: Sonnengold und helles Moosgrün, nie Rot */

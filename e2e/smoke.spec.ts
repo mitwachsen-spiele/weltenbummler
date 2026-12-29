@@ -3445,7 +3445,7 @@ test(
 // Die acht Tierarten des Pilzwalds (#298 PZ6: Kristallschnecke, Spitzmaus, Marienkäfer, Rotkehlchen, Kröte,
 // Hirschkäfer, Hütchen, Pustling) über den Entwickler-Schalter (`?entwickler=pilze`): je vier wohnen dort, keins im
 // Wasser. Vor den ersten Pustling gestellt und hineingelaufen: getroffen, er folgt und zeigt seinen Trick (`greet:<id>`,
-// er pustet ein Wölkchen). In 2D und 3D ohne Fehler, gespeichert wird nichts
+// er pustet ein Wölkchen aus vier weichen Bällchen). In 2D und 3D ohne Fehler, gespeichert wird nichts
 test('Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null };
@@ -3454,6 +3454,7 @@ test('Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler', { tag: '@3
     world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
     state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
     hops: Map<string, number>;
+    particles: { soft?: object }[];
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
   };
@@ -3510,9 +3511,10 @@ test('Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler', { tag: '@3
         el.state.met.includes('pilze:pustling'),
         el.state.animals.find((t) => t.id === 'pilze:pustling')?.mode,
         el.hops.has('greet:pilze:pustling'),
+        el.particles.filter((p) => p.soft).length, // das Wölkchen: vier weiche Bällchen (`cloudlet`)
       ];
     }),
-  ).toEqual([true, 'follow', true]);
+  ).toEqual([true, 'follow', true, 4]);
   await render(page, 4);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cell } from './mitwachsen-cell';
 import { EDGE_EVERY, bumpEdge, edgeAnswer, edgeOf, type EdgeEvent, type EdgeKind } from './mitwachsen-edge';
-import { BUBBLE, STEAM, fly, steamPuff } from './mitwachsen-glyphs';
+import { BUBBLE, STEAM, cloudlet, fly, steamPuff } from './mitwachsen-glyphs';
 import { initialState, progressOf, step, type GameEvent, type State } from './mitwachsen-state';
 import { standHeight, type World } from './mitwachsen-world';
 import { worldOf } from './test-worlds';
@@ -177,6 +177,21 @@ describe('Rand der Lava: freundliche Antwort (#96)', () => {
     }
     // am Ende ist alles verblasst
     let all = steamPuff([0, 0], 1);
+    for (let i = 0; i < 200; i++) all = fly(all, 1 / 60);
+    expect(all).toEqual([]);
+  });
+
+  it('das Wölkchen des Pustlings (#298 PZ6) ist das Wölkchen des Dampfs ohne Blase: sofort da, weiß, steigt und verblasst', () => {
+    const puff = cloudlet([100, 100], 1);
+    expect(puff.map((p) => p.soft!.wait)).toEqual([0, 3, 6, 9]);
+    for (const p of puff) {
+      expect(STEAM as readonly string[]).toContain(p.color);
+      expect(p.vy).toBeLessThan(0);
+    }
+    // dasselbe Wölkchen wie nach der Blase am Rand der Lava, nur ohne zu warten
+    const steam = steamPuff([104, 100], 1).slice(1);
+    expect(steam.map((p) => ({ ...p, soft: { ...p.soft!, wait: p.soft!.wait - 14 } }))).toEqual(puff);
+    let all = cloudlet([0, 0], 1);
     for (let i = 0; i < 200; i++) all = fly(all, 1 / 60);
     expect(all).toEqual([]);
   });

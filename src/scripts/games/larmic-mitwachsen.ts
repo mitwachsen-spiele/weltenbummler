@@ -25,7 +25,7 @@ import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { tryInside, tryLive, tryWegweiser } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
 import { SPARKS, choreSparks, edgeParticles, isApple, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
-import { homeSparks } from './mitwachsen-glyphs'; // Funken beim Einzug je Gegend (der Pilzwald mit eigenem Schlüssel)
+import { cloudlet, homeSparks } from './mitwachsen-glyphs'; // Einzugsfunken je Gegend (Pilzwald eigen), Wölkchen
 import { Sfx } from './sfx';
 import { nightIn, tunnelNight } from './mitwachsen-dusk';
 import { plateToy } from './mitwachsen-plate-toy';
@@ -1128,13 +1128,15 @@ class LarmicMitwachsen extends HTMLElement {
    * Kleiner Trick beim ersten Treffen (`Species.greet`, mitwachsen-greet.ts): Die Haltung legt `glide` auf das Wesen.
    * Phönix, Flämmchen und Glutdino lodern dabei auf: ein paar Funken in Gelb, Orange und Rot, die verglühen (nicht bei
    * reduzierter Bewegung); die Glieder der Glutraupe leuchten auf (ein stilles Glitzern); Wald-Tiere ohne Funken (`FIERY`).
-   * Der Pustling des Pilzwalds pustet ein kleines weißes Wölkchen (`PUFFY`, #298 PZ6)
+   * Der Pustling des Pilzwalds pustet ein kleines weißes Wölkchen (`PUFFY`, `cloudlet`, #298 PZ6; nicht bei reduzierter
+   * Bewegung)
    */
   private greet(id: string, greet: Greet | undefined, now: number) {
     if (!greet) return;
     this.hops.set(`greet:${id}`, now);
     if (FIERY.has(greet)) this.burst(id, SPARKS.feuer, 8, undefined, greet === 'unroll');
-    if (PUFFY.has(greet)) this.burst(id, SPARKS.snow, 5);
+    const b = PUFFY.has(greet) && !this.reduced.matches && this.bodies.get(id); // rechts neben Herz und Note, doppelt groß
+    if (b) this.particles.push(...cloudlet(this.project(b.x + 1.2, b.y + 0.5, b.z + 0.9), this.size.zoom, 0, 2));
   }
 
   /** Ein Ort der Wasserwelt nennt Tiere, die ihren Trick zeigen (`wasserort` mit `greets`): still, wie beim Treffen */
