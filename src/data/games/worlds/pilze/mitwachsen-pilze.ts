@@ -459,6 +459,19 @@ export const PILZE_COLORS = {
     stiel: ['#e6dccb', '#f3efe6'] as const,
     spitze: ['#e97f3e', '#f6b688'] as const,
   },
+  /**
+   * Tag, Abend und Nacht (PZ12, Konzept Teil G): Leuchten der Hüte blau (`blau`, „nachts Leuchten #7fb0ff“) und lila
+   * (`lila`, „Leuchten lila #e08cff“), Sporen in der Nacht blass lila (`spore`), Tau weiß (`tau`), der Dunst am Morgen
+   * ein helles Lila (`dunst`), die Tropfen des Nieselregens hell (`tropfen`, oben heller). Kein Gold, kein Rot
+   */
+  licht: {
+    blau: '#7fb0ff',
+    lila: '#e08cff',
+    spore: '#e3c4ff',
+    tau: '#ffffff',
+    dunst: '#dccff5',
+    tropfen: ['#cfe0f2', '#f3f8fd'] as const,
+  },
   trog: {
     futter: ['#e2702e', '#e97f3e'] as const,
     schale: ['#e6dccb', '#f3efe6'] as const,

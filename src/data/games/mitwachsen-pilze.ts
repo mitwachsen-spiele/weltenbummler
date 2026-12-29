@@ -100,6 +100,7 @@ export const PILZE_SPECIES: { [K in PilzeSpeciesId]: SpeciesOf<K> } = {
     name: 'Hütchen',
     scale: 1.8, // ein kleines Pilzkind auf zwei Beinchen
     gait: 'watscheln',
+    lies: true, // klappt am Abend den Hut tief und schläft im Stehen (#298 PZ12; Modell `curled` aus dem Welt-Paket)
     // „hopp“: E4, Sinus, kurz
     tone: { notes: [329.63], wave: 'sine', len: 0.1, gap: 0, gain: 0.08 },
     parts: [],

@@ -24,7 +24,9 @@
 // gleitet vom Bett bis vor das Pilztor (mitwachsen-schnirkel-tor.ts, mitwachsen-schnirkel-fahrt.ts), dort tritt das Kind
 // auf den blauen Pilzhut, sie rollt mit den Fühlern die Ranken auf, und das Tor geht auf (`rules.ritual`,
 // mitwachsen-pilz-ritual.ts); Glitzi führt zu ihr am Bett (`torSight`), am nächsten Spieltag kommt sie wieder aus dem
-// Haus (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`). Hinter dem Schalter `PILZ_LIVE`
+// Haus (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`). PZ12 (Tag, Abend, Nacht): Dunst und Tau am Morgen, sanfter
+// Nieselregen (die Wetterreihe im Kern; die Tiere laufen unter die großen Hüte), das Glimmen der Hüte am Abend, ihr
+// Leuchten und die Sporen in der Nacht (mitwachsen-pilze-licht*.ts), die Hütchen klappen den Hut tief (`curls`). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); mit ihm, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt; der
 // Entwickler-Schalter holt es immer (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
@@ -42,7 +44,11 @@ import type { Sight } from '../../mitwachsen-sight';
 import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
-import { PILZE_FINE_MODELS, PILZE_MODELS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze-models';
+import {
+  HUETCHEN_TIEF,
+  PILZE_FINE_MODELS,
+  PILZE_MODELS,
+} from '../../../../data/games/worlds/pilze/mitwachsen-pilze-models';
 import { probeOf } from './mitwachsen-pilze-probe';
 import { MEET_SIGHTS } from './mitwachsen-pilze-tiere';
 import { viewWith } from './view-2d';
@@ -96,4 +102,5 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   dawn: dawnPilze, // am nächsten echten Spieltag kommt Schnirkel wieder aus dem Haus (PZ11)
   models: { ...PILZE_FINE_MODELS, schnirkel: SCHNIRKEL_UP }, // die acht Arten fein (PZ6), Schnirkel (PZ11)
   outlines: { ...PILZE_MODELS, schnirkel: SCHNIRKEL_UP }, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  curls: { huetchen: HUETCHEN_TIEF }, // am Abend und im Schlaf klappen die Hütchen den Hut tief (PZ12)
 };

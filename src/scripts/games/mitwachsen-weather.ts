@@ -9,7 +9,9 @@
 // und zu weht der Blätterwind oder fällt ein Herbstregen von den Blättern, danach glänzen Pfützen (#147, Aufgabe 8; das
 // Bild zeichnet ihr Paket, alles stumm). In der Wüste scheint meist die Sonne, ab und zu weht ein sanfter Sandwind, der
 // Sandkörner über die Dünen rieseln lässt (#217 Aufgabe 12; das Bild zeichnet ihr Paket, stumm, die Tiere suchen keinen
-// Schutz); Regen, Sandsturm und Hitzeflimmern gibt es dort nicht. Kein Gewitter, kein Nebel, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
+// Schutz); Regen, Sandsturm und Hitzeflimmern gibt es dort nicht. Im Pilzwald scheint meist die Sonne, ab und zu fällt
+// ein sanfter Nieselregen (`drizzle` wie der Herbstregen des Walds), danach glitzert Tau auf den Hüten; bei Nieselregen
+// laufen die Tiere unter die großen Hüte (#298 PZ12; das Bild zeichnet sein Paket, stumm). Kein Gewitter, kein Nebel, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
 // Sonne. Die Regeln fragen nur, ob die Tiere der Wiese Schutz suchen (Regen bzw. Pustewind); alles andere ist Bild.
 // Spezifikation: docs/specs/mitwachsen.md
 
@@ -28,6 +30,14 @@ export const SHOWER = 450; // so lange fällt der Sonnenregen der Wolkenwelt am 
 export const BOW = 600; // so lange steht danach der kleine Regenbogen (1 Minute)
 const EDGE = 50; // Takte zum Ein- und Ausblenden von Sonnenregen und kleinem Regenbogen (5 s)
 
+/** Gegenden mit Sonne und genau einem anderen Wetter zu 25 %: Salz ihrer Reihe und dieses Wetter */
+const ONE_IN_FOUR: Partial<Record<RegionId, readonly [number, WeatherKind]>> = {
+  wolken: [59, 'shower'],
+  lava: [61, 'steam'],
+  sand: [73, 'sandwind'],
+  pilze: [79, 'drizzle'],
+};
+
 /**
  * Wetter eines Abschnitts in einer Gegend; der erste jedes Tages ist sonnig. Lichtung: Sonne 50 %, Wolken 25 %,
  * Regen 25 %. Eis-Welt (eigene Reihe): Sonne 50 %, leiser Schneefall 25 %, Pustewind 25 %, nie Regen. Pustewind gibt
@@ -39,6 +49,8 @@ const EDGE = 50; // Takte zum Ein- und Ausblenden von Sonnenregen und kleinem Re
  * Herbstregen 25 % (`drizzle`), je den ganzen Abschnitt; nie Gewitter, Nebel, Schnee oder grauer Regen.
  * Wüste (eigene Reihe, #217 Aufgabe 12): Sonne 75 %, sanfter Sandwind 25 % (`sandwind`, den ganzen Abschnitt); nie Regen,
  * nie Sandsturm (den Sturm gibt es nur als Glocke um die Pyramide).
+ * Pilzwald (eigene Reihe, #298 PZ12): Sonne 75 %, sanfter Nieselregen 25 % (`drizzle`, den ganzen Abschnitt); nie
+ * Gewitter.
  */
 export function kindOf(
   seed: number,
@@ -48,9 +60,8 @@ export function kindOf(
   windOk = true,
 ): WeatherKind {
   if (block <= 0 || realm === 'hoehle') return 'sun';
-  if (realm === 'wolken') return hash(seed, day, block, 59) % 4 === 3 ? 'shower' : 'sun';
-  if (realm === 'lava') return hash(seed, day, block, 61) % 4 === 3 ? 'steam' : 'sun';
-  if (realm === 'sand') return hash(seed, day, block, 73) % 4 === 3 ? 'sandwind' : 'sun';
+  const one = ONE_IN_FOUR[realm];
+  if (one) return hash(seed, day, block, one[0]) % 4 === 3 ? one[1] : 'sun';
   if (realm === 'wald') {
     const roll = hash(seed, day, block, 67) % 4;
     return roll < 2 ? 'sun' : roll === 2 ? 'leaves' : 'drizzle';
@@ -76,10 +87,13 @@ export const windy = (seed: number, day: number, tick: number, windOk = true) =>
 
 /**
  * Suchen die Tiere der Wiese einer Gegend gerade Schutz unter ihrem Unterstand? Auf der Lichtung bei Regen (unter dem
- * Riesenpilz), in der Eis-Welt bei Pustewind (im Iglu). Jede Wiese folgt nur dem Wetter ihrer Gegend.
+ * Riesenpilz), in der Eis-Welt bei Pustewind (im Iglu), im Pilzwald bei Nieselregen (unter dem Schirmpilz; die Tiere
+ * draußen unter die großen Hüte, `coverSpots` in mitwachsen-meadow.ts, #298 PZ12). Im Herbstregen des Walds sucht
+ * niemand Schutz. Jede Wiese folgt nur dem Wetter ihrer Gegend.
  */
 export function sheltering(seed: number, day: number, tick: number, realm: RegionId, windOk = true): boolean {
   const kind = kindAt(seed, day, tick, realm, windOk);
+  if (kind === 'drizzle') return realm === 'pilze';
   return kind === 'rain' || kind === 'wind' || (kind === 'shower' && tick % BLOCK < SHOWER);
 }
 
@@ -112,8 +126,8 @@ export type WeatherLook = {
   bow?: number; // kleiner Regenbogen der Wolkenwelt nach dem Sonnenregen
   steam?: number; // Dampfzeit der Lava-Welt: Geysire, weiße Wolken, kleiner Regenbogen (dämpft den Himmel nicht)
   leaves?: number; // Blätterwind der Wald-Welt: Blätter wehen aus den Kronen, der Laubhaufen wird größer
-  drizzle?: number; // Herbstregen der Wald-Welt: Tropfen fallen von den Blättern (dämpft den Himmel nur leicht)
-  puddle?: number; // Pfützen glänzen nach dem Herbstregen
+  drizzle?: number; // Herbstregen der Wald-Welt, Nieselregen des Pilzwalds: Tropfen fallen (dämpft den Himmel nur leicht)
+  puddle?: number; // nach dem Herbstregen glänzen Pfützen, nach dem Nieselregen glitzert Tau auf den Hüten
   sandwind?: number; // sanfter Sandwind der Wüste: Sandkörner rieseln über die Dünen (dämpft den Himmel nicht)
 };
 

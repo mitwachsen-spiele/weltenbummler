@@ -512,8 +512,9 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
     const wet = spot !== undefined;
     const goal = spot ?? a.spawn;
     const gap = Math.abs(a.x - goal[0]) + Math.abs(a.y - goal[1]);
-    // Gerade heimgekommen oder Regen bzw. Wind: Es läuft zu seinem Platz auf der Wiese bzw. unter dem Dach
-    const arriving = a.mode === 'home' && gap > (wet ? 0 : 2);
+    // Gerade heimgekommen oder Regen bzw. Wind: Es läuft zu seinem Platz auf der Wiese bzw. unter dem Dach (im Pilzwald
+    // bei Nieselregen auch frei umher unter einen großen Hut, #298 PZ12)
+    const arriving = (a.mode === 'home' || wet) && gap > (wet ? 0 : 2);
     if (wet && !arriving) {
       a.rest = Math.max(a.rest, 5); // bleibt im Trockenen bzw. Windstillen
       continue;

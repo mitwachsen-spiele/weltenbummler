@@ -248,3 +248,19 @@ for (const id of Object.keys(PILZE_MODELS) as PilzeSpeciesId[]) {
   const { by, extra } = PILZE_ANIMAL_FINE[id];
   PILZE_FINE_MODELS[id] = dress([...PILZE_MODELS[id], ...extra], by);
 }
+
+/** So tief klappt ein Hütchen am Abend seinen Hut (Blöcke im Modell, #298 PZ12); der Hut beginnt mit den Lamellen bei `HUT_AB` */
+export const HUT_TIEF = 0.11;
+const HUT_AB = 0.27;
+
+/**
+ * Das Hütchen am Abend (#298 PZ12, Konzept Teil F: „Hütchen klappen die Hüte tief“, Teil D: „Abends klappt es den Hut tief
+ * und schläft im Stehen“): der Hut samt Lamellen und Tupfen um `HUT_TIEF` tiefer über dem Stiel, Augen, Lächeln und
+ * Bäckchen darunter verschwinden; Füßchen, Beinchen, Stiel und Ärmchen bleiben. Die Ansichten zeigen es ab dem Abend
+ * und im Schlaf (`Species.lies`, `curled`; eingetragen vom Paket als `WorldPack.curls`)
+ */
+export const HUETCHEN_TIEF: readonly Part[] = PILZE_FINE_MODELS.huetchen
+  .filter(
+    ([, , z, , , , color]) => z >= HUT_AB || ([C.stalk, C.stalkTop, C.stalkDeep] as readonly string[]).includes(color),
+  )
+  .map(([f, r, z, ...rest]): Part => [f, r, z >= HUT_AB ? z - HUT_TIEF : z, ...rest]);

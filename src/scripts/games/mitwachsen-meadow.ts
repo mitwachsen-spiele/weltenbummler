@@ -1,5 +1,6 @@
 // Wiese und Unterstand je Gegend – rein, ohne DOM: wo ein Tier zu Hause ist, welche Plätze die Wiese hat und wohin die
-// Tiere der Wiese bei Regen (Riesenpilz der Lichtung) bzw. Pustewind (Iglu der Eis-Welt) gehen. Teil der Regeln
+// Tiere der Wiese bei Regen (Riesenpilz der Lichtung) bzw. Pustewind (Iglu der Eis-Welt) gehen; im Pilzwald bei
+// Nieselregen dazu die frei umherlaufenden Tiere unter die großen Hüte (#298 PZ12). Teil der Regeln
 // (mitwachsen-state.ts); jede Gegend rechnet mit ihrem eigenen Zuhause.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wetter und Unterstand“)
 
@@ -82,11 +83,62 @@ export const shelterSpots = perRealm((world: World, realm): [number, number][] =
   return [...meadowSpots(world, realm)].sort((a, b) => near(a) - near(b));
 });
 
-type Sheltering = { id: string; species: SpeciesId; mode: string; realm: RegionId };
+type Sheltering = {
+  id: string;
+  species: SpeciesId;
+  mode: string;
+  realm: RegionId;
+  x?: number;
+  y?: number;
+  spawn?: readonly [number, number];
+};
+
+/** So weit läuft ein frei umherlaufendes Tier höchstens zu einem großen Hut (Felder, `coverSpots`) */
+export const COVER_REACH = 10;
+
+/**
+ * Felder unter den großen Hüten einer Gegend, wo ein Tier stehen kann (Pilzwald, #298 PZ12: gleich neben dem Stiel eines
+ * Riesenpilzes, auch schräg), fest je Welt; in jeder anderen Gegend keine. Dorthin laufen bei Nieselregen die Tiere, die
+ * frei umherlaufen (die Tiere der Wiese gehen unter den Unterstand am Bett)
+ */
+export const coverSpots = perRealm((world: World, realm): [number, number][] =>
+  world
+    .spotsOf(realm)
+    .filter(([x, y]) =>
+      [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => world.cell(x + dx, y + dy).deco === 'riesenpilz')),
+    )
+    .map(([x, y]): [number, number] => [x, y]),
+);
+
+/**
+ * Wohin die frei umherlaufenden Tiere einer Gegend bei Nieselregen gehen: jedes Tier ihrer Arten zum nächsten freien Feld
+ * unter einem großen Hut (`coverSpots`) bei seinem Wohnort (so bleibt das Ziel fest, während es läuft), wenn es
+ * höchstens `COVER_REACH` Felder entfernt steht; die Plätze in der Reihenfolge der Tiere, keiner doppelt
+ */
+function coverPlaces(world: World, realm: RegionId, list: readonly Sheltering[], out: Map<string, [number, number]>) {
+  const spots = coverSpots(world, realm);
+  if (!spots.length) return;
+  const kinds = REGIONS.find((r) => r.id === realm)?.animals.map((a) => a.species) ?? [];
+  const taken = new Set<string>();
+  for (const a of list) {
+    if (!a.spawn || a.x === undefined || a.y === undefined || !kinds.includes(a.species)) continue;
+    const [sx, sy] = a.spawn;
+    const best = spots
+      .filter(([x, y]) => !taken.has(`${x},${y}`))
+      .reduce<[number, number] | undefined>(
+        (b, p) => (!b || Math.abs(p[0] - sx) + Math.abs(p[1] - sy) < Math.abs(b[0] - sx) + Math.abs(b[1] - sy) ? p : b),
+        undefined,
+      );
+    if (!best || Math.abs(best[0] - a.x) + Math.abs(best[1] - a.y) > COVER_REACH) continue;
+    taken.add(`${best[0]},${best[1]}`);
+    out.set(a.id, best);
+  }
+}
 
 /**
  * Wohin die Tiere der Wiesen gerade Schutz suchen (Kennung → Platz), je Gegend nach ihrem eigenen Wetter (`storm`):
- * jedes an einen eigenen Platz unter dem Unterstand oder dicht daneben, in der Reihenfolge der Tiere. Im Iglu
+ * jedes an einen eigenen Platz unter dem Unterstand oder dicht daneben, in der Reihenfolge der Tiere; wo es große Hüte
+ * gibt (Pilzwald), die frei umherlaufenden Tiere dazu unter den nächsten Hut (`coverPlaces`). Im Iglu
  * (`huddle`) stehen die Tiere einer Art beieinander: Die Pinguine kuscheln, die Moschusochsen stehen dicht.
  */
 export function shelterPlaces(
@@ -95,13 +147,17 @@ export function shelterPlaces(
   storm: (realm: RegionId) => boolean,
 ): Map<string, [number, number]> {
   const byRealm = new Map<RegionId, Sheltering[]>();
+  const wild = new Map<RegionId, Sheltering[]>();
   const stormy = new Map<RegionId, boolean>();
   for (const a of animals) {
-    if (a.mode !== 'home') continue;
+    if (a.mode !== 'home' && a.mode !== 'wander') continue;
     if (!stormy.has(a.realm)) stormy.set(a.realm, storm(a.realm));
-    if (stormy.get(a.realm)) byRealm.set(a.realm, [...(byRealm.get(a.realm) ?? []), a]);
+    if (!stormy.get(a.realm)) continue;
+    const to = a.mode === 'home' ? byRealm : wild;
+    to.set(a.realm, [...(to.get(a.realm) ?? []), a]);
   }
   const out = new Map<string, [number, number]>();
+  for (const [realm, list] of wild) coverPlaces(world, realm, list, out);
   for (const [realm, list] of byRealm) {
     const kinds = REGIONS.find((r) => r.id === realm)?.animals.map((a) => a.species) ?? [];
     const order = world.homes[realm].huddle

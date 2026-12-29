@@ -18,7 +18,8 @@
 // Lichtungsbett (`goodNight`, mitwachsen-schnirkel-look.ts). PZ11 (Öffnen): die kleine Schnecke der Nacht, das Ritual am
 // blauen Pilzhut (`bodies`, `heraldFx`, `ajar`, `lacks`, mitwachsen-schnirkel-bote-look.ts); seit dem Review die
 // Torplatte als blauer Pilzhut wie in 3D (`plate`) und die Ranken auf dem Torbogen, die sich aufrollen (`gate`,
-// mitwachsen-pilztor-2d.ts).
+// mitwachsen-pilztor-2d.ts). PZ12 (Tag, Abend, Nacht): Dunst und Tau am Morgen, Tropfen im Nieselregen, das Glimmen
+// der großen Hüte am Abend, ihr Leuchten und die Sporen in der Nacht (`bodies`, mitwachsen-pilze-licht-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -43,6 +44,7 @@ import { boteBodies, boteFx, lacks } from './mitwachsen-schnirkel-bote-look';
 import { pilzAjar } from './mitwachsen-pilz-ritual';
 import { rankenBoxes } from './mitwachsen-pilztor-2d';
 import { PILZHUT_PLATE } from '../../mitwachsen-plate';
+import { lichtBodies } from './mitwachsen-pilze-licht-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -86,6 +88,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
     ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
     ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
+    ...lichtBodies(state, world, at), // Dunst und Tau am Morgen, Nieselregen, Glimmen am Abend, Leuchten und Sporen (PZ12)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
   heraldFx: (e) => boteFx(e), // die kleine Schnecke, Schnirkels „blubb“, das „pomf“ und die Melodie (PZ11)

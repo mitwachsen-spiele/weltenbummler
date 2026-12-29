@@ -385,7 +385,8 @@ export const RULES: Rule[] = [
       // Pilzkarussell (Hut, Sitze, Spitze, Fahrart „drehen am Ort“ aus `mitwachsen-ride-spin.ts`), PZ10 Schnecke
       // Schnirkel mit dem Blattwägelchen (Modell, Halte, Pendel; dazu die geteilten Stücke der Pendel:
       // `mitwachsen-ride-pendel.ts`, `mitwachsen-ride-ground.ts`), PZ11 das Öffnen (Schnirkel als Bote, Fahrt der Öffnung
-      // von allen acht Betten mit dem geteilten `mitwachsen-ride-tor.ts`, Ritual am blauen Pilzhut, Nachtschnecke); hinter
+      // von allen acht Betten mit dem geteilten `mitwachsen-ride-tor.ts`, Ritual am blauen Pilzhut, Nachtschnecke), PZ12
+      // Tag, Abend und Nacht (Dunst, Tau, Nieselregen, Glimmen, Leuchten, Sporen, Hütchen mit tiefem Hut); hinter
       // `PILZ_LIVE`, mit ihm geholt, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
