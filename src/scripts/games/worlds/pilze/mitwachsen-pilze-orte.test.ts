@@ -30,9 +30,9 @@ import {
   orteOf,
   pilzField,
   pusteSize,
-  sproutsOf,
 } from './mitwachsen-pilze-orte';
-import { ORTE_DECOS, ORTE_NEAR, orteBodies, orteBoxes, orteScore } from './mitwachsen-pilze-orte-bild';
+import { ORTE_DECOS, orteBodies, orteBoxes, orteScore } from './mitwachsen-pilze-orte-bild';
+import { grown } from '../../mitwachsen-growth';
 import { glockenSpots, orteCells } from './mitwachsen-pilze-orte-place';
 import { view3d } from './view-3d';
 import { pack } from '.';
@@ -192,6 +192,40 @@ describe('Orte des Pilzwalds antworten', () => {
     expect(orte(again.events)).toEqual([]);
   });
 
+  it('gehaltener Pfeil gegen einen Glockenpilz oder Pustepilz: eine Antwort, nicht alle 2 s wie ein Takt; neu von woanders', () => {
+    const w = W1();
+    const at = field(w);
+    const bell = at(...glockenSpots()[0]!);
+    const puff = at(...(PILZE.orte.pustepilze[0]!.slice(0, 2) as [number, number]));
+    for (const p of [bell, puff]) {
+      forgetOrte();
+      const [from, dir] = besideOf(w, p);
+      const here = (events: readonly GameEvent[]) => orte(events).filter((e) => e.x === p[0] && e.y === p[1]);
+      // 40 Schritte mit gehaltenem Pfeil, dazwischen je drei Takte (12 s, länger als jede Sperre von 2 s oder 4,5 s)
+      let cur: Run = { s: { ...awake(w, from), player: { x: from[0], y: from[1], dir } }, events: [] };
+      const held: Ort[] = [];
+      for (let i = 0; i < 40; i++) {
+        cur = run(cur.s, w, [
+          { type: 'tick' },
+          { type: 'tick' },
+          { type: 'tick' },
+          i ? { type: 'move', dir } : { type: 'move', dir, fresh: true },
+        ]);
+        held.push(...here(cur.events));
+      }
+      expect(held, key(p)).toHaveLength(1);
+      expect(cur.s.player).toMatchObject({ x: from[0], y: from[1] });
+      // einmal woandershin (oder in eine andere Richtung), dann wieder dagegen: Er antwortet wieder
+      const opp = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[dir];
+      const again = run({ ...cur.s, tick: cur.s.tick + 100 }, w, [
+        { type: 'move', dir: opp, fresh: true },
+        { type: 'move', dir, fresh: true },
+        { type: 'move', dir, fresh: true },
+      ]);
+      expect(here(again.events), key(p)).toHaveLength(1);
+    }
+  });
+
   it('Tanzkreis: an jedem Glockenpilz, an den die Figur herankommt, ein Ton; Hütchen drehen sich beim Hineingehen', () => {
     const w = W1();
     const at = field(w);
@@ -302,26 +336,41 @@ describe('Orte des Pilzwalds antworten', () => {
 });
 
 describe('Pilze sprießen', () => {
-  it('an jedem neuen Morgen zwei, drei neue Stellen auf freiem Moos, die der letzten Tage bleiben; gleich je Seed', () => {
+  it('wie auf der Lichtung (`grown`): zwei, drei Stellen je Tag auf freiem Moos in der Hutfarbe der Gegend; was gewachsen ist, bleibt', () => {
     const w = W1();
-    expect(sproutsOf(w, 0)).toEqual([]);
-    const { min, max, days } = PILZE.orte.sprout;
-    for (let day = 1; day <= 12; day++) {
-      const all = sproutsOf(w, day);
-      const today = all.filter((s) => s.day === day);
-      expect(today.length).toBeGreaterThanOrEqual(min);
-      expect(today.length).toBeLessThanOrEqual(max);
-      expect(Math.min(...all.map((s) => s.day))).toBe(Math.max(1, day - days + 1));
-      for (const s of all) {
-        const c = w.cell(s.x, s.y);
+    const cells: Point[] = [];
+    for (let y = -150; y <= 150; y++)
+      for (let x = -150; x <= 150; x++) if (w.cell(x, y).region === 'pilze') cells.push([x, y]);
+    const sprouted = (day: number) =>
+      cells.filter(
+        (p) => w.cell(...p).deco !== 'pilzchen' && grown(w.seed, day, ...p, w.cell(...p)).deco === 'pilzchen',
+      );
+    expect(sprouted(0)).toEqual([]);
+    const hats = new Set<string>(Object.values(PILZE_COLORS.hut).map((h) => h.cap[0]));
+    let before = new Set<string>();
+    for (let day = 1; day <= 30; day++) {
+      const now = sprouted(day);
+      const keys = new Set(now.map(key));
+      for (const k of before) expect(keys.has(k), `Tag ${day}: ${k} bleibt`).toBe(true);
+      before = keys;
+      for (const p of now) {
+        const c = w.cell(...p);
         expect(c).toMatchObject({ region: 'pilze', ground: 'moss', deco: null, solid: false });
-        expect(s.count).toBeGreaterThanOrEqual(1);
-        expect(s.count).toBeLessThanOrEqual(3);
+        expect(c.garden).toBeUndefined();
+        expect(hats.has(c.color!)).toBe(true);
+        const g = grown(w.seed, day, ...p, c);
+        expect(g.note).toBeGreaterThanOrEqual(1);
+        expect(g.note).toBeLessThanOrEqual(3);
+        expect(view.decos.pilzchen!(w, g, ...p, {} as never)).toEqual(view3d.decos.pilzchen!(w, g, ...p, {} as never));
       }
-      expect(new Set(all.map((s) => key([s.x, s.y]))).size).toBe(all.length);
     }
-    expect(sproutsOf(W1(), 5)).toEqual(sproutsOf(w, 5));
-    expect(sproutsOf(worldOf(1), 5)).toEqual([]); // ohne Pilzwald
+    // im Schnitt zwei, drei neue Stellen je Morgen
+    expect(before.size / 30).toBeGreaterThanOrEqual(1.5);
+    expect(before.size / 30).toBeLessThanOrEqual(4);
+    // nie auf den Plätzen (Lieblingsorte, Tanzkreis) und nicht am Pilzbett (Vorplatz), wie die kleinen Pilze des Grundrisses
+    const at = field(w);
+    for (const o of orteCells()) expect(before.has(key(at(...o.at)))).toBe(false);
+    expect(cells.some((p) => before.has(key(p)) && w.cell(...p).garden)).toBe(false);
   });
 });
 
@@ -375,7 +424,7 @@ describe('Hinführen und Töne', () => {
 });
 
 describe('Bild der Orte', () => {
-  it('in 2D und 3D dieselben Quader; Körper nur in der Nähe; kein Gold, Rot nur auf Hüten', () => {
+  it('in 2D und 3D dieselben Quader; Körper im ganzen Pilzwald, auch fern der Figur; kein Gold, Rot nur auf Hüten', () => {
     const w = W1();
     const at = field(w);
     for (const d of ORTE_DECOS) {
@@ -392,11 +441,15 @@ describe('Bild der Orte', () => {
     }
     const s = awake(w, at(...PILZE.orte.glocken.at), { day: 3 });
     const bodies = orteBodies(s, w, AT);
-    const pond = orteBodies(awake(w, orteOf(w)!.stein, { day: 3 }), w, AT); // die Seerosen liegen am Tauteich
-    const kinds = new Set([...bodies, ...pond].map((b) => b.id.split(':')[1]));
-    for (const k of ['glocke', 'puste', 'hut', 'seerose', 'spur', 'spross']) expect(kinds, k).toContain(k);
-    for (const b of bodies)
-      expect(Math.max(Math.abs(b.x - s.player.x), Math.abs(b.y - s.player.y))).toBeLessThanOrEqual(ORTE_NEAR + 1);
+    // vom Pilzbett aus (fast 60 Felder bis zum Tanzkreis) dieselben: jeder Hut, Pustepilz, jede Glocke, Seerose, Spur
+    const bed = orteBodies(awake(w, w.homes.pilze.wake[0]!, { day: 3 }), w, AT);
+    expect(bed.map((b) => b.id)).toEqual(bodies.map((b) => b.id));
+    const count = (k: string) => bodies.filter((b) => b.id.split(':')[1] === k).length;
+    expect(count('hut')).toBe(PILZE.orte.huepfhuete.length);
+    expect(count('puste')).toBe(PILZE.orte.pustepilze.length);
+    expect(count('glocke')).toBe(PILZE.orte.glocken.n);
+    expect(count('seerose')).toBe(PILZE.orte.seerosen.length);
+    expect(count('spur')).toBe(PILZE.orte.spur.length);
     const colors = new Set(bodies.flatMap((b) => b.parts.flatMap((p) => [p[6], p[7]])).filter((c): c is string => !!c));
     for (const c of colors) expect(GOLDS).not.toContain(c.toLowerCase());
     const reds = [...colors].filter((c) => red(c) > 90);

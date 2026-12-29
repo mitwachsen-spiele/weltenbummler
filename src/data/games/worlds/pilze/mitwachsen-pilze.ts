@@ -239,9 +239,6 @@ export const PILZE = {
    *   `seerosen`: die Seerosen-Pilze auf dem Wasser davor (nur Bild, Konzept: „Seerosen-Pilze am Ufer sind nur Bild“)
    * - `spur`: Schnirkels Glitzerspur vom Ende des Gangs über den Hauptweg bis zu seinem Halt (`places.halt`): Dort
    *   kommt er mit PZ10 an. Nur Bild, die Felder bleiben, was sie sind
-   * - `sprout`: Pilze sprießen (Konzept: „an jedem neuen Morgen stehen an zwei, drei Stellen neue kleine Pilze, wie auf
-   *   der Lichtung“): je Tag `min` bis `max` Stellen auf freiem Moos, zu sehen sind die der letzten `days` Tage, gezeichnet
-   *   in `near` Feldern um die Figur
    * - `greet`: so weit (Felder, Schachbrett) darf ein Tier weg sein, um zu antworten (der Marienkäfer fliegt auf, die
    *   Hütchen drehen sich, die Kröte blinzelt oder bläst die Backen auf)
    */
@@ -280,7 +277,6 @@ export const PILZE = {
       [5, -32],
       [6, -31],
     ] as readonly Spot[],
-    sprout: { min: 2, max: 3, days: 7, near: 26 },
     greet: 6,
   },
 } as const;

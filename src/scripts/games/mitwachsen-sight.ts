@@ -28,7 +28,7 @@ import type { Rider } from './mitwachsen-rider';
 import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
 import { canWalk, standHeight, type World } from './mitwachsen-world';
-import { ORT_SIGHT, PILZORT_SIGHT, SANDORT_SIGHT, WASSERORT_SIGHT } from './mitwachsen-pilzort-sight';
+import { ORT_SIGHT, PILZORT_SIGHT, SANDORT_SIGHT, WASSERORT_SIGHT } from './mitwachsen-ort-sight';
 
 /** So weit (Felder, Luftlinie) hört man den Ruf */
 export const HEAR = 16;

@@ -14,8 +14,8 @@
 // - Krötenstein (begehbar, eine Stufe hoch): Hinaufsteigen, die Kröte daneben bläst die Backen auf (ihr Trick), die
 //   Seerosen-Pilze davor öffnen sich; das „ung“ der Kröte.
 // - Schnirkels Glitzerspur (nur Bild, vom Gang zu seinem Halt): Wo die Füße sind, funkelt sie kurz auf. Still.
-// - Pilze sprießen: An jedem neuen Morgen (`State.day`) stehen an zwei, drei Stellen neue kleine Pilze (`sproutsOf`,
-//   nur Bild). Still.
+// - Pilze sprießen wie auf der Lichtung: Mit jedem Tag stehen mehr kleine Pilze auf freiem Moos (`grown` in
+//   mitwachsen-growth.ts, nur Bild, was gewachsen ist, bleibt). Still.
 // Jeder Ort antwortet höchstens einmal in 2 s (`ANSWER_TICKS`, Konzept „Alle Töne“: „je Berührung, höchstens einmal in
 // 2 s je Ort“), nie im Schlaf oder im Fahrzeug, nie von selbst. Glitzi führt zu Hüpfhüten, Pustepilzen, Tanzkreis,
 // Tauteich und Krötenstein, bis sie gefunden sind (`ORTE_SIGHTS`, `PILZORT_SIGHT` in mitwachsen-pilzort-sight.ts). Bild und
@@ -25,7 +25,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import type { Greet } from '../../../../data/games/mitwachsen-species';
 import { PILZE } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
-import { hash } from '../../../../lib/games/rng';
+import { DIRS } from '../../../../lib/games/front';
 import { answerBook, type Answer as BookAnswer } from '../../mitwachsen-answer-book';
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldEvents, HeraldRules } from '../../mitwachsen-herald';
@@ -49,8 +49,12 @@ export const ANSWER_TICKS: Readonly<Record<PilzOrt, number>> = {
 /** Diese Orte antworten als Ganzes (nicht je Feld) */
 const WHOLE: ReadonlySet<PilzOrt> = new Set<PilzOrt>(['teich', 'stein']);
 
-/** Wo die Figur nach dem letzten Schritt stand: auf welchem Hüpfhut, an welchen Glockenpilzen, auf dem Stein, der Spur */
-const memo = { hut: '', bells: new Set<string>(), stein: false, spur: '' };
+/**
+ * Wo die Figur nach dem letzten Schritt stand: auf welchem Hüpfhut, an welchen Glockenpilzen, auf dem Stein, der Spur;
+ * `bumped`: gegen welches Feld sie zuletzt lief, `from`: von wo (bleibt der Pfeil unten, antwortet es nicht noch einmal)
+ */
+const memo = { hut: '', bells: new Set<string>(), stein: false, spur: '', bumped: '', from: '' };
+const fresh = () => ({ hut: '', bells: new Set<string>(), stein: false, spur: '', bumped: '', from: '' });
 /** Wann ein Pustepilz zuletzt gepustet hat (Takt je Feld; nur Bild, nicht gespeichert) */
 const puffed = new Map<string, number>();
 
@@ -63,7 +67,7 @@ const busy = book.busy;
 export function forgetOrte() {
   book.forget();
   puffed.clear();
-  Object.assign(memo, { hut: '', bells: new Set<string>(), stein: false, spur: '' });
+  Object.assign(memo, fresh());
 }
 
 /** Ein Ort, der gerade antwortet: Feld, Art, Zahl des Ereignisses (`n`) und wie weit (0 … 1) */
@@ -153,23 +157,35 @@ function nearOf(s: Pick<Stepped, 'animals'>, species: string, x: number, y: numb
 /* ---------- Antippen und Dagegenlaufen ---------- */
 
 /**
+ * Läuft die Figur zum ersten Mal gegen dieses Feld (true)? Bleibt der Pfeil unten, läuft sie immer wieder dagegen: Das
+ * zählt nur einmal, sonst klänge die Glocke alle 2 s wie ein Takt (Regel: nichts im Takt). Neu zählt es erst, wenn sie
+ * woanders steht oder in eine andere Richtung läuft (`ORTE_RULES.step` vergisst es dann)
+ */
+function firstBump(s: { player: { x: number; y: number } }, x: number, y: number): boolean {
+  const [bumped, from] = [key(x, y), key(s.player.x, s.player.y)];
+  const first = memo.bumped !== bumped || memo.from !== from;
+  Object.assign(memo, { bumped, from });
+  return first;
+}
+
+/**
  * Die Figur läuft gegen einen Pustepilz oder einen Glockenpilz (oder tippt ihn an): Er antwortet, sie bleibt stehen
- * (true, kein Anstoßen). Alles andere antwortet beim Schritt (`ORTE_RULES`)
+ * (true, kein Anstoßen). Läuft sie mit gehaltenem Pfeil weiter dagegen, antwortet er nicht noch einmal (`firstBump`).
+ * Alles andere antwortet beim Schritt (`ORTE_RULES`)
  */
 export const orteBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => {
   if (c.region !== 'pilze' || walks) return false;
+  if (c.deco !== 'pustepilz' && c.deco !== 'glockenpilz') return false;
+  const first = firstBump(s, x, y);
   if (c.deco === 'pustepilz') {
-    if (!busy(s.tick, 'puste', key(x, y))) {
+    if (first && !busy(s.tick, 'puste', key(x, y))) {
       puffed.set(key(x, y), s.tick);
       answer(s.tick, 'puste', x, y, events, c.note ?? 0);
     }
     return true;
   }
-  if (c.deco === 'glockenpilz') {
-    if (!busy(s.tick, 'glocke', key(x, y))) answer(s.tick, 'glocke', x, y, events, c.note ?? 0);
-    return true;
-  }
-  return false;
+  if (first && !busy(s.tick, 'glocke', key(x, y))) answer(s.tick, 'glocke', x, y, events, c.note ?? 0);
+  return true;
 };
 
 /* ---------- Nach jedem Schritt ---------- */
@@ -233,8 +249,11 @@ export const ORTE_RULES: HeraldRules = {
   step: (s, world, cmd, events) => {
     const { x, y } = s.player;
     const o = world.realm(x, y) === 'pilze' && !s.sleeping && !s.ride ? orteOf(world) : undefined;
-    if (!o) return void Object.assign(memo, { hut: '', bells: new Set<string>(), stein: false, spur: '' });
+    if (!o) return void Object.assign(memo, fresh());
     if (cmd !== 'move') return;
+    // woanders oder in eine andere Richtung: Das nächste Dagegenlaufen zählt wieder (`firstBump`)
+    const [dx, dy] = DIRS[s.player.dir];
+    if (memo.from !== key(x, y) || memo.bumped !== key(x + dx, y + dy)) Object.assign(memo, { bumped: '', from: '' });
     const c = world.cell(x, y);
     hutStep(s, c, x, y, events);
     bellStep(s, world, x, y, events);
@@ -243,43 +262,6 @@ export const ORTE_RULES: HeraldRules = {
   },
   meet: () => false,
 };
-
-/* ---------- Pilze sprießen ---------- */
-
-/** Felder, auf denen kleine Pilze sprießen dürfen: freies Moos des Pilzwalds (je Welt einmal gesucht) */
-const sproutCells = (world: World): readonly Point[] =>
-  cellsOf(
-    world,
-    'pilze',
-    'pilze:sprout',
-    (c) => c.region === 'pilze' && c.ground === 'moss' && !c.deco && !c.solid && !c.garden && !c.roof,
-  );
-
-/** Eine Stelle, an der kleine Pilze sprießen: Feld, der Tag, an dem sie kamen, und wie viele (1 … 3) */
-export type Sprout = { x: number; y: number; day: number; count: number };
-
-/**
- * Die kleinen Pilze, die bis zum Tag `day` gesprossen und noch zu sehen sind: je Tag ab 1 `min` bis `max` Stellen (nach
- * Seed und Tag), die der letzten `days` Tage; ohne Pilzwald keine. Rein: gleicher Seed und Tag, gleiche Stellen
- */
-export function sproutsOf(world: World, day: number): Sprout[] {
-  const cells = sproutCells(world);
-  if (!cells.length || day < 1) return [];
-  const { min, max, days } = PILZE.orte.sprout;
-  const out: Sprout[] = [];
-  const seen = new Set<string>();
-  for (let d = Math.max(1, day - days + 1); d <= day; d++) {
-    const n = min + (hash(world.seed, d, 41) % (max - min + 1));
-    for (let j = 0, tries = 0; j < n && tries < 20; tries++) {
-      const [x, y] = cells[hash(world.seed, d, j + tries * 7, 43) % cells.length]!;
-      if (seen.has(key(x, y))) continue;
-      seen.add(key(x, y));
-      out.push({ x, y, day: d, count: 1 + (hash(world.seed, x, y, 47) % 3) });
-      j++;
-    }
-  }
-  return out;
-}
 
 /* ---------- Hinführen ---------- */
 
@@ -320,7 +302,7 @@ const shoreOf = (world: World): readonly Point[] => {
 
 /**
  * Sehenswürdigkeiten der Orte (wie in der Wasserwelt): je bis zum ersten Ereignis (`PILZORT_SIGHT`). Gerufen wird still
- * (`n` −1: kein Ton, kein Bild); Schnirkels Glitzerspur und die sprießenden Pilze rufen nicht
+ * (`n` −1: kein Ton, kein Bild); Schnirkels Glitzerspur ruft nicht
  */
 export const ORTE_SIGHTS: readonly Sight[] = [
   {

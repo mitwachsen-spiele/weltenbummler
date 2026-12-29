@@ -380,16 +380,16 @@ export const RULES: Rule[] = [
       // Bau, Bild in 2D und 3D), PZ3 das Zuhause (Schirmpilz über dem Pilzbett, Hut- und Schalentrog,
       // Erdbeerbüsche), PZ4 die Riesenpilze und kleinen Pilze der Fläche, PZ5 der Weltenpilz (Hut, Rampe, Flecken), PZ6 die Tiere (Modelle der acht Arten,
       // Lieblingsorte, Begegnung aus dem gemeinsamen Modul `mitwachsen-meet.ts`), PZ7 die Orte, die antworten (Hüpfhüte,
-      // Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, sprießende Pilze); hinter `PILZ_LIVE`, bis PZ11 nur per
+      // Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur); hinter `PILZ_LIVE`, bis PZ11 nur per
       // Entwickler-Schalter geholt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 42,5 KB (43 500 Bytes, 29.12.2026, PZ7: Orte, die antworten; vorher 30,7 KB aus PZ5, Grenze 30,9 KB):
-    // Grenze nach gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder Lieferung
-    // nach der Regel)
-    budget: 46.8 * 1024,
+    // Gemessen 41,6 KB (29.12.2026, PZ7: Orte, die antworten, nach dem Review auf dem neuen Stand von PZ5; vorher
+    // 30,7 KB aus PZ5, Grenze 30,9 KB): Grenze nach gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der
+    // Pilzwald wächst mit jeder Lieferung nach der Regel)
+    budget: 45.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

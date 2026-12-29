@@ -1,7 +1,7 @@
 // Bild und Ton der Orte des Pilzwalds, die antworten (#298 PZ7, Regeln in mitwachsen-pilze-orte.ts), gleich für 2D und
 // 3D – rein, ohne DOM und Three.js. Fest im Gelände (Quader je Feld, `orteBoxes`): der Stiel jedes Hüpfhuts und der
-// Krötenstein, grau mit lila Moos obenauf. Alles, was sich bewegt, ist ein Körper (`RideBody`, in `ORTE_NEAR` Feldern um
-// die Figur):
+// Krötenstein, grau mit lila Moos obenauf. Alles, was sich bewegt, ist ein Körper (`RideBody`), und zwar überall im
+// Pilzwald, nicht nur nah an der Figur: Sonst stünden in der Ferne Stiele ohne Hut (es sind nur gut 30 Körper):
 // - Hüpfhut: der flache rote Hut mit cremeweißen Tupfen auf seinem Stiel; antwortet er, federt er (drückt sich flach und
 //   breit, schwingt zweimal nach).
 // - Pustepilz: eine runde, cremeweiße Kugel mit zarten Warzen, so groß, wie sie nachgewachsen ist (`pusteSize`);
@@ -13,7 +13,6 @@
 // - Tauteich: Schöpft das Kind, laufen zwei Ringe aus hellblauen Tropfen auf dem Wasser auseinander.
 // - Schnirkels Glitzerspur: auf jedem ihrer Felder ein paar flache Glanzpunkte in Silber und Rosa; antwortet sie, steigen
 //   dort Funken auf und vergehen (kein Gold).
-// - Pilze sprießen: die kleinen Pilze der letzten Tage (`sproutsOf`), in der Farbe der Hüte ihrer Gegend.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (Hüte federn nicht, keine Sporen, Funken und
 // Ringe; die Seerosen-Pilze öffnen sich trotzdem, ohne Bewegung), der Ton bleibt.
 // Ton (Konzept „Alle Töne der Pilzwelt“: „Wenige, sanfte Töne, nur als Antwort“): Hüpfhut ein weiches „boing“, je
@@ -34,12 +33,9 @@ import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import { WATER_TOP, type World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
-import { hutAt } from './mitwachsen-pilzwall';
-import { answering, orteOf, pilzField, pusteSize, sproutsOf, type Answer } from './mitwachsen-pilze-orte';
+import { answering, orteOf, pusteSize, type Answer } from './mitwachsen-pilze-orte';
 
 type Tone = readonly [string, string];
-/** So nah (Felder, Schachbrett) muss die Figur sein, damit die Körper der Orte gezeichnet werden */
-export const ORTE_NEAR = 30;
 /** Die Decos der Orte, die als Quader im Gelände stehen (Stiel des Hüpfhuts, Krötenstein; die anderen sind Körper) */
 export const ORTE_DECOS = ['huepfhut', 'pustepilz', 'glockenpilz', 'kroetenstein'] as const;
 
@@ -175,21 +171,6 @@ function spurParts(v: number): Part[] {
   );
 }
 
-/** Kleine gesprossene Pilze: `count` (1 … 3) in der Hutfarbe `hut` */
-function sproutParts(count: number, hut: Tone): Part[] {
-  const at = [
-    [-0.15, -0.1, 1],
-    [0.15, 0.12, 0.8],
-    [0.05, -0.2, 0.7],
-  ] as const;
-  return at
-    .slice(0, count)
-    .flatMap(([f, r, k]) => [
-      mid(f, r, 0, 0.07 * k, 0.07 * k, 0.12 * k, C.stalk),
-      mid(f, r, 0.12 * k, 0.22 * k, 0.22 * k, 0.07 * k, hut),
-    ]);
-}
-
 const dot = (z: Tone, s: number): Part[] => [mid(0, 0, 0, s, s, s, z)];
 
 /** Ein Körper, fest an einem Feld (macht Laub nicht durchsichtig) */
@@ -209,13 +190,12 @@ const fixedBody = (id: string, k: string, x: number, y: number, z: number, parts
 const things = (world: World, name: string, deco: Cell['deco']): readonly Point[] =>
   cellsOf(world, 'pilze', `pilze:${name}`, (c) => c.deco === deco);
 
-/** Hüpfhüte, Pustepilze und Glockenpilze in der Nähe, mit ihrer Antwort */
-function thingBodies(state: State, world: World, at: RideAt, answers: readonly Answer[], near: (p: Point) => boolean) {
+/** Hüpfhüte, Pustepilze und Glockenpilze, mit ihrer Antwort */
+function thingBodies(state: State, world: World, at: RideAt, answers: readonly Answer[]) {
   const out: RideBody[] = [];
   const of = (what: Answer['what'], x: number, y: number) =>
     answers.find((a) => a.what === what && a.x === x && a.y === y);
   for (const [x, y] of things(world, 'huete', 'huepfhut')) {
-    if (!near([x, y])) continue;
     const c = world.cell(x, y);
     const a = of('hut', x, y);
     const sq = a && !still(at) ? Math.round(springOf(a.p) * 4) / 4 : 0;
@@ -231,7 +211,6 @@ function thingBodies(state: State, world: World, at: RideAt, answers: readonly A
     );
   }
   for (const [x, y] of things(world, 'puste', 'pustepilz')) {
-    if (!near([x, y])) continue;
     const c = world.cell(x, y);
     const k = Math.round(pusteSize(x, y, state.tick) * 10) / 10;
     out.push(
@@ -248,7 +227,6 @@ function thingBodies(state: State, world: World, at: RideAt, answers: readonly A
     if (a && !still(at)) out.push(...sporeBodies(x, y, c.h, a));
   }
   for (const [x, y] of things(world, 'glocken', 'glockenpilz')) {
-    if (!near([x, y])) continue;
     const a = of('glocke', x, y);
     const nod = a && !still(at) ? Math.round(arc(a.p * 2) * 4) / 4 : 0;
     out.push(
@@ -287,7 +265,7 @@ function sporeBodies(x: number, y: number, z: number, a: Answer): RideBody[] {
 }
 
 /** Seerosen-Pilze, Ringe des Tauteichs, Glitzerspur und ihre Funken */
-function shoreBodies(world: World, at: RideAt, answers: readonly Answer[], near: (p: Point) => boolean) {
+function shoreBodies(world: World, at: RideAt, answers: readonly Answer[]) {
   const o = orteOf(world);
   if (!o) return [];
   const out: RideBody[] = [];
@@ -296,7 +274,6 @@ function shoreBodies(world: World, at: RideAt, answers: readonly Answer[], near:
   const open = !stein ? 0 : still(at) ? 1 : Math.min(1, stein.p / 0.2, (1 - stein.p) / 0.3);
   const o4 = Math.round(open * 4) / 4;
   for (const [x, y] of o.seerosen) {
-    if (!near([x, y])) continue;
     out.push(
       fixedBody(
         `pilze:seerose:${x},${y}`,
@@ -326,7 +303,6 @@ function shoreBodies(world: World, at: RideAt, answers: readonly Answer[], near:
       });
     }
   o.spur.forEach(([x, y], i) => {
-    if (!near([x, y])) return;
     out.push(
       fixedBody(
         `pilze:spur:${x},${y}`,
@@ -358,49 +334,14 @@ function shoreBodies(world: World, at: RideAt, answers: readonly Answer[], near:
   return out;
 }
 
-/** Lage [quer, nach Norden] eines Felds der Karte im Pilzwald (Umkehrung von `pilzField`) */
-function planOf(world: World): ((x: number, y: number) => readonly [number, number]) | undefined {
-  const at = pilzField(world);
-  if (!at) return undefined;
-  const [o, eu, ev] = [at(0, 0), at(1, 0), at(0, 1)];
-  const [ux, uy, vx, vy] = [eu[0] - o[0], eu[1] - o[1], ev[0] - o[0], ev[1] - o[1]];
-  return (x, y) => [(x - o[0]) * ux + (y - o[1]) * uy, (x - o[0]) * vx + (y - o[1]) * vy];
-}
-
-/** Die gesprossenen kleinen Pilze der letzten Tage in der Nähe, in der Hutfarbe ihrer Gegend */
-function sproutBodies(state: State, world: World, near: (p: Point) => boolean): RideBody[] {
-  const plan = planOf(world);
-  if (!plan) return [];
-  return sproutsOf(world, state.day).flatMap((s) => {
-    if (!near([s.x, s.y])) return [];
-    const hut = hutAt(plan(s.x, s.y), s.x, s.y);
-    return [
-      fixedBody(
-        `pilze:spross:${s.x},${s.y}`,
-        `pilze:spross:${s.count}:${hut}`,
-        s.x,
-        s.y,
-        world.cell(s.x, s.y).h,
-        model(`spross:${s.count}:${hut}`, () => sproutParts(s.count, C.hut[hut].cap)),
-      ),
-    ];
-  });
-}
-
 /**
- * Körper der Orte je Bild (`View2D.bodies`): Hüpfhüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur und
- * gesprossene Pilze in der Nähe der Figur, und was gerade antwortet. Leer ohne Pilzwald
+ * Körper der Orte je Bild (`View2D.bodies`): Hüpfhüte, Pustepilze, Glockenpilze, Seerosen-Pilze und Glitzerspur im
+ * ganzen Pilzwald, und was gerade antwortet. Leer ohne Pilzwald
  */
 export function orteBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   if (!orteOf(world)) return [];
-  const { x: px, y: py } = state.player;
-  const near = ([x, y]: Point) => Math.max(Math.abs(x - px), Math.abs(y - py)) <= ORTE_NEAR;
   const answers = answering(state.tick, at.frac);
-  return [
-    ...thingBodies(state, world, at, answers, near),
-    ...shoreBodies(world, at, answers, near),
-    ...sproutBodies(state, world, near),
-  ];
+  return [...thingBodies(state, world, at, answers), ...shoreBodies(world, at, answers)];
 }
 
 /* ---------- Ton ---------- */

@@ -537,10 +537,10 @@ Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der
 - **Tauteich** (`teichStep`): Schöpft das Kind am Ufer Wasser in die Kanne (das gebaute `fill`), laufen Ringe über das Wasser, die Kröte in der Nähe blinzelt (`blink`).
 - **Krötenstein** (`groundStep`): Steigt die Figur hinauf, bläst die Kröte daneben die Backen auf (ihr eigener Trick `cheeks`), die Seerosen-Pilze öffnen sich und schließen sich langsam wieder.
 - **Glitzerspur:** Auf jedem ihrer Felder funkelt sie kurz unter den Füßen, still. Gezeichnet als feine helle Glanzpunkte im Moos.
-- **Pilze sprießen** (`sproutsOf`): An jedem neuen Morgen stehen an zwei, drei Stellen neue kleine Pilze auf freiem Moos, nah am Pilzbett (höchstens 26 Felder), in der Hutfarbe ihrer Gegend; die der letzten sieben Tage bleiben stehen. Gleich je Seed und Tag.
+- **Pilze sprießen** wie auf der Lichtung (`grown` in `mitwachsen-growth.ts`): Mit jedem Tag sprießen auf freiem Moos kleine Pilze (`pilzchen`, wie die des Grundrisses, 1 bis 3 je Feld), je Tag auf 0,25 % dieses Mooses, also zwei, drei Stellen (gut 1 000 Felder), höchstens 8 % (nach gut einem Monat). Was gewachsen ist, bleibt. Die Hutfarbe ihrer Gegend bekommt das freie Moos beim Bau (`Cell.color`, nur wo auch die kleinen Pilze des Grundrisses stehen dürften: kein Platz, nicht der Vorplatz). 2D und 3D zeichnen sie ohne eigenen Code (`kleinBoxes`).
 - **Glitzi führt hin** (`ORTE_SIGHTS`): zu Hüpfhüten, Pustepilzen, Tanzkreis, Tauteich und Krötenstein, still (kein Ruf); gefunden mit der ersten Antwort des Orts. Die Glitzerspur ist kein Ziel.
 - **Karte:** die vier neuen Dinge in ihren Farben (`PILZE_MAP`).
-- **Bild** (`worlds/pilze/mitwachsen-pilze-orte-bild.ts`): Stiele und Stein als Quader (2D und 3D dieselben), Hüte, Pustepilze, Glocken, Seerosen, Ringe, Funken und Sprösslinge als Körper (`View2D.bodies`, nur in der Nähe der Figur). Rot nur auf Hüten, kein Gold, nichts leuchtet. Bei reduzierter Bewegung steht alles still (keine Sporen, kein Federn, kein Nicken, keine Funken); die Seerosen sind dann gleich offen.
+- **Bild** (`worlds/pilze/mitwachsen-pilze-orte-bild.ts`): Stiele und Stein als Quader (2D und 3D dieselben), Hüte, Pustepilze, Glocken, Seerosen, Ringe und Funken als Körper (`View2D.bodies`), im ganzen Pilzwald (gut 30 Körper), damit in der Ferne kein Stiel ohne Hut steht. Rot nur auf Hüten, kein Gold, nichts leuchtet. Bei reduzierter Bewegung steht alles still (keine Sporen, kein Federn, kein Nicken, keine Funken); die Seerosen sind dann gleich offen.
 
 ### Töne
 
@@ -553,17 +553,21 @@ Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der
 | Krötenstein | das „ung“ der Kröte A3 | je Hinaufsteigen, höchstens alle 7 s |
 | Glitzerspur, Pilze sprießen | keiner | |
 
+Gehaltener Pfeil: Läuft die Figur mit gehaltenem Pfeil immer wieder gegen denselben Glockenpilz oder Pustepilz, antwortet er nur einmal (`firstBump`); sonst klänge die Glocke alle 2 s wie ein Takt. Neu zählt es, wenn die Figur woanders steht oder in eine andere Richtung läuft.
+
 Keine anderen neuen Töne. Nichts wiederholt sich von selbst: zehn Minuten stehen am Krötenstein oder am Bett bleiben still (Test).
 
 ### Gemessen
 
 **Seed-Verschiebung: keine.** Die Orte liegen nur im Pilzwald; ohne Schalter derselbe Abdruck (Test).
 
-**Bilder** in 2D und 3D: Hüpfhutwiese und Sprung mit Marienkäfer, Pustepilzhain (auch gepustet und klein), Tanzkreis, Glockenpilz beim Herankommen, Krötenstein mit offenen Seerosen und Kröte, Glitzerspur, Sprösslinge; außerhalb des Repos neben dem Worktree (`pilz-pz7-bilder/`). Nach dem ersten Ansehen nachgebessert: Pustepilze runder (gestufte Lagen statt Würfel), Seerosen-Pilze auf der Wasserfläche (`WATER_TOP`, vorher darunter verdeckt) und mit größerem Blatt.
+**Bildrate** (Review, alle Körper der Orte im ganzen Pilzwald, `PROBES=zelt,,weltenpilz taskset -c 0,1 node scripts/measure-pilze.ts`): 3D am Pilzbett 28,9 fps, auf der Rampe des Weltenpilzes 28,7 (PZ5: 28,5 bis 28,6), Zeltbett der Wüste 29,2.
+
+**Bilder** in 2D und 3D: Hüpfhutwiese und Sprung mit Marienkäfer, Pustepilzhain (auch gepustet und klein), Tanzkreis, Glockenpilz beim Herankommen, Krötenstein mit offenen Seerosen und Kröte, Glitzerspur, Sprösslinge; dazu (Review) der Tauteich im Moment der Antwort (Ringe, die Kröte blinzelt) und 3D vom Pilzbett und vom Hut des Weltenpilzes aus (alle Hüte, Pustepilze und Glocken auch in der Ferne); außerhalb des Repos neben dem Worktree (`pilz-pz7-bilder/`). Nach dem ersten Ansehen nachgebessert: Pustepilze runder (gestufte Lagen statt Würfel), Seerosen-Pilze auf der Wasserfläche (`WATER_TOP`, vorher darunter verdeckt) und mit größerem Blatt.
 
 ### Paketzeile
 
-Welt-Paket Pilze 42,5 KB (43 500 Bytes; PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel gemessen + 10 % = 46,8 KB (`scripts/verify-bundles.ts`). Kern 316,8 KB von 339,1 KB: nicht angehoben. In `larmic-mitwachsen.ts` sechs Zeilen mehr (das Ereignis `pilzort` und der Trick der Antwort).
+Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel gemessen + 10 % = 45,8 KB (`scripts/verify-bundles.ts`; gemessen nach dem Review auf dem neuen Stand von PZ5, vorher 42,5 KB auf dem alten). Kern 318,6 KB von 339,1 KB (6 % Luft): nicht angehoben. In `larmic-mitwachsen.ts` zwei Zeilen Code mehr (das Ereignis `pilzort`; der Trick der Antwort in der Zeile, die schon da war: auf dem neuen Stand von PZ5 lag die Datei sonst eine Zeile über ihrer Grenze).
 
 ### Selbst entschieden (nächst am Konzept)
 
