@@ -499,7 +499,8 @@ export type WorldRules<Ride = never, Herald = never, Vehicle = never, Inside = n
     c: Cell,
     x: number,
     y: number,
-    events: { push(e: PackEvent | { type: 'hop' }): unknown }, // `hop`: Die Figur hüpft nur (Eistor im Vorspiel)
+    // `hop`: Die Figur hüpft nur (Eistor im Vorspiel); `bump`: sie stößt sanft an wie an jeder Wand (Kante des Weltenpilzes)
+    events: { push(e: PackEvent | { type: 'hop' } | { type: 'bump' }): unknown },
     move: { here: Cell; walks: boolean; cell: (x: number, y: number) => Cell },
   ): boolean;
   ride?: Ride;

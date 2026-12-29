@@ -1,8 +1,9 @@
 // Grundriss des Pilzwalds (#298 PZ1, Plan docs/games/pilzwelt.md) ohne Welt: Der Grundriss (`pilzPlan`) hängt nicht vom
 // Seed ab; darum prüfen diese Tests ihn einmal, schnell und vollständig: Größe (begehbar 3 000 bis 3 500 Felder), alles
 // vom Bett aus zu Fuß erreichbar ohne Sackgasse, kein Feld weiter als 80 Schritte, das Bett gleich hinter der Mündung,
-// eben (keine Stufe höher als eins), Vorplatz, Hauptweg und Ringweg um die Mitte, der Tauteich an einem Stück neben dem
-// Ringweg, die Zonen und die Plätze der späteren Lieferungen. Die gebaute Welt über Seeds prüft mitwachsen-pilze.test.ts,
+// eben (keine Stufe höher als eins; nur der Weltenpilz steigt, geprüft in mitwachsen-weltenpilz.test.ts), Vorplatz,
+// Hauptweg und Ringweg um die Mitte, der Tauteich an einem Stück neben dem Ringweg, die Zonen und die Plätze der
+// späteren Lieferungen. Die gebaute Welt über Seeds prüft mitwachsen-pilze.test.ts,
 // den Weg vom Gang zum Bett mitwachsen-pilze-weg.test.ts. Muster: worlds/wasser/mitwachsen-wasser-plan.test.ts (#235 W1).
 import { describe, expect, it } from 'vitest';
 import { REGIONS } from '../../../../data/games/mitwachsen';
@@ -33,7 +34,10 @@ const MOUTH: Spot = [0, PILZE.centre[1] - PILZE.shape.ry + 1];
 /** Neben dem Bett (das Bett selbst ist fest, man legt sich hinein) */
 const BED: Spot = [PILZE.bed[0] + 1, PILZE.bed[1]];
 
-/** Schritte zu Fuß von `from` im Grundriss (eine Stufe hinauf, hinab immer) je Feld; `ok` sagt, wo man gehen darf */
+/**
+ * Schritte zu Fuß von `from` im Grundriss je Feld, wie im Spiel: eine Stufe hinauf, eine hinab (mehr hinab hält die
+ * Kante des Weltenpilzes auf, seit PZ5); `ok` sagt, wo man gehen darf
+ */
 function steps(from: Spot, ok: (c: PlanCell | undefined) => boolean = walkable): Map<string, number> {
   const dist = new Map([[key(...from), 0]]);
   const queue: Spot[] = [from];
@@ -42,7 +46,7 @@ function steps(from: Spot, ok: (c: PlanCell | undefined) => boolean = walkable):
     const here = at(u, v)!;
     for (const [du, dv] of FOUR) {
       const n = at(u + du, v + dv);
-      if (!n || !ok(n) || dist.has(key(n.u, n.v)) || n.h - here.h > 1) continue;
+      if (!n || !ok(n) || dist.has(key(n.u, n.v)) || Math.abs(n.h - here.h) > 1) continue;
       dist.set(key(n.u, n.v), dist.get(key(u, v))! + 1);
       queue.push([n.u, n.v]);
     }
@@ -67,7 +71,7 @@ describe('Pilzwald, Grundriss: Platz, Größe und Wege', () => {
 
   it('begehbar etwa wie die Wüste (3 000 bis 3 500 Felder), so viel, wie in 80 Schritten Platz hat', () => {
     const land = cells.filter(walkable).length;
-    expect(land).toBeGreaterThanOrEqual(3300); // gemessen 3 432 (PZ1); Konzept „3 000 bis 3 500“
+    expect(land).toBeGreaterThanOrEqual(3300); // gemessen 3 432 (PZ1), 3 387 mit Riesenpilzen und Weltenpilz (PZ5); Konzept „3 000 bis 3 500“
     expect(land).toBeLessThanOrEqual(3500);
   });
 
@@ -90,8 +94,10 @@ describe('Pilzwald, Grundriss: Platz, Größe und Wege', () => {
     expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 9, neben das Bett
   });
 
-  it('eben: Moos und Erdpfad auf einer Höhe, der Tauteich eine Stufe tiefer', () => {
-    expect(new Set(cells.filter(walkable).map((c) => c.h))).toEqual(new Set([PILZE.floor]));
+  it('eben: Moos und Erdpfad auf einer Höhe (nur der Weltenpilz steigt), der Tauteich eine Stufe tiefer', () => {
+    const flach = cells.filter((c) => c.kind === 'floor' || c.kind === 'path');
+    expect(new Set(flach.map((c) => c.h))).toEqual(new Set([PILZE.floor]));
+    expect(cells.filter((c) => walkable(c) && c.h !== PILZE.floor && c.zone !== 'mitte')).toEqual([]);
     expect(kind('water').every((c) => c.h === PILZE.floor - 1)).toBe(true);
   });
 });
@@ -118,7 +124,8 @@ describe('Pilzwald, Grundriss: Vorplatz, Wege, Mitte und Tauteich', () => {
     expect(ring.length).toBeGreaterThan(200);
     expect(ring.every((c) => c.kind === 'path')).toBe(true);
     // ohne Ringweg und Hauptweg kommt man von der Mitte nicht nach draußen
-    const without = steps([0, PILZE.places.mitte.at[1] - PILZE.stem.r - 1], (c) => c?.kind === 'floor');
+    const without = steps(PILZE.places.hutklappe.at, (c) => c?.kind === 'floor');
+    expect(without.size).toBeGreaterThan(50); // um den Fuß des Weltenpilzes
     expect(cells.filter((c) => c.zone === 'aussen' && without.has(key(c.u, c.v)))).toEqual([]);
     expect(cells.filter((c) => c.zone === 'vorplatz' && without.has(key(c.u, c.v)))).toEqual([]);
     // auf dem Ring selbst kommt man ganz herum: links und rechts der Mitte, ohne den Hauptweg
@@ -135,14 +142,14 @@ describe('Pilzwald, Grundriss: Vorplatz, Wege, Mitte und Tauteich', () => {
     expect(zone('vorplatz').length).toBeGreaterThan(300);
   });
 
-  it('die Mitte: der Stiel des Weltenpilzes, fest, ringsum Moos; dort steht später die Rampe (Platz `mitte`)', () => {
-    const stem = kind('stem');
-    expect(stem.length).toBeGreaterThanOrEqual(16);
-    for (const c of stem) {
+  it('die Mitte: der Weltenpilz mit Hut und Rampe, ringsum Moos (Platz `mitte`; im Einzelnen mitwachsen-weltenpilz.test.ts)', () => {
+    const pilz = [...kind('hut'), ...kind('rampe')];
+    expect(pilz.length).toBeGreaterThanOrEqual(100);
+    for (const c of pilz) {
       expect(c.place).toBe('mitte');
-      for (const [du, dv] of EIGHT) expect(at(c.u + du, c.v + dv)?.kind).toMatch(/floor|stem/);
+      for (const [du, dv] of EIGHT) expect(at(c.u + du, c.v + dv)?.kind).toMatch(/floor|hut|rampe/);
     }
-    expect(cells.filter((c) => c.place === 'mitte' && !['floor', 'stem'].includes(c.kind))).toEqual([]);
+    expect(cells.filter((c) => c.place === 'mitte' && !['floor', 'hut', 'rampe'].includes(c.kind))).toEqual([]);
     expect(cells.filter((c) => c.place === 'mitte').every((c) => c.zone === 'mitte')).toBe(true);
   });
 
@@ -207,7 +214,7 @@ describe('Pilzwald, Grundriss: Zuhause und Plätze der späteren Lieferungen', (
       const own = cells.filter((c) => Math.hypot(c.u - pu, c.v - pv) < r);
       expect(own.length, p).toBeGreaterThan(0);
       expect(
-        own.filter((c) => c.kind !== 'stem' && !(c.kind === 'beere' && p.startsWith('beeren')) && !walkable(c)),
+        own.filter((c) => !(c.kind === 'beere' && p.startsWith('beeren')) && !walkable(c)),
         p,
       ).toEqual([]);
       expect(

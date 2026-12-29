@@ -27,7 +27,7 @@ import type { PackEvent, RideEvent } from './mitwachsen-pack-types';
 import type { Rider } from './mitwachsen-rider';
 import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
-import { canStep, standHeight, type World } from './mitwachsen-world';
+import { canWalk, standHeight, type World } from './mitwachsen-world';
 import { SANDORT_SIGHT } from './mitwachsen-sandort-sight';
 import { WASSERORT_SIGHT } from './mitwachsen-wasserort-sight';
 
@@ -382,7 +382,7 @@ export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, 
     for (const [dx, dy] of N4) {
       const [nx, ny] = [x + dx, y + dy];
       if (prev.has(key(nx, ny)) || Math.max(Math.abs(nx - px), Math.abs(ny - py)) > LOSE) continue;
-      if (!canStep(world, s.openGates, x, y, nx, ny)) continue;
+      if (!canWalk(world, s.openGates, x, y, nx, ny)) continue; // nie über eine Kante hinab (Weltenpilz, #298 PZ5)
       prev.set(key(nx, ny), [x, y]);
       queue.push([nx, ny]);
     }

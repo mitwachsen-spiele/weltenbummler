@@ -3,7 +3,8 @@
 // Stielen des Pilzwalls auf den Vorplatz. Links des Hauptwegs das Pilzbett (seit PZ3 unter dem Schirmpilz, mit Trögen
 // aus hohlen Pilzhüten), rechts
 // Schnirkels Halt (PZ10). Der Hauptweg führt über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes in der
-// Mitte (bis PZ5 ein heller Stiel als Platzhalter); der Ringweg aus hellem Erdpfad führt rund um die Mitte. Rechts gleich
+// Mitte (seit PZ5 mit der Rampe aus Erdpfad außen um den Stiel und dem begehbaren Hut, `weltenpilzAt`); der Ringweg aus
+// hellem Erdpfad führt rund um die Mitte. Rechts gleich
 // außen am Ringweg der Tauteich, eine Stufe tiefer und nie begehbar. Alles andere ist lila Moos, mit den Plätzen der
 // späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster) und seit PZ3 die Erdbeerbüsche
 // (zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren), seit PZ4 Riesenpilze auf freiem Moos und kleine Pilze
@@ -48,11 +49,12 @@ const NEIGHBOURS = [
 const key = (x: number, y: number) => `${x},${y}`;
 
 /**
- * Art eines Felds im Grundriss: Moos (`floor`), Erdpfad (`path`: Hauptweg und Ringweg), Wasser (der Tauteich), der
- * Stiel des Weltenpilzes (`stem`, fest), ein Erdbeerbusch (`beere`, fest, seit PZ3), der Stiel eines Riesenpilzes
- * (`riese`, fest, seit PZ4) oder Pilzwall am Rand (`rim`, fest)
+ * Art eines Felds im Grundriss: Moos (`floor`), Erdpfad (`path`: Hauptweg und Ringweg), Wasser (der Tauteich), der Hut
+ * des Weltenpilzes (`hut`, seit PZ5: begehbar oben auf dem Hut, darunter der Stiel), seine Rampe (`rampe`, seit PZ5:
+ * Erdpfad, eine Stufe je Stück), ein Erdbeerbusch (`beere`, fest, seit PZ3), der Stiel eines Riesenpilzes (`riese`,
+ * fest, seit PZ4) oder Pilzwall am Rand (`rim`, fest)
  */
-export type PlanKind = 'floor' | 'path' | 'water' | 'stem' | 'beere' | 'riese' | 'rim';
+export type PlanKind = 'floor' | 'path' | 'water' | 'hut' | 'rampe' | 'beere' | 'riese' | 'rim';
 /**
  * Zone eines Felds: der Vorplatz zwischen Mündung und Ringweg, der Ringweg, der Hauptweg, die Mitte um den Weltenpilz,
  * innen zwischen Mitte und Ringweg, außen zwischen Ringweg und Pilzwall
@@ -73,6 +75,8 @@ export type PlanCell = {
   keep?: true;
   riese?: { size: number; hut: HutFarbe };
   klein?: Pick<Klein, 'count' | 'hut'>;
+  /** auf einem Feld des Huts des Weltenpilzes: der Fleck darauf (Stelle in `FLECKEN`, PZ5) */
+  fleck?: number;
 };
 
 const inOval = (at: Spot, a: number, b: number, u: number, v: number) =>
@@ -99,6 +103,30 @@ export const ringAt = (u: number, v: number) =>
 /** Liegt [quer, nach Norden] auf dem Hauptweg von der Mündung bis an den Fuß des Weltenpilzes? */
 export const wayAt = (u: number, v: number) => u >= PILZE.way.x0 && u <= PILZE.way.x1 && v <= PILZE.way.y1;
 
+/** Winkel von [quer, nach Norden] um die Mitte des Weltenpilzes in Grad gegen den Uhrzeiger (Osten 0°, Norden 90°), ab `from` */
+function angleAt(u: number, v: number, from: number): number {
+  const [cu, cv] = PILZE.stem.at;
+  const a = (Math.atan2(v - cv, u - cu) * 180) / Math.PI;
+  return a < from ? a + 360 : a;
+}
+
+/**
+ * Der Weltenpilz an [quer, nach Norden] (PZ5, `PILZE.weltenpilz`): ein Feld des Huts samt Höhe (oben, die Kuppe eine
+ * Stufe höher) und Fleck, ein Feld der Rampe samt Höhe (das Stück nach dem Winkel um die Mitte), sonst undefined
+ */
+export function weltenpilzAt(u: number, v: number): { kind: 'hut' | 'rampe'; h: number; fleck?: number } | undefined {
+  const { hut, rampe, flecken } = PILZE.weltenpilz;
+  const d = Math.hypot(u - PILZE.stem.at[0], v - PILZE.stem.at[1]);
+  if (d < hut.r) {
+    const fleck = flecken.findIndex(([fu, fv]) => fu === u && fv === v);
+    return { kind: 'hut', h: d < hut.kuppe ? hut.top + 1 : hut.top, ...(fleck >= 0 && { fleck }) };
+  }
+  const a = angleAt(u, v, rampe.from);
+  if (d >= rampe.outer || a > rampe.to) return undefined;
+  const piece = Math.floor(((a - rampe.from) / (rampe.to - rampe.from)) * rampe.levels.length);
+  return { kind: 'rampe', h: rampe.levels[Math.min(piece, rampe.levels.length - 1)]! };
+}
+
 /** Platz an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
 export function placeAt(u: number, v: number): PilzPlace | undefined {
   return (Object.entries(PILZE.places) as [PilzPlace, Round][]).find(([, p]) => inRound(p, u, v))?.[0];
@@ -118,20 +146,21 @@ function baseCell(u: number, v: number): PlanCell {
   const place = placeAt(u, v);
   const at = { u, v, ...(place && { place }) };
   if (pondAt(u, v)) return { ...at, kind: 'water', h: 0, zone: 'aussen' };
-  if (inRound(PILZE.stem, u, v)) return { ...at, kind: 'stem', h: floor, zone: 'mitte' };
+  const pilz = weltenpilzAt(u, v);
+  if (pilz) return { ...at, ...pilz, zone: 'mitte' };
   if (ringAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'ring' };
   if (wayAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'weg' };
   return { ...at, kind: 'floor', h: floor, zone: zoneAt(u, v) };
 }
 
-const WALK = new Set<PlanKind>(['floor', 'path']);
-/** Ist ein Feld des Grundrisses begehbar (Moos und Erdpfad)? */
+const WALK = new Set<PlanKind>(['floor', 'path', 'hut', 'rampe']);
+/** Ist ein Feld des Grundrisses begehbar (Moos, Erdpfad, Hut und Rampe des Weltenpilzes)? */
 export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
 
 let plan: Map<string, PlanCell> | undefined;
 /**
  * Der Grundriss des Pilzwalds [quer, nach Norden] als "u,v" (einmal gerechnet, hängt nicht vom Seed ab): Moos mit
- * Vorplatz und Zonen, Hauptweg und Ringweg aus Erdpfad, der Tauteich, der Stiel des Weltenpilzes, Pilzwall ringsum. Das
+ * Vorplatz und Zonen, Hauptweg und Ringweg aus Erdpfad, der Tauteich, der Weltenpilz mit Rampe und Hut, Pilzwall ringsum. Das
  * Zuhause und der Weg vom Gang kommen erst beim Bau dazu (ihr Platz bleibt hier frei: `keep`)
  */
 export function pilzPlan(): ReadonlyMap<string, PlanCell> {
@@ -220,8 +249,16 @@ export function cellOf(c: PlanCell): Cell {
       return PILZWALL;
     case 'water':
       return { ...base(0), ground: 'water' };
-    case 'stem': // Stiel des Weltenpilzes: nie begehbar; Rampe und Hut kommen mit PZ5
-      return { ...base(c.h), deco: 'weltenpilz', solid: true };
+    case 'hut': // Hut des Weltenpilzes (PZ5): begehbar auf seiner Höhe; die Säule nur bis zum Moos, Hut und Stiel zeichnet
+      // das Paket (`swell`, wie die Dünen der Wüste: Die Welt kennt je Feld eine Höhe, unter dem Rand des Huts ist Luft)
+      return {
+        ...base(c.h),
+        deco: 'weltenpilz',
+        swell: PILZE.floor,
+        ...(c.fleck !== undefined && { note: c.fleck }),
+      };
+    case 'rampe': // Rampe des Weltenpilzes (PZ5): Erdpfad, eine Stufe je Stück
+      return base(c.h, 'path');
     case 'beere': // Erdbeerbusch (PZ3): Hineinlaufen pflückt Walderdbeeren (mitwachsen-chores.ts)
       return { ...base(c.h), deco: 'erdbeerbusch', solid: true };
     case 'riese': // Stiel eines Riesenpilzes (PZ4): fest; der Hut über den Feldern ringsum ist nur Bild

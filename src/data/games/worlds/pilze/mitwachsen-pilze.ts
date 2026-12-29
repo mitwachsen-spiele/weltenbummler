@@ -10,6 +10,7 @@
 // Helfer, weil Pakete einander nicht importieren (`world-packs-stay-apart`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
+import type { GateTheme } from '../../mitwachsen';
 import type { PilzeSpeciesId } from '../../mitwachsen-pilze';
 
 /** Eine Lage [quer, nach Norden] relativ zur Mitte des Raums */
@@ -71,10 +72,40 @@ export const PILZE = {
    */
   way: { x0: 0, x1: 1, y1: -7 },
   /**
-   * Der Stiel des Weltenpilzes in der Mitte, fest (Kreis): bis PZ5 ein heller Stiel als Platzhalter; dann mit der Rampe
-   * außen herum und dem begehbaren Hut (Platz `mitte`)
+   * Der Stiel des Weltenpilzes in der Mitte (Kreis): bis PZ5 ein heller Block als Platzhalter; seit PZ5 steht er unter
+   * dem begehbaren Hut (`weltenpilz`), seine Felder sind Felder des Huts
    */
   stem: { at: [0, 2] as Spot, r: 2.5 },
+  /**
+   * Der Weltenpilz (PZ5, Konzept Nr. 3: „Weltenpilz mit der Rampe außen um den Stiel, oben der Hut mit den acht Flecken.
+   * Wahrzeichen der Welt“), um die Mitte des Stiels (`stem.at`, Halbmesser von Feldmitte zu Feldmitte):
+   * - `hut`: der begehbare Hut, alle Felder näher als `hut.r`, oben auf Höhe `hut.top` (vier Stufen über dem Moos, das
+   *   Höchste des Pilzwalds); in der Mitte die Kuppe (`hut.kuppe`) eine Stufe höher. Unter dem Rand des Huts ist Luft,
+   *   der Stiel trägt ihn (nur Bild: Die Felder unter dem Hut sind Felder des Huts, die Welt kennt je Feld eine Höhe).
+   * - `rampe`: die Rampe aus hellem Erdpfad außen um den Stiel, zwei Felder breit (Halbmesser `inner` bis `outer`), vom
+   *   Fuß im Südwesten (`from`, Grad gegen den Uhrzeiger, Osten 0°, Norden 90°) über Süden – gerade vor dem Ende des
+   *   Hauptwegs –, Osten und Norden bis Nordwesten (`to`); sie steigt in drei gleich langen Stücken je eine Stufe
+   *   (`levels`: Süden, Osten, Norden), vom obersten Stück tritt man auf den Hut. Im Westen liegt der Hut frei über dem
+   *   Moos, dort kommt man ohne Rampe nicht hinauf. Keine Stufe höher als eins.
+   * - `flecken`: die acht matten Flecken auf dem Hut, einer je Welt in der Reihenfolge der Reise (`FLECKEN`), je auf
+   *   einem Feld des Huts, gegen den Uhrzeiger wie die Rampe, alle 45° ab ihrem Fuß: Die ersten sieben liegen neben der
+   *   Rampe, an deren Stücken sie mit dem Rückblick (PZ13) aufleuchten; der letzte, der Pilzwald, über dem freien Westen.
+   *   Noch ohne Rückblick (PZ5): Sie leuchten nicht.
+   */
+  weltenpilz: {
+    hut: { r: 4.5, top: 5, kuppe: 1.8 },
+    rampe: { inner: 4.5, outer: 6.5, from: -135, to: 135, levels: [2, 3, 4] },
+    flecken: [
+      [-2, 0],
+      [0, -1],
+      [2, 0],
+      [3, 2],
+      [2, 4],
+      [0, 5],
+      [-2, 4],
+      [-3, 2],
+    ] as readonly Spot[],
+  },
   /**
    * Die Plätze der späteren Lieferungen (Zonen; Skizze 5 des Plans, Kreise um `at` mit Halbmesser `r`). Der Grundriss hält
    * sie frei: Moos und Weg bleiben, was sie sind, kein Wasser und kein Pilzwall (Test). `mitte`: Weltenpilz mit Rampe
@@ -192,6 +223,12 @@ export const PILZE = {
   klein: { share: 0.03, giant: 0.14, wall: 0.1, near: 2, bare: 'vorplatz' },
 } as const;
 
+/**
+ * Die Welten der Reise in ihrer Reihenfolge (Konzept, „Das Besondere“: „Eis, Höhle, Wolken, Lava, Wald, Wüste, Wasser,
+ * zuletzt Pilze“): je ein Fleck auf dem Hut des Weltenpilzes (`PILZE.weltenpilz.flecken`, PZ5), in der Farbe ihrer Welt
+ */
+export const FLECKEN: readonly GateTheme[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze'];
+
 /** Kennung eines Platzes im Pilzwald (`PILZE.places`) */
 export type PilzPlace = keyof typeof PILZE.places;
 /**
@@ -205,7 +242,7 @@ export type PilzHaunt = { species: PilzeSpeciesId; place: PilzPlace | 'ringweg' 
  * [Seite, oben]. Der Pilzwall (PZ2): die niedrige Moosbank (`bank`, dunkles Lila wie Moos im Schatten der Hüte; sie
  * trägt den Kontrast 3 : 1 zu Moos und Erdpfad, Test), Stiele (`stalk`, Konzept „Stiele #f3efe6 / #e6dccb“) und Hüte in
  * drei Farben (`hut`: Rot, Blau, Orange zum Rot hin; die Kuppe oben `kuppe`, beim roten Hut cremeweiß wie ein großer
- * Tupfen). Der Stiel des Weltenpilzes (`stem`, Platzhalter bis PZ5). Auf der Karte der Pilzwall im Ton der Moosbank
+ * Tupfen). Der Stiel des Weltenpilzes (`stem`, bis PZ5 der Platzhalter, seit PZ5 der Stiel unter dem Hut). Auf der Karte der Pilzwall im Ton der Moosbank
  * (`PILZE_MAP` in mitwachsen-map.ts, Test)
  */
 export const PILZE_COLORS = {
@@ -217,6 +254,19 @@ export const PILZE_COLORS = {
     orange: { cap: ['#e2702e', '#e97f3e'] as const, kuppe: ['#e2702e', '#f3a676'] as const },
   },
   stem: ['#d8cfc0', '#f3efe6'] as const,
+  /**
+   * Der Weltenpilz (PZ5; Skizze 3: „ein sehr großer Pilz mit hellem Stiel und lila Hut“): der Hut in hellem Lila, heller
+   * als das Moos (`hut`, die Kuppe noch heller `kuppe`), darunter cremeweiße Lamellen (wie die Riesenpilze), der Stiel
+   * hell wie die Stiele (`stem`) mit einem Ring (`ring`) und einer Knolle am Fuß (wie die Riesenpilze). Die acht Flecken
+   * matt: die Farbe ihrer Welt (die Blumen der Welten, `MEADOW_FLOWERS`) zur Hälfte im Lila des Huts (`matt`), bis der
+   * Rückblick sie anmacht (PZ13). Kein Gold, kein Rot
+   */
+  weltenpilz: {
+    hut: ['#a28cd6', '#c4b3ee'] as const,
+    kuppe: ['#b3a1e2', '#d4c7f5'] as const,
+    ring: ['#efe6d6', '#faf5ec'] as const,
+    matt: 0.5,
+  },
   /**
    * Das Zuhause am Pilzbett (PZ3): der Schirmpilz (Konzept: „cremeweißer Hut mit braunen Schuppen“): Hut cremeweiß
    * (`hut`), Lamellen darunter (`lamellen`), Schuppen und Buckel braun (`schuppe`, `buckel`), der schlanke Stiel mit

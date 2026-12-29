@@ -3179,13 +3179,14 @@ test('Spiel: Welt wasser wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
 
 // Der Pilzwald (#298 PZ1, Plan docs/games/pilzwelt.md), hinter `PILZ_LIVE`; der Test geht über den Entwickler-Schalter
 // `?entwickler=pilze`: Die Figur wacht im Pilzbett am Vorplatz auf, auf dem Moos; Hauptweg und Ringweg aus Erdpfad, der
-// Tauteich, der Stiel des Weltenpilzes und der Pilzwall (seit PZ2 Riesenpilze mit Moosbank) werden in 2D und 3D ohne Fehler gezeichnet; gegen
-// Tauteich, Weltenpilz und Pilzwall bleibt sie stehen; seit PZ3 das Zuhause (Schirmpilz, Tröge aus hohlen Pilzhüten,
-// Erdbeerbüsche), am Erdbeerbusch Walderdbeeren in den Korb; seit PZ4 Riesenpilze und kleine Pilze, gegen den Stiel eines
-// Riesenpilzes bleibt sie stehen; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
+// Tauteich, der Weltenpilz (seit PZ5 mit Rampe und begehbarem Hut) und der Pilzwall (seit PZ2 Riesenpilze mit Moosbank)
+// werden in 2D und 3D ohne Fehler gezeichnet; gegen Tauteich, den Rand des Huts (vom Moos aus zu hoch) und Pilzwall
+// bleibt sie stehen; seit PZ3 das Zuhause (Schirmpilz, Tröge aus hohlen Pilzhüten, Erdbeerbüsche), am Erdbeerbusch
+// Walderdbeeren in den Korb; seit PZ4 Riesenpilze und kleine Pilze, gegen den Stiel eines Riesenpilzes bleibt sie
+// stehen; gespeichert wird nichts. Wie der Test der Wasserwelt darüber
 test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
-  type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
+  type Cell = { h: number; ground: string; solid: boolean; deco: string | null; region: string };
   type Game = {
     world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
     state: { player: { x: number; y: number; dir: string }; basket: boolean; fruit?: string };
@@ -3284,7 +3285,8 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
     }),
   ).toEqual([bush!.x, bush!.y, true, 'walderdbeeren']);
   await drawn();
-  // vor den Tauteich, vor den Stiel des Weltenpilzes und vor den Pilzwall gestellt: dagegen laufen, die Figur bleibt stehen
+  // vor den Tauteich, vor den Hut des Weltenpilzes (auf dem Moos, nicht auf der Rampe) und vor den Pilzwall gestellt:
+  // dagegen laufen, die Figur bleibt stehen
   for (const wall of ['water', 'weltenpilz', 'pilzwall', 'riesenpilz'] as const) {
     const spot = await game.evaluate((node, w) => {
       const el = node as unknown as Game;
@@ -3299,7 +3301,7 @@ test('Spiel: Welt pilze wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ 
       for (let y = py - 90; y <= py + 90; y++)
         for (let x = px - 90; x <= px + 90; x++) {
           const c = el.world.cell(x, y);
-          if (c.solid || c.deco || c.ground === 'water' || el.world.realm(x, y) !== 'pilze') continue;
+          if (c.solid || c.deco || c.h !== 1 || c.ground === 'water' || el.world.realm(x, y) !== 'pilze') continue;
           const side = sides.find(([dx, dy]) => hit(el.world.cell(x + dx, y + dy)));
           if (side) {
             el.state = { ...el.state, player: { x, y, dir: 's' } };

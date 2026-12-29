@@ -7,8 +7,10 @@
 // dicht mit kleinen Pilzen (`&probe=dicht`; worlds/pilze/mitwachsen-pilze-probe.ts). Seit PZ4 (echte Riesenpilze und
 // kleine Pilze der Fläche, ohne Probe) zwei Stellen mehr: `dicht-echt` stellt die Figur ins dichteste Stück Riesenpilze
 // (die meisten Stiele im Umkreis 8 ums Feld), `unter` gleich vor den Stiel des Riesenpilzes, der dem Bett am nächsten
-// steht, unter seinen Hut. Aufruf: `taskset -c 0,1 node scripts/measure-pilze.ts` (2 CPUs wie gates:ci); `RUNS=2` misst
-// jede Probe zweimal; `PROBES=pilze,dicht` wählt, `PROBES=zelt,,dicht-echt,unter` ist die Messung aus PZ4.
+// steht, unter seinen Hut. Seit PZ5 (Review) `weltenpilz`: die Figur auf der Rampe des Weltenpilzes, an ihrem Stück
+// gleich vor der Kamera, der ganze Hut im Bild. Aufruf: `taskset -c 0,1 node scripts/measure-pilze.ts` (2 CPUs wie
+// gates:ci); `RUNS=2` misst jede Probe zweimal; `PROBES=pilze,dicht` wählt, `PROBES=zelt,,dicht-echt,unter` ist die
+// Messung aus PZ4, `PROBES=zelt,,weltenpilz` die aus PZ5.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die See-Probe der
 // Wasserwelt (scripts/measure-wasser.ts, #235 W0).
 import { chromium, type Page } from '@playwright/test';
@@ -26,8 +28,8 @@ const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled
 const PROBES = (process.env.PROBES ?? 'zelt,,pilze,dicht').split(',');
 const STILL_MS = 12_000;
 
-/** Stellen in der Fläche des Pilzwalds (PZ4): Dort steht die Figur beim Messen statt am Bett */
-const SPOTS = ['dicht-echt', 'unter'];
+/** Stellen in der Fläche des Pilzwalds (PZ4, `weltenpilz` PZ5): Dort steht die Figur beim Messen statt am Bett */
+const SPOTS = ['dicht-echt', 'unter', 'weltenpilz'];
 
 /** Die Adresse je Probe */
 const urlOf = (probe: string) =>
@@ -38,7 +40,7 @@ const urlOf = (probe: string) =>
 type Game = {
   world: {
     homes: { pilze: { bed: [number, number] } };
-    cell(x: number, y: number): { deco?: string | null; solid: boolean; ground: string };
+    cell(x: number, y: number): { deco?: string | null; solid: boolean; ground: string; h?: number };
     realm(x: number, y: number): string;
   };
   state: { tick: number };
@@ -47,9 +49,11 @@ type Game = {
 
 /**
  * Die Figur an die Stelle `spot` stellen (`dicht-echt`: Feld mit den meisten Stielen im Umkreis 8; `unter`: gleich vor
- * dem Stiel, der dem Bett am nächsten steht); liefert die Stelle und, bei `dicht-echt`, die Zahl der Stiele
+ * dem Stiel, der dem Bett am nächsten steht; `weltenpilz`: auf der Rampe, auf dem Feld, das der Kamera am nächsten ist);
+ * liefert die Stelle und, bei `dicht-echt`, die Zahl der Stiele (bei `weltenpilz` die Felder des Huts)
  */
 async function standAt(page: Page, spot: string) {
+  if (spot === 'weltenpilz') return standOnRamp(page);
   return page.locator('larmic-mitwachsen').evaluate((node, spot) => {
     const el = node as unknown as Game & { state: Record<string, unknown> };
     const w = el.world;
@@ -78,6 +82,35 @@ async function standAt(page: Page, spot: string) {
     el.lift?.();
     return best;
   }, spot);
+}
+
+/**
+ * Die Figur auf die Rampe des Weltenpilzes stellen (PZ5): auf das Feld der Rampe, das der Kamera am nächsten ist, so
+ * ist der ganze Hut im Bild; liefert die Stelle und die Zahl der Felder des Huts
+ */
+async function standOnRamp(page: Page) {
+  return page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as Game & { state: Record<string, unknown> };
+    const w = el.world;
+    const [bx, by] = w.homes.pilze.bed;
+    const hut: [number, number][] = [];
+    for (let y = by - 90; y <= by + 90; y++)
+      for (let x = bx - 90; x <= bx + 90; x++) if (w.cell(x, y).deco === 'weltenpilz') hut.push([x, y]);
+    const mx = hut.reduce((a, [x]) => a + x, 0) / hut.length;
+    const my = hut.reduce((a, [, y]) => a + y, 0) / hut.length;
+    const ramp: [number, number][] = [];
+    for (let y = Math.round(my) - 8; y <= Math.round(my) + 8; y++)
+      for (let x = Math.round(mx) - 8; x <= Math.round(mx) + 8; x++) {
+        const c = w.cell(x, y);
+        if (c.ground === 'path' && (c.h ?? 0) >= 2 && Math.hypot(x - mx, y - my) < 7) ramp.push([x, y]);
+      }
+    // die Kamera schaut von Süden (größeres y): das Feld der Rampe, das ihr am nächsten ist, nah an der Mitte quer
+    const r = ramp.sort((a, b) => b[1] - a[1] || Math.abs(a[0] - mx) - Math.abs(b[0] - mx))[0] ?? [bx, by + 1];
+    const player = { x: r[0], y: r[1], dir: 's' };
+    el.state = { ...el.state, followers: [], sleeping: false, wokeAt: el.state.tick, still: 0, player };
+    el.lift?.();
+    return [r[0], r[1], hut.length];
+  });
 }
 
 /** Ein Lauf im Stand am Bett, mit oder ohne Probe */

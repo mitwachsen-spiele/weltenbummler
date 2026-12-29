@@ -8,7 +8,7 @@ import { cycle } from '../../lib/games/rng';
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
 import { atHome, meadowSpots, passages, type Home } from './mitwachsen-meadow';
 import { occupied, type Crowd } from './mitwachsen-free';
-import { canStep, type World } from './mitwachsen-world';
+import { canWalk, type World } from './mitwachsen-world';
 
 /** So nah (in Feldern, auch schräg) muss die Figur an die Wiese einer Gegend kommen, dann ziehen ihre Tiere ein */
 export const NEAR_MEADOW = 2;
@@ -92,7 +92,7 @@ export function wayHome(
       const [tx, ty] = [x + DIRS[d][0], y + DIRS[d][1]];
       if (first.has(key(tx, ty)) || Math.max(Math.abs(tx - from[0]), Math.abs(ty - from[1])) > WAY_HOME) continue;
       if (!world.cell(tx, ty).garden && passages(world).has(key(tx, ty))) continue;
-      if (!canStep(world, open, x, y, tx, ty)) continue;
+      if (!canWalk(world, open, x, y, tx, ty)) continue; // an einer Kante nicht hinab (#298 PZ5)
       first.set(key(tx, ty), first.get(key(x, y)) ?? d);
       queue.push([tx, ty]);
     }

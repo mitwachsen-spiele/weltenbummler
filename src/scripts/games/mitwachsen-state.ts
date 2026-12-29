@@ -18,7 +18,7 @@ import {
   type SpeciesId,
 } from '../../data/games/mitwachsen';
 import { STORIES, type StoryId } from '../../data/games/mitwachsen-stories';
-import { beyondRing, canStep, standHeight, type World } from './mitwachsen-world';
+import { beyondRing, canStep, canWalk, standHeight, type World } from './mitwachsen-world';
 import { holds, wakeRealm } from './mitwachsen-pack';
 import { MORNING_FADE, morningSpot, wakeDoors, withoutMorning } from './mitwachsen-stage-door';
 import type { Age } from '../../data/games/mitwachsen-stage';
@@ -208,7 +208,7 @@ function mayWalk(s: State, world: World, a: Animal, away: boolean, tx: number, t
   const allowed = away ? a.home.kind !== 'garden' || world.cell(tx, ty).garden === true : atHome(world, a.home, tx, ty);
   return (
     allowed &&
-    canStep(world, s.openGates, a.x, a.y, tx, ty) &&
+    canWalk(world, s.openGates, a.x, a.y, tx, ty) && // an einer Kante des Weltenpilzes nicht hinab (#298 PZ5)
     !occupied(s, tx, ty) &&
     !ride?.blocks(s, world, a, tx, ty)
   );
