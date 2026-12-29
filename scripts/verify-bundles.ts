@@ -399,8 +399,10 @@ export const RULES: Rule[] = [
     // nachlädt. Seit PZ8 vorher 74,3 KB (Hutrutsche), davor 41,6 KB. Mit PZ9 (Pilzkarussell, samt gemeinsamem
     // `loopFx`) gemessen 115,7 KB, unter der Grenze. Gemessen 136,3 KB (29.12.2026, PZ11: das Öffnen, gut 20 KB wie
     // W11 der Wasserwelt, zum Teil die geteilte Fahrt der Öffnung `mitwachsen-ride-tor.ts`): über der Grenze von
-    // 118,8 KB, Grenze nach gemessen + 10 %
-    budget: 149.9 * 1024,
+    // 118,8 KB, Grenze nach gemessen + 10 %. Gemessen 146,7 KB (29.12.2026, PZ12 nach dem Review: Tag, Abend und
+    // Nacht, Höhe der Leuchtflecken und des Taus aus den Quadern der Hüte): 2,1 % Luft unter 149,9 KB, darum gemessen
+    // + 10 %
+    budget: 161.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

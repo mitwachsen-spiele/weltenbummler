@@ -30,12 +30,12 @@ const DIST = 'dist';
  * Gezählt ohne Three.js (`PRECACHE_WITHOUT`): Dessen Größe hängt an seiner Version und hat im Bundle-Gate eine eigene
  * Grenze (gemessen + 5 %, scripts/verify-bundles.ts). So gelten die 10 % Luft für das, was das Spiel selbst wächst,
  * statt zur Hälfte für eine fremde Bibliothek; zusammen bleibt alles durch beide Grenzen gedeckelt.
- * Gemessen 2 017,2 KiB (29.12.2026, #298 PZ12, Tag, Abend und Nacht im Pilzwald: 2,0 % Luft zu 2 057,9 KiB; davor
- * 1 870,8 KiB mit #255 X5e), darum gemessen + 10 %.
+ * Gemessen 2 032,8 KiB (29.12.2026, #298 PZ12 nach dem Review, Tag, Abend und Nacht im Pilzwald auf main mit PZ11 und
+ * #341: 1,2 % Luft zu 2 057,9 KiB; davor 1 870,8 KiB mit #255 X5e), darum gemessen + 10 %.
  * Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in
  * der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 2218.9 * 1024;
+const PRECACHE_BUDGET = 2236.1 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

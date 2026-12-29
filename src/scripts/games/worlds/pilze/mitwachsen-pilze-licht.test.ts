@@ -20,10 +20,12 @@ import { initialState, step, type State } from '../../mitwachsen-state';
 import { BLOCK, FADE, kindOf, sheltering } from '../../mitwachsen-weather';
 import type { World } from '../../mitwachsen-world';
 import { PILZE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { LICHT, LEUCHT, dry, glimm, huete, pilzSky } from './mitwachsen-pilze-licht';
-import { FLECK, fleckenOf, lichtBodies } from './mitwachsen-pilze-licht-look';
-import { riesenAnchors } from './mitwachsen-pilze-riesen-look';
+import { GLANZ, LICHT, LEUCHT, dry, glimm, huete, pilzSky, topOf, twinkle, type Hut } from './mitwachsen-pilze-licht';
+import { FLECK, GLOW_HALOS, fleckenOf, lichtBodies } from './mitwachsen-pilze-licht-look';
+import { schirmBoxes } from './mitwachsen-pilze-home-look';
+import { hutBoxes, riesenAnchors } from './mitwachsen-pilze-riesen-look';
 import { weltenpilzOf } from './mitwachsen-weltenpilz';
+import { weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 import { pack } from '.';
 
 beforeAll(() => {
@@ -63,6 +65,38 @@ function at(w: World, into: number, p?: readonly [number, number], extra: Partia
   const [x, y] = p ?? [w.homes.pilze.bed[0], w.homes.pilze.bed[1] + 2];
   return { ...s, sleeping: false, player: { ...s.player, x, y }, tick: 10_000 + into, dayStart: 10_000, ...extra };
 }
+/**
+ * Oberseite des gezeichneten Huts `h` unter dem Punkt (x, y) der Körper (Mitte des Körpers bei x + 0,5): aus den Quadern,
+ * die ihn zeichnen, unabhängig vom Licht gerechnet; null neben dem Hut
+ */
+function hatTop(w: World, h: Hut, x: number, y: number): number | null {
+  const [px, py] = [x + 0.5, y + 0.5];
+  if (h.id === 'schirm') {
+    const stem = w.homes.pilze.shelterStem;
+    return topOf(schirmBoxes(w, w.cell(...stem), ...stem), px, py);
+  }
+  if (h.id === 'weltenpilz') {
+    const [fx, fy] = [Math.floor(px), Math.floor(py)];
+    return w.cell(fx, fy).deco === 'weltenpilz' ? topOf(weltenpilzBoxes(w, w.cell(fx, fy), fx, fy), px, py) : null;
+  }
+  const [ax, ay] = h.id.slice('riese:'.length).split(',').map(Number) as [number, number];
+  return topOf(hutBoxes(w.cell(ax, ay), ax, ay), px, py);
+}
+/** Das Feld im Pilzwald mit den meisten Riesenpilzen im Umkreis 8 (mitten im Wald, wie `dicht-echt` beim Messen) */
+function densest(w: World): [number, number] {
+  const stems = riesenAnchors(w);
+  const [bx, by] = w.homes.pilze.bed;
+  let best: [number, number, number] = [bx, by + 2, 0];
+  for (let y = by - 60; y <= by + 60; y++)
+    for (let x = bx - 60; x <= bx + 60; x++) {
+      if (w.realm(x, y) !== 'pilze' || w.cell(x, y).solid) continue;
+      const n = stems.filter(([sx, sy]) => Math.hypot(sx - x, sy - y) <= 8).length;
+      if (n > best[2]) best = [x, y, n];
+    }
+  return [best[0], best[1]];
+}
+const halosOf = (bodies: readonly RideBody[]) => bodies.flatMap((b) => b.parts).filter((p) => p[9]?.halo).length;
+
 /** Mitten in einem Hut: die Figur neben dem Riesenpilz, der dem Weltenpilz am nächsten steht */
 function nearHat(w: World): [number, number] {
   const mid = weltenpilzOf(w)!.mid;
@@ -174,21 +208,18 @@ describe('Morgen: Dunst und Tau', () => {
     }
   });
 
-  it('Tau glitzert als winzige weiße Punkte mit Schein auf den Hüten, höchstens wie gemessen; Dunst flach und durchscheinend', () => {
+  it('Tau glitzert als winzige weiße Punkte auf den Hüten, höchstens wie gemessen; Dunst flach und durchscheinend', () => {
     const w = pilzWorld(1);
     const s = at(w, 200, nearHat(w));
     const bodies = lichtBodies(s, w, AT);
     const tau = byKind(bodies, 'tau');
     expect(tau.length).toBeGreaterThan(4);
     expect(tau.length).toBeLessThanOrEqual(LICHT.glints);
-    const hats = huete(w);
-    for (const b of tau) {
-      expect(hats.some((h) => Math.abs(b.z - 0.02 - h.z) < 1e-9)).toBe(true); // oben auf einem Hut
+    for (const b of tau)
       for (const p of b.parts) {
         expect(Math.max(p[3], p[4], p[5])).toBeLessThanOrEqual(0.08);
-        expect(p[9]?.halo).toBe(true);
+        expect(p[9]?.halo).toBeUndefined(); // so klein, dass er keinen Schein braucht (Review PZ12)
       }
-    }
     const dunst = byKind(bodies, 'dunst');
     expect(dunst.length).toBeGreaterThan(0);
     for (const b of dunst) {
@@ -198,6 +229,45 @@ describe('Morgen: Dunst und Tau', () => {
     // bei reduzierter Bewegung liegt der Tau ruhig: in jedem Bild derselbe
     const still = (now: number) => byKind(lichtBodies(s, w, { ...AT, reduced: true, now }), 'tau');
     expect(still(1000).map((b) => b.parts)).toEqual(still(2300).map((b) => b.parts));
+  });
+
+  it('jeder Glanzpunkt liegt auf der Lage des Huts unter ihm, nicht in der Luft über einer tieferen (Review PZ12)', () => {
+    for (const seed of SEEDS.slice(0, 6)) {
+      const w = pilzWorld(seed);
+      const hats = new Map(huete(w).map((h) => [h.id, h]));
+      for (const p of [nearHat(w), densest(w), w.homes.pilze.bed]) {
+        const tau = byKind(lichtBodies(at(w, 200, p), w, AT), 'tau');
+        expect(tau.length).toBeGreaterThan(0);
+        for (const b of tau) {
+          const h = hats.get(b.id.split(':').slice(2, -1).join(':'))!;
+          const top = hatTop(w, h, b.x, b.y);
+          expect(top).not.toBeNull();
+          expect(Math.abs(b.z - 0.02 - top!)).toBeLessThanOrEqual(0.05);
+        }
+      }
+    }
+  });
+
+  it('der Tau blitzt ab und zu weich auf, mit langen, verschieden langen Pausen: kein fester Takt (Review PZ12)', () => {
+    for (let n = 1; n < 400; n += 37) {
+      const starts: number[] = [];
+      let dark = 0;
+      let prev = 0;
+      const STEP = 20;
+      for (let now = 0; now < 180_000; now += STEP) {
+        const v = twinkle(n * 7919, now);
+        if (v === 0) dark++;
+        if (prev === 0 && v > 0) starts.push(now);
+        // weich: von einem Bild zum nächsten nie ein Sprung
+        expect(Math.abs(v - prev)).toBeLessThan(0.1);
+        prev = v;
+      }
+      const gaps = starts.slice(1).map((t, i) => t - starts[i]!);
+      expect(gaps.length).toBeGreaterThan(10);
+      expect(new Set(gaps.map((g) => Math.round(g / 100))).size).toBeGreaterThan(gaps.length / 2); // kein Takt
+      expect(Math.min(...gaps)).toBeGreaterThan(GLANZ.rise); // nie zwei Blitze auf einmal
+      expect(dark / (180_000 / STEP)).toBeGreaterThan(0.5); // meist dunkel
+    }
   });
 });
 
@@ -270,7 +340,7 @@ describe('Abend und Nacht: Glimmen und Leuchten', () => {
       expect(orte.length).toBe(hupf.length + glocken.length);
       for (const h of orte) {
         expect(h.on).toBe(LICHT.first);
-        expect(fleckenOf(h)).toEqual([[0, 0]]);
+        expect(fleckenOf(h)).toEqual([[0, 0, h.ort]]);
         expect(h.ort!).toBeLessThan(FLECK);
       }
     }
@@ -290,10 +360,91 @@ describe('Abend und Nacht: Glimmen und Leuchten', () => {
     for (const b of glow({ night: 1 })) {
       expect(b.fixed).toBe(true);
       for (const p of b.parts) {
-        expect(p[9]?.halo).toBe(true);
         expect(Math.max(p[3], p[4], p[5])).toBeLessThanOrEqual(Math.min(FLECK, HALO_MAX));
         for (const c of colorsOf([p])) expect([LEUCHT.blau, LEUCHT.lila]).toContain(c);
       }
+    }
+  });
+
+  it('jeder Leuchtfleck liegt ganz auf der Lage des Huts unter ihm, auf jedem Hut (Review PZ12)', () => {
+    for (const seed of SEEDS) {
+      const w = pilzWorld(seed);
+      for (const h of huete(w).filter((x) => !x.ort))
+        fleckenOf(h).forEach(([dx, dy, most], k) => {
+          const r = (most / 2) * 0.98;
+          const under = [
+            [0, 0],
+            [-r, -r],
+            [r, -r],
+            [-r, r],
+            [r, r],
+          ].map(([u, v]) => hatTop(w, h, h.x + dx + u!, h.y + dy + v!));
+          expect(
+            under.every((z) => z !== null),
+            `${h.id}:${k}`,
+          ).toBe(true);
+          const zs = under as number[];
+          expect(Math.max(...zs) - Math.min(...zs), `${h.id}:${k} über einer Stufe`).toBeLessThanOrEqual(0.05);
+        });
+    }
+    // im Spiel: die Höhe jedes Flecks ist die des Huts unter ihm (± 0,05)
+    for (const seed of SEEDS.slice(0, 6)) {
+      const w = pilzWorld(seed);
+      const hats = new Map(huete(w).map((h) => [h.id, h]));
+      for (const p of [nearHat(w), densest(w), w.homes.pilze.bed]) {
+        const glow = byKind(lichtBodies(at(w, 500, p), w, { ...AT, night: 1 }), 'glimm');
+        expect(glow.length).toBeGreaterThan(0);
+        for (const b of glow) {
+          const h = hats.get(b.id.split(':').slice(2, -1).join(':'))!;
+          const top = h.ort ? h.z : hatTop(w, h, b.x, b.y);
+          expect(top, b.id).not.toBeNull();
+          expect(Math.abs(b.z - 0.01 - top!), b.id).toBeLessThanOrEqual(0.05);
+        }
+      }
+    }
+  });
+
+  it('Licht, Dunst, Tropfen und Sporen werfen keinen Schatten und keinen Fleck am Boden (Review PZ12)', () => {
+    const w = pilzWorld(1);
+    const all: RideBody[] = [];
+    for (const into of [200, blockOf(1, 'drizzle') * BLOCK + FADE + 50])
+      for (const a of [{}, { evening: 0.6 }, { night: 1 }])
+        all.push(...lichtBodies(at(w, into, nearHat(w)), w, { ...AT, ...a }));
+    const [bx, by] = w.homes.pilze.bed;
+    all.push(...lichtBodies(at(w, 500, [bx, by], { sleeping: true }), w, { ...AT, night: 1 }));
+    for (const kind of ['glimm', 'tau', 'dunst', 'niesel', 'spore'])
+      expect(byKind(all, kind).length, kind).toBeGreaterThan(0);
+    for (const b of all) {
+      expect(b.shadowless, b.id).toBe(true);
+      expect(b.foot, b.id).toBe(0);
+    }
+  });
+
+  it('höchstens 48 Scheine aus allen Körpern des Pakets, mitten im Wald am Abend und nachts am Bett (Review PZ12)', () => {
+    for (const seed of SEEDS.slice(0, 6)) {
+      const w = pilzWorld(seed);
+      const [bx, by] = w.homes.pilze.bed;
+      const spots: [State, Partial<RideAt>][] = [
+        [at(w, 15_000, densest(w)), { evening: LICHT.all, lit: true }],
+        [at(w, 15_000, densest(w)), { night: 1, lit: true }],
+        [at(w, 15_000, nearHat(w)), { night: 1, lit: true }],
+        [at(w, 15_000, [bx, by], { sleeping: true }), { night: 1, lit: true }],
+        [at(w, 200, densest(w)), {}],
+      ];
+      for (const [s, a] of spots)
+        for (let now = 0; now < 30_000; now += 2_500) {
+          const bodies = pack.view!.bodies!(s, w, { ...AT, ...a, now });
+          expect(halosOf(bodies)).toBeLessThanOrEqual(48);
+          expect(halosOf(byKind(bodies, 'glimm'))).toBeLessThanOrEqual(GLOW_HALOS);
+        }
+      // die Scheine gehören den nächsten Hüten: kein Fleck mit Schein steht weiter weg als einer ohne
+      const s = at(w, 15_000, densest(w));
+      const glow = byKind(lichtBodies(s, w, { ...AT, night: 1 }), 'glimm');
+      const d = (b: RideBody) => Math.hypot(b.x - s.player.x, b.y - s.player.y);
+      const lit = glow.filter((b) => b.parts.some((p) => p[9]?.halo));
+      const dim = glow.filter((b) => !b.parts.some((p) => p[9]?.halo));
+      expect(lit.length).toBeGreaterThan(0);
+      if (dim.length) expect(Math.min(...dim.map(d))).toBeGreaterThan(Math.min(...lit.map(d)));
     }
   });
 
@@ -307,7 +458,7 @@ describe('Abend und Nacht: Glimmen und Leuchten', () => {
 });
 
 describe('Sporen in der Nacht', () => {
-  it('nur nachts, höchstens 30, winzig und blass mit Schein; keine bei reduzierter Bewegung', () => {
+  it('nur nachts, höchstens 30, winzig und blass; keine bei reduzierter Bewegung', () => {
     const w = pilzWorld(1);
     const [bx, by] = w.homes.pilze.bed;
     const s = at(w, 500, [bx, by], { sleeping: true });
@@ -318,7 +469,7 @@ describe('Sporen in der Nacht', () => {
       expect(sp.length).toBeLessThanOrEqual(30);
       for (const b of sp)
         for (const p of b.parts) {
-          expect(p[9]?.halo).toBe(true);
+          expect(p[9]?.halo).toBeUndefined(); // ohne Schein: Sie wandern (Review PZ12)
           expect(Math.max(p[3], p[4], p[5])).toBeLessThanOrEqual(0.08);
           expect(cool(p[6])).toBe(true);
         }

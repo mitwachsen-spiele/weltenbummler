@@ -22,11 +22,13 @@ import { hash } from '../../../../lib/games/rng';
 import type { State } from '../../mitwachsen-state';
 import { cellsOf } from '../../mitwachsen-sight';
 import { BLOCK, weatherLook } from '../../mitwachsen-weather';
+import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
-import { SCHIRM } from './mitwachsen-pilze-home-look';
-import { hutTop, riesenAnchors, riesenMass } from './mitwachsen-pilze-riesen-look';
+import { SCHIRM, schirmBoxes } from './mitwachsen-pilze-home-look';
+import { hutBoxes, hutTop, riesenAnchors, riesenMass } from './mitwachsen-pilze-riesen-look';
 import { hutOf } from './mitwachsen-pilzwall';
 import { weltenpilzOf } from './mitwachsen-weltenpilz';
+import { weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 
 /**
  * Maße: Glimmen und Leuchten bis `reach` Felder um die Figur; der Abend, an dem der erste Hut glimmt (`first`) und an
@@ -219,18 +221,90 @@ export function sporeAt(i: number, now: number, px: number, py: number) {
   return { x, y, lift: 0.3 + q * LICHT.rise, fade: Math.min(1, q / 0.2, (1 - q) / 0.2) };
 }
 
+/** Oberseite der Quader `boxes` über dem Punkt (x, y) (Feld-Koordinaten der Quader); null: Dort liegt keiner */
+export function topOf(boxes: readonly Box[], x: number, y: number): number | null {
+  let top: number | null = null;
+  for (const b of boxes)
+    if (x >= b[0] && x < b[0] + b[3] && y >= b[1] && y < b[1] + b[4]) top = Math.max(top ?? -Infinity, b[2] + b[5]);
+  return top;
+}
+
+const surfaces = new WeakMap<World, Map<string, number | null>>();
+
 /**
- * Glanzpunkt `k` des Taus auf Hut `h`: Lage auf dem Hut (fest je Hut), wie hell er gerade glitzert (0,4 … 1, jeder in
- * seiner eigenen Zeit, kein Takt; bei reduzierter Bewegung ruhig 1)
+ * Höhe der Oberfläche von Hut `h` dort, wo ein Körper mit Versatz (dx, dy) zu seiner Mitte liegt (Felder wie die
+ * Körper): die Oberseite der Quader, die den Hut zeichnen (gestufte Lagen des Riesenpilzes `hutBoxes`, des Schirmpilzes
+ * `schirmBoxes`, das Feld des Weltenpilzes `weltenpilzBoxes`), so liegt ein Fleck oder Glanzpunkt auf der Lage unter
+ * ihm, nicht in der Luft über einer tieferen (Review PZ12). Null neben dem Hut (abgeschnittene Ecke); die Orte haben
+ * nur ihre eine Höhe. Je Welt und Stelle einmal gerechnet
  */
-export function glintOf(h: Hut, k: number, now: number, still: boolean) {
+export function surfaceOf(world: World, h: Hut, dx: number, dy: number): number | null {
+  if (h.ort) return h.z;
+  const [x, y] = [h.x + dx + 0.5, h.y + dy + 0.5];
+  let memo = surfaces.get(world);
+  if (!memo) surfaces.set(world, (memo = new Map<string, number | null>()));
+  const key = `${h.id}|${x.toFixed(3)}|${y.toFixed(3)}`;
+  if (memo.has(key)) return memo.get(key)!;
+  const out = topOf(hutBoxesOf(world, h, x, y), x, y);
+  memo.set(key, out);
+  return out;
+}
+
+/** Die Quader, die Hut `h` am Punkt (x, y) zeichnen (beim Weltenpilz nur die des Felds unter dem Punkt) */
+function hutBoxesOf(world: World, h: Hut, x: number, y: number): readonly Box[] {
+  if (h.id === 'schirm') {
+    const home = world.homes.pilze;
+    if (!home) return [];
+    return schirmBoxes(world, world.cell(...home.shelterStem), ...home.shelterStem);
+  }
+  if (h.id === 'weltenpilz') {
+    const [fx, fy] = [Math.floor(x), Math.floor(y)];
+    const c = world.cell(fx, fy);
+    return c.deco === 'weltenpilz' ? weltenpilzBoxes(world, c, fx, fy) : [];
+  }
+  const [ax, ay] = h.id.slice('riese:'.length).split(',').map(Number) as [number, number];
+  return hutBoxes(world.cell(ax, ay), ax, ay);
+}
+
+/**
+ * Runden des Glitzerns (`twinkle`): Länge einer Runde und Spanne, Dauer eines Blitzes und Spanne (ms), in wie vielen von
+ * hundert Runden er dunkel bleibt
+ */
+export const GLANZ = { round: 3200, spread: 2600, rise: 900, riseSpread: 700, skip: 35 } as const;
+
+/**
+ * Wie ein Glanzpunkt des Taus gerade glitzert (0 … 1), aus seiner Kennzahl `n`: Seine Zeit ist in Runden geteilt
+ * (`GLANZ.round` … + `GLANZ.spread` ms, je Glanzpunkt eine Länge); in einer Runde blitzt er höchstens einmal auf, weich
+ * hinauf und wieder hinab über `GLANZ.rise` … + `GLANZ.riseSpread` ms, an einer Stelle der Runde aus dem Hash, in
+ * manchen Runden gar nicht (`GLANZ.skip`). So liegen zwischen zwei Blitzen lange, verschieden lange dunkle Pausen: kein
+ * fester Takt (Review PZ12, wie die Runden der Sporen)
+ */
+export function twinkle(n: number, now: number): number {
+  const round = GLANZ.round + ((n >>> 3) % GLANZ.spread);
+  const t = now + (n % round);
+  const r = Math.floor(t / round);
+  const roll = hash(n, r, 96);
+  if (roll % 100 < GLANZ.skip) return 0;
+  const len = GLANZ.rise + ((roll >>> 8) % GLANZ.riseSpread);
+  const start = (((roll >>> 16) % 1000) / 1000) * (round - len);
+  const u = ((t % round) - start) / len;
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2;
+}
+
+/**
+ * Glanzpunkt `k` des Taus auf Hut `h`: Lage auf dem Hut (fest je Hut, Felder wie die Körper), Höhe auf der Lage unter
+ * ihm (`surfaceOf`) und wie hell er gerade glitzert (0,4 … 1, jeder in seinen eigenen unregelmäßigen Runden,
+ * `twinkle`; bei reduzierter Bewegung ruhig 1). Null, wo kein Hut unter ihm ist
+ */
+export function glintOf(world: World, h: Hut, k: number, now: number, still: boolean) {
   const n = hash(Math.round(h.x * 7), Math.round(h.y * 7), k, 95);
   const r = h.half * 0.65;
-  const x = h.x + (((n % 1000) / 1000) * 2 - 1) * r;
-  const y = h.y + ((((n >>> 10) % 1000) / 1000) * 2 - 1) * r * 0.8;
-  const period = 1300 + ((n >>> 20) % 1700);
-  const shine = still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin((now / period) * 2 * Math.PI + k));
-  return { x, y, z: h.z, shine };
+  const dx = (((n % 1000) / 1000) * 2 - 1) * r;
+  const dy = ((((n >>> 10) % 1000) / 1000) * 2 - 1) * r * 0.8;
+  const z = surfaceOf(world, h, dx, dy);
+  if (z === null) return null;
+  const shine = still ? 1 : 0.4 + 0.6 * twinkle(n, now);
+  return { x: h.x + dx, y: h.y + dy, z, shine };
 }
 
 /** Wo Dunstschleier `i` am Morgen gerade liegt (Feld): flach am Boden, zieht sehr langsam; bei reduzierter Bewegung still */

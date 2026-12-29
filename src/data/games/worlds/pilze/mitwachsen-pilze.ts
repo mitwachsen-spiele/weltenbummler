@@ -470,6 +470,7 @@ export const PILZE_COLORS = {
     spore: '#e3c4ff',
     tau: '#ffffff',
     dunst: '#dccff5',
+    dunstRand: '#bfb0e7', // Rand eines Schleiers: zu zwei Dritteln Dunst, ein Drittel Moos (#8a76cc), wirkt blasser
     tropfen: ['#cfe0f2', '#f3f8fd'] as const,
   },
   trog: {

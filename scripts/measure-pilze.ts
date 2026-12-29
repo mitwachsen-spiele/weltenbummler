@@ -10,7 +10,9 @@
 // steht, unter seinen Hut. Seit PZ5 (Review) `weltenpilz`: die Figur auf der Rampe des Weltenpilzes, an ihrem Stück
 // gleich vor der Kamera, der ganze Hut im Bild. Aufruf: `taskset -c 0,1 node scripts/measure-pilze.ts` (2 CPUs wie
 // gates:ci); `RUNS=2` misst jede Probe zweimal; `PROBES=pilze,dicht` wählt, `PROBES=zelt,,dicht-echt,unter` ist die
-// Messung aus PZ4, `PROBES=zelt,,weltenpilz` die aus PZ5.
+// Messung aus PZ4, `PROBES=zelt,,weltenpilz` die aus PZ5. Seit PZ12 (Review) `abend`: die Figur an der Stelle von
+// `dicht-echt` zur „Ins Bett“-Zeit (alle Hüte glimmen), `nacht`: die Figur schläft im Pilzbett (Leuchten und Sporen);
+// `PROBES=zelt,,abend,nacht` ist die Messung aus PZ12.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die See-Probe der
 // Wasserwelt (scripts/measure-wasser.ts, #235 W0).
 import { chromium, type Page } from '@playwright/test';
@@ -29,7 +31,7 @@ const PROBES = (process.env.PROBES ?? 'zelt,,pilze,dicht').split(',');
 const STILL_MS = 12_000;
 
 /** Stellen in der Fläche des Pilzwalds (PZ4, `weltenpilz` PZ5): Dort steht die Figur beim Messen statt am Bett */
-const SPOTS = ['dicht-echt', 'unter', 'weltenpilz'];
+const SPOTS = ['dicht-echt', 'unter', 'weltenpilz', 'abend', 'nacht'];
 
 /** Die Adresse je Probe */
 const urlOf = (probe: string) =>
@@ -52,8 +54,17 @@ type Game = {
  * dem Stiel, der dem Bett am nächsten steht; `weltenpilz`: auf der Rampe, auf dem Feld, das der Kamera am nächsten ist);
  * liefert die Stelle und, bei `dicht-echt`, die Zahl der Stiele (bei `weltenpilz` die Felder des Huts)
  */
-async function standAt(page: Page, spot: string) {
+async function standAt(page: Page, spot: string): Promise<readonly number[]> {
   if (spot === 'weltenpilz') return standOnRamp(page);
+  if (spot === 'nacht') return sleepInBed(page);
+  if (spot === 'abend') {
+    const at = await standAt(page, 'dicht-echt');
+    await page.locator('larmic-mitwachsen').evaluate((node) => {
+      // 26 Minuten gespielt: die „Ins Bett“-Zeit, alle Hüte glimmen (wie `&abend=1`, nur ohne Umzug ins Bett)
+      (node as unknown as { tired: unknown }).tired = { played: 26 * 60_000, seen: Date.now(), told: 99 };
+    });
+    return at;
+  }
   return page.locator('larmic-mitwachsen').evaluate((node, spot) => {
     const el = node as unknown as Game & { state: Record<string, unknown> };
     const w = el.world;
@@ -110,6 +121,18 @@ async function standOnRamp(page: Page) {
     el.state = { ...el.state, followers: [], sleeping: false, wokeAt: el.state.tick, still: 0, player };
     el.lift?.();
     return [r[0], r[1], hut.length];
+  });
+}
+
+/** Die Figur schläft im Pilzbett (PZ12): Nacht, der Schirmpilz leuchtet, Sporen schweben */
+async function sleepInBed(page: Page) {
+  return page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as Game & { state: Record<string, unknown> & { tick: number } };
+    const [bx, by] = el.world.homes.pilze.bed;
+    const player = { x: bx, y: by, dir: 's' };
+    el.state = { ...el.state, followers: [], sleeping: true, sleptAt: el.state.tick - 60, player };
+    el.lift?.();
+    return [bx, by, 0];
   });
 }
 
