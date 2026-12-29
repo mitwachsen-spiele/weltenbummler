@@ -53,6 +53,7 @@ import { traktorRoute } from './worlds/wald/mitwachsen-traktor';
 import { seglerRoute } from './worlds/sand/mitwachsen-segler';
 import { BEDS as SEGLER_BEDS, holdOf as seglerHold, seglerTor } from './worlds/sand/mitwachsen-segler-tor';
 import { muschelbootRoute } from './worlds/wasser/mitwachsen-muschelboot';
+import { schnirkelRoute } from './worlds/pilze/mitwachsen-schnirkel';
 import { BEDS as MUSCHEL_BEDS, holdOf as muschelHold, muschelTor } from './worlds/wasser/mitwachsen-muschelboot-tor';
 import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/mitwachsen-ballon';
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
@@ -614,6 +615,8 @@ const ORDINARY: Partial<Record<RideId, (w: World) => (RideRoute | undefined)[]>>
   wolken: (w) => [buddyRoute(w, 'lichtung'), buddyRoute(w, 'wolken')],
   // das Muschelboot (#235 W10b) pendelt erst bei offenem Muscheltor (`STATE` hält es zu, wie im Spiel bis W11)
   muschelboot: (w) => [muschelbootRoute(w)],
+  // Schnirkel (#298 PZ10) pendelt erst bei offenem Pilztor (`STATE` hält es zu, wie im Spiel bis PZ11)
+  schnirkel: (w) => [schnirkelRoute(w)],
 };
 
 /** Die gewöhnlichen Fahrten der Fahrzeuge `vehicles`: je `RideId` ihre Strecke (`Vehicle.route`, sonst `ORDINARY`) */

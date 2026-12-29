@@ -79,7 +79,13 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=pilze&probe=dicht', PACK_IDS)).toEqual({ packs: ['pilze'], home: 'pilze' });
     expect(livesIn('?entwickler=pilze,wasser')).toEqual(['wasser', 'pilze']);
     expect(livesIn('?entwickler=pilzesammler')).toEqual([]);
-    expect(devGates(['pilze'], '?entwickler=pilze&tor=1')).toEqual([]); // das Pilztor bleibt zu (Schlüssel erst PZ11)
+    expect(devGates(['pilze'], '?entwickler=pilze')).toEqual([]); // ohne `&tor=1` bleibt das Pilztor zu (Schlüssel erst PZ11)
+  });
+
+  it('der Pilzwald mit `&tor=1`: das Pilztor offen, die Fahr-Engine kommt mit, Schnirkel pendelt (#298 PZ10)', () => {
+    expect(glimpse('?entwickler=pilze&tor=1', PACK_IDS)).toEqual({ packs: ['pilze', 'fahrt'], home: 'pilze' });
+    expect(devGates(['pilze', 'fahrt'], '?entwickler=pilze&tor=1')).toEqual(['pilze']);
+    expect(devGates(['wasser', 'pilze', 'fahrt'], '?entwickler=wasser,pilze&tor=1')).toEqual(['wasser', 'pilze']);
   });
 
   it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Zeltbett (seit Aufgabe 2), auch mit Komma (#217)', () => {

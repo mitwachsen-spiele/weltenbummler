@@ -163,8 +163,8 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     expect(loop.loop).toBe(true);
     expect(loop.out).toBeUndefined();
     expect(loop.pennant).toBeUndefined();
-    // Schlitten, Zug, Glitzi, der Glutballon (#96), der Traktor (#147 Aufgabe 7), der Sandsegler (#217 Aufgabe 9) und
-    // das Muschelboot (#235 W10b) pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der Rodelreifen fährt nur bergab, die Trage-Wölkchen
+    // Schlitten, Zug, Glitzi, der Glutballon (#96), der Traktor (#147 Aufgabe 7), der Sandsegler (#217 Aufgabe 9), das
+    // Muschelboot (#235 W10b) und Schnirkel (#298 PZ10) pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der Rodelreifen fährt nur bergab, die Trage-Wölkchen
     // sind Spielgeräte zwischen zwei Halten derselben Welt
     const shuttles = RIDES.filter((r) => !r.loop && !r.slide && !r.ferry);
     expect(shuttles.map((r) => r.id)).toEqual([
@@ -175,6 +175,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       'traktor',
       'segler',
       'muschelboot',
+      'schnirkel',
     ]);
     expect(shuttles.every((r) => !!r.out && !!r.pennant)).toBe(true);
     expect(RIDES.filter((r) => r.ferry).map((r) => [r.id, r.out, r.pennant, r.loop, r.slide])).toEqual([

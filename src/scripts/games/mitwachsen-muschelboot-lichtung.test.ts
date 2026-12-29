@@ -48,7 +48,8 @@ afterEach(() => forgetWorlds(1));
 
 describe('Muschelboot, Traktor und Sandsegler auf der Lichtung', () => {
   it('die Reihenfolge der Bodenfahrzeuge auf der Lichtung: Traktor, Segler, Muschelboot', () => {
-    expect(LICHTUNG_ORDER.map((o) => o.gate)).toEqual(['wald', 'sand', 'wasser']);
+    // danach Schnirkel des Pilzwalds (#298 PZ10, mitwachsen-schnirkel-lichtung.test.ts): Er meidet das Muschelboot
+    expect(LICHTUNG_ORDER.map((o) => o.gate)).toEqual(['wald', 'sand', 'wasser', 'pilze']);
   });
 
   it.each([1, 7, 42])(

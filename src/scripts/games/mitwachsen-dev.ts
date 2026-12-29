@@ -68,7 +68,8 @@
 // Paket die See-Probe rund um die Figur (worlds/wasser/mitwachsen-wasser-probe.ts). Der Pilzwald (`pilze`, hinter
 // `PILZ_LIVE`, #298, aus bis PZ15): schaltet seinen Schalter an (`livesIn`, `tryLive`), holt sein Paket und speichert
 // nichts; seit PZ1 (Grundriss) wacht die Figur im Pilzbett am Vorplatz auf (bis PZ3 Bett, Moos und zwei Tröge), das
-// Pilztor bleibt zu (Schlüssel erst mit PZ11). Mit `&probe=pilze` oder
+// Pilztor bleibt zu (Schlüssel erst mit PZ11); mit `&tor=1` (#298 PZ10) ist es offen (`devGates`), und die Fahr-Engine
+// kommt mit: Schnecke Schnirkel mit dem Blattwägelchen pendelt zwischen Vorplatz und Lichtung. Mit `&probe=pilze` oder
 // `dicht` zeichnet sein Paket die Pilz-Probe rund um die Figur (worlds/pilze/mitwachsen-pilze-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
@@ -340,22 +341,24 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   return { packs, home };
 }
 
+/** Welten, deren Tor `&tor=1` öffnet, damit ihr Bodenfahrzeug pendelt (Traktor, Segler, Muschelboot, Schnirkel) */
+const OPENED = ['wald', 'sand', 'wasser', 'pilze'] as const;
+
 /**
  * Pakete, die ein vorgespielter Bote braucht: Glitzi kommt erst nach Eis-Welt und Höhlenwelt und fliegt mit der
  * Fahr-Engine; Pünktchen erst nach der Wolkenwelt (der Glutballon fliegt mit der Fahr-Engine zum Vorfeld); der alte
  * Specht erst nach der Lava-Welt (der Traktor fährt mit der Fahr-Engine durch die anderen Welten, #147 Aufgabe 9); die
  * Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7);
  * ebenso die Wüste mit `&tor=1`: Das Sandtor ist offen, der Sandsegler fährt mit der Fahr-Engine (#217 Aufgabe 9), und
- * die Wasserwelt mit `&tor=1`: Das Muscheltor ist offen, das Muschelboot fährt mit der Fahr-Engine (#235 W10b)
+ * die Wasserwelt mit `&tor=1`: Das Muscheltor ist offen, das Muschelboot fährt mit der Fahr-Engine (#235 W10b), und der
+ * Pilzwald mit `&tor=1`: Das Pilztor ist offen, Schnirkel gleitet mit der Fahr-Engine (#298 PZ10)
  */
 function heraldPacks(own: readonly PackId[], search: string): PackId[] {
   const q = new URLSearchParams(search);
   return [
     ...(dragonIn(own, q) ? (['eis', 'hoehle', 'fahrt'] as const) : []),
     ...(salamanderIn(own, q) ? (['eis', 'hoehle', 'wolken', 'fahrt'] as const) : []),
-    ...((own.includes('wald') || own.includes('sand') || own.includes('wasser')) && q.get(DEV_OPEN) === '1'
-      ? (['fahrt'] as const)
-      : []),
+    ...(OPENED.some((g) => own.includes(g)) && q.get(DEV_OPEN) === '1' ? (['fahrt'] as const) : []),
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
     ...(erdIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'] as const) : []),
     ...(otterIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'fahrt'] as const) : []),
@@ -367,12 +370,11 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
  * filtert sie `initialState` aus dem Spielstand): mit der Wald-Welt und `&tor=1` das Tor im Spechtbaum, dann pendelt der
  * Traktor (#147 Aufgabe 7, bis zur Öffnung mit Aufgabe 9); mit der Wüste und `&tor=1` das Sandtor, dann pendelt der
  * Sandsegler (#217 Aufgabe 9, bis zur Öffnung mit Aufgabe 10); mit der Wasserwelt und `&tor=1` das Muscheltor, dann
- * pendelt das Muschelboot (#235 W10b, bis zur Öffnung mit W11). Sonst keins
+ * pendelt das Muschelboot (#235 W10b, bis zur Öffnung mit W11); mit dem Pilzwald und `&tor=1` das Pilztor, dann pendelt
+ * Schnirkel (#298 PZ10, bis zur Öffnung mit PZ11). Sonst keins
  */
 export const devGates = (dev: readonly PackId[], search: string): GateId[] =>
-  new URLSearchParams(search).get(DEV_OPEN) === '1'
-    ? (['wald', 'sand', 'wasser'] as const).filter((g) => dev.includes(g))
-    : [];
+  new URLSearchParams(search).get(DEV_OPEN) === '1' ? OPENED.filter((g) => dev.includes(g)) : [];
 
 /**
  * Was der Schalter dem Spielstand vorspielt (nur im Arbeitsspeicher, `sandbox`): mit der Grubenbahn Funkel an seinem

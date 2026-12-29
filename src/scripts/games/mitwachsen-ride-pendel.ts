@@ -9,11 +9,12 @@
 // bremsend (`RideRoute.even`), in engen Kurven langsamer, hin wie zurück (`RideRoute.both`), ohne feste Dauer.
 // Die Fahrzeuge auf der Lichtung kennen einander nicht (Pakete importieren einander nicht). Darum rechnet jedes die
 // Plätze nach, die die Fahrzeuge vor ihm in `LICHTUNG_ORDER` für ihren Halt versuchen (`triesOf`, nach derselben Regel),
-// und meidet sie alle samt ihrer Linie zum Tor: der Segler den Traktor, das Muschelboot Traktor und Segler. Ein früheres
-// Fahrzeug weiß nichts von einem späteren, so rückt es nie.
+// und meidet sie alle samt ihrer Linie zum Tor: der Segler den Traktor, das Muschelboot Traktor und Segler, Schnirkel
+// (#298 PZ10) alle drei. Ein früheres Fahrzeug weiß nichts von einem späteren, so rückt es nie.
 // Was ein Fahrzeug davon unterscheidet, sagt sein Paket in `PendelSpec`; `pendelOf` baut daraus seine Strecke, je Welt
 // gemerkt. Der Sandsegler (worlds/sand/mitwachsen-segler.ts) nutzt es, das Muschelboot der Wasserwelt
-// (worlds/wasser/mitwachsen-muschelboot.ts) ebenso. Die Fahrt der Öffnung von jedem Bett: mitwachsen-ride-tor.ts.
+// (worlds/wasser/mitwachsen-muschelboot.ts) und Schnecke Schnirkel des Pilzwalds (worlds/pilze/mitwachsen-schnirkel.ts)
+// ebenso. Die Fahrt der Öffnung von jedem Bett: mitwachsen-ride-tor.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wüstenwelt“, Sandsegler, und „Die Wasserwelt“, Muschelboot)
 
 import { settleBoth } from '../../lib/games/bend-settle';
@@ -42,6 +43,7 @@ export const LICHTUNG_ORDER: readonly { readonly gate: GateId; readonly tries: n
   { gate: 'wald', tries: 6, step: 1 }, // der Traktor der Wald-Welt (sein eigenes Paket rechnet ihn, nach derselben Regel)
   { gate: 'sand', tries: 6, step: 0 }, // der Sandsegler der Wüste
   { gate: 'wasser', tries: 6, step: 0 }, // das Muschelboot der Wasserwelt
+  { gate: 'pilze', tries: 6, step: 0 }, // Schnecke Schnirkel mit dem Blattwägelchen des Pilzwalds (#298 PZ10)
 ];
 
 /** So viele Reihen hinter der Tür beginnt seine Spur durchs Tor höchstens: am Ende des Gangs, wie beim Traktor */
