@@ -28,12 +28,9 @@ import { bandProbes, bandSheets, type BandProbe, type Strip } from '../../../../
 import { bendFor } from '../../../../lib/games/bend';
 import { arcAt } from '../../../../lib/games/curve';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
-import { ridePos } from '../../../../lib/games/glide-clock';
-import type { Point } from '../../../../data/games/mitwachsen';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { parked } from '../../mitwachsen-ride-kit';
-import { ridden } from '../../mitwachsen-ride-save';
+import { slideBoat } from '../../mitwachsen-ride-slide-look';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
@@ -288,13 +285,6 @@ export const DUENEN_DECOS = ['duenenrutsche', 'duenenkissen', 'duenenstufe'] as 
 const memo = new Map<string, readonly Part[]>();
 const model = (k: string, make: () => readonly Part[]) => memo.get(k) ?? (memo.set(k, make()), memo.get(k)!);
 
-/** Blickrichtung die Rinne hinab (oben am Startplatz, der gerade liegt) */
-function downDir(path: readonly Point[]): Dir {
-  const [a, b] = [path[0]!, path[1]!];
-  const [dx, dy] = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
-  return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n';
-}
-
 /**
  * Punkt bei Fortschritt `p` auf der Bahn: genau auf ihrem Bogen (`poseOnBend`), die Höhe aus der Kurve der Rinne, mit
  * stufenlosem Kurs und Blickrichtung die Rinne hinab
@@ -339,54 +329,31 @@ function grainBodies(world: World, p: number, at: RideAt): RideBody[] {
   return out;
 }
 
+/** Die Schale auf dem gemeinsamen Bild der Rutschen (`slideBoat`, seit #298 PZ8 mit Muschel- und Hutrutsche geteilt) */
+const SCHALE = slideBoat({
+  id: DUENENRUTSCHE,
+  spec: DUENEN_SPEC,
+  realm: 'sand',
+  run: DUENEN_RUN,
+  parts: schaleParts,
+  spare: SCHALE_SPARE,
+  jump: JUMP,
+});
+
 /**
  * Die Schale im Bild, solange die Figur in der Wüste ist oder rutscht: oben auf der Platte (bis zur ersten Fahrt mit
  * goldenem Rand) oder unterwegs mit dem Kind darin und Glitzis Platz neben ihm, dahinter rieselnder Sand. Leer ohne
  * Rutsche
  */
 export function duenenBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
-  const r = duenenRoute(world);
-  if (!r) return [];
-  const ride = state.ride?.id === DUENENRUTSCHE ? state.ride : undefined;
-  if (!ride && (world.realm(state.player.x, state.player.y) !== 'sand' || !parked(DUENEN_SPEC, r, state, world)))
-    return [];
-  if (!ride) return [schaleBody(state, world, r.path, 0)];
-  let p = ridePos(ride, at);
-  if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;
+  const shown = SCHALE.shown(state, world, at);
+  if (!shown) return [];
+  const { body, p, ride } = shown;
   return [
-    schaleBody(state, world, r.path, p, ride, at.reduced),
+    body,
     // rieselnder Sand nur, solange sie gleitet (nicht beim Einsteigen und Aussteigen)
-    ...(ride.phase === 'go' && !at.reduced && !at.calm ? grainBodies(world, p, at) : []),
+    ...(ride?.phase === 'go' && !at.reduced && !at.calm ? grainBodies(world, p, at) : []),
   ];
-}
-
-/**
- * Die Schale bei Fortschritt `p`: leer oben auf der Platte (die Rinne hinab, bis zur ersten Fahrt mit goldenem Rand) oder
- * mit dem Kind (`ride`) unterwegs in Fahrtrichtung, stufenlos (nicht bei reduzierter Bewegung), mit Glitzis Platz
- */
-function schaleBody(
-  state: State,
-  world: World,
-  path: readonly Point[],
-  p: number,
-  ride?: NonNullable<State['ride']>,
-  reduced = false,
-): RideBody {
-  const { yaw, dir, ...spot } = schaleAt(world, p);
-  const look = { gold: !ride && !state.ride && !ridden(state.packs, DUENENRUTSCHE), rider: !!ride };
-  const k = `${SCHALE_ID}:${+look.gold}${+look.rider}`;
-  const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi neben dem Kind in der Schale
-  return {
-    id: SCHALE_ID,
-    key: k,
-    ...spot,
-    dir: ride ? dir : downDir(path),
-    ...(ride && !reduced && { yaw }),
-    parts: model(k, () => schaleParts(look)),
-    foot: 0,
-    // mit dem Kind: 2D führt die Kamera mit ihm vom Gipfel bis in den Sand (`rise`), ohne Sprung an den Stufen der Düne
-    ...(ride && { seat: true as const, rise: true as const, ...(pillion && { spare: SCHALE_SPARE }) }),
-  };
 }
 
 // ---------- Ton ----------

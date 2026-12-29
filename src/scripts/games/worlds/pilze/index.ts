@@ -13,7 +13,9 @@
 // (`MEET_SIGHTS`, mitwachsen-pilze-tiere.ts). PZ5 (Weltenpilz): Rampe aus Erdpfad und begehbarer Hut im Grundriss
 // (`weltenpilzAt`, mitwachsen-pilze.ts), die Kante, an der man nicht hinabfällt (`rules.bump`, mitwachsen-weltenpilz.ts),
 // und sein Bild mit den acht matten Flecken (mitwachsen-weltenpilz-look.ts). PZ7 (Orte, die antworten): Hüpfhüte,
-// Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur und sprießende Pilze (mitwachsen-pilze-orte*.ts). Hinter dem Schalter `PILZ_LIVE`
+// Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur und sprießende Pilze (mitwachsen-pilze-orte*.ts). PZ8
+// (Hutrutsche): vom Hut des Weltenpilzes ins Moospolster (`rules.more`, mitwachsen-hutrutsche*.ts; Fahrregeln aus dem
+// Paket der Fahrzeuge); das Blatt lockt bis zur ersten Fahrt (`haltSight`). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); nur der Entwickler-Schalter holt es (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`
@@ -37,6 +39,8 @@ import { viewWith } from './view-2d';
 import { buildPilze, placePilze } from './mitwachsen-pilze';
 import { kanteBump } from './mitwachsen-weltenpilz';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-pilze-orte';
+import { hutrutsche } from './mitwachsen-hutrutsche';
+import { haltSight } from '../../mitwachsen-ride-kit';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pilze',
@@ -44,10 +48,12 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildPilze,
   place: placePilze,
   // am Rand des Huts und der Rampe des Weltenpilzes fällt niemand hinab: stehen bleiben, sanft anstoßen (PZ5);
-  // Pustepilze und Glockenpilze antworten auf Dagegenlaufen und Antippen, alle anderen Orte nach jedem Schritt (PZ7)
-  rules: { bump: (...a) => orteBump(...a) || kanteBump(...a), herald: ORTE_RULES },
-  // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), und zu den Orten, die antworten (PZ7)
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS],
+  // Pustepilze und Glockenpilze antworten auf Dagegenlaufen und Antippen, alle anderen Orte nach jedem Schritt (PZ7);
+  // die Hutrutsche vom Hut ins Moospolster (PZ8)
+  rules: { bump: (...a) => orteBump(...a) || kanteBump(...a), herald: ORTE_RULES, more: [hutrutsche] },
+  // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), zu den Orten, die antworten (PZ7), und zum Blatt
+  // der Hutrutsche bis zur ersten Fahrt (PZ8)
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(hutrutsche)],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: PILZE_FINE_MODELS, // die acht Arten fein (PZ6)

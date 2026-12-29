@@ -35,6 +35,7 @@ import { ORTE_DECOS, orteBodies, orteBoxes, orteScore } from './mitwachsen-pilze
 import { grown } from '../../mitwachsen-growth';
 import { glockenSpots, orteCells } from './mitwachsen-pilze-orte-place';
 import { view3d } from './view-3d';
+import { hutrutscheBodies } from './mitwachsen-hutrutsche-look';
 import { pack } from '.';
 
 const view = pack.view!;
@@ -459,7 +460,8 @@ describe('Bild der Orte', () => {
       ...PILZE_COLORS.orte.spitze,
     ];
     for (const c of reds) expect(hats, c).toContain(c);
-    expect(view.bodies!(s, w, AT)).toEqual(bodies);
+    // dazu das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts)
+    expect(view.bodies!(s, w, AT)).toEqual([...bodies, ...hutrutscheBodies(s, w, AT)]);
   });
 
   it('antwortet ein Ort, bewegt sich sein Bild; bei reduzierter Bewegung steht es still', () => {

@@ -76,9 +76,10 @@ const BOOT: ReadonlySet<string> = new Set(['muschelboot', 'muschelboot-tor']);
 /** Alle übrigen Fahrten: ihre Strecken baut je Seed der Test „jede Fahrt fährt auf dem Bogen“, das Bild nutzt sie mit */
 const REST = JOURNEYS.filter((j) => !SEGLER.has(j.id) && !BOOT.has(j.id));
 
-// die Wüste und die Wasserwelt (#235 W7: die Muschelrutsche braucht ihre Welt) mit Schalter
-beforeAll(() => (tryLive('sand'), tryLive('wasser')));
-afterAll(() => (tryLive('sand', false), tryLive('wasser', false)));
+// die Wüste, die Wasserwelt (#235 W7: die Muschelrutsche braucht ihre Welt) und der Pilzwald (#298 PZ8: die
+// Hutrutsche) mit Schalter
+beforeAll(() => (tryLive('sand'), tryLive('wasser'), tryLive('pilze')));
+afterAll(() => (tryLive('sand', false), tryLive('wasser', false), tryLive('pilze', false)));
 
 describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
   it('jede RideId hat ein Fahrzeug in den Paketen, und jedes Fahrzeug eine RideId', () => {

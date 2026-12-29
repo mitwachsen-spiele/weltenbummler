@@ -16,7 +16,7 @@ import type { Laid } from '../../../../lib/games/bend';
 import { bendStair } from '../../../../lib/games/bend-stair';
 import { flightPath } from '../../../../lib/games/flight';
 import type { Cell } from '../../mitwachsen-cell';
-import { profileAt } from '../../mitwachsen-ride-slide';
+import { fieldHeightFor, profileAt } from '../../mitwachsen-ride-slide';
 
 const key = (x: number, y: number) => `${x},${y}`;
 
@@ -57,12 +57,10 @@ export { profileAt };
 /**
  * Höhe eines Felds der Rinne (Feld `i` von `n`, Stellen `arcs` längs des Bogens): ganz, höchstens so hoch, dass die Rinne
  * am tiefsten Punkt über dem Feld (am Ende zum Kissen hin) noch `BED` über ihm liegt, nie unter dem Sand der Wüste. So
- * ist die Rinne oben in die Düne gegraben und läuft unten auf einem flachen Sandrücken aus
+ * ist die Rinne oben in die Düne gegraben und läuft unten auf einem flachen Sandrücken aus (`fieldHeightFor`, seit #298
+ * PZ8 gemeinsam mit Muschel- und Hutrutsche)
  */
-export function fieldHeight(top: number, foot: number, laid: Pick<Laid, 'arcs' | 'curve'>, i: number): number {
-  const s = Math.min(laid.curve.length, (laid.arcs[i] ?? 0) + 0.5);
-  return Math.max(SAND.floor, Math.floor(profileAt(top, foot, laid.curve.length, s) - BED));
-}
+export const fieldHeight = fieldHeightFor(SAND.floor, BED);
 
 /** Darf die Rutsche auf diesem Feld liegen? Freier Sand oder freie Düne der Wüste (kein Weg, keine Treppe, kein Ding) */
 const free = (c: Cell | undefined): c is Cell =>

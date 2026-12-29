@@ -279,6 +279,28 @@ export const PILZE = {
     ] as readonly Spot[],
     greet: 6,
   },
+  // ——— Hutrutsche (PZ8, worlds/pilze/mitwachsen-hutrutsche*.ts) ———
+  /**
+   * Die Hutrutsche (Konzept, „Rutsche und Rundfahrt“: „Vom Rand des Weltenpilz-Huts geht eine breite, orange Rinne in
+   * einem weiten Bogen hinunter ins weiche Moospolster. […] Bogen-Halbmesser mindestens 4, etwa 4 bis 5 Sekunden“; Skizze 5:
+   * vom Hut nach Osten, dann nach Süden ins Moospolster `places.moospolster`). Lagen [quer, nach Norden] wie alles hier:
+   * - `start`: der Startplatz, ein Feld am Ostrand des Huts (auf der Höhe des Huts, kein Fleck, nicht die Kuppe); dort liegt
+   *   das Blatt auf einem kleinen Moospolster (`seat` hoch), ein Schritt darauf steigt ein
+   * - `corner`: die Ecke des Bogens [quer, nach Norden, Halbmesser]: Die Rinne läuft vom Startplatz gerade nach Osten, über
+   *   die Rampe (dort als Brücke, die Rampe bleibt begehbar) und biegt im Kreisbogen nach Süden
+   * - `end`: der Landeplatz im Moospolster; ringsum bis `kissen` Felder weiches Moospolster (begehbar)
+   * - `band`: so weit (Felder) um die Bahn hält der Grundriss das Moos frei (kein Riesenpilz, keine kleinen Pilze, `keep`)
+   * - `seat`, `cushion`: so hoch liegt das Blatt oben auf dem Moospolster des Startplatzes und unten auf dem Moospolster
+   */
+  rutsche: {
+    start: [4, 1] as Spot,
+    corner: [10, 1, 4.5] as readonly [number, number, number],
+    end: [10, -8] as Spot, // mitten im Moospolster der Skizze (`places.moospolster`)
+    kissen: 2.3,
+    band: 2,
+    seat: 0.3,
+    cushion: 0.15,
+  },
 } as const;
 
 /**
@@ -370,6 +392,21 @@ export const PILZE_COLORS = {
     ring: ['#bfe3f2', '#e3f4fb'] as const,
     silber: ['#cfd4df', '#eef0f6'] as const,
     rosa: ['#eab8d0', '#f8dbe8'] as const,
+  },
+  /**
+   * Die Hutrutsche (PZ8; Konzept: „eine breite, orange Rinne […] ins weiche Moospolster“): die Rinne im Orange der Hüte, im
+   * Wechsel heller (`rinne`, `rinneHell`), die Ränder dunkler (`rand`), darunter ein Rücken aus Moos (`ruecken`, dunkler
+   * als das Moos, damit man ihn vom Weg unterscheidet); das Moospolster unten und auf dem Startplatz hell und weich
+   * (`polster`, dazu Bällchen `bausch`); die Flocken, die beim „pluff“ aufstieben (`flocke`). Kein Gold, kein Rot
+   */
+  rutsche: {
+    rinne: ['#e2702e', '#ec8a4c'] as const,
+    rinneHell: ['#ec8a4c', '#f3a676'] as const,
+    rand: ['#c45e24', '#d46a2c'] as const,
+    ruecken: ['#7a62ad', '#8f74c4'] as const,
+    polster: ['#9e86d2', '#b9a4e6'] as const,
+    bausch: ['#b9a4e6', '#d2c3f2'] as const,
+    flocke: ['#e6dcf7', '#f3efe6'] as const,
   },
   trog: {
     futter: ['#e2702e', '#e97f3e'] as const,

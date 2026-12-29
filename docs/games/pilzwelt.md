@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere) und PZ7 (Orte, die antworten) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten) und PZ8 (Hutrutsche) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -38,7 +38,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ5 | Weltenpilz (**gebaut**, unten) | Rampe, Hut begehbar, acht Flecken (noch ohne Rückblick) | PZ4 |
 | PZ6 | Tiere (**gebaut**, unten) | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
 | PZ7 | Orte, die antworten (**gebaut**, unten) | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
-| PZ8 | Hutrutsche | vom Weltenpilz ins Moospolster | PZ5 |
+| PZ8 | Hutrutsche (**gebaut**, unten) | vom Weltenpilz ins Moospolster | PZ5 |
 | PZ9 | Pilzkarussell | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
 | PZ10 | Schnirkel und Blattwägelchen | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
 | PZ11 | Öffnen | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
@@ -586,3 +586,57 @@ Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel
 ### Tests
 
 `worlds/pilze/mitwachsen-pilze-orte.test.ts` (Bau je Seed, Lieblingsorte frei, alles erreichbar; Hüpfhut, Pustepilz mit Nachwachsen, Tanzkreis, Tauteich und Krötenstein, Glitzerspur; nicht im Schlaf, nicht im Fahrzeug, nicht außerhalb, zehn Minuten still; Sprießen je Seed und Tag; Hinführen; Töne; Bild in 2D und 3D gleich, kein Gold, Rot nur auf Hüten, still bei reduzierter Bewegung), angepasst `mitwachsen-pilze.test.ts` (Orte nicht im Abgleich mit dem Grundriss), `mitwachsen-pilze-tiere.test.ts` (Ziele), `mitwachsen-weltenpilz.test.ts` (Kante über `rules.bump`), `mitwachsen-pilze-probe.test.ts`, die Ton-Listen in `mitwachsen-sand-toene.test.ts` und `mitwachsen-wald-toene.test.ts`.
+
+## PZ8: Hutrutsche (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze`. Muster war W7 der Wasserwelt (Muschelrutsche): dieselbe Fahrt aller Rutschen (`mitwachsen-ride-slide.ts`, dazu `laidFrom` und `fieldHeightFor`), dasselbe Bild wie die Muschelrutsche (`mitwachsen-ride-slide-look.ts`: Rinne `slideTrough`, Landeplatz `padBoxes`, Fahrzeug `slideBoat`, nach dem Review aus der Muschelrutsche gezogen statt kopiert), eigene Bahn, eigene Maße, Farben und Modelle, ein Ton.
+
+### Gebaut
+
+- **Bahn** (`PILZE.rutsche` in `src/data/games/worlds/pilze/mitwachsen-pilze.ts`, gesetzt beim Bau in `worlds/pilze/mitwachsen-hutrutsche-place.ts`): Startplatz am Ostrand des Huts des Weltenpilzes (4, 1), gerade nach Osten, im Kreisbogen mit Halbmesser 4,5 um die Ecke (10, 1) nach Süden und gerade bis (10, −8), mitten in den Platz `moospolster` der Skizze. 16 Felder unter einem Bogen von 13,1 Feldern (`roundPath`, `cellsAlong`), in jeder Lage des Tors dieselbe Form.
+- **Brücke über der Rampe:** Die Rampe des Weltenpilzes läuft im Osten um den Stiel; die Rinne kreuzt sie auf zwei Feldern (Höhe 3). Dort bleibt das Feld Rampe (Erdpfad, begehbar), nur das Bild der Rinne liegt darüber (`hutrutsche`, nicht fest), mit mindestens 1,5 Luft (gemessen 1,98 und 1,72). Vor der Figur scheinen Rinne und Rücken durch (`see`, überall wie Hüte und Stiele der Pilze): In 3D liegt vor einer Figur auf dem unteren Feld der Brücke die Rinne des nächsten Felds, nach dem Review gemessen: Kopf und Gesicht sind durch die Rinne zu sehen.
+- **Moosrücken:** Danach liegt die Rinne auf festen Feldern aus Moos (Höhe 4 bis 1, `fieldHeight`), im Bild ein Block aus dunklem Moos unter dem Boden der Rinne.
+- **Moospolster:** Landeplatz und ringsum bis 2,3 Felder freies Moos (`moospolster`, begehbar, gleich hoch wie das Moos); im Bild ein helles, weiches Kissen mit runden Bäuschen und weichem Saum. Auf dem Startplatz ein kleines Polster, auf dem das Blatt liegt (am Haken des Weltenpilzes, das Feld bleibt ein Feld des Huts).
+- **Frei gehalten:** Der Grundriss hält 2 Felder um die Bahn frei (`rutscheBand`, `keep` in `pilzPlan`): Der Riesenpilz bei (9, 0) und ein paar kleine Pilze stehen nicht mehr dort. Der Hirschkäfer wohnt am Moospolster gleich daneben (`spawnsOf` rückt ihn vom Landeplatz).
+- **Fahren** (`hutrutsche`, `RIDES` `'hutrutsche'`): Ein neuer Schritt vom Hut auf den Startplatz oder Antippen steigt ins Blatt, Glitzi sitzt vorn (`BLATT_SPARE`, Maßstab 0,54, größer als in der Dünenrutsche); nach 1 s geht es los, 4,1 s hinab, sanft an und aus, unten gerade weiter ins Moospolster. Die erste Fahrt wird gemerkt (`offen`), bis dahin lockt Glitzi zum Blatt (`haltSight`) und das Blatt hat einen goldenen Rand.
+- **Von unten:** Von der Rampe unter dem Startplatz (zwei Stufen tiefer) stößt die Figur an die Kante des Huts und steigt nicht ein (`hutFoot`); gegen den Moosrücken ein Hüpfer und ein Herz; unter der Brücke und ins Moospolster geht man einfach weiter.
+- **Bild** (`worlds/pilze/mitwachsen-hutrutsche-look.ts`, Modell `src/data/games/worlds/pilze/mitwachsen-hutrutsche-model.ts`): breite orange Rinne aus Platten im Wechsel heller, zwei dunklere Ränder; das Blatt rund wie ein Huflattich mit hellen Adern, niedrigem Rand, vorn hochgebogener Spitze und kurzem Stiel; Kind und Glitzi darin. 2D und 3D dieselben Quader. Karte: Rinne orange, Moospolster hell (`PILZE_MAP`).
+
+### Töne
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Ankunft im Moospolster | weiches „pluff“: dumpfes Rauschen, G3 sinkt, danach leise D4 und G4 (höchstens 0,06 laut); Moosflocken stieben auf | einmal je Fahrt |
+| Einsteigen, Losrutschen, Aussteigen, Anstoßen, Gehen über das Moospolster | keiner | |
+
+### Gemessen
+
+**Dauer:** 41 Takte hinab (4,1 s; Konzept „etwa 4 bis 5 Sekunden“), in jeder Welt gleich; mit dem Landeplatz bei (10, −7) waren es 39 (3,9 s), darum liegt er jetzt mitten im Moospolster der Skizze.
+
+**Bogen:** Halbmesser 4,5 (Konzept: mindestens 4), Guard „Alle Fahrzeuge so natürlich wie der Traktor“ mit der Hutrutsche grün (Spur auf dem Bogen, Bild für Bild ohne Sprung und Ruck).
+
+**Seed-Verschiebung: keine.** Alles liegt im Pilzwald; ohne Schalter derselbe Abdruck (Test).
+
+**Bilder** in 2D und 3D: das Blatt oben mit goldenem Rand, die Figur unter der Brücke auf der Rampe, unterwegs im Bogen, das „pluff“ im Moospolster, danach; außerhalb des Repos neben dem Worktree (`pilz-pz8-bilder/`).
+
+### Paketzeile
+
+Welt-Paket Pilze 74,3 KB (PZ7: 41,6 KB) über der Grenze 45,8 KB, nach der Regel gemessen + 10 % = 81,7 KB (`scripts/verify-bundles.ts`). Der Sprung kommt zum größten Teil aus den Stücken, die der Pilzwald seit PZ8 mit Wüste und Wasserwelt teilt (gemeinsamer Weg der Rutschen, Kurve, Bogen, Fahrt-Hilfen); sie zählen bei jedem Paket mit, das sie nachlädt. Der Kern bleibt unter seiner Grenze.
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Brücke statt Umweg:** Die Rampe liegt im Osten genau dort, wo die Rinne den Hut verlassen muss (Skizze 5). Die Rinne führt als Brücke darüber; die Rampe bleibt ganz begehbar. Einen Startplatz im freien Westen hätte die Skizze nicht gedeckt.
+2. **Startplatz bleibt ein Feld des Huts:** Der Weltenpilz findet seinen Hut an seinen Feldern (`weltenpilzOf`); das Polster des Startplatzes zeichnet der Haken des Weltenpilzes mit.
+3. **Eigenes Blatt,** nicht die Palmblatt-Schale der Wüste: rund und grün wie ein Waldblatt, gleich groß; Glitzi vorn auf dem Rand neben der Spitze.
+4. **Glitzi lockt zum Blatt** (`haltSight`) wie bei den anderen Rutschen; die Regel aus PZ5 („kein Leitpunkt zum Weltenpilz“) meint den Pilz selbst.
+5. **Tiere meiden die Bahn** (Felder der Strecke, `RideRoute.on`), auch die Brücke über der Rampe; Glitzi landet nie unter der Rinne.
+
+### Offen
+
+- Mit Jonas ausprobieren, ob er das Blatt oben findet und ob ihm 4 Sekunden reichen.
+- Glitzi kann den Startplatz beim Landen nicht von anderen Feldern des Huts unterscheiden (`fits` im Drachen kennt nur Dinge); in den Tests landet er dort nie.
+- Bildrate am Moospolster nicht eigens gemessen (wenige Quader mehr, keine neuen Körper außer dem Blatt).
+
+### Tests
+
+`worlds/pilze/mitwachsen-hutrutsche.test.ts` (Eintrag, Lage je Seed mit Brücke und Luft, Moosrücken und Moospolster, begehbar ringsum, Bogen, Strecke und Form, fahren mit Druck, vom Bett aus, unter der Brücke, kein Einsteigen von der Rampe, Antippen, unten still, Glitzi, Bild für Bild, reduzierte Bewegung, 2D und 3D gleich, kein Gold außer am Rand, kein Rot, das „pluff“ als einziger Ton), `mitwachsen-ride-pillion.test.ts` (Glitzi vorn im Blatt), der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ (`mitwachsen-bogen-guard.test.ts` mit dem Pilzwald, `test-bogen-guard.ts`), angepasst `mitwachsen-pilze.test.ts` (Bahn nicht im Abgleich mit dem Grundriss, Kartenfarben), `mitwachsen-weltenpilz.test.ts` (Brücke über der Rampe, Polster am Haken), `mitwachsen-pilze-orte.test.ts` (Körper), `mitwachsen-pilze-tiere.test.ts` (Ziele) und die Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`.

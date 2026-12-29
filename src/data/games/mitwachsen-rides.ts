@@ -47,7 +47,8 @@ export type RideId =
   | 'segler' // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9)
   | 'muschelrutsche' // Muschelrutsche der Wasserwelt (#235 W7): nur bergab vom Rutschfelsen ins Planschbecken
   | 'glasboot' // Glasbodenboot der Wasserwelt (#235 W8): eine Schleife mit drei Halten an den Stegenden um den Möwenfelsen
-  | 'muschelboot'; // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b): rollt nur an Land
+  | 'muschelboot' // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b): rollt nur an Land
+  | 'hutrutsche'; // Hutrutsche des Pilzwalds (#298 PZ8): nur bergab vom Hut des Weltenpilzes ins Moospolster
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -579,6 +580,23 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pennant: 'muschel',
     out: 'bereit',
     always: true,
+    perch: true,
+  },
+  // Hutrutsche des Pilzwalds (#298 PZ8, Plan docs/games/pilzwelt.md, Konzept „Pilzwelt öffnen“, „Die Hutrutsche“): vom
+  // Rand des Huts des Weltenpilzes geht eine breite, orange Rinne in einem weiten Bogen (Halbmesser 4,5) hinunter ins
+  // weiche Moospolster; über die Rampe führt sie als Brücke. Das Kind sitzt in einem großen Blatt (wie die
+  // Palmblatt-Schale der Wüste), Glitzi vorn im Blatt (`perch`). Wie Dünen- und Muschelrutsche (Konzept: „etwa 4 bis 5
+  // Sekunden“): `pace` 0,5, gemessen längs der Rinne samt Höhe (`RideRoute.seen`), sanft an- und auslaufen, keine feste
+  // Dauer (gemessen 41 Takte, 4,1 s; `ticks` 5 bis 90 halten nur Ausreißer: rund das Doppelte). Signal G3 → D4 → G4 (eigene
+  // Töne, kein Ruf eines Tiers): das weiche „pluff“ ins Moos am Ende jeder Fahrt, der einzige Ton
+  {
+    id: 'hutrutsche',
+    gate: 'pilze',
+    ticks: [5, 90],
+    pace: 0.5,
+    signal: [196, 293.66, 392],
+    color: '#e2702e',
+    slide: true,
     perch: true,
   },
 ];

@@ -70,7 +70,7 @@ const cellOf = (size: number, hut: HutFarbe, h = 1): Cell => ({
 
 describe('Pilzwald, Riesenpilze im Grundriss', () => {
   it('so dicht wie die Pilz-Probe aus PZ0, nicht dichter: gut 50 Stiele, je einer auf mindestens 36 begehbaren Feldern', () => {
-    expect(riesen.length).toBeGreaterThanOrEqual(50); // gemessen 58 (59 vor dem freien Kreis ums Pilzbett)
+    expect(riesen.length).toBeGreaterThanOrEqual(50); // gemessen 57 (58 vor dem freien Band um die Hutrutsche, PZ8; 59 vor dem freien Kreis ums Pilzbett)
     expect(riesen.length).toBeLessThanOrEqual(75);
     const land = cells.filter(walkable).length;
     expect(land / riesen.length).toBeGreaterThanOrEqual(36);

@@ -10,7 +10,10 @@
 // großes Ding über mehrere Reihen (`wide`), über Figur und Tieren durchscheinend (`crowns`); die kleinen Pilze auf dem Moos
 // (mitwachsen-pilze-riesen-look.ts). PZ6 (Tiere): der leise Ruf einer Art, die noch niemand getroffen hat (`score`);
 // die Tiere zeichnet der Kern aus ihren Modellen. PZ7 (Orte, die antworten): Stiel der Hüpfhüte und Krötenstein im
-// Gelände, alles, was sich bewegt, als Körper, und ihre Töne (mitwachsen-pilze-orte-bild.ts).
+// Gelände, alles, was sich bewegt, als Körper, und ihre Töne (mitwachsen-pilze-orte-bild.ts). PZ8 (Hutrutsche): Rinne,
+// Moosrücken und Moospolster (`decos`), das Moospolster des Startplatzes auf dem Hut (am Haken des Weltenpilzes), das
+// Blatt mit Kind und Glitzi (`bodies`, gleich in 2D und 3D) und das „pluff“ mit Moosflocken (`rideFx`,
+// mitwachsen-hutrutsche-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -22,9 +25,21 @@ import { pilzwallDeco } from './mitwachsen-pilzwall-look';
 import { RIESEN_WIDE, kleinBoxes, stielBoxes } from './mitwachsen-pilze-riesen-look';
 import { meetScore } from './mitwachsen-pilze-tiere';
 import { ORTE_DECOS, orteBodies, orteBoxes, orteScore } from './mitwachsen-pilze-orte-bild';
+import {
+  HUTRUTSCHE_DECOS,
+  hutrutscheBodies,
+  hutrutscheBoxes,
+  hutrutscheFx,
+  startBoxes,
+} from './mitwachsen-hutrutsche-look';
 
-/** Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D */
-export const look: DrawDeco = (world, c, x, y) => weltenpilzBoxes(world, c, x, y);
+/**
+ * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
+ * Hutrutsche dazu ihr Moospolster (PZ8)
+ */
+export const look: DrawDeco = (world, c, x, y) => [...weltenpilzBoxes(world, c, x, y), ...startBoxes(world, c, x, y)];
+/** Die Hutrutsche (PZ8): Rinne mit Moosrücken oder als Brücke, Moospolster; wie in 3D */
+export const rutsche: DrawDeco = (world, c, x, y) => hutrutscheBoxes(world, c, x, y);
 /** Dinge des Zuhauses (PZ3): voll oder gepflückt, gefüllt oder leer, wie in 3D */
 export const homeDeco: DrawDeco = (world, c, x, y, at) => homeBoxes(world, c, x, y, at);
 
@@ -38,6 +53,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     pilzchen: (_world, c, x, y) => kleinBoxes(c, x, y), // kleine Pilze auf dem Moos (PZ4)
     // Stiel der Hüpfhüte und der Krötenstein; Hüte, Pustepilze und Glockenpilze sind Körper (PZ7)
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, (_world, c, x, y) => orteBoxes(c, x, y)])),
+    ...Object.fromEntries(HUTRUTSCHE_DECOS.map((d) => [d, rutsche])), // Hutrutsche und Moospolster (PZ8)
   },
   wide: RIESEN_WIDE, // die Hüte der Riesenpilze, sortiert in der Reihe ihrer Vorderkante (PZ4)
   crowns: true, // Pilze des Pilzwalls und Hüte der Riesenpilze vor Figur und Tieren scheinen durch (PZ2, PZ4)
@@ -46,9 +62,11 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
   // eine Art, die noch niemand getroffen hat, ruft leise (PZ6); ein Ort antwortet (PZ7)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
+  rideFx: (e) => hutrutscheFx(e), // das „pluff“ der Hutrutsche ins Moospolster (PZ8)
   // Orte, die antworten (PZ7): Hüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur, gesprossene Pilze
   bodies: (state, world, at) => [
     ...orteBodies(state, world, at),
+    ...hutrutscheBodies(state, world, at), // das Blatt der Hutrutsche mit Kind und Glitzi (PZ8)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
 });

@@ -231,6 +231,9 @@ export type Deco =
   | 'pustepilz' // runder weißer Pustepilz im Pustepilzhain (fest; Größe in `note` 0 … 1): Hineinlaufen macht eine Sporenwolke, er wird kleiner und wächst nach
   | 'glockenpilz' // Glockenpilz im Tanzkreis (fest; `note`: sein Ton 0 … 7 in C-Pentatonik): Vorbeigehen lässt ihn nicken und klingen
   | 'kroetenstein' // Krötenstein am Tauteich (begehbar oben auf `h`, eine Stufe hoch, die Säule nur bis `swell`): Hinaufsteigen weckt die Kröte, die Seerosen-Pilze öffnen sich
+  // Hutrutsche (#298 PZ8, worlds/pilze/mitwachsen-hutrutsche.ts; zeichnet nur das Paket des Pilzwalds)
+  | 'hutrutsche' // Rinne der Hutrutsche vom Hut des Weltenpilzes ins Moospolster (`note`: Stelle längs der Bahn ab 1; über der Rampe eine Brücke, das Feld bleibt begehbare Rampe; sonst fest auf einem Moosrücken)
+  | 'moospolster' // weiches Moospolster am Fuß der Hutrutsche (begehbar, Landeplatz und ringsum)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =
