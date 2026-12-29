@@ -78,8 +78,22 @@ const SEEDS = [1, 2, 7, 140];
 const sandWorld = (seed: number) => worldOf(seed, [SAND_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, SAND_PACK) as ReturnType<typeof placeSand>;
 
-/** Alle Sandberge der Wüste eines Seeds (Grundriss, Sandspur und was beim Bau unerreichbar war) */
-function bergsOf(w: World, seed: number): [number, number][] {
+/**
+ * Alle Sandberge der Wüste eines Seeds (Grundriss, Sandspur und was beim Bau unerreichbar war), je Welt einmal gesucht:
+ * Die Suche geht über gut 600 × 600 Felder (1,4 bis 3,5 s, mit Abdeckung ein Vielfaches) und lief bis #331 in jedem
+ * der rund 40 Tests, die sie brauchen, neu; so trug diese Datei Teil 9/16 der Abdeckung auf langsamen Runnern über
+ * seine 9 min (490 s allein für diese Datei). Die Welt (`worldOf`) ist je Seed dieselbe, die Felder ändert kein Test
+ */
+type Bergs = readonly (readonly [number, number])[];
+const bergs = new WeakMap<World, Map<number, Bergs>>();
+function bergsOf(w: World, seed: number): Bergs {
+  let bySeed = bergs.get(w);
+  if (!bySeed) bergs.set(w, (bySeed = new Map<number, Bergs>()));
+  let out = bySeed.get(seed);
+  if (!out) bySeed.set(seed, (out = findBergs(w, seed)));
+  return out;
+}
+function findBergs(w: World, seed: number): [number, number][] {
   const cells = placeOf(seed).cells;
   const xs = cells.map(([x]) => x);
   const ys = cells.map(([, y]) => y);
