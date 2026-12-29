@@ -329,6 +329,67 @@ export const SAND = {
   ] as readonly Spot[],
   /** so viele Felder liegen zwei Buddelstellen mindestens auseinander (Schachbrett) */
   buddelGap: 8,
+  /**
+   * Boden lebendiger (#336 R2, Rückmeldung vom 28.12.2026, Vorschlag A): Gut drei Viertel der Wüste waren gleicher, flacher
+   * Sand. Jetzt liegen auf freiem Sand (`floor` im Grundriss, nicht in einem Ort, nicht an einer Buddelstelle) flache
+   * Zeichen, je Feld fest (`Cell.floor`, src/scripts/games/worlds/sand/mitwachsen-sand-boden.ts):
+   * - `riffel`: Windrippeln in großen weichen Flecken (Ellipsen um `at`, Halbachsen `rx` × `ry`, am Rand ausgefranst);
+   * - `ton`: eine helle Tonpfanne mit Rissen wie Puzzleteile zwischen Oase und Dünenkamm (eine Ellipse);
+   * - `kies`: Kiesflecken am Fuß der Sandberge (Felder gleich neben dem Rand, wo ein weiches Rauschen mit `scale` Feldern
+   *   über `cut` liegt).
+   * Alles flach und begehbar, keine Körper, keine Töne; der Boden bleibt Sand (Fußspuren bleiben sichtbar)
+   */
+  boden: {
+    riffel: [
+      { at: [-30, -46], rx: 4.5, ry: 6 },
+      { at: [-15, -52], rx: 3.5, ry: 3 },
+      { at: [-22, -27], rx: 4.5, ry: 3.5 },
+      { at: [17, -27], rx: 4, ry: 3 },
+      { at: [29, -45], rx: 4, ry: 5 },
+      { at: [3, -51], rx: 3.5, ry: 3 },
+      { at: [-28, -68], rx: 3.5, ry: 4 },
+    ] as readonly { at: Spot; rx: number; ry: number }[],
+    ton: { at: [11, -64] as Spot, rx: 3.8, ry: 2.4 },
+    kies: { scale: 3.5, cut: 0.55 },
+  },
+  /**
+   * Sechs bis acht kleine feste Gruppen (#336 R2, Vorschlag B; vom Vater am 29.12.2026 entschieden): je eine in jeder
+   * großen leeren Fläche zwischen den Orten, an festen Stellen [quer, nach Norden], gleich in jeder Welt wie die Orte; sie
+   * rufen nicht, Glitzi führt nicht hin (nur schön anzusehen, keine Sehenswürdigkeit). Hohes nur weit weg von der Oase
+   * (dort ist die Bildrate am kleinsten):
+   * - `akazien`: drei Schirmakazien (Stamm fest, flache Krone ohne Schatten, über der Figur durchscheinend); unter jeder
+   *   wohnt ein weiteres Tier der Art `gast` (Oryx oder Strauß) und ruht dort zu Beginn jedes Spiels (`gaeste`), bis es
+   *   umherläuft;
+   * - `saeule`: die umgefallene Sandsteinsäule, drei Felder lang von West nach Ost um die Mitte, halb im Sand, mit eigener
+   *   Hieroglyphe; neben ihr wohnt ein weiterer Klippschliefer;
+   * - `gras`: zwei Mal Gras und Steine: drei Büschel Wüstengras in Ocker (begehbar, wiegt sich beim Hineinlaufen) und zwei
+   *   runde Steine (fest), je Stück relativ zur Mitte (`grasAt`, `steinAt`);
+   * - `kakteen`: drei schlanke Säulenkakteen mit runden Armen, ohne Stacheln (je Stück relativ zur Mitte, `kaktusAt`)
+   */
+  gruppen: {
+    akazien: [
+      { at: [-24, -33] as Spot, gast: 'oryx', shade: [1, -1] as Spot },
+      { at: [20, -31] as Spot, gast: 'strauss', shade: [-1, -1] as Spot },
+      { at: [27, -45] as Spot, gast: 'strauss', shade: [1, -1] as Spot },
+    ],
+    saeule: { at: [12, -33] as Spot, gast: [0, -1] as Spot },
+    gras: [[-1, -50] as Spot, [0, -69] as Spot],
+    grasAt: [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+    ] as readonly Spot[],
+    steinAt: [
+      [0, 0],
+      [2, -1],
+    ] as readonly Spot[],
+    kakteen: [-26, -67] as Spot,
+    kaktusAt: [
+      [-1, 0],
+      [1, 0],
+      [0, 2],
+    ] as readonly Spot[],
+  },
 } as const;
 
 /**
@@ -436,6 +497,33 @@ export const SAND_COLORS = {
   tropfen: '#9fdcec',
   /** Fußspuren im Sand (Spurenfeld und überall auf dem Sand): warmer Schatten, halb durchsichtig gezeichnet, kein Gold */
   spur: '#8a5a2e',
+  // ——— Boden lebendiger (#336 R2): alles heller als die Fußspur und dunkler als der helle Pfad (Test) ———
+  /** Windrippeln: heller Kamm und schmaler Schatten dahinter, nah am Sand (`PAL_SAND`) */
+  riffel: ['#eddca8', '#d6bf86'] as const,
+  /** Tonpfanne: hell und glatt (Seite, oben), Risse wie Puzzleteile */
+  tonpfanne: ['#d8c19c', '#e8d3b0'] as const,
+  tonRiss: '#b8996c',
+  /** Kiesel am Fuß der Sandberge: grau-braun und hell */
+  kies: ['#a99474', '#8f7c62', '#cbb994'] as const,
+  // ——— Feste Gruppen (#336 R2) ———
+  /** Schirmakazie: Rinde (Seite, oben) und die flache Krone in Olivgrün (zwei Töne) */
+  akazieStamm: ['#7d5a3c', '#93704c'] as const,
+  akazieKrone: ['#66793c', '#7f934b'] as const,
+  /** Umgefallene Säule aus hellem Sandstein, Bänder am Kapitell, die eigene Hieroglyphe in Umbra und Türkis */
+  saeule: ['#d4b47c', '#e4c895'] as const,
+  saeuleBand: ['#c49a62', '#d2a96f'] as const,
+  glyphe: ['#6b4a2e', '#3d8c8a'] as const,
+  /** Schlanke Säulenkakteen ohne Stacheln: kühles Grün, Rippen etwas dunkler */
+  saeulenkaktus: ['#5c9a6a', '#78b582'] as const,
+  /** Wüstengras in Ocker (drei Töne) und die runden Steine daneben */
+  gras: ['#b0863c', '#c99e4c', '#dcb666'] as const,
+  rundstein: ['#a49783', '#bcae99'] as const,
+  // ——— Kleines, das sich bewegt (#336 R2, Vorschlag C) ———
+  /** Steppenläufer: Zweige in Braun bis hellem Stroh */
+  steppenlaeufer: ['#94723f', '#b38f58', '#d0ad75'] as const,
+  /** Sandrose: Blätter in zartem Rosa, innen etwas kräftiger; beim Finden funkeln Vanille und Rosa (kein Gold) */
+  sandrose: ['#e3a59a', '#f2c6ba', '#d28b80'] as const,
+  funkeln: ['#fbe9a6', '#f29ab8'] as const,
 };
 
 /** Kennung eines Orts der Wüste (`SAND.places`) */

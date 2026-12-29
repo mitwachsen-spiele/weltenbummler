@@ -36,7 +36,15 @@ export type Ground = {
   side?: string;
   light?: number;
   inlay?: { color: string; rect: readonly [number, number, number, number] };
+  /**
+   * Flache Zeichen obenauf ohne Dicke (#336 R2: Windrippeln, Risse der Tonpfanne, Kiesel der Wüste), je [quer, nach vorn,
+   * breit, tief] als Anteil eines Felds und Farbe; dicht über dem Boden, unter den Fußspuren (`MARK_LIFT`)
+   */
+  marks?: readonly (readonly [number, number, number, number, string])[];
 };
+
+/** So hoch über dem Boden liegen die flachen Zeichen (`Ground.marks`): unter den Fußspuren (0,012), ohne Flimmern */
+export const MARK_LIFT = 0.004;
 
 /**
  * Luft einer Welt, solange die Figur in ihr ist (Grotte: lila Höhlenhimmel ohne Decke): Farbe des Himmels und der

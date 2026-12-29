@@ -749,6 +749,9 @@ export class Renderer {
                 : this.blocks.grass;
       this.img(P, image, x, y, k + 1);
     }
+    // flache Zeichen auf dem Boden aus dem Paket der Welt (Windrippeln, Tonpfanne, Kies der Wüste, #336 R2)
+    if (c.floor && c.biome)
+      for (const b of this.views.get(c.biome)?.floor?.(c, x, y) ?? []) drawBox(this.ctx, P, b, null);
     this.edges(P, world, x, y, h);
     if (c.rim)
       for (const [bx, by, bz, w, d, bh, color] of rimBlossoms(x, y, c.h))

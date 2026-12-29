@@ -59,23 +59,32 @@ const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'wasser'] 
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
-  [1, 'fd20a8b5'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
+  [1, '976416e5'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cadf9a15)
-  [2, 'ce5b5c3d'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ce5b5c3d)
+  [2, '9687e40f'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0a2e040e)
-  [7, 'e3322f36'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e3322f36)
+  [7, '6f3ebb24'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher c0381b1f)
-  [861, 'ee8e05f4'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ee8e05f4)
+  [861, '8d4ae59f'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7b787ff2)
-  [309, '544a4fcf'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 544a4fcf)
+  [309, 'a46e4af9'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 08a304cd)
-  [729, 'dd17bcda'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher dd17bcda)
+  [729, 'cf33aa13'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 151c8064)
-  [672, '4be4f1a5'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4be4f1a5)
+  [672, '28dd2219'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f0d1c7ce)
-  [700, 'ead10f55'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ead10f55)
+  [700, '1276ac51'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ef73c19a)
-  [39, '968d279c'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 968d279c)
+  [39, '22150120'],
 ];
 /**
  * Seeds für den Platz mit Schalter (Messung in PZ0): 1 neben dem Gang, ohne dass etwas rückt; 2, 309 und 729 mit

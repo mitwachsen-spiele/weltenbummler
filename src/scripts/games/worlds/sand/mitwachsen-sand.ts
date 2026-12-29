@@ -34,7 +34,8 @@ import { duneAt, duneNote, hillAt, segDist, stairAt } from './mitwachsen-sand-du
 
 export { DUNE_NOTE, crestAt, duneAt, hillAt, stairAt } from './mitwachsen-sand-duenen-plan';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
-import { spawnsOf } from './mitwachsen-sand-tiere';
+import { guestSpawns, spawnsOf } from './mitwachsen-sand-tiere';
+import { bodenAt, type Boden } from './mitwachsen-sand-boden';
 import { placeRutsche, slideSpots } from './mitwachsen-sand-rutsche-place';
 import { placeBahn } from './mitwachsen-dattelbahn-place';
 
@@ -55,7 +56,8 @@ const key = (x: number, y: number) => `${x},${y}`;
  * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest); seit Aufgabe 3 in der Oase Dattelpalme, Kaktus mit
  * Kaktusfeigen und Schöpfrad-Brunnen (je fest); seit Aufgabe 5 die Orte, die antworten: Klangkrug, Sandburg, Kaktus des
  * Kakteengartens, Erdmännchenbau (je fest); seit Aufgabe 11b die Buddelstellen (weicher Sand, begehbar, `note` ihre
- * Nummer); seit Aufgabe 11c die Sockel der Pharaonenkatzen links und rechts der Treppe (fest)
+ * Nummer); seit Aufgabe 11c die Sockel der Pharaonenkatzen links und rechts der Treppe (fest); seit #336 R2 die festen
+ * Gruppen: Schirmakazie, Stück der umgefallenen Säule, Säulenkaktus und runder Stein (je fest), Wüstengras (begehbar)
  */
 export type PlanKind =
   | 'floor'
@@ -75,7 +77,12 @@ export type PlanKind =
   | 'garden'
   | 'burrow'
   | 'soft'
-  | 'socle';
+  | 'socle'
+  | 'acacia'
+  | 'column'
+  | 'pillar'
+  | 'grass'
+  | 'stone';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
  * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische; `note` (Aufgabe 5):
@@ -83,7 +90,8 @@ export type PlanKind =
  * der Pyramide die Tür hinter der Türnische (1), auf einer Feuerschale ihre Nummer (Aufgabe 11); `halt`: hier liegt ein Halt der Dattelbahn (begehbar, Platzhalter bis
  * Aufgabe 8; 0 Oase, 1 Rutsche, 2 Vorplatz); `stair` (Aufgabe 6): eine Platte der Treppe aus Sandstein auf der Rückseite
  * der großen Düne (begehbar, `duenenstufe`); `step` (Aufgabe 11c): Stufe der Treppe vor der Türnische (1 … 3, 4 der
- * Absatz in der Nische, begehbar, `pyramidentreppe`); `plate` (Aufgabe 11c): ein Feld der goldenen Pyramidenplatte
+ * Absatz in der Nische, begehbar, `pyramidentreppe`); `plate` (Aufgabe 11c): ein Feld der goldenen Pyramidenplatte;
+ * `floor` (#336 R2): Boden des freien Sands, Windrippeln, Tonpfanne oder Kies (mitwachsen-sand-boden.ts)
  */
 export type PlanCell = {
   u: number;
@@ -98,6 +106,7 @@ export type PlanCell = {
   stair?: true;
   step?: number;
   plate?: true;
+  floor?: Boden;
 };
 
 /** `note` auf der Pyramide: die Tür hinter der Türnische (auf Dünen: `DUNE_NOTE`) */
@@ -232,8 +241,40 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
         more = true;
       }
   }
+  placeGruppen(out); // die festen Gruppen (#336 R2): Akazien, Säule, Gras und Steine, Säulenkakteen
+  layFloor(out); // Boden lebendiger (#336 R2): Windrippeln, Tonpfanne und Kies auf dem freien Sand
   plan = out;
   return out;
+}
+
+/** Windrippeln, Tonpfanne und Kies (#336 R2, `bodenAt`) auf die Felder freien Sands des Grundrisses legen */
+function layFloor(out: Map<string, PlanCell>) {
+  const onRim = (u: number, v: number) => out.get(key(u, v))?.kind === 'rim';
+  for (const c of out.values()) {
+    const floor = bodenAt(c, onRim);
+    if (floor) c.floor = floor;
+  }
+}
+
+/**
+ * Die festen Gruppen (#336 R2, `SAND.gruppen`) auf freien Sand setzen: drei Schirmakazien (`note` ihre Nummer), die
+ * umgefallene Säule aus drei Stücken (`note` 0 Fuß, 1 Mitte, 2 Kapitell), zweimal drei Büschel Wüstengras und zwei runde
+ * Steine, drei Säulenkakteen (`note` welcher). Nur auf Sand, der nicht frei bleiben muss (der Test prüft, dass jedes
+ * Stück liegt)
+ */
+function placeGruppen(out: Map<string, PlanCell>) {
+  const { akazien, saeule, gras, grasAt, steinAt, kakteen, kaktusAt } = SAND.gruppen;
+  const put = ([u, v]: Spot, kind: PlanKind, note?: number) => {
+    const c = out.get(key(u, v));
+    if (c?.kind === 'floor' && !c.keep) Object.assign(c, { kind, h: SAND.floor, ...(note !== undefined && { note }) });
+  };
+  akazien.forEach((a, n) => put(a.at, 'acacia', n));
+  for (let n = 0; n < 3; n++) put([saeule.at[0] - 1 + n, saeule.at[1]], 'column', n);
+  for (const [gu, gv] of gras) {
+    for (const [du, dv] of grasAt) put([gu + du, gv + dv], 'grass');
+    for (const [du, dv] of steinAt) put([gu + du, gv + dv], 'stone');
+  }
+  kaktusAt.forEach(([du, dv], n) => put([kakteen[0] + du, kakteen[1] + dv], 'pillar', n));
 }
 
 /** So viele Stufen hat die Treppe vor der Türnische (Aufgabe 11c) */
@@ -273,8 +314,8 @@ function placeOrte(out: Map<string, PlanCell>, set: (p: Spot, kind: PlanKind, mo
   }
 }
 
-const WALK = new Set<PlanKind>(['floor', 'path', 'dune', 'plaza', 'soft']);
-/** Ist ein Feld des Grundrisses begehbar (Sand, Weg, Düne, Pflaster samt Türnische, Buddelstelle)? */
+const WALK = new Set<PlanKind>(['floor', 'path', 'dune', 'plaza', 'soft', 'grass']);
+/** Ist ein Feld des Grundrisses begehbar (Sand, Weg, Düne, Pflaster samt Türnische, Buddelstelle, Wüstengras)? */
 export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
 
 /**
@@ -295,6 +336,15 @@ export function placeSand(_seed: number, gang: Gang, beyond: Beyond): Place {
 }
 
 const base = (h: number): Cell => ({ h, ground: 'sand', deco: null, region: 'sand', solid: false, biome: 'sand' });
+
+/** Die festen Gruppen (#336 R2, mitwachsen-sand-gruppen-look.ts): Ding je Art im Grundriss; Feste tragen ihre Nummer */
+const GRUPPE_CELL: Partial<Record<PlanKind, Pick<Cell, 'deco' | 'solid'>>> = {
+  acacia: { deco: 'akazie', solid: true },
+  column: { deco: 'sandsaeule', solid: true },
+  pillar: { deco: 'saeulenkaktus', solid: true },
+  stone: { deco: 'rundstein', solid: true },
+  grass: { deco: 'wuestengras', solid: false },
+};
 /**
  * Ein Feld der Sandberge am Rand: fest, hier endet die Welt. Seit Aufgabe 2b hohe, runde Dünen (Höhe im Bild beim Bau in
  * `Cell.note`, mitwachsen-sand-berg.ts; Bild mitwachsen-sand-berg-look.ts) mit eigener Antwort beim Dagegenlaufen: Sand
@@ -326,7 +376,18 @@ function plazaCell(c: PlanCell): Cell {
 }
 
 /** Ein Feld der Wüste aus der Art im Grundriss (ohne Pflaster, Sockel und Buddelstellen) */
+/** Feld der festen Gruppen oder freier Sand mit Boden (#336 R2), sonst null */
+function gruppeCell(c: PlanCell): Cell | null {
+  const gruppe = GRUPPE_CELL[c.kind];
+  if (gruppe) return { ...base(c.h), ...gruppe, ...(gruppe.solid && { note: c.note ?? 0 }) };
+  return c.kind === 'floor' && c.floor ? { ...base(c.h), floor: c.floor } : null;
+}
+
 function kindCell(c: PlanCell): Cell {
+  return gruppeCell(c) ?? planCell(c);
+}
+
+function planCell(c: PlanCell): Cell {
   switch (c.kind) {
     case 'rim':
       return SANDBERG;
@@ -415,6 +476,7 @@ export function buildSand(
   bergHeights(map, realm, (x, y) => planAt.get(key(x, y)));
   // die Dünen bekommen ihren weichen Hang (#217 Review B): keine Terrassen, der Hang läuft auf dem Sand aus
   swellUp(map, realm);
+  plainFloor(map, realm); // Windrippeln, Tonpfanne und Kies nur auf freiem, ebenem Sand (#336 R2)
   const away = new Set(Object.values(SAND.stops).flatMap((s) => pad(s, SAND.stopPad).map((p) => key(...at(...p)))));
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
@@ -423,6 +485,7 @@ export function buildSand(
     return ok ? [[x, y] as Point] : [];
   });
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
+  guestSpawns(spawns, at, spots); // unter den Akazien und an der Säule wohnt je ein weiteres Tier (#336 R2)
   // die freie Stelle für das Innere der Pyramide (#234 P3): bauen darf dort nur deren Paket, mit ihrem Schalter. Seit P5
   // die Felder der Tür hinter der Nische (`gate`) und davor ihre vordere Reihe (`porch`, die Nische hat immer Felder,
   // `SAND.door`); wann die Tür wach ist, setzt index.ts ein (`doorStage` kennt diese Datei, nicht umgekehrt)
@@ -438,6 +501,23 @@ export function buildSand(
     open: () => false,
   };
   return { bed, realm, spots, spawns, stone: at(...SAND.gateStone), inside };
+}
+
+/**
+ * Windrippeln, Tonpfanne und Kies (#336 R2) bleiben nur auf freiem, ebenem Sand: Wo der Bau später Gleis, Rutsche, Wiese,
+ * Weg, ein Ding oder den Hang einer Düne hingelegt hat, ist das Feld wieder Sand wie bisher
+ */
+function plainFloor(map: Map<string, Cell>, realm: ReadonlySet<string>) {
+  for (const k of realm) {
+    const c = map.get(k);
+    if (!c?.floor) continue;
+    const plain =
+      c.ground === 'sand' && !c.ride && !c.deco && !c.garden && !c.trail && !c.solid && c.swell === undefined;
+    if (plain) continue;
+    const rest = { ...c };
+    delete rest.floor;
+    map.set(k, rest);
+  }
 }
 
 /**

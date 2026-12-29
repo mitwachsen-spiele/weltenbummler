@@ -190,6 +190,11 @@ export type Deco =
   | 'duenenkissen' // Sandkissen am Fuß der Dünenrutsche (flach, begehbar; Aufgabe 6)
   | 'duenenstufe' // Platte der Treppe aus Sandstein auf der Rückseite der großen Düne hinauf zur Rutsche (flach, begehbar; Aufgabe 6)
   | 'buddelstelle' // Buddelstelle der Wüste: weicher, gewellter Sand (flach, begehbar; `note`: ihre Nummer 0 … 5, Aufgabe 11b)
+  | 'akazie' // Schirmakazie der Wüste (#336 R2): Stamm fest, flache Krone ohne Schatten, über der Figur durchscheinend
+  | 'sandsaeule' // umgefallene Sandsteinsäule der Wüste (#336 R2; fest, `note`: Stück 0 Fuß, 1 Mitte, 2 Kapitell mit Hieroglyphe)
+  | 'saeulenkaktus' // schlanker Säulenkaktus mit runden Armen, ohne Stacheln (#336 R2; fest, `note`: welcher)
+  | 'wuestengras' // Büschel Wüstengras in Ocker (#336 R2; begehbar, wiegt sich beim Hineinlaufen; zeichnet das Paket als Körper)
+  | 'rundstein' // runder Stein neben dem Wüstengras (#336 R2; fest)
   | 'pyramidentreppe' // Stufe der Treppe vor der Türnische der Pyramide (flach, begehbar; `note`: 1 … 3 Stufe, 4 Absatz in der Nische; Aufgabe 11c)
   | 'pyramidenplatte' // goldene Platte auf dem Pyramiden-Vorplatz (flach, begehbar; darauf dreht die Kamera zum Eingang, Aufgabe 11c)
   | 'katzensockel' // Sockel einer Pharaonenkatze links oder rechts der Treppe (fest; Statue und Sockel zeichnet der Eingang, Aufgabe 11c)
@@ -262,6 +267,7 @@ export type Cell = {
   tint?: string; // Farbe, mit der Gras und Blätter auf der Lichtung getönt sind (Stimmung der Richtung)
   story?: StoryId; // Klangstein dieser Geschichte
   note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens; Wüstenwelt: Höhe eines Sandbergs über seinem Boden in Zehnteln eines Blocks (#217 Aufgabe 2b, worlds/sand/mitwachsen-sand-berg.ts); Ton eines Klangkrugs (0 … 4), welcher Halt der Dattelbahn, auf Dünen 1 der Kamm der singenden Düne und 2 der Gipfel der großen Düne, auf der Pyramide 1 die Tür hinter der Türnische (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts); Wasserwelt: Höhe eines Felsens des Riffs (#235 W2); Pilzwald: Höhe eines Riesenpilzes im Pilzwall bis zur Oberkante seines Huts in Zehnteln eines Blocks (#298 PZ2), Größe eines Riesenpilzes auf der Fläche (0 … 2) und Zahl der kleinen Pilze eines Felds (1 … 3, PZ4), Fleck auf dem Hut des Weltenpilzes (Stelle in `FLECKEN`, PZ5)
+  floor?: 'ripple' | 'clay' | 'gravel'; // Wüstenwelt (#336 R2): Boden aus Sand mit Windrippeln, Tonpfanne oder Kies; flach, begehbar, bleibt Sand (`ground`), flache Zeichen obenauf aus dem Paket (`View2D.floor`, `Ground.marks`)
   swell?: number; // Wüstenwelt: weiche Düne (#217 Review B): Die Ansichten zeichnen die Säule des Felds nur bis zu dieser Höhe (Blöcke), darüber legt das Paket der Welt einen glatten Hang (`View2D.swell`, `View3D.swell`; worlds/sand/mitwachsen-sand-duene.ts); Pilzwald: Hut des Weltenpilzes, die Säule bis zum Moos, Stiel und Hut zeichnet das Paket als Ding (#298 PZ5); Gehen, Stehen und Höhe der Wesen zählen weiter nach `h`
   crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, dunkle Kruste mit Glutfugen in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
   trail?: true; // Rundweg: Lava-Welt Platte des Rundwegs um den Glutsee (#125 Aufgabe 2; helle Basaltplatten, `TRAIL`), Wald-Welt Ringweg um den Riesenbaum (#147 Aufgabe 2; Laub und Sand, `WALD_RING`), Wüstenwelt Sandspur und Ringweg (#217 Review B; heller Pfad, `SAND_TRAIL`); begehbar, in 2D, 3D und auf der Karte gleich (mitwachsen-ground-2d.ts)

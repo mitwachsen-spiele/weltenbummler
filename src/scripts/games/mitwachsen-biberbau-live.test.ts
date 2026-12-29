@@ -79,9 +79,12 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
   });
 
   it.each([
-    [7, '4af8a0dc'],
-    [861, '1d28f091'],
-    [367, 'dc3f66af'],
+    // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4af8a0dc)
+    [7, '1a5d9840'],
+    // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 1d28f091)
+    [861, 'c5fa0768'],
+    // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher dc3f66af)
+    [367, '733749a3'],
   ])('Seed %i mit allen Paketen samt Geheimorten und Biberbau, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
@@ -89,9 +92,12 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
   // die Welt, die das Kind wirklich hat: mit dem Paket des Biberbaus in der Liste dieselben Abdrücke
   const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
   it.each([
-    [7, '5e8a9f2a'],
-    [861, 'cf798f88'],
-    [367, 'b0b08978'],
+    // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 5e8a9f2a)
+    [7, '8e5e9242'],
+    // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher cf798f88)
+    [861, '370f149d'],
+    // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher b0b08978)
+    [367, '044cb470'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Biberbau, ohne Pyramide', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, BIBERBAU_PACK], BUILT)))).toBe(print);
   });

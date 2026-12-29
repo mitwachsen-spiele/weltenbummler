@@ -107,13 +107,16 @@ const CHILD_LIVE: readonly (readonly [number, string])[] = [
 const SAND_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
-  [7, '4647774e'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4647774e)
+  [7, '36638d40'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 4fccbce4)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2199e3b8)
-  [320, '6b736cdc'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 6b736cdc)
+  [320, '27ab1a58'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0b08978)
-  [367, '2479a087'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 2479a087)
+  [367, '0b20a1bb'],
 ];
 /** Die Welt von vor der Freischaltung der Wüste: Wüste und die spätere Wasserwelt (#235 W12) zurückgehalten */
 const before = <T>(run: () => T): T => withoutLive('wasser', () => withoutLive('sand', run));

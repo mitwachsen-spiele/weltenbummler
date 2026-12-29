@@ -143,7 +143,7 @@ describe('Wüstenwelt: die Liste der Töne in der Doku stimmt mit dem Code', () 
     );
   });
 
-  it('immer stumm: Sandwind, Sterne und Sternschnuppe, Abendrot, Licht im Zelt, Sandfahnen, Sturmglocke, Feuer', () => {
+  it('immer stumm: Sandwind, Sterne und Sternschnuppe, Abendrot, Licht im Zelt, Sandfahnen, Sturmglocke, Feuer, Boden und Gruppen', () => {
     const quiet = row('Immer stumm');
     for (const w of [
       'Sandwind',
@@ -158,6 +158,11 @@ describe('Wüstenwelt: die Liste der Töne in der Doku stimmt mit dem Code', () 
       'Sandrose',
       'Chamäleon',
       'Echsen', // eingraben und auftauchen (#217 Review D)
+      'Windrippeln', // #336 R2: Boden, Gruppen, Steppenläufer, Sandrose zum Finden
+      'Schirmakazien',
+      'Wüstengras',
+      'Steppenläufer',
+      'Sandrose im Sand',
     ])
       expect(quiet, w).toContain(w);
   });
