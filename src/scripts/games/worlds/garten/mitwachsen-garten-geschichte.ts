@@ -325,6 +325,7 @@ export function gartenTick(s: State, world: World, events: GameEvent[]) {
  */
 export function withGartenGeschichte(rules: InsideRules): InsideRules {
   return {
+    ...rules, // was sonst noch dazugehört, etwa „Ecke mitnehmen“ (`corner`, #336 R1)
     meet: (s, world, cmd, events) => gartenMeet(s, world, cmd, events) || rules.meet(s, world, cmd, events),
     raus: rules.raus,
     ...(rules.mond && { mond: rules.mond }),

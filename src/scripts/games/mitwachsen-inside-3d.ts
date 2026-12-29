@@ -45,11 +45,11 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three';
-import type { Part } from '../../lib/games/front';
+import type { Dir, Part } from '../../lib/games/front';
 import type { Look, RegionId } from '../../data/games/mitwachsen';
 import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
-import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
+import { Companion3D, buildBeam, footPool, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { carried, carryKey } from './mitwachsen-carry';
 import { chunkMesh, figureModel, quarterYaw, seeThrough, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
@@ -58,11 +58,10 @@ import {
   cutOf,
   tallCells,
   thingsCut,
-  forward,
   type InsidePose,
   type V3,
 } from './mitwachsen-inside-camera';
-import { GAP_MS, InsideEye } from './mitwachsen-inside-eye';
+import { CornerHold, GAP_MS, InsideEye } from './mitwachsen-inside-eye';
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
   bandParts,
@@ -87,6 +86,7 @@ import {
   type LookGrid,
 } from './mitwachsen-inside-look';
 import { steerInside } from './mitwachsen-inside-steer';
+import { FOOT_POOL, NEAR_LIGHT, nearLightAt } from './mitwachsen-inside-begleiter';
 import { DARK_STORE, WALLS_STORE, switchOf } from './mitwachsen-switch';
 
 import type { InsideWay } from './mitwachsen-pack-types';
@@ -106,8 +106,6 @@ export const DOOR_TOP = 0.45;
 export const INSIDE_CAM = { near: 0.08, far: 40 } as const;
 /** Dunst: beginnt erst 5 Felder hinter der Figur (Plan „Ich-Sicht“: Wände dürfen nicht nah verschwimmen), bis `far` */
 export const INSIDE_FOG = { from: 5, far: 13 } as const;
-/** Licht um die Figur: so weit vor ihr, so hoch, so weit reicht es (dort fliegt mit P10 Glitzi) */
-const NEAR_LIGHT = { ahead: 0.9, up: 1.5, reach: 6.5 } as const;
 /** Laternen, die echt auf die Wände leuchten (die nächsten), und wie weit */
 const LIT = { count: 2, reach: 5 } as const;
 /** Schein eines glimmenden Wesens (P9, `RideBody.beacon`): so groß, so hoch über seinem Boden */
@@ -187,6 +185,10 @@ export class InsideScene {
   private figure: { group: Group; legs: Mesh[]; look: Look; key: string } | null = null;
   private built: Built | null = null;
   private lightAt: [number, number, number] | null = null;
+  /** #336 R1: der Lichtkreis unter der Figur (gebaut mit dem ersten Bild) */
+  private pool: Mesh | null = null;
+  /** #336 R1: „Ecke mitnehmen“ im Bild: erst gleiten, dann drehen */
+  readonly corner = new CornerHold();
   private stored: Record<string, boolean> = {}; // Elternschalter aus dem Speicher, bis das Menü sie setzt
   /** Wesen drinnen (P9): Form je Schlüssel einmal gebaut, Mesh und Schein je Körper */
   private shapes = new Map<string, BufferGeometry>();
@@ -368,7 +370,7 @@ export class InsideScene {
     const bed = { x: state.player.x, y: state.player.y, z: world.cell(state.player.x, state.player.y).h };
     const body = asleep ? bed : (sc.bodies.get('player') ?? bed);
     const seen = asleep ? 'oben' : kind;
-    const dir = asleep ? 's' : state.player.dir;
+    const dir = this.facing(state, body, asleep, seen);
     const hint = carryHint(sc.rides, asleep);
     const { pose, view, fresh, dt } = this.eye.frame(b.cam, body, dir, sc.now, sc.reduced, seen, hint);
     const quarter = pose.quarter;
@@ -407,6 +409,7 @@ export class InsideScene {
     fig.group.rotation.y = quarterYaw(quarter);
     const moving = Math.hypot(body.x - state.player.x, body.y - state.player.y) > 0.01;
     swingLegs(fig.legs, moving && !sc.reduced, sc.now);
+    this.footAt(body, pose.z, asleep);
     this.pal.sleeperAt(asleep ? bed : null, look);
     this.syncBeings(world, sc.rides);
     this.light(b, pose, dt, fresh, this.pal.frame(b.grid, state, world, this.realm, pose, sc, dt, fresh, seen));
@@ -488,12 +491,7 @@ export class InsideScene {
    * nächsten Laternen echt
    */
   private light(b: Built, pose: InsidePose, dt: number, fresh: boolean, pal: V3 | null) {
-    const [fx, fz] = forward(pose.quarter);
-    const to: V3 = pal ?? [
-      pose.x + 0.5 + fx * NEAR_LIGHT.ahead,
-      pose.z + NEAR_LIGHT.up,
-      pose.y + 0.5 + fz * NEAR_LIGHT.ahead,
-    ];
+    const to = nearLightAt(pose, pal);
     const k = fresh || !this.lightAt ? 1 : 1 - Math.exp(-dt / 0.25);
     const g = (this.lightAt ??= to);
     [g[0], g[1], g[2]] = [g[0] + (to[0] - g[0]) * k, g[1] + (to[1] - g[1]) * k, g[2] + (to[2] - g[2]) * k];
@@ -509,8 +507,31 @@ export class InsideScene {
     });
   }
 
+  /**
+   * Blick fürs Bild: im Schlaf nach Süden, von oben wie die Regeln (dort dreht das Bild nicht), über der Schulter nach
+   * „Ecke mitnehmen“ erst gleiten, dann drehen (#336 R1, `CornerHold`)
+   */
+  private facing(state: State, body: { x: number; y: number }, asleep: boolean, seen: 'schulter' | 'oben'): Dir {
+    if (seen === 'schulter' && !asleep) return this.corner.dir(state.player, body);
+    this.corner.reset();
+    return asleep ? 's' : state.player.dir;
+  }
+
+  /**
+   * #336 R1: der Lichtkreis unter der Figur (`footPool`, mit dem ersten Bild gebaut), im Schlaf keiner, in hellen Zonen
+   * schwächer
+   */
+  private footAt(body: { x: number; y: number }, z: number, asleep: boolean) {
+    if (!this.pool) this.scene.add((this.pool = footPool(this.look.light.nearColor)));
+    this.pool.visible = !asleep;
+    this.pool.position.set(body.x + 0.5, z + FOOT_POOL.up, body.y + 0.5);
+    // in hellen Zonen schwächer, wie das Licht um die Figur (#255 X1e)
+    const k = liftedNear(1, this.liftNow ?? 0);
+    (this.pool.material as MeshBasicMaterial).opacity = FOOT_POOL.opacity * k;
+  }
+
   /** Ein Pfeil drinnen (`InsideView3D.steer`) */
   steer(cmd: MoveCmd, state: State): MoveCmd | null {
-    return steerInside(cmd, state.player.dir, this.eye.turn.turning);
+    return steerInside(cmd, state.player.dir, this.eye.turn.turning || this.corner.holding);
   }
 }

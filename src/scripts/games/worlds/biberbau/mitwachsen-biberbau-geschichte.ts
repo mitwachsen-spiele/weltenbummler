@@ -288,6 +288,7 @@ export const hinterSlid = (packs: Readonly<Record<string, unknown>>, tick: numbe
  */
 export function withBiberbauGeschichte(rules: InsideRules): InsideRules {
   return {
+    ...rules, // was sonst noch dazugehört, etwa „Ecke mitnehmen“ (`corner`, #336 R1)
     meet: (s, world, cmd, events) => biberbauMeet(s, world, cmd, events) || rules.meet(s, world, cmd, events),
     raus: rules.raus,
     ...(rules.mond && { mond: rules.mond }),
