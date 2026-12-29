@@ -70,21 +70,29 @@ const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand'] as const;
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b5558289)
-  [1, '25507358'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 25507358)
+  [1, '97b086a8'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0c5099a5)
-  [2, '14a27a39'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 14a27a39)
+  [2, 'f0b9568f'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2c4f399f)
-  [7, '0b1e4eb3'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 0b1e4eb3)
+  [7, '5db9c881'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 38ea1070)
-  [861, '11633813'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 11633813)
+  [861, '6a0365bd'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 8aa008b4)
-  [48, 'fabde363'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fabde363)
+  [48, '812cf772'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 67040e34)
-  [660, '40b25c3f'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 40b25c3f)
+  [660, '2a2f3cb2'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7d9bc44c)
-  [874, '3baf75f1'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 3baf75f1)
+  [874, 'cba881fd'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher be13151f)
-  [209, 'aa0cd489'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher aa0cd489)
+  [209, '53b9cf72'],
 ];
 /**
  * Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 48 und 660 mit gerückter Grotte (Messung); 209,
@@ -99,30 +107,41 @@ const MOVED_SEEDS = [1, 2, 48, 660, 209, 745, 851] as const;
  */
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f7581b5c)
-  [1, '61fc013b'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 61fc013b)
+  [1, 'd37646ab'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7c50889a)
-  [2, 'c734a5fa'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher c734a5fa)
+  [2, '21c0bd60'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
-  [7, '4647774e'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4647774e)
+  [7, '36638d40'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cf798f88)
-  [861, 'd67a417d'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher d67a417d)
+  [861, '8b90b4d4'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 35ef7571)
-  [48, 'e5afd39b'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e5afd39b)
+  [48, '2a9006a8'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher eeecdfaf)
-  [660, 'f1cc992f'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher f1cc992f)
+  [660, 'b224a880'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 36f58f17)
-  [874, '843f4b04'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 843f4b04)
+  [874, '1ad3ffa8'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2c14d15d)
-  [209, '0a01a5f4'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 0a01a5f4)
+  [209, 'e335d2f2'],
 ];
 /** Dieselbe Welt samt dem Paket der Wasserwelt (ihre Welt mit See, Insel, Pfahlhaus und Riff): 1, 660 und 209 (gerettet) */
 const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
-  [1, 'fd20a8b5'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
+  [1, '976416e5'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ae93ad73)
-  [660, 'e314d703'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e314d703)
+  [660, '12e70c78'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 089814e5)
-  [209, '9524593a'],
+  // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 9524593a)
+  [209, '12f2cbf4'],
 ];
 
 describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {

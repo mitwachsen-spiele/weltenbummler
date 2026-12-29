@@ -237,6 +237,13 @@ const KULISSE: Partial<Record<NonNullable<Cell['deco']>, string>> = {
   pyramidenplatte: 'goldene Platte: die Kamera dreht zum Eingang, die drei Katzen drehen die Köpfe her und blinzeln',
   pyramidentreppe: 'flache Stufen hinauf zur Tür: man steigt darüber, oben antwortet die Tür',
   katzensockel: 'Sockel einer Pharaonenkatze: sie schaut von der Platte aus her (nur Bild)',
+  // die festen Gruppen (#336 R2): nur zum Anschauen, sie rufen nicht (mitwachsen-sand-gruppen.test.ts)
+  akazie:
+    'Schirmakazie: Wegzeichen, Schatten für Oryx und Strauß, die dort ruhen; die Krone scheint über der Figur durch',
+  sandsaeule: 'umgefallene Säule mit eigener Hieroglyphe; daneben sitzt gern ein Klippschliefer',
+  saeulenkaktus: 'schlanker Säulenkaktus ohne Stacheln, zum Anschauen',
+  rundstein: 'runder Stein neben dem Wüstengras, zum Anschauen',
+  wuestengras: 'Wüstengras: man läuft hinein, es wiegt sich (nur Bild)',
 };
 
 describe('kein stummer Platz', () => {

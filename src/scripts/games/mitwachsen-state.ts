@@ -32,7 +32,7 @@ import { RAZE_KEYS, razePortals, type PlatformSide, type RazeEvent } from './mit
 import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
 import { sheltering } from './mitwachsen-weather';
 import { PENGUIN, atHome, makeWay, meadowSpots, shelterPlaces, windOk, type Home } from './mitwachsen-meadow';
-import { comesHome, homeward, ownSpot, walkHome } from './mitwachsen-arrive';
+import { comesHome, homeward, ownSpot, restAt, walkHome } from './mitwachsen-arrive';
 import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
 import { full, lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
@@ -45,7 +45,7 @@ import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwac
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
 import { dozingOf } from './mitwachsen-preload';
 import { listen } from './mitwachsen-listen';
-import { staysPut } from './mitwachsen-roost';
+import { restGoal, staysPut } from './mitwachsen-roost';
 import { cornered } from './mitwachsen-corner';
 
 export const SLEEP_LOCK = 30; // Takte nach dem Einschlafen, in denen Tasten nicht wecken (3 s)
@@ -525,6 +525,8 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
       continue;
     }
     if (staysPut(a, world.cell(a.x, a.y), s.late, arriving)) continue; // hängt am Sitzplatz, liegt am Abend im Farn
+    // ab und zu ruht es an seinem Ruheplatz oder geht hin (#336 R2: unter der Akazie, an der Säule)
+    if (restAt(s, world, a, restGoal(world, a, s, wet), (x, y) => mayWalk(s, world, a, false, x, y, ride))) continue;
     if (--a.rest > 0) continue;
     a.rest = arriving ? 3 : 8 + Math.floor(random(s) * 18);
     if (!arriving && random(s) < 0.3) {

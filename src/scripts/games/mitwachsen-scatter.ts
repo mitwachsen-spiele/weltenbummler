@@ -116,12 +116,12 @@ export function scatter(s: Scattered, world: World, random: () => number) {
 }
 
 /**
- * Plätze nah am Lieblingsort eines Tiers (`SCATTER[realm].haunt` Felder um seinen Wohnort, nur das erste seiner Art und
- * nur in Gegenden mit `haunt`; sonst keine)
+ * Plätze nah am Lieblingsort eines Tiers (`SCATTER[realm].haunt` Felder um seinen Wohnort, nur das erste seiner Art,
+ * oder um seinen Ruheplatz `World.rests` (#336 R2: die Gäste der Wüste), nur in Gegenden mit `haunt`; sonst keine)
  */
 function hauntSpots(world: World, a: Wild): Point[] {
   const radius = SCATTER[a.realm].haunt;
-  const home = isFirst(a.id) ? world.spawns.get(a.id) : undefined;
+  const home = isFirst(a.id) ? world.spawns.get(a.id) : world.rests?.get(a.id);
   if (radius === undefined || !home) return [];
   const spots = spotSet(world, a.realm);
   const near: Point[] = [];

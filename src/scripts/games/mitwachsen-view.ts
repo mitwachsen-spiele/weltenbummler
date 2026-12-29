@@ -276,6 +276,11 @@ export type View2D = {
    */
   ground(c: Cell, x: number, y: number, open: boolean, evening?: number, night?: number): Box | null;
   /**
+   * Flache Zeichen auf dem Boden eines Felds mit Kachel (Sand, Gras, Weg; Windrippeln, Tonpfanne und Kies der Wüste,
+   * #336 R2), sonst null: dünner als die Fußspuren, unter Kanten und Nebelrand
+   */
+  floor?(c: Cell, x: number, y: number): readonly Box[] | null;
+  /**
    * Wie weit die Lava dieser Welt gerade abgekühlt ist (0 … 1; Lava-Welt: Herdplatten-Nacht zur Bettzeit und nachts), je
    * Bild gefragt; fehlt es, glüht sie wie am Tag. Die Lava selbst zeichnet der Kern als Block (mitwachsen-glut-2d.ts)
    */

@@ -51,6 +51,41 @@ export function spawnsOf(
   return findSpawns(seed, region, spots, bed);
 }
 
+/**
+ * Gäste der festen Gruppen (#336 R2, `SAND.gruppen`): Unter jeder Schirmakazie wohnt ein weiteres Tier ihrer Art `gast`
+ * (Oryx oder Strauß, das zweite, dritte … der Art), neben der umgefallenen Säule ein weiterer Klippschliefer. Das Feld
+ * ist ihr Wohnort und ihr Ruheplatz (`World.rests`): Beim Verteilen bleiben sie nah daran, und ab und zu gehen sie hin
+ * und ruhen dort eine Weile (`restSpot` in mitwachsen-roost.ts), sonst laufen sie umher wie alle. Echte Tiere der Art
+ * (treffen, folgen, Leiste wie sonst), keine Dopplung. Nur auf einen Wohnplatz (`spots`); wohnt dort schon ein anderes
+ * Tier, tauschen die beiden. Liefert die Ruheplätze
+ */
+export function guestSpawns(
+  spawns: Map<string, Point>,
+  at: (u: number, v: number) => Point,
+  spots: readonly Point[],
+): Map<string, Point> {
+  const rests = new Map<string, Point>();
+  const ok = new Set(spots.map(([x, y]) => `${x},${y}`));
+  const next = new Map<SandSpeciesId, number>();
+  const { akazien, saeule } = SAND.gruppen;
+  const guests: [SandSpeciesId, Point][] = [
+    ...akazien.map((a): [SandSpeciesId, Point] => [a.gast, at(a.at[0] + a.shade[0], a.at[1] + a.shade[1])]),
+    ['klippschliefer', at(saeule.at[0] + saeule.gast[0], saeule.at[1] + saeule.gast[1])],
+  ];
+  for (const [species, p] of guests) {
+    const n = (next.get(species) ?? 1) + 1;
+    next.set(species, n);
+    const id = animalId('sand', species, n);
+    const was = spawns.get(id);
+    if (!was || !ok.has(`${p[0]},${p[1]}`)) continue;
+    const other = [...spawns].find(([o, q]) => o !== id && q[0] === p[0] && q[1] === p[1])?.[0];
+    if (other) spawns.set(other, was);
+    spawns.set(id, p);
+    rests.set(id, p);
+  }
+  return rests;
+}
+
 /** Das Feld unter `cells`, das `p` am nächsten liegt (bei Gleichstand das erste) */
 const nearest = (cells: readonly Point[], p: Point) =>
   cells.reduce<Point | undefined>((a, c) => (!a || d2(c, p) < d2(a, p) ? c : a), undefined);

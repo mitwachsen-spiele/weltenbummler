@@ -36,6 +36,10 @@
 // und der Sandsteinfelsen rund und geschichtet (mitwachsen-sand-look.ts).
 // Review D (#217, Vorschlag 8 „Kleine Dinge zwischen den Orten“): Echsen im freien Sand, die sich eingraben, wenn die
 // Figur nah kommt, und später wieder auftauchen (`bodies`, mitwachsen-sand-echse-look.ts), stumm.
+// #336 R2 (Rückmeldung vom 28.12.2026): Windrippeln, Tonpfanne und Kies als flache Zeichen auf dem Sand (`floor`,
+// mitwachsen-sand-boden.ts), die festen Gruppen (Schirmakazien, umgefallene Säule, Säulenkakteen, runde Steine; `decos`)
+// und das Wüstengras, das sich wiegt (`bodies`, mitwachsen-sand-gruppen-look.ts), Steppenläufer und Sandrose (`bodies`,
+// mitwachsen-sand-kleines-look.ts); alles stumm.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -62,6 +66,9 @@ import { DUSK, DUSK_LOW, SAND_STARS, sandNight, wetterBodies } from './mitwachse
 import { swellBoxes } from './mitwachsen-sand-duene-look';
 import { hufBox } from './mitwachsen-sand-pfad';
 import { echseBodies } from './mitwachsen-sand-echse-look';
+import { floorBoxes } from './mitwachsen-sand-boden';
+import { GRUPPEN_DECOS, grasBodies, gruppenDeco } from './mitwachsen-sand-gruppen-look';
+import { kleinesBodies } from './mitwachsen-sand-kleines-look';
 import {
   BUDDEL_DECOS,
   buddelBodies,
@@ -84,8 +91,10 @@ export const view: View2D = {
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
     ...Object.fromEntries(DUENEN_DECOS.map((d) => [d, duenenDeco])), // Dünenrutsche (Aufgabe 6)
     ...Object.fromEntries(BUDDEL_DECOS.map((d) => [d, buddelDeco])), // Buddelstellen (Aufgabe 11b): als Körper
+    ...Object.fromEntries(GRUPPEN_DECOS.map((d) => [d, gruppenDeco])), // feste Gruppen (#336 R2)
   },
   ground: (c, x, y) => hufBox(c, x, y), // ein Kamel-Huf auf dem hellen Pfad (#217 Review B)
+  floor: (c, x, y) => floorBoxes(c, x, y), // Windrippeln, Tonpfanne, Kies (#336 R2)
   swell: (world, c, x, y) => swellBoxes(world, c, x, y), // die weichen Dünen im Inneren (#217 Review B)
   foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
@@ -113,6 +122,8 @@ export const view: View2D = {
     ...katzenBodies(state, world, at, entranceOf(world)?.plate ?? NONE), // Köpfe der Pharaonenkatzen (Aufgabe 11c)
     ...wetterBodies(state, world, at), // Sandwind, Licht im Zelt (Aufgabe 12)
     ...echseBodies(state, world, at), // Echsen im freien Sand, die sich eingraben (#217 Review D)
+    ...grasBodies(state, world, at), // Wüstengras der festen Gruppen, wiegt sich beim Hineinlaufen (#336 R2)
+    ...kleinesBodies(state, world, at), // Steppenläufer im Sandwind, Sandrose zum Finden (#336 R2)
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,

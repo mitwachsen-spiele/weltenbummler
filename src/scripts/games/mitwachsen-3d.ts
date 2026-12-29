@@ -53,6 +53,7 @@ import {
 import { digFigure, kneeled } from '../../data/games/mitwachsen-dig-figure';
 import { carried, carryKey } from './mitwachsen-carry';
 import { Geo, atlas, snapToShadowTexel, type Tile, type V3 } from './mitwachsen-geo';
+import { inlay } from './mitwachsen-marks-3d';
 import { grown } from './mitwachsen-growth';
 import { isRing } from './mitwachsen-rim';
 import { RIM_COLORS, rimBlossoms } from './mitwachsen-rim-look';
@@ -79,7 +80,6 @@ import {
   shoulderOn,
   steerArrow,
   type Air,
-  type Ground,
   type InsideView3D,
   type View3D,
 } from './mitwachsen-view-3d';
@@ -183,16 +183,6 @@ const DUSK = new Color(DUSK_SKY); // Himmel der Lichtung in der Dämmerung (Tage
 const HEMI_SKY = DAY_LIGHT.sky; // Himmelslicht von oben
 
 type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[]; tops?: ThingTops };
-
-/**
- * Flacher Stein obenauf an der Stelle `Ground.inlay.rect` (Anteil eines Felds; Krustensaum der Lava-Welt: eine
- * Glutfuge); ohne `inlay` nichts
- */
-function inlay(g: Geo, own: Ground | null, x: number, y: number, h: number, top: Color, tile: Tile) {
-  if (!own?.inlay) return;
-  const [ix, iy, w, d] = own.inlay.rect;
-  g.box(x + ix, h, y + iy, w, 0.02, d, top, own.inlay.color, 'white', tile);
-}
 
 /**
  * Was die Hände der Figur tun (3D wie 2D): an einer Buddelstelle der Wüste kniet sie und buddelt, was sie trägt, kommt
