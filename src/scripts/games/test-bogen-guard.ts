@@ -54,6 +54,11 @@ import { seglerRoute } from './worlds/sand/mitwachsen-segler';
 import { BEDS as SEGLER_BEDS, holdOf as seglerHold, seglerTor } from './worlds/sand/mitwachsen-segler-tor';
 import { muschelbootRoute } from './worlds/wasser/mitwachsen-muschelboot';
 import { schnirkelRoute } from './worlds/pilze/mitwachsen-schnirkel';
+import {
+  BEDS as SCHNIRKEL_TOR_BEDS,
+  holdOf as schnirkelHold,
+  schnirkelTor,
+} from './worlds/pilze/mitwachsen-schnirkel-tor';
 import { BEDS as MUSCHEL_BEDS, holdOf as muschelHold, muschelTor } from './worlds/wasser/mitwachsen-muschelboot-tor';
 import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/mitwachsen-ballon';
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
@@ -660,6 +665,12 @@ export const JOURNEYS: Journey[] = [
     vehicle: vehicle('muschelboot'),
     routes: (w) => MUSCHEL_BEDS.map((bett) => muschelTor(w, bett, muschelbootRoute(w)?.stops.home)),
   },
+  // die Fahrt der Öffnung mit Schnirkel von allen acht Betten (#298 PZ11), mit Halt vor dem blauen Pilzhut am Pilztor
+  {
+    id: 'schnirkel-tor',
+    vehicle: vehicle('schnirkel'),
+    routes: (w) => SCHNIRKEL_TOR_BEDS.map((bett) => schnirkelTor(w, bett, schnirkelRoute(w)?.stops.home)),
+  },
   // Glitzi liegt an jedem Bett (`packs.wolken.bett`, jede Gegend): erster Flug von dort, als Begleiter von dort, auch
   // vom Wolkenbett, und gerade über die Felsen (`glides`, wie `drache.route`). Ohne die Gegend in einer Gegend (#234
   // P3, die Pyramide von innen): Ohne ihren Schalter hat sie kein eigenes Bett, und Tiere kommen nicht hinein (P5)
@@ -699,6 +710,11 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
   // das Muschelboot hält auf der Fahrt der Öffnung vor dem Muscheltor (#235 W10b), über sein `ease`
   'muschelboot-tor': (r) => {
     const at = muschelHold(r);
+    return at === undefined ? [] : [{ at, d: r.ease }];
+  },
+  // Schnirkel hält auf der Fahrt der Öffnung vor dem blauen Pilzhut am Pilztor (#298 PZ11), über ihr `ease`
+  'schnirkel-tor': (r) => {
+    const at = schnirkelHold(r);
     return at === undefined ? [] : [{ at, d: r.ease }];
   },
   dattelbahn: haltStops,

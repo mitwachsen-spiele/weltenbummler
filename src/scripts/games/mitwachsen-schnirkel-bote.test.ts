@@ -15,6 +15,8 @@ import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../..
 import { PILZ_LIVE, liveOn, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
 import { PILZE_MELODY } from '../../data/games/mitwachsen-stories';
+import { PILZE_BEINGS } from '../../data/games/mitwachsen-pilze';
+import { RIDES } from '../../data/games/mitwachsen-rides';
 import { GOLD } from '../../data/games/mitwachsen-portals';
 import {
   HUT_HALF,
@@ -32,7 +34,6 @@ import { ridden } from './mitwachsen-ride-save';
 import type { RideAt } from './mitwachsen-ride-view';
 import { boteBett, boteOf, dawnPilze, schnirkelWaits, withBote, withBoteBett } from './mitwachsen-schnirkel-save';
 import { waitsAtFoot } from './mitwachsen-foot';
-import { shaded } from './mitwachsen-gate-shade';
 import { plateMid } from './mitwachsen-plate';
 import { migrate, newWorld, progressFrom, withProgress, type SavedWorld } from './mitwachsen-save';
 import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
@@ -60,7 +61,7 @@ import { DRACHE, cushionOf } from './worlds/wolken/mitwachsen-drache';
 import { SCHNIRKEL, SCHNIRKEL_SPEC, schnirkelRoute } from './worlds/pilze/mitwachsen-schnirkel';
 import { schnirkel, torAsleep, torOn, torSight } from './worlds/pilze/mitwachsen-schnirkel-fahrt';
 import { SCHNIRKEL_ID, schnirkelBodies } from './worlds/pilze/mitwachsen-schnirkel-look';
-import { BEDS, holdOf, seatAt } from './worlds/pilze/mitwachsen-schnirkel-tor';
+import { BEDS, hidden, holdOf, seatAt } from './worlds/pilze/mitwachsen-schnirkel-tor';
 import { BOTE, MORNING, boteWanted, feelAt, morningAt } from './worlds/pilze/mitwachsen-schnirkel-bote';
 import {
   KIND_ID,
@@ -424,7 +425,7 @@ describe('Mit Schnirkel zum Pilztor: von jedem Bett bis ans Pilzbett', () => {
       expect(holdOf(r)).toBeDefined();
       const hold = holdSpot(s, w)!;
       const g = w.gates.get('pilze')!;
-      expect(shaded(g, [Math.round(hold.x), Math.round(hold.y)]), 'Halt im Bild').toBe(false);
+      expect(hidden(g, [Math.round(hold.x), Math.round(hold.y)]), 'Halt im Bild').toBe(false);
       let heldTicks = 0;
       let ajar = 0;
       let golden = false;
@@ -579,6 +580,18 @@ describe('Mit Schnirkel zum Pilztor: von jedem Bett bis ans Pilzbett', () => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
       expect(r! - Math.max(g!, b!), `${c} ist kein Rot`).toBeLessThan(90);
     }
+  });
+
+  it('ihr „blubb“ am Morgen ist ihr Ton (E5 → D5 hinab), kein Signal einer Fahrt und nicht das der kleinen Schnecke', () => {
+    const notes = MORNING_BLUBB.map((t) => t[0]);
+    expect(notes).toEqual(PILZE_BEINGS.schnirkel.tone.notes);
+    expect(notes).toEqual([659.25, 587.33]);
+    // als Folge in keinem Signal enthalten, auch nicht in ihrem eigenen C5 → D5 → E5
+    const within = (sig: readonly number[]) =>
+      sig.some((_, i) => notes.every((hz, k) => Math.abs((sig[i + k] ?? 0) - hz) < 0.01));
+    expect(within(SCHNIRKEL_SPEC.signal)).toBe(false);
+    expect(RIDES.filter((r) => within(r.signal)).map((r) => r.id)).toEqual([]);
+    expect(notes).not.toEqual(SMALL_BLUBB.map((t) => t[0]));
   });
 
   it('der Rand des Pilzhuts liegt ganz außerhalb der Platte, golden oder hell; die kleine Schnecke ist klein', () => {

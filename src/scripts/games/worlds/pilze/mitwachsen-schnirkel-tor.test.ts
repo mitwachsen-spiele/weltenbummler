@@ -10,7 +10,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { BED_ORDER } from '../../mitwachsen-bedside';
-import { shaded } from '../../mitwachsen-gate-shade';
 import { NEAR_BED } from '../../mitwachsen-ride-tor';
 import {
   BAHN_PACK,
@@ -32,7 +31,7 @@ import {
   worldOf,
 } from '../../test-worlds';
 import { SCHNIRKEL_SPEC, schnirkelRoute } from './mitwachsen-schnirkel';
-import { BEDS, footSeat, holdOf, schnirkelTor, seatAt, torRoad } from './mitwachsen-schnirkel-tor';
+import { BEDS, footSeat, hidden, holdOf, schnirkelTor, seatAt, torRoad } from './mitwachsen-schnirkel-tor';
 
 beforeAll(() => {
   tryLive('lava');
@@ -121,7 +120,7 @@ describe('Schnirkel: Wegsuche von jedem Bett (Fahrt der Öffnung, #298 PZ11)', (
         const at = r.path[hold]!;
         const through = r.path.findIndex(([x, y]) => w.cell(x, y).gate === 'pilze');
         expect(through, bett).toBeGreaterThan(hold);
-        expect(shaded(g, at), `${bett}: Halt im Bild, nicht hinter dem Pilztor`).toBe(false);
+        expect(hidden(g, at), `${bett}: Halt im Bild, nicht hinter dem Pilztor`).toBe(false);
         expect(w.cell(...at).plate).toBeUndefined();
         expect(w.realm(...at)).toBe('lichtung');
       }
@@ -149,5 +148,18 @@ describe('Schnirkel: Wegsuche von jedem Bett (Fahrt der Öffnung, #298 PZ11)', (
       expect(s).toBeGreaterThan(10);
       expect(s).toBeLessThan(90);
     }
+  });
+
+  it('hält nie hinter dem Torhaus: im Schatten wie das Muschelboot, bei Toren im Osten und Westen nur nördlich davon', () => {
+    // Tor im Süden (der Pilzwald liegt dort): der Schatten wie `shaded`
+    const south = { cells: [-2, -1, 0, 1, 2].map((u) => [u, 0] as Point), out: [0, 1] as Point };
+    expect(hidden(south, [0, -3])).toBe(true);
+    expect(hidden(south, [0, -7])).toBe(false);
+    // Tor im Westen: Die Felder neben der Tür sieht die Kamera aus Süden, die nördlich des Hauses nicht
+    const west = { cells: [-2, -1, 0, 1, 2].map((u) => [0, u] as Point), out: [-1, 0] as Point };
+    expect(hidden(west, [2, 2])).toBe(false);
+    expect(hidden(west, [2, 0])).toBe(false);
+    expect(hidden(west, [1, -3])).toBe(true);
+    expect(hidden(west, [4, -3])).toBe(false);
   });
 });

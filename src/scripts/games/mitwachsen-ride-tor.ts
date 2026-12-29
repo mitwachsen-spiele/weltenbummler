@@ -104,6 +104,13 @@ export type TorSpec = {
    * Weg dorthin am letzten Feld davor, das nicht darin liegt (`backOf`, höchstens `HOLD_BACK` Felder davor)
    */
   readonly avoid?: (g: GatePlace, p: Point) => boolean;
+  /**
+   * Nur mit `straight` (#298 PZ11 Review, Schnirkel: vor dem Pilztor liegen oft Teiche und Moosstufen, dann geht auf
+   * keiner Spur ein gerades Stück, und sie bog in den Halt und kroch hinein): Kriecht es auf jeder Spur in den Halt
+   * (`HOLD_CRAWL`), hält es zur Not bis zu so viele Felder früher auf seinem Weg, vor dem letzten Bogen (das kürzeste
+   * Stück, mit dem es nicht mehr kriecht; sonst das, mit dem es am wenigsten kriecht). Ohne: wie bisher
+   */
+  readonly back?: number;
 };
 
 /** Die Fahrt der Öffnung eines Fahrzeugs (`torOf`): alles je Welt und Bett gemerkt */
@@ -352,6 +359,29 @@ function build(m: Memo, world: World, bett: RegionId, halt: Point): RideRoute | 
       break;
     }
   }
+  return earlier({ m, world, g, halt, road, out, seat }, lanes, slow, best);
+}
+
+type Lane = { cells: Point[]; hold: number };
+/** Was die Fahrt der Öffnung von einem Bett ausmacht: Angabe, Welt, Tor, Halt, Weg, Weg hinaus, Platz am Bett */
+type Leg = { m: Memo; world: World; g: GatePlace; halt: Point; road: Road; out: Point[]; seat: Point };
+
+/**
+ * Mit `TorSpec.back`, wenn es auf jeder Spur in den Halt kriecht (`crawl` Bilder zu viel, `best` die beste Fahrt
+ * bisher): der Halt bis zu `back` Felder früher auf dem Weg, das kürzeste Stück zuerst; die erste Fahrt, die nicht mehr
+ * kriecht, sonst die, die am wenigsten kriecht (keine kriecht weniger: `best`)
+ */
+function earlier(c: Leg, lanes: readonly Lane[], crawl: number, usual: RideRoute | null): RideRoute | null {
+  const { m, world, g, halt, road, out, seat } = c;
+  let [best, slow] = [usual, crawl];
+  for (let shift = 1; shift <= (m.back ?? 0) && slow > 0; shift++)
+    for (const lane of lanes) {
+      const stub = m.ground.stubsOf(world, seat, out[0] ?? lane.cells[0]!, road)[0];
+      const r = stub && viaStub(m, world, g, halt, road, lane, out, stub, shift);
+      const over = r ? Math.max(0, crawlOf(m, r) - HOLD_CRAWL) : Infinity;
+      if (r && over < slow) [best, slow] = [r, over];
+      if (slow === 0) break;
+    }
   return best;
 }
 
@@ -417,6 +447,7 @@ function viaStub(
   lane: { cells: Point[]; hold: number },
   out: Point[],
   stub: Point[],
+  shift = 0,
 ): RideRoute | null {
   const straight = lane.cells;
   const [a, b] = [straight[0]!, straight.at(-1)!];
@@ -445,7 +476,11 @@ function viaStub(
   const grid = [...stub, ...first.slice(1), ...straight.slice(1), ...second.slice(1)];
   if (new Set(grid.map((p) => key(...p))).size !== grid.length) return null; // es kreuzt seinen eigenen Weg nie
   // Index des Halts in `grid`; mit `TorSpec.avoid` zur Not ein Stück davor (`backOf`)
-  const at = backOf(m, world, g, grid, stub.length - 1 + first.length - 1 + lane.hold, stub.length);
+  const usual = backOf(m, world, g, grid, stub.length - 1 + first.length - 1 + lane.hold, stub.length);
+  // mit `shift` (`TorSpec.back`) so viele Felder früher, noch in derselben Gegend, auf keiner Torplatte, nicht am Bett
+  const at = usual - shift;
+  const [p0, p1] = [grid[usual]!, grid[at]];
+  if (!p1 || at <= stub.length || world.realm(...p1) !== world.realm(...p0) || world.cell(...p1).plate) return null;
   // der Halt: das Feld der Spur in der Reihe `HOLD_ROW`, auf dem Bogen. Zuerst frei geglättet (die Spur ist gerade, so
   // bleibt der Bogen dort weit); liegt der Halt dann nicht auf ihm, schmal um den Halt (`pin`)
   const holdCell = grid[at]!;

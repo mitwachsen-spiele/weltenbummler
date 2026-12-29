@@ -23,11 +23,10 @@ import { keyOf } from '../../../../data/games/mitwachsen';
 import type { Dir } from '../../../../lib/games/front';
 import { HEAVE_END, type Heave } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
+import { ajarOf, atHoldOf } from '../../mitwachsen-ride-tor-vehicle';
 import type { MoveCmd, Rider } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
-import { MUSCHELBOOT } from './mitwachsen-muschelboot';
 import { muschelboot } from './mitwachsen-muschelboot-fahrt';
-import { holdOf } from './mitwachsen-muschelboot-tor';
 import { GATE, OTTER } from './mitwachsen-otter';
 import { STONES } from './mitwachsen-wellen-platz';
 
@@ -43,13 +42,7 @@ export const OPEN = 35;
 export const ALL_LIT = (1 << STONES) - 1;
 
 /** Hält das Muschelboot auf der Fahrt der Öffnung vor dem Muscheltor (am Halt unterwegs)? */
-export function atHold(s: Pick<Rider, 'ride' | 'packs' | 'openGates'>, world: World): boolean {
-  const ride = s.ride;
-  if (ride?.id !== MUSCHELBOOT || ride.stopover !== 'ahead') return false;
-  const r = muschelboot.route(world, s);
-  const hold = r && holdOf(r);
-  return hold !== undefined && ride.pos >= hold - 1e-6;
-}
+export const atHold: (s: Pick<Rider, 'ride' | 'packs' | 'openGates'>, world: World) => boolean = atHoldOf(muschelboot);
 
 /** Leuchtet der Stein `i`? */
 export const isLit = (h: Pick<Heave, 'lit'>, i: number) => !!((h.lit ?? 0) & (1 << i));
@@ -153,14 +146,7 @@ export function ritualMeet(s: Heralded, _world: World, cmd: MoveCmd, events: Eve
  * `OPEN` Takten gleichmäßig bis 1 (die gebaute Öffnung: Die Wasserwand sinkt ins Becken, Planken legen sich darüber);
  * bei reduzierter Bewegung springt es beim Öffnen. Ohne Ritual null
  */
-export function wasserAjar(s: { tick: number; heave?: Heave }, reduced: boolean): readonly ['wasser', number] | null {
-  const p = phaseOf(s);
-  if (!p) return null;
-  if (p.open === undefined) return [GATE, 0];
-  if (p.open >= 0) return [GATE, 1];
-  if (reduced) return [GATE, 0];
-  return [GATE, Math.max(0, Math.min(1, 1 + p.open / OPEN))];
-}
+export const wasserAjar = ajarOf(GATE, OPEN, phaseOf);
 
 /** Das Ritual für `step` (`WorldRules.ritual`) */
 export const RITUAL: HeraldRules = { step: ritualStep, meet: ritualMeet };

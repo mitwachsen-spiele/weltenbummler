@@ -297,7 +297,8 @@ export const NACHTSCHNECKE: readonly Part[] = scaled(
 export const RITUAL_COLORS = {
   spore: ['#efe6ff', '#fbf7ff'], // Sporen: hell, fast weiß mit einem Hauch Lila
   sporeRim: ['#d9c8f6', '#e8dcfb'],
-  light: ['#f6c2db', '#fde6f1'], // Licht der Fühler: die helle Windung des Hauses
+  light: ['#f59ad0', '#ffe3f3'], // Licht der Fühler: die Windung des Hauses, kräftiger, damit es auf dem lila Weg leuchtet
+  lightCore: ['#fff4fb', '#ffffff'], // sein heller Kern
   rim: ['#b9d0ff', '#dfe9ff'], // der Rand des Pilzhuts leuchtet hell, wenn das Kind darauf tritt
 } as const;
 
@@ -314,10 +315,17 @@ export const sporeParts = (size: number): Part[] => {
   );
 };
 
-/** Ein Lichtpunkt, der aus Schnirkels Fühlern zu den Ranken läuft (rosa wie die Windung, leuchtet aus sich) */
-export const FUEHLER_LICHT: readonly Part[] = dress([[-0.06, -0.06, 0, 0.12, 0.12, 0.12, ...RITUAL_COLORS.light]], {
-  [RITUAL_COLORS.light[0]]: { halo: true },
-});
+/**
+ * Ein Lichtpunkt, der aus Schnirkels Fühlern zu den Ranken läuft (rosa wie die Windung, leuchtet aus sich): ein rosa
+ * Würfel mit hellem Kern, groß genug, dass man ihn aus der Spielkamera in 2D und 3D sieht (PZ11 Review: vorher 0,12)
+ */
+export const FUEHLER_LICHT: readonly Part[] = dress(
+  [
+    [-0.13, -0.13, 0, 0.26, 0.26, 0.26, ...RITUAL_COLORS.light],
+    [-0.07, -0.07, 0.26, 0.14, 0.14, 0.06, ...RITUAL_COLORS.lightCore],
+  ],
+  { [RITUAL_COLORS.light[0]]: { halo: true }, [RITUAL_COLORS.lightCore[0]]: { halo: true } },
+);
 
 /**
  * Ein Ring flach um den blauen Pilzhut (die Torplatte: 3 Felder längs der Torfront, 1 Feld tief), aus vier Leisten ganz

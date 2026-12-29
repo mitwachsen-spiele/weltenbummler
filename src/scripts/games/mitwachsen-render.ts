@@ -1037,7 +1037,13 @@ export class Renderer {
     switch (c.deco) {
       case 'biggate': // Torhaus: Tür (je nach Öffnung), Türme, Torbogen; führt der Pinguin hierher, sein Umriss
       case 'gatetower':
-        this.flat(() => bigGate(ctx, P, world, c, x, y, h, sc.gates, this.guest, this.fine)); // Tür und Beschläge fein
+        this.flat(() => {
+          bigGate(ctx, P, world, c, x, y, h, sc.gates, this.guest, this.fine); // Tür und Beschläge fein
+          // mehr an der Tür aus dem Paket der Welt dahinter (Pilzwald: die Ranken über dem Durchgang)
+          const g = c.deco === 'biggate' && c.gate ? world.gates.get(c.gate) : undefined;
+          const more = g && this.views.get(g.id)?.gate?.(g, x, y, h, sc.gates.get(g.id) ?? 0);
+          for (const b of more ?? []) drawBox(ctx, P, b);
+        });
         break;
       case 'portal':
       case 'portalrim':

@@ -9,7 +9,7 @@
 // leuchtet hell, der Hut federt, Sporen steigen langsam auf wie Seifenblasen. Licht läuft aus Schnirkels Fühlern zu den
 // Ranken; berührt es sie, rollen sie sich auf (die gebaute Öffnung des Pilztors, `pilzAjar`), und das Kind hüpft zurück.
 // Töne (Pentatonik, leise, nie im Takt): beim Aufwachen einmal das „blubb“ der kleinen Schnecke, morgens einmal
-// Schnirkels „blubb“ C5 → E5, je Tritt auf den Hut das „pomf“ der Torplatte des Pilzwalds (`plateTones`), offen die
+// Schnirkels „blubb“ E5 → D5 hinab (ihr Ton `PILZE_BEINGS.schnirkel.tone`, anders als jedes Signal einer Fahrt), je Tritt auf den Hut das „pomf“ der Torplatte des Pilzwalds (`plateTones`), offen die
 // Melodie der Tor-Geschichte; sonst still (auch das Berühren der Ranken). Was dem Pilztor fehlt (`lacks`, „Noch nicht“ an
 // der Torplatte): die erste noch nicht getroffene Art, sonst der helle Umriss einer Schnecke. Kein Rot, Gold nur am Rand
 // des Pilzhuts (und am Saum des Blatts).
@@ -27,6 +27,7 @@ import {
   type SpeciesId,
 } from '../../../../data/games/mitwachsen';
 import { PILZE_MELODY } from '../../../../data/games/mitwachsen-stories';
+import { PILZE_BEINGS } from '../../../../data/games/mitwachsen-pilze';
 import {
   FUEHLER_LICHT,
   NACHTSCHNECKE,
@@ -256,11 +257,14 @@ export const SMALL_BLUBB: readonly Scored[] = [
   [C5, 0.1, 'sine', 0.018, 1, 0],
   [E5, 0.12, 'sine', 0.016, 1, 0.09],
 ];
-/** Schnirkel morgens: einmal „blubb“ C5 → E5, weich (ihr Signal) */
-export const MORNING_BLUBB: readonly Scored[] = [
-  [C5, 0.16, 'sine', 0.028, 1, 0],
-  [E5, 0.22, 'sine', 0.026, 1, 0.14],
-];
+/**
+ * Schnirkel morgens: einmal ihr „blubb“ E5 → D5 hinab, weich (ihr Ton aus `PILZE_BEINGS`). Nicht ihr Signal C5 → D5 → E5
+ * und kein anderes Signal einer Fahrt (C5 → E5 ist eins): Es sagt „Schnirkel wartet“, nicht „es geht los“
+ */
+export const MORNING_BLUBB: readonly Scored[] = (() => {
+  const { notes, len, gap } = PILZE_BEINGS.schnirkel.tone;
+  return notes.map((hz, i): Scored => [hz, len + 0.06, 'sine', i ? 0.026 : 0.028, 1, i * (len + gap)]);
+})();
 /** Offen: die Melodie der Tor-Geschichte (`PILZE_MELODY`), Glitzi spielt sie leise */
 export const PILZ_SONG: readonly Scored[] = (() => {
   let at = 0;

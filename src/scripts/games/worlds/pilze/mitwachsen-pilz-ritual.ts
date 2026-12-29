@@ -21,12 +21,11 @@
 import { keyOf } from '../../../../data/games/mitwachsen';
 import { HEAVE_END, type Heave } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
+import { ajarOf, atHoldOf } from '../../mitwachsen-ride-tor-vehicle';
 import type { MoveCmd, Rider } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
-import { SCHNIRKEL } from './mitwachsen-schnirkel';
 import { BOTE, GATE } from './mitwachsen-schnirkel-bote';
 import { schnirkel } from './mitwachsen-schnirkel-fahrt';
-import { holdOf } from './mitwachsen-schnirkel-tor';
 
 /** Ab so vielen Takten nach dem Halt kann das Kind auf den Hut treten (Schnirkel ist zur Ruhe gekommen) */
 export const STEP_FROM = 16;
@@ -40,13 +39,7 @@ export const FEEL = 14;
 export const OPEN = 35;
 
 /** Hält Schnirkel auf der Fahrt der Öffnung vor dem Pilztor (am Halt unterwegs)? */
-export function atHold(s: Pick<Rider, 'ride' | 'packs' | 'openGates'>, world: World): boolean {
-  const ride = s.ride;
-  if (ride?.id !== SCHNIRKEL || ride.stopover !== 'ahead') return false;
-  const r = schnirkel.route(world, s);
-  const hold = r && holdOf(r);
-  return hold !== undefined && ride.pos >= hold - 1e-6;
-}
+export const atHold: (s: Pick<Rider, 'ride' | 'packs' | 'openGates'>, world: World) => boolean = atHoldOf(schnirkel);
 
 /**
  * Wie weit das Ritual ist: vor dem ersten Tritt Takte seit dem Halt (`t`), danach `open` Takte seit dem Öffnen (negativ:
@@ -126,14 +119,7 @@ export function ritualMeet(s: Heralded, _world: World, _cmd: MoveCmd, events: Ev
  * dann in `OPEN` Takten gleichmäßig bis 1 (die gebaute Öffnung: Licht läuft die Ranken entlang, sie rollen sich ein);
  * bei reduzierter Bewegung springt es beim Öffnen. Ohne Ritual null
  */
-export function pilzAjar(s: { tick: number; heave?: Heave }, reduced: boolean): readonly ['pilze', number] | null {
-  const p = phaseOf(s);
-  if (!p) return null;
-  if (p.open === undefined) return [GATE, 0];
-  if (p.open >= 0) return [GATE, 1];
-  if (reduced) return [GATE, 0];
-  return [GATE, Math.max(0, Math.min(1, 1 + p.open / OPEN))];
-}
+export const pilzAjar = ajarOf(GATE, OPEN, phaseOf);
 
 /** Das Ritual für `step` (`WorldRules.ritual`) */
 export const RITUAL: HeraldRules = { step: ritualStep, meet: ritualMeet };

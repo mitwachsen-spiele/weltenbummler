@@ -20,12 +20,9 @@
 
 import { animalId, keyInPlay } from '../../../../data/games/mitwachsen';
 import { OPENING, allMet } from '../../mitwachsen-guide';
-import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
-import { FLOWN } from '../../mitwachsen-foot';
-import { heraldNights } from '../../mitwachsen-herald-save';
-import { OTTER_GATE, OTTER_SAVE, otterBett, otterOf, withOtter, type Otter } from '../../mitwachsen-otter-save';
-import type { State } from '../../mitwachsen-state';
-import type { World } from '../../mitwachsen-world';
+import type { HeraldRules, Heralded } from '../../mitwachsen-herald';
+import { heraldMorning, type Morning } from '../../mitwachsen-herald-morning';
+import { OTTER_GATE, OTTER_SAVE } from '../../mitwachsen-otter-save';
 import { MUSCHELBOOT } from './mitwachsen-muschelboot';
 import { BEDS, seatAt } from './mitwachsen-muschelboot-tor';
 import { torOn } from './mitwachsen-muschelboot-fahrt';
@@ -52,11 +49,24 @@ export const ROLL_FROM = 4;
 export const otterWanted = (s: Pick<Heralded, 'openGates' | 'met'> & Partial<Pick<Heralded, 'garden'>>): boolean =>
   !s.openGates.includes(GATE) && keyInPlay(GATE, s.openGates) && allMet(s, OPENING.wasser);
 
-type Morning = Pick<Heralded, 'packs' | 'openGates' | 'sleeping'> & {
-  wokeAt?: number; // Takt des Aufwachens (`State.wokeAt`)
-  ride?: Heralded['ride'];
-  alighted?: { id: string; at: number }; // zuletzt ausgestiegen (`State.alighted`)
-};
+/**
+ * Ihr Morgen und ihre Nächte (`heraldMorning` im gemeinsamen Modul mitwachsen-herald-morning.ts): beim Einschlafen
+ * fällig werden bzw. das neue Bett merken, beim Aufwachen einmal das Rauschen der Muschel auf der Decke (`rush`, gespeichert
+ * `rauschte`: nie wieder), morgens einmal pfeifen zum Takt `MORNING.whistle` (`call`, wo das Kind sie sieht), am Abend
+ * einschlafen, nach dem Laden mit offenem Tor `offen`. Solange das Ritual läuft, regelt es sie (mitwachsen-wasser-ritual.ts)
+ */
+const MORNING_OF = heraldMorning({
+  save: OTTER_SAVE,
+  id: OTTER,
+  gate: GATE,
+  ride: MUSCHELBOOT,
+  beds: BEDS,
+  seatAt,
+  wanted: otterWanted,
+  on: torOn,
+  bedFx: { what: 'rush', done: (o) => !!o.rauschte, mark: (o) => ({ ...o, rauschte: true as const }) },
+  callAt: MORNING.whistle,
+});
 
 /**
  * Wann der Morgen der Öffnung begann (Takt), solange das Ereignis gilt und das Kind wach ist: beim Aufwachen
@@ -65,12 +75,7 @@ type Morning = Pick<Heralded, 'packs' | 'openGates' | 'sleeping'> & {
  * auch mitten im Heraufrollen: Das Boot steht dann an seinem Platz, die Otter sitzen zur Seite gerückt darin, es pfeift
  * keiner mehr
  */
-export function morningAt(s: Morning): number | undefined {
-  if (s.sleeping || s.ride?.id === MUSCHELBOOT || !torOn(s) || otterOf(s.packs)?.schlaeft) return undefined;
-  if (s.openGates.includes(GATE)) return undefined;
-  if (otterBett(s.packs) !== FLOWN) return s.wokeAt;
-  return s.alighted?.id === 'wolken' ? s.alighted.at : undefined;
-}
+export const morningAt: (s: Morning) => number | undefined = MORNING_OF.morningAt;
 
 /**
  * Wie weit das Boot am Morgen der Öffnung noch vor seinem Platz am Bett ist (Felder seiner Strecke, 0: steht dort):
@@ -83,71 +88,8 @@ export function rollAt(s: Morning & { tick: number }, frac = 0): number {
   return ROLL_FROM * (1 - q * q * (3 - 2 * q));
 }
 
-/**
- * Nach jedem Befehl (`HeraldRules.step`): beim Einschlafen fällig werden bzw. das neue Bett merken, beim Aufwachen
- * einmal das Rauschen der Muschel, morgens einmal pfeifen, wo das Kind sie sieht, am Abend einschlafen, nach dem Laden
- * mit offenem Tor `offen`. Solange das Ritual läuft, regelt es sie (mitwachsen-wasser-ritual.ts)
- */
-export function otterStep(s: Heralded, world: World, cmd: 'move' | 'action' | 'tick', events: Events) {
-  if (s.heave?.gate === GATE || !keyInPlay(GATE, s.openGates)) return;
-  if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, events);
-  const saved = otterOf(s.packs);
-  if (!saved || saved.stage === 'offen') return;
-  if (s.openGates.includes(GATE)) {
-    // das Tor ist offen, das Kind sitzt nicht (mehr) im Boot: geladen mitten in der Fahrt hinein. Wie nach der Ankunft
-    // (`muschelboot.landed`): Die Otter wohnen am Strand, das Boot steht an seinem Halt am Pfahlhaus
-    if (s.ride?.id !== MUSCHELBOOT) {
-      s.packs = withOtter(s.packs, { stage: 'offen', ...(saved.rauschte && { rauschte: true as const }) });
-      const d = s as Heralded & Pick<State, 'docked'>; // `step` gibt den ganzen Zustand
-      d.docked = { ...d.docked, [MUSCHELBOOT]: 'home' };
-    }
-    return;
-  }
-  if (s.sleeping) return; // nachts nur die Muschel auf der Decke (Bild)
-  if (events.some((e) => e.type === 'wake')) rush(s, world, saved, events);
-  const bett = otterBett(s.packs);
-  const seat = bett && seatAt(world, bett);
-  if (!bett || !seat) return;
-  const now = otterOf(s.packs) ?? saved;
-  if (cmd === 'tick' && !now.schlaeft && whistles(s, world, seat))
-    events.push({ type: 'herald', what: 'call', id: OTTER, x: seat[0], y: seat[1] }); // morgens: ein sanfter Pfiff
-  evening(s, now, seat, events);
-}
-
-/**
- * Beim Aufwachen in dem Bett, auf dessen Decke die Muschel liegt: Sie rauscht einmal leise wie das Meer (die Taste, die
- * weckt, tippt sie an), gleich gespeichert, nie wieder
- */
-function rush(s: Heralded, world: World, saved: Otter, events: Events) {
-  const bett = otterBett(s.packs);
-  if (saved.rauschte || !bett || world.realm(s.player.x, s.player.y) !== bett) return;
-  s.packs = withOtter(s.packs, { ...saved, rauschte: true });
-  const [x, y] = world.homes[bett]?.bed ?? [s.player.x, s.player.y];
-  events.push({ type: 'herald', what: 'rush', id: OTTER, x, y, persist: true });
-}
-
-/**
- * Pfeifen sie jetzt einmal? Nur am Morgen der Öffnung zu seinem Takt `MORNING.whistle` und wo das Kind sie sieht: in der
- * Welt ihres Platzes (am Wolkenbett steht das Boot auf der Lichtung am Fuß der Treppe)
- */
-function whistles(s: Heralded, world: World, seat: readonly [number, number]): boolean {
-  const at = morningAt(s);
-  if (at === undefined || s.tick - at !== MORNING.whistle) return false;
-  return world.realm(s.player.x, s.player.y) === world.realm(seat[0], seat[1]);
-}
-
-/**
- * Abend (`evening`: rollen sich im Boot zusammen, gleich gespeichert) und Einschlafen (`sleepIn`: fällig werden bzw. das
- * neue Bett merken) wie bei jedem Boten mit Fahrzeug am Bett (`heraldNights` in mitwachsen-herald-save.ts)
- */
-const { evening, sleepIn } = heraldNights({
-  save: OTTER_SAVE,
-  id: OTTER,
-  gate: GATE,
-  beds: BEDS,
-  seatAt,
-  wanted: otterWanted,
-});
+/** Nach jedem Befehl (`HeraldRules.step`, `heraldMorning`) */
+export const otterStep = MORNING_OF.step;
 
 /** Die Regeln der Otter für `step` (`WorldRules.herald`); sie sind keine Wesen, in sie läuft niemand */
-export const OTTER_RULES: HeraldRules = { step: otterStep, meet: () => false };
+export const OTTER_RULES: HeraldRules = MORNING_OF.rules;
