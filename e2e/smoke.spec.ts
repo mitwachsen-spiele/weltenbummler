@@ -5036,7 +5036,12 @@ test('Spiel: Licht neben der Figur drinnen so hell wie voraus (Ecke mitnehmen)',
       return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within?.pool);
     })
     .toBe(true);
-  await render(page, 80); // Körper, Kamera und Licht sind angekommen
+  // Körper, Kamera und Licht kommen an: die Bilder dahin nur rechnen, nicht zeichnen (in der Pipeline 80–150 ms je
+  // gezeichnetem Bild, 80 davon sprengten die Frist), dann ein Bild zeichnen für die Probe
+  await drawEvery(page, 1e9);
+  await render(page, 80);
+  await drawEvery(page, 1);
+  await render(page);
   const STEP: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
   const BACK: Record<string, string> = { n: 's', s: 'n', e: 'w', w: 'e' };
   const o = STEP[BACK[c.to]!]!;
