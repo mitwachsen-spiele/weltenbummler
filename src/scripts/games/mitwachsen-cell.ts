@@ -234,6 +234,7 @@ export type Deco =
   // Hutrutsche (#298 PZ8, worlds/pilze/mitwachsen-hutrutsche.ts; zeichnet nur das Paket des Pilzwalds)
   | 'hutrutsche' // Rinne der Hutrutsche vom Hut des Weltenpilzes ins Moospolster (`note`: Stelle längs der Bahn ab 1; über der Rampe eine Brücke, das Feld bleibt begehbare Rampe; sonst fest auf einem Moosrücken)
   | 'moospolster' // weiches Moospolster am Fuß der Hutrutsche (begehbar, Landeplatz und ringsum)
+  | 'karussell' // Pilzkarussell im Tanzkreis (#298 PZ9, worlds/pilze/mitwachsen-karussell.ts; fest; `note` 0: der Stiel in der Mitte, 1: ein Feld des Rings unter dem Hut; zeichnet nur das Paket des Pilzwalds als Körper, die sich drehen)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

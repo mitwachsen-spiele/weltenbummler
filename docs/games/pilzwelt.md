@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche) und PZ10 (Schnirkel und Blattwägelchen) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell) und PZ10 (Schnirkel und Blattwägelchen) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -39,7 +39,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ6 | Tiere (**gebaut**, unten) | 8 × 4 mit Tönen, Begrüßung, Lieblingsorten, Prüfung auf Dopplung | PZ1 |
 | PZ7 | Orte, die antworten (**gebaut**, unten) | Hüpfhüte, Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur, Pilze sprießen | PZ3, PZ6 |
 | PZ8 | Hutrutsche (**gebaut**, unten) | vom Weltenpilz ins Moospolster | PZ5 |
-| PZ9 | Pilzkarussell | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
+| PZ9 | Pilzkarussell (**gebaut**, unten) | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
 | PZ10 | Schnirkel und Blattwägelchen (**gebaut**, unten) | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
 | PZ11 | Öffnen | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
 | PZ12 | Tag, Abend, Nacht | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
@@ -581,7 +581,7 @@ Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel
 ### Offen
 
 - Mit Jonas ausprobieren, ob er die Hüpfhüte und den Krötenstein findet und ob der Sprung zu klein ist.
-- ~~Glitzerspur an Schnirkels echte Linie anpassen (PZ10)~~: erledigt, die Spur liegt seit PZ10 auf ihrer Strecke (`spurOf`). Tau auf den Hüten, Glimmen der Orte am Abend (PZ12). Das Karussell im Tanzkreis (PZ9).
+- ~~Glitzerspur an Schnirkels echte Linie anpassen (PZ10)~~: erledigt, die Spur liegt seit PZ10 auf ihrer Strecke (`spurOf`). Tau auf den Hüten, Glimmen der Orte am Abend (PZ12). ~~Das Karussell im Tanzkreis (PZ9)~~: gebaut, Abschnitt „PZ9“.
 
 ### Tests
 
@@ -640,6 +640,63 @@ Welt-Paket Pilze 74,3 KB (PZ7: 41,6 KB) über der Grenze 45,8 KB, nach der Regel
 ### Tests
 
 `worlds/pilze/mitwachsen-hutrutsche.test.ts` (Eintrag, Lage je Seed mit Brücke und Luft, Moosrücken und Moospolster, begehbar ringsum, Bogen, Strecke und Form, fahren mit Druck, vom Bett aus, unter der Brücke, kein Einsteigen von der Rampe, Antippen, unten still, Glitzi, Bild für Bild, reduzierte Bewegung, 2D und 3D gleich, kein Gold außer am Rand, kein Rot, das „pluff“ als einziger Ton), `mitwachsen-ride-pillion.test.ts` (Glitzi vorn im Blatt), der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ (`mitwachsen-bogen-guard.test.ts` mit dem Pilzwald, `test-bogen-guard.ts`), angepasst `mitwachsen-pilze.test.ts` (Bahn nicht im Abgleich mit dem Grundriss, Kartenfarben), `mitwachsen-weltenpilz.test.ts` (Brücke über der Rampe, Polster am Haken), `mitwachsen-pilze-orte.test.ts` (Körper), `mitwachsen-pilze-tiere.test.ts` (Ziele) und die Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`.
+
+## PZ9: Pilzkarussell (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze`. Konzept („Die Rundfahrt: das Pilzkarussell“): „Ein großer, flacher Pilz, dessen Hut sich langsam dreht. Darauf sitzen kleine Pilzsitze. Jonas läuft hinein und sitzt. Mit einer Runde in etwa 20 Sekunden ist es sehr ruhig. Aussteigen per Tippen, wie überall. Glitzi sitzt oben auf der Spitze. […] keine Strecke, keine Spur, kein neuer Weg durch die Welt. Neu ist nur ‚drehen am Ort‘ als Fahrart, mit Glätte-Test wie alle Fahrten.“
+
+### Gebaut
+
+- **Fahrart „drehen am Ort“** (`src/scripts/games/mitwachsen-ride-spin.ts`, für alle Pakete; `RideRoute.spin`): Für die Fahr-Engine ist das Karussell eine Rundfahrt (`loop`) mit einem Halt. Der Sitz des Kinds läuft auf einem Kreis mit Halbmesser 1,05 um den Stiel (`spinLaid`: genau ein Kreis aus `roundPath`, vier Viertelkreise um ein Quadrat, auf dem gemeinsamen Bogen-Modul), die Felder darunter sind die acht Felder rings um den Stiel; nach einer Runde ist er wieder am Halt. Das Bild dreht das ganze Karussell so weit, wie der Sitz auf seinem Kreis gekommen ist (`spinSeat`, `spinPoint`, `spinTurn`). Tempo, sanftes An- und Ankommen, Aussteigen per Antippen und Tiere macht die Fahr-Engine wie bei jeder Rundfahrt, ohne neue Regel.
+- **Lage** (`PILZE.karussell`, gesetzt beim Bau in `worlds/pilze/mitwachsen-karussell-place.ts`): mitten im Tanzkreis (4, 27), im Kreis der acht Glockenpilze (Halbmesser 3). Stiel und Ring fest (`karussell`, `note` 0 und 1): Niemand geht über den Hut, kein Tier läuft darauf. Der Halt liegt im Süden zum Ringweg hin (4, 26), dort kommt man in den Tanzkreis. Nur auf freiem Moos; der Tanzkreis ist ein Platz des Grundrisses, dort wächst ohnehin nichts.
+- **Fahren** (`karussell` in `worlds/pilze/mitwachsen-karussell.ts`, `RIDES` `'karussell'`: `loop`, `always`, `perch`, `pace` 0,044): Wer am Halt oder gleich daneben auf den Hut läuft (der Halt und seine beiden Nachbarn im Ring sind zum Einsteigen da, `RideRoute.cars`) oder ihn antippt, setzt sich auf den Sitz am Halt; von den anderen Seiten ist der Hut fest wie eine Wand (sanftes Anstoßen wie an jeder Wand); Glitzi setzt sich oben auf die Spitze. Eine Runde, sanft an und gleichmäßig in den Halt, danach steigt das Kind vor dem Halt ab (`PILZE.karussell.exit`). Die erste Fahrt wird gemerkt; bis dahin lockt Glitzi zum Sitz am Halt (`haltSight`), und der hat einen goldenen Ring.
+- **Aussteigen per Antippen:** wie bei jeder Rundfahrt: Antippen unterwegs, das Karussell dreht sanft aus, das Kind steigt neben dem Sitz auf freies Moos ab, das Karussell dreht leer zurück an den Halt.
+- **Bild** (`worlds/pilze/mitwachsen-karussell-look.ts`, Modell `src/data/games/worlds/pilze/mitwachsen-karussell-model.ts`): ein großer, flacher, runder Hut im Orange der Hüte am Tanzkreis (Rand dunkler, Kuppe heller) auf einem kurzen, dicken Stiel; in der Mitte ein schlanker Mast mit einem kleinen orangen Hut als Spitze. Darauf vier Pilzsitze (kleine Hüte in Blau und Rot auf hellen Stielchen) und acht cremeweiße Tupfen. Sitze, Tupfen und Spitze sind Körper, die sich starr um den Stiel drehen; der runde Hut liegt still, in drei Streifen je Reihe seiner Felder (`hutStrip`), damit in 2D Sitze und Figur auf seinem hinteren Teil nicht vom vorderen verdeckt werden. 2D und 3D dieselben Körper. Bei reduzierter Bewegung dreht es in festen Bildern (ein Achtel). Karte: orange (`PILZE_MAP.karussell`).
+
+### Töne
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Anfahren | ganz leise Spieluhr E5 → G5 → C6 (Dreieck, höchstens 0,02 laut) | einmal je Fahrt |
+| Ankommen am Halt | ein leises G5 | einmal je Fahrt |
+| Einsteigen, Drehen, Aussteigen (auch per Antippen) | keiner (Einsteigen mit Hüpfer und Herz) | |
+
+Nichts klingt im Takt der Runde.
+
+### Gemessen
+
+**Dauer einer Runde:** 20,2 s (go bis Ankunft) in allen Seeds der Stichprobe (Konzept „etwa 20 Sekunden“). Mit `pace` 0,033 (Kreis 6,6 Felder in 20 s ohne An- und Ankommen) waren es 26,9 s; darum 0,044.
+
+**Glätte (Guard „Alle Fahrzeuge so natürlich wie der Traktor“, `karussell` und `karussell-aussteigen`, Seeds der Stichprobe):** Halbmesser 1,05 (Grenze 0,3), Drehung je Bild 0,021 (Grenze 0,12), Weg je Bild 0,022 (Grenze 0,6), nie zurück, Einfahrt in den Halt 30 Bilder (Grenze 60), beim Aussteigen per Antippen 18 bis 38 Bilder. Die Fahrt wird in jeder Welt gleich gemessen (die Lage im Tanzkreis hängt nicht am Seed, nur die Drehung des Felds).
+
+**Seed-Verschiebung: keine.** Alles liegt im Pilzwald; ohne Schalter derselbe Abdruck (Test).
+
+**Bilder** in 2D und 3D: am Halt mit goldenem Ring, unterwegs nach 4, 9 und 14 s mit Kind und Glitzi auf der Spitze, nach der Ankunft; aus der Review dazu: von der Gegenseite gegen den Hut gelaufen (vorher, kurz danach, später: die Figur bleibt stehen, kein Sprung; `*-gegen-*`, die Bilder mit dem Sprung vor der Änderung in `review-vorher/`), gleich nach dem Aussteigen per Antippen unterwegs (Kind auf freiem Moos neben dem Sitz, Herz; `*-aussteigen`), das leere Karussell dreht weiter (`*-leer-unterwegs`) und steht wieder am Halt (`*-leer-zurueck`), bei reduzierter Bewegung nach 7 und 13 s (am Halt, dann ein Achtel weiter je Bild; `*-reduziert`, `*-reduziert-2`); außerhalb des Repos neben dem Worktree (`pilz-pz9-bilder/`).
+
+### Paketzeile
+
+Welt-Paket Pilze 115,7 KB (mit dem gemeinsamen `loopFx` aus der Review; vorher 114,3 KB) (PZ10: 108,0 KB), unter der Grenze 118,8 KB (`scripts/verify-bundles.ts`); keine neue Grenze.
+
+**Teile des tiefen Laufs:** Im ersten Lauf auf dem Runner brauchte das Karussell im tiefen Lauf 203 s am Stück, der Teil des Pilzwalds (auf main 404 s mit Schnirkel 241 s) riss seine 8 min. Nach der Regel in `vitest.config.ts` ein weiterer Teil (einunddreißig), geschnitten vor `pilze/mitwachsen-schnirkel`: Karussell und Schnirkel liegen in verschiedenen Teilen.
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Eine Rundfahrt statt einer neuen Fahrt-Art in der Engine:** „Drehen am Ort“ ist ein kleiner Kreis um den Stiel; so gelten Tempo, Antippen, Tiere und der Glätte-Test der Rundfahrten ohne neue Regel. Neu ist nur `RideRoute.spin` für das Bild und das gemeinsame Modul `mitwachsen-ride-spin.ts`.
+2. **Halt im Süden zum Ringweg, eingestiegen wird nur dort:** Dort kommt man in den Tanzkreis. Einsteigen geht am Halt und an seinen beiden Nachbarn im Ring; von den anderen Seiten ist der Hut fest wie eine Wand, Glitzi und der goldene Ring zeigen den Sitz. Zuerst war jedes Feld des Rings zum Einsteigen da; die Bilder der Review zeigten dann, dass die Figur von der Gegenseite in einem Bild drei Felder quer über den Hut auf den Sitz am Halt sprang (`pilz-pz9-bilder/2d-gegen-vor.png`, `2d-gegen-1.png`).
+3. **Folgende Tiere warten am Rand des Tanzkreises** (`PILZE.karussell.seats`), statt mitzufahren: Die Fahr-Engine lässt folgende Tiere bei keiner Fahrt mitfahren. Mitfahrende Tiere wären eine neue Regel für alle Fahrzeuge (offen, unten).
+4. **Hut still, Sitze drehen:** Der Hut ist rund und sieht in jeder Drehung gleich aus; was man drehen sieht, sind Sitze, Tupfen, Spitze und das Kind. So braucht es keine Modelle je Winkel (3D merkt sich Modelle je Schlüssel).
+5. **Ton:** Das Konzept nennt für das Karussell keinen; nach der Regel „wenige, sanfte Töne, nur als Antwort“ eine ganz leise Spieluhr beim Anfahren und ein Ton beim Ankommen, eigenes Signal E5–G5–C6.
+6. **Goldener Ring** um den Fuß des Sitzes am Halt (dazu ein Rand unter seinem Hut), weil der Rand allein in 2D kaum zu sehen war.
+
+### Offen
+
+- Folgende Tiere setzen sich mit auf (Konzept): braucht eine Regel der Fahr-Engine für alle Fahrzeuge, nicht nur hier.
+- Mit Jonas ausprobieren, ob ihm 20 Sekunden zu lang sind und ob er den Sitz am Halt findet.
+- Bildrate am Tanzkreis nicht eigens gemessen (16 kleine Körper, kein neuer Quader auf den Feldern).
+
+### Tests
+
+`worlds/pilze/mitwachsen-karussell.test.ts` (Eintrag, Fahrart „drehen am Ort“: genau ein Kreis, Lage je Seed mitten im Tanzkreis, Stiel und Ring fest, Halt, Warte- und Ausstiegsplätze frei, eine Runde in 18 bis 23 s, einsteigen am Halt und gleich daneben, von den anderen Seiten fest, Aussteigen per Antippen an neun Stellen der Runde neben dem Sitz (gerade neben dem Feld, an dem es hält, höchstens 1,5 Felder vom Sitz) und leer zurück an den Halt, Drehung gleichmäßig und ohne Sprung, alles dreht starr um den Stiel, Gold nur am Sitz am Halt bis zur ersten Fahrt, Glitzi auf der Spitze, reduzierte Bewegung, 2D und 3D gleich, Töne und Bild der Ereignisse wie jede Rundfahrt über `loopFx` samt Zzz und Beiseitehüpfen), der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ (`mitwachsen-bogen-guard.test.ts`, dazu `spinRoute` als gemeinsamer Bau, der die Strecke selbst einträgt), angepasst `mitwachsen-pilze.test.ts` (Karussell nicht im Abgleich mit dem Grundriss, Kartenfarben), `mitwachsen-pilze-orte.test.ts` (Körper), `mitwachsen-pilze-tiere.test.ts` (Leitpunkte), `mitwachsen-hutrutsche.test.ts` (Fahrzeuge des Pakets) und die Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`.
 
 ## PZ10: Schnirkel und Blattwägelchen (#298, 29.12.2026)
 

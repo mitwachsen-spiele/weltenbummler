@@ -35,6 +35,7 @@ import {
   startBoxes,
 } from './mitwachsen-hutrutsche-look';
 import { schnirkelBodies, schnirkelFx, schnirkelGoodNight } from './mitwachsen-schnirkel-look';
+import { KARUSSELL_DECOS, karussellBodies, karussellBoxes, karussellFx } from './mitwachsen-karussell-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -57,6 +58,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     // Stiel der Hüpfhüte und der Krötenstein; Hüte, Pustepilze und Glockenpilze sind Körper (PZ7)
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, (_world, c, x, y) => orteBoxes(c, x, y)])),
     ...Object.fromEntries(HUTRUTSCHE_DECOS.map((d) => [d, rutsche])), // Hutrutsche und Moospolster (PZ8)
+    ...Object.fromEntries(KARUSSELL_DECOS.map((d) => [d, karussellBoxes])), // Karussell: nur Körper (PZ9)
   },
   wide: RIESEN_WIDE, // die Hüte der Riesenpilze, sortiert in der Reihe ihrer Vorderkante (PZ4)
   crowns: true, // Pilze des Pilzwalls und Hüte der Riesenpilze vor Figur und Tieren scheinen durch (PZ2, PZ4)
@@ -65,8 +67,9 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
   // eine Art, die noch niemand getroffen hat, ruft leise (PZ6); ein Ort antwortet (PZ7)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
-  // das „pluff“ der Hutrutsche ins Moospolster (PZ8); Schnirkel: „blubb“ beim Anfahren, ein Ton beim Ankommen (PZ10)
-  rideFx: (e) => hutrutscheFx(e) ?? schnirkelFx(e),
+  // das „pluff“ der Hutrutsche ins Moospolster (PZ8); Schnirkel: „blubb“ beim Anfahren, ein Ton beim Ankommen (PZ10);
+  // das Karussell: leise Spieluhr beim Anfahren, ein Ton beim Ankommen (PZ9)
+  rideFx: (e) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e),
   // am Lichtungsbett Schnirkel ganz leise, wenn sie in Sichtweite steht (PZ10)
   goodNight: (state, world) => schnirkelGoodNight(state, world),
   // Orte, die antworten (PZ7): Hüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur, gesprossene Pilze
@@ -74,6 +77,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...orteBodies(state, world, at),
     ...hutrutscheBodies(state, world, at), // das Blatt der Hutrutsche mit Kind und Glitzi (PZ8)
     ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
+    ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
 });

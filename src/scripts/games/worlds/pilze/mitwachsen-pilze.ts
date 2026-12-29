@@ -39,6 +39,7 @@ import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-ty
 import { spawnsOf } from './mitwachsen-pilze-tiere';
 import { placeOrte } from './mitwachsen-pilze-orte-place';
 import { placeHutrutsche, rutscheBand } from './mitwachsen-hutrutsche-place';
+import { placeKarussell } from './mitwachsen-karussell-place';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -320,6 +321,8 @@ export function buildPilze(
   placeOrte(map, at, onWay, put);
   // die Hutrutsche vom Hut des Weltenpilzes ins Moospolster (PZ8)
   placeHutrutsche(at, map, put);
+  // das Pilzkarussell mitten im Tanzkreis (PZ9)
+  placeKarussell(map, at, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
