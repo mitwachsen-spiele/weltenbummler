@@ -226,6 +226,11 @@ export type Deco =
   | 'riesenpilz' // Stiel eines Riesenpilzes auf der Fläche des Pilzwalds (fest; trägt im Bild den Hut über den Feldern ringsum, Größe in `note`, Hutfarbe in `color`, #298 PZ4)
   | 'pilzchen' // kleine Pilze auf dem Moos des Pilzwalds (flach, begehbar, nur Zierde; Zahl in `note`, Hutfarbe in `color`, #298 PZ4)
   | 'weltenpilz' // Hut des Weltenpilzes in der Mitte des Pilzwalds (#298 PZ5: begehbar oben auf `h`, die Säule nur bis `swell`; Stiel und Hut zeichnet das Paket, ein Fleck in `note`)
+  // Orte, die antworten (#298 PZ7, worlds/pilze/mitwachsen-pilze-orte.ts; zeichnet nur das Paket des Pilzwalds)
+  | 'huepfhut' // Hüpfhut auf der Hüpfhutwiese: flacher, federnder Hut eine Stufe hoch (begehbar oben auf `h`, die Säule nur bis `swell`; Größe in `note` 0 … 2): Betreten lässt ihn federn, die Figur hüpft
+  | 'pustepilz' // runder weißer Pustepilz im Pustepilzhain (fest; Größe in `note` 0 … 1): Hineinlaufen macht eine Sporenwolke, er wird kleiner und wächst nach
+  | 'glockenpilz' // Glockenpilz im Tanzkreis (fest; `note`: sein Ton 0 … 7 in C-Pentatonik): Vorbeigehen lässt ihn nicken und klingen
+  | 'kroetenstein' // Krötenstein am Tauteich (begehbar oben auf `h`, eine Stufe hoch, die Säule nur bis `swell`): Hinaufsteigen weckt die Kröte, die Seerosen-Pilze öffnen sich
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

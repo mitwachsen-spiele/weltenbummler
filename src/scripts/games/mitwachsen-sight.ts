@@ -28,8 +28,7 @@ import type { Rider } from './mitwachsen-rider';
 import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
 import { canWalk, standHeight, type World } from './mitwachsen-world';
-import { SANDORT_SIGHT } from './mitwachsen-sandort-sight';
-import { WASSERORT_SIGHT } from './mitwachsen-wasserort-sight';
+import { ORT_SIGHT, PILZORT_SIGHT, SANDORT_SIGHT, WASSERORT_SIGHT } from './mitwachsen-pilzort-sight';
 
 /** So weit (Felder, Luftlinie) hört man den Ruf */
 export const HEAR = 16;
@@ -125,11 +124,11 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldamm: null, // Damm-Aufgabe am Biberteich (#255 X6e): gefunden, wenn der Damm zu ist (`done`, Spielstand)
   sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
   wasserort: null, // Orte der Wasserwelt (#235 W6): ein Ereignis für alle, gefunden je Ort (`WASSERORT_SIGHT`)
+  pilzort: null, // Orte des Pilzwalds (#298 PZ7): ein Ereignis für alle, gefunden je Ort (`PILZORT_SIGHT`)
   innenwesen: null, // Wesen drinnen (#234 P9, P10): je Art gefunden, wenn eins antwortet (`innen:<art>`, `sightOf`)
 };
 
-// Orte der Wüstenwelt je Ort (`SANDORT_SIGHT`, eigene Datei seit #217 Aufgabe 11b), der Wasserwelt (#235 W6)
-export { SANDORT_SIGHT, WASSERORT_SIGHT };
+export { SANDORT_SIGHT, WASSERORT_SIGHT, PILZORT_SIGHT }; // Orte je Ort (#217 Aufgabe 11b, #235 W6, #298 PZ7)
 
 /**
  * Kennung der Sehenswürdigkeit eines Wesens drinnen (#234 P10): je Art (`innen:mumie`); gefunden, sobald eins dieser Art
@@ -137,13 +136,10 @@ export { SANDORT_SIGHT, WASSERORT_SIGHT };
  */
 export const innenSight = (who: string) => `innen:${who}`;
 
-/**
- * Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort, die Wesen drinnen je
- * Art, nur wenn sie antworten)
- */
+/** Welche Sehenswürdigkeit ein Ereignis meldet (`SIGHT_OF`, Orte je Ort, Wesen drinnen je Art, wenn sie antworten) */
 function sightOf(e: { type: string }): string | null | undefined {
-  if (e.type === 'sandort') return SANDORT_SIGHT[(e as Extract<PackEvent, { type: 'sandort' }>).ort];
-  if (e.type === 'wasserort') return WASSERORT_SIGHT[(e as Extract<PackEvent, { type: 'wasserort' }>).ort];
+  const orte = ORT_SIGHT[e.type]; // Orte der Wüste, der Wasserwelt und des Pilzwalds: je Ort
+  if (orte) return orte[(e as { ort?: string }).ort ?? ''] ?? null;
   if (e.type !== 'innenwesen') return (SIGHT_OF as Record<string, string | null | undefined>)[e.type];
   const w = e as Extract<PackEvent, { type: 'innenwesen' }>;
   return w.act === 'antwort' ? innenSight(w.who) : null;

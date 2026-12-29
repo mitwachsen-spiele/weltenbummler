@@ -169,6 +169,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   gondelzahl: true,
   sandort: true,
   wasserort: true,
+  pilzort: true,
   innenwesen: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
@@ -208,6 +209,7 @@ const PACK_ONLY_TYPES = [
   'gondelzahl', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
   'sandort', // Orte der Wüstenwelt (#217 Aufgabe 5): Bild und Ton aus ihrem Paket
   'wasserort', // Orte der Wasserwelt (#235 W6): Bild und Ton aus ihrem Paket, nur der Trick der Tiere hier (`greets`)
+  'pilzort', // Orte des Pilzwalds (#298 PZ7): Bild und Ton aus seinem Paket, nur der Trick der Tiere hier (`greets`)
   'innenwesen', // Wesen drinnen (#234 P9): Bild und Ton aus dem Paket des Innenraums
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
@@ -1141,12 +1143,12 @@ class LarmicMitwachsen extends HTMLElement {
     if (b) this.particles.push(...cloudlet(this.project(b.x + 1.2, b.y + 0.5, b.z + 0.9), this.size.zoom, 0, 2));
   }
 
-  /** Ein Ort der Wasserwelt nennt Tiere, die ihren Trick zeigen (`wasserort` mit `greets`): still, wie beim Treffen */
+  /** Ein Ort der Wasserwelt oder des Pilzwalds nennt Tiere (`greets`): still ein Trick, ihrer oder der des Orts */
   private greetsOf(e: GameEvent, now: number) {
-    if (e.type !== 'wasserort') return;
+    if (e.type !== 'wasserort' && e.type !== 'pilzort') return;
     for (const id of e.greets ?? []) {
       const a = this.state.animals.find((x) => x.id === id);
-      if (a) this.greet(id, SPECIES[a.species].greet, now);
+      if (a) this.greet(id, (e.type === 'pilzort' && e.trick) || SPECIES[a.species].greet, now);
     }
   }
 
@@ -1260,7 +1262,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (e.type === 'edge') return this.edge(e, now); // der Rand einer Welt antwortet (mitwachsen-edge.ts)
     if (reshapes(e)) this.gl3d?.rebuild([chunkOf(e.x, e.y).join(',')]); // leer, wieder voll, gewachsen
     if (packed(e)) this.sfx.score(packScore(this.renderer.views.values(), e)); // Töne aus dem Paket der Welt des Ereignisses
-    this.greetsOf(e, now); // am Gezeitenbecken der Wasserwelt (#235 W6): Seestern und Krabbe zeigen still ihren Trick
+    this.greetsOf(e, now); // am Gezeitenbecken der Wasserwelt (#235 W6) und an Orten des Pilzwalds (#298 PZ7): Tiere zeigen still einen Trick
     if (packOnly(e)) return this.packFade(e); // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();

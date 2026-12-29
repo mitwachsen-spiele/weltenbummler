@@ -1265,6 +1265,19 @@ Plan: docs/games/pilzwelt.md, Abschnitt „PZ6: Tiere“. Weiter hinter `PILZ_LI
 | **Leiste**: Im Pilzwald zeigt die Leiste genau seine acht Arten, getroffen genügt; frühere Boten zählen die Arten des Pilzwalds nie (`OPENING`) | „die Leiste …“, `mitwachsen-dev.test.ts`, `mitwachsen-album.test.ts` |
 | **Im Browser**: mit `?entwickler=pilze` 32 Tiere von acht Arten, keins im Wasser; in den Pustling gelaufen: getroffen, er folgt und zeigt seinen Trick, sein Wölkchen steigt auf (vier weiche Bällchen); 2D und 3D ohne Fehler | „Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler“ |
 
+### Der Pilzwald (PZ7: Orte, die antworten)
+
+Plan: docs/games/pilzwelt.md, Abschnitt „PZ7: Orte, die antworten“. Weiter hinter `PILZ_LIVE` (aus); ohne Schalter derselbe Abdruck. Muster war W6 der Wasserwelt.
+
+| Regel | Test |
+| --- | --- |
+| **Plätze** (`PILZE.orte`, beim Bau gesetzt in `worlds/pilze/mitwachsen-pilze-orte-place.ts`, nur auf freiem Moos): sieben Hüpfhüte in drei Größen (begehbar, eine Stufe, `swell`), sechs Pustepilze und acht Glockenpilze im Kreis (fest), der Krötenstein am Ufer (begehbar), drei Seerosen-Pilze auf dem Tauteich, die Glitzerspur auf sieben Feldern; alles erreichbar, die Lieblingsorte der Tiere bleiben frei | `worlds/pilze/mitwachsen-pilze-orte.test.ts` („Hüpfhüte, Pustepilze …“, „Lieblingsorte bleiben frei …“) |
+| **Jeder Ort antwortet nur, wenn das Kind hingeht**, einmal und sanft, nie im Leerlauf (`ORTE_RULES` als `rules.herald`, `orteBump` vor `kanteBump` als `rules.bump`, Ereignis `pilzort`, Antwortbuch `answerBook`): Hüpfhut federt, die Figur hüpft, der Marienkäfer fliegt auf (`loop`); Pustepilz pustet Sporen, die Figur bleibt stehen, er wird kleiner und wächst in drei Minuten nach; Glockenpilz nickt und klingt beim Herankommen, Hütchen drehen sich beim Betreten des Kreises (`twirl`); Schöpfen am Tauteich lässt Ringe laufen, die Kröte blinzelt (`blink`); auf dem Krötenstein bläst die Kröte die Backen auf (`cheeks`), die Seerosen öffnen sich; die Glitzerspur funkelt unter den Füßen. Nicht im Schlaf, nicht im Fahrzeug, nicht außerhalb des Pilzwalds; je Ort höchstens alle 2 s | „Orte des Pilzwalds antworten“ |
+| **Pilze sprießen** (`sproutsOf`): an jedem neuen Morgen zwei, drei neue kleine Pilze auf freiem Moos nah am Bett, die der letzten sieben Tage bleiben; gleich je Seed und Tag, nicht gespeichert | „Pilze sprießen“ |
+| **Töne** (`orteScore`, `View2D.score`): „boing“ je Hutgröße (G4, E4, C4), leises „pfff“, Glockenpilze in C-Pentatonik C4 bis E5, „plitsch“, am Stein das „ung“ der Kröte; Glitzerspur und Sprießen still; leise, kurz, nichts im Takt | „Töne sanft und kurz …“ |
+| **Hinführen** (`ORTE_SIGHTS`, `PILZORT_SIGHT`): Glitzi führt still zu Hüpfhüten, Pustepilzen, Tanzkreis, Tauteich und Krötenstein; gefunden mit der ersten Antwort des Orts | „Glitzi führt still …“ |
+| **Bild** (`mitwachsen-pilze-orte-bild.ts`): in 2D und 3D dieselben Quader und Körper, Körper nur in der Nähe der Figur; Rot nur auf Hüten, kein Gold, nichts leuchtet; bei reduzierter Bewegung steht alles still | „Bild der Orte“ |
+
 ### Test-Gang der Pyramide (#234 P0)
 
 Tracking #234 „Pyramide innen“, entschieden am 23.12.2026: alles wie empfohlen. Bevor irgendetwas Echtes gebaut wird, probiert der Vater einen kleinen, messbaren Gang auf Jonas' Tablet aus. Zuerst über die Schulter (Jonas fühlt sich so sicherer, in der Ich-Sicht hält er die Figur eher für sich selbst), die Ich-Sicht nur zum Vergleich, von oben als Rückfall. Eine Engine, keine zweite. Nur mit dem Entwickler-Schalter `?entwickler=pyramide` (`gangIn`, mitwachsen-dev.ts); er gehört zu keiner Welt und keinem Spielstand, und mit ihm speichert die Seite nichts.

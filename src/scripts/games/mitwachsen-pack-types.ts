@@ -12,6 +12,7 @@ import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { Age } from '../../data/games/mitwachsen-stage';
 import type { GeheimortId } from '../../data/games/mitwachsen-geheimorte';
 import type { Thing } from '../../data/games/mitwachsen-dinge';
+import type { Greet } from '../../data/games/mitwachsen-species';
 import type { Cell } from './mitwachsen-cell';
 import type { Portal, PortalId } from './mitwachsen-portal';
 
@@ -269,7 +270,11 @@ export type PackEvent =
   | SandortEvent
   // Ein Ort der Wasserwelt antwortet (#235 W6, worlds/wasser/mitwachsen-wasser-orte.ts; Bild und Ton aus ihrem Paket):
   // `ort` welcher, `n` je Ort (ob der Wasserfall rauscht, welche Postkarte), `greets` Tiere, die dazu ihren Trick zeigen
-  | WasserortEvent;
+  | WasserortEvent
+  // Ein Ort des Pilzwalds antwortet (#298 PZ7, worlds/pilze/mitwachsen-pilze-orte.ts; Bild und Ton aus seinem Paket):
+  // `ort` welcher, `n` je Ort (Größe des Hüpfhuts, Ton des Glockenpilzes), `greets` Tiere, die dazu einen Trick zeigen
+  // (`trick`, sonst ihren eigenen)
+  | PilzortEvent;
 
 /**
  * Ein Ort der Wüstenwelt antwortet (`PackEvent` `sandort`); auch aus der Fahr-Engine (`RideEvents`: Die Dattelbahn fährt
@@ -342,6 +347,30 @@ export type WasserortEvent = {
  */
 export type WasserOrt =
   'leuchtturm' | 'rauschen' | 'vorhang' | 'fische' | 'becken' | 'schilf' | 'post' | 'kokos' | 'seegras';
+
+/**
+ * Ein Ort des Pilzwalds antwortet (`PackEvent` `pilzort`, #298 PZ7): `greets` Kennungen der Tiere, die dazu still einen
+ * Trick zeigen, `trick` welchen (ohne: den eigenen ihrer Art, `Species.greet`): Auf der Hüpfhutwiese fliegt der
+ * Marienkäfer auf und landet wieder (`loop`), im Tanzkreis drehen sich die Hütchen (`twirl`), am Tauteich blinzelt die
+ * Kröte (`blink`), am Krötenstein bläst sie die Backen auf (ihr eigener)
+ */
+export type PilzortEvent = {
+  type: 'pilzort';
+  x: number;
+  y: number;
+  ort: PilzOrt;
+  n?: number;
+  greets?: readonly string[];
+  trick?: Greet;
+};
+
+/**
+ * Orte des Pilzwalds, die antworten (#298 PZ7): `hut` ein Hüpfhut federt, die Figur hüpft (`n`: Größe 0 … 2);
+ * `puste` ein Pustepilz pustet eine Sporenwolke; `glocke` ein Glockenpilz im Tanzkreis nickt und klingt (`n`: sein Ton
+ * 0 … 7); `teich` am Tauteich geschöpft, Ringe auf dem Wasser; `stein` auf dem Krötenstein, die Seerosen-Pilze öffnen
+ * sich; `spur` Schnirkels Glitzerspur funkelt unter den Füßen
+ */
+export type PilzOrt = 'hut' | 'puste' | 'glocke' | 'teich' | 'stein' | 'spur';
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn

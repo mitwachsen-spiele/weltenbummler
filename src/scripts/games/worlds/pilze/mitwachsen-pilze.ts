@@ -37,6 +37,7 @@ import { kleinOf, riesenOf, type Klein } from './mitwachsen-pilze-riesen';
 import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-pilze-tiere';
+import { placeOrte } from './mitwachsen-pilze-orte-place';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -278,7 +279,7 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
- * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz). Liefert Bett, Felder (`realm`), Wohnplätze,
+ * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten. Liefert Bett, Felder (`realm`), Wohnplätze,
  * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal
  */
 export function buildPilze(
@@ -312,6 +313,8 @@ export function buildPilze(
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const home = placeHome('pilze', bed);
   homeGround(home, map, onWay, put);
+  // Orte, die antworten (PZ7): Hüpfhüte, Pustepilze, Tanzkreis, Krötenstein in den Plätzen des Grundrisses
+  placeOrte(map, at, onWay, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
