@@ -2,9 +2,10 @@
 // Fahrzeug, das nirgendwo hinfährt, sondern sich als Ganzes langsam um seine Mitte dreht. Für die Fahr-Engine ist es
 // eine Rundfahrt (`RideRoute.loop`) mit einem Halt: Der Sitz der Figur läuft auf einem kleinen Kreis um die Mitte
 // (`spinLaid`: genau ein Kreis aus `roundPath`, vier Viertelkreise um ein Quadrat, auf dem gemeinsamen Bogen-Modul), die
-// Felder darunter (`cellsAlong`) liegen ringsum um das Feld der Mitte, und nach einer Runde ist er wieder am Halt. Jedes
-// Feld des Rings ist zum Einsteigen da (`RideRoute.cars`): Wer von irgendwo auf das Karussell läuft, setzt sich auf den
-// Sitz am Halt. Was neu ist, sagt `RideRoute.spin` (Mitte und Halbmesser): Das Bild dreht danach das ganze Fahrzeug um
+// Felder darunter (`cellsAlong`) liegen ringsum um das Feld der Mitte, und nach einer Runde ist er wieder am Halt. Zum
+// Einsteigen sind nur der Halt und seine beiden Nachbarn im Ring da (`RideRoute.cars`): Wer dort auf das Karussell läuft,
+// setzt sich auf den Sitz am Halt, ohne Sprung quer über den Hut; von den anderen Seiten ist es fest wie eine Wand. Was
+// neu ist, sagt `RideRoute.spin` (Mitte und Halbmesser): Das Bild dreht danach das ganze Fahrzeug um
 // die Mitte, so weit, wie der Sitz auf dem Kreis gekommen ist (`spinTurn`, `spinAngle`), und stellt jeden anderen Teil
 // (Sitze, Tupfen, die Spitze) um denselben Winkel weiter. Tempo, sanftes An- und Ankommen, Aussteigen per Antippen
 // (`ride-off`) und das Halten vor Tieren macht die Fahr-Engine wie bei jeder Rundfahrt; die Glätte prüft der Guard „Alle
@@ -50,8 +51,9 @@ export type SpinSpec = {
 };
 
 /**
- * Die Strecke eines Karussells (einmal herum und zurück an den Halt, `loop`): Felder ringsum um die Mitte, alle zum
- * Einsteigen (`cars`), die Mitte fest dabei (`shed`: der Stiel, kein Tier steht dort), solo (kein Zugtier), sanft an
+ * Die Strecke eines Karussells (einmal herum und zurück an den Halt, `loop`): Felder ringsum um die Mitte, zum
+ * Einsteigen nur der Halt und seine beiden Nachbarn im Ring (`cars`: sonst spränge die Figur von der Gegenseite quer über
+ * den Hut auf den Sitz am Halt), die Mitte fest dabei (`shed`: der Stiel, kein Tier steht dort), solo (kein Zugtier), sanft an
  * und gleichmäßig in den Halt (`ease`, `even`), im Bild gleichmäßig längs des Kreises (`seen`), mit `spin`. Undefined,
  * wenn ein Feld des Kreises nicht neben der Mitte läge
  */
@@ -64,7 +66,8 @@ export function spinRoute(s: SpinSpec): RideRoute | undefined {
   if (!path.every(ring) || key(...path[0]!) !== key(...s.halt) || key(...path.at(-1)!) !== key(...s.halt))
     return undefined;
   const on = new Set(path.map((p) => key(...p)));
-  const cars = [...new Map(path.map((p) => [key(...p), p] as const)).values()];
+  const near = (p: Point) => Math.abs(p[0] - s.halt[0]) + Math.abs(p[1] - s.halt[1]) <= 1; // Halt und Nachbarn im Ring
+  const cars = [...new Map(path.filter(near).map((p) => [key(...p), p] as const)).values()];
   const r: RideRoute = {
     path,
     stops: { home: s.halt, out: s.halt },

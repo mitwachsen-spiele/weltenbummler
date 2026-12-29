@@ -394,8 +394,8 @@ export const RULES: Rule[] = [
     // + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder Lieferung nach der Regel). Der
     // Sprung kommt wie in PZ8 zum größten Teil aus geteilten Stücken: seit PZ10 das Pendel, das der Pilzwald mit Wüste
     // und Wasserwelt teilt (Wegsuche, Halte, Spuren durchs Tor, Warteplätze); sie zählen bei jedem Paket mit, das sie
-    // nachlädt. Seit PZ8 vorher 74,3 KB (Hutrutsche), davor 41,6 KB. Mit PZ9 (Pilzkarussell) gemessen 114,3 KB, unter der
-    // Grenze
+    // nachlädt. Seit PZ8 vorher 74,3 KB (Hutrutsche), davor 41,6 KB. Mit PZ9 (Pilzkarussell, samt gemeinsamem
+    // `loopFx`) gemessen 115,7 KB, unter der Grenze
     budget: 118.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },

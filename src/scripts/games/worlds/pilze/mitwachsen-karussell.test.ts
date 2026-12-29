@@ -2,7 +2,7 @@
 // `RIDES` (Rundfahrt, vom ersten Besuch an, Glitzi oben auf der Spitze, eine Runde in etwa 20 s, eigenes Signal), die
 // Fahrart „drehen am Ort“ (mitwachsen-ride-spin.ts: genau ein Kreis um den Stiel, die Felder ringsum, Drehung gleichmäßig
 // und ohne Sprung), Bau (mitten im Kreis der Glockenpilze, nur auf freiem Moos, der Grundriss bleibt), Fahren über `step`
-// (einsteigen von jeder Seite des Huts auf den Sitz am Halt, eine Runde, vor dem Halt absteigen, die erste Fahrt
+// (einsteigen am Halt und gleich daneben auf den Sitz am Halt, von den anderen Seiten fest, eine Runde, vor dem Halt absteigen, die erste Fahrt
 // gemerkt; Aussteigen per Antippen unterwegs, danach dreht es leer zurück an den Halt), Bild (alles dreht sich starr um
 // den Stiel, der Hut in drei Streifen je Reihe, Gold nur am Sitz am Halt bis zur ersten Fahrt, Glitzi auf der Spitze,
 // bei reduzierter Bewegung in festen Bildern, 2D und 3D gleich) und Töne (eine leise Spieluhr beim Anfahren, ein Ton
@@ -24,11 +24,12 @@ import {
   hutStrip,
 } from '../../../../data/games/worlds/pilze/mitwachsen-karussell-model';
 import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
-import type { RideEvent } from '../../mitwachsen-pack-types';
+import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked, stopsOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import { spinLaid, spinSeat, spinTurn } from '../../mitwachsen-ride-spin';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import type { RideRoute } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import {
@@ -80,6 +81,9 @@ const TICK: Cmd = { type: 'tick' };
 const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const cheb = (a: readonly number[], b: readonly number[]) => Math.max(Math.abs(a[0]! - b[0]!), Math.abs(a[1]! - b[1]!));
+const manhattan = (a: readonly number[], b: readonly number[]) => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!);
+/** So weit (Felder) liegt die Figur nach dem Aussteigen per Antippen höchstens vom Sitz, auf dem sie saß */
+const SEAT_GAP = 1.5;
 const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
 /** Takte je Sekunde der Fahr-Engine */
@@ -204,7 +208,16 @@ describe('Pilzkarussell: Bau und Strecke', () => {
     expect(r.path.at(-1)).toEqual(r.path[0]);
     expect(r.path.slice(1).map(key).sort()).toEqual(spots.slice(1).map(key).sort());
     expect(r.path.every((p) => r.on.has(key(p)))).toBe(true);
-    expect(r.cars?.home.map(key).sort()).toEqual(spots.slice(1).map(key).sort());
+    // zum Einsteigen nur der Halt und seine beiden Nachbarn im Ring
+    const halt = r.path[0]!;
+    expect(r.cars?.home.map(key).sort()).toEqual(
+      spots
+        .slice(1)
+        .filter((p) => manhattan(p, halt) <= 1)
+        .map(key)
+        .sort(),
+    );
+    expect(r.cars?.home.length).toBe(3);
     expect(bendFor(r)).toBeDefined();
     // Warteplätze und Plätze zum Absteigen: frei, begehbar, nicht auf dem Karussell
     for (const p of [...r.seats.home, ...karussellExit(w)]) {
@@ -220,6 +233,26 @@ describe('Pilzkarussell: Bau und Strecke', () => {
     expect(karussellRoute(w)).toBeUndefined();
   });
 });
+
+/**
+ * Was am Aussteigen per Antippen nicht stimmt (undefined: alles gut): Hat es einen Halt zum Aussteigen gefunden (`off`),
+ * steht die Figur auf freiem Moos neben dem Sitz, gerade neben dem Feld der Runde, an dem es hält (oder ein Feld neben
+ * dem Platz, wenn dort jemand stand), nie quer über den Hut am Halt, und höchstens `SEAT_GAP` vom Sitz, der bei
+ * Fortschritt `pos` war. Ohne Halt (vor der Abfahrt, in dieser Runde kein freier Platz mehr) fährt es die Runde zu Ende,
+ * ab vor dem Halt
+ */
+function offProblem(w: World, r: RideRoute, s: State, off: Ride['off'], pos: number): string | undefined {
+  const p: Point = [s.player.x, s.player.y];
+  const cell = off && r.path[Math.round(off.at)];
+  if (!off || !cell)
+    return karussellExit(w).some((q) => key(q) === key(p)) ? undefined : `${key(p)} nicht vor dem Halt`;
+  if (standHeight(w, OPEN, ...p) === null || w.cell(...p).solid) return `${key(p)} nicht frei`;
+  const aside = key(p) !== key(off.spot) && cheb(p, off.spot) <= 1;
+  if (manhattan(p, cell) !== 1 && !aside) return `${key(p)} nicht neben ${key(cell)}`;
+  const seat = spinSeat(r, pos)!;
+  const gap = Math.hypot(seat.x - p[0], seat.y - p[1]);
+  return gap > SEAT_GAP ? `${key(p)} ${gap.toFixed(2)} vom Sitz` : undefined;
+}
 
 describe('Pilzkarussell: fahren', () => {
   afterEach(() => forgetWorlds(1));
@@ -249,22 +282,34 @@ describe('Pilzkarussell: fahren', () => {
     },
   );
 
-  it('von jeder Seite: Wer auf den Hut läuft, setzt sich auf den Sitz am Halt; gegen den Stiel kommt niemand', () => {
+  it('am Halt und gleich daneben steigt ein, wer auf den Hut läuft, ohne Sprung; von den anderen Seiten fest wie eine Wand', () => {
     const w = worldFor(1);
     const r = karussellRoute(w)!;
     const [cx, cy] = r.spin!.at;
+    const halt = r.stops.home;
     const ring = new Set(stopsOf(r).home.board);
-    let tried = 0;
-    for (const p of r.cars!.home)
+    const cars = new Set(r.cars!.home.map(key));
+    let [boarded, walled] = [0, 0];
+    for (const p of r.path.slice(1))
       for (const [dir, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
         const from: Point = [p[0] - dx, p[1] - dy];
         if (cheb(from, [cx, cy]) !== 2 || standHeight(w, OPEN, ...from) === null || w.cell(...from).deco) continue;
         const b = play(standing(w, from, dir), w, [{ type: 'move', dir, fresh: true }]);
-        expect(b.s.ride?.id, `${key(from)} ${dir}`).toBe(KARUSSELL);
-        tried++;
+        if (cars.has(key(p))) {
+          expect(b.s.ride?.id, `${key(from)} ${dir}`).toBe(KARUSSELL);
+          // auf den Sitz am Halt, höchstens zwei Felder weit (Schachbrett), nie quer über den Hut
+          expect(cheb(from, halt), `${key(from)} ${dir}`).toBeLessThanOrEqual(2);
+          boarded++;
+        } else {
+          expect(b.s.ride, `${key(from)} ${dir}`).toBeUndefined();
+          expect([b.s.player.x, b.s.player.y], `${key(from)} ${dir}`).toEqual(from);
+          expect(own(b.events), `${key(from)} ${dir}`).toEqual([]);
+          walled++;
+        }
       }
-    expect(tried).toBeGreaterThan(8);
-    expect(ring.size).toBe(8);
+    expect(boarded).toBeGreaterThanOrEqual(3);
+    expect(walled).toBeGreaterThan(5);
+    expect(ring.size).toBe(3);
     expect(ring.has(key([cx, cy]))).toBe(false);
   });
 
@@ -276,7 +321,7 @@ describe('Pilzkarussell: fahren', () => {
       const { at, dir } = beforeHalt(w);
       const bad: string[] = [];
       let tapped = 0;
-      for (const after of [15, 40, 80, 120, 160]) {
+      for (const after of [15, 30, 40, 60, 80, 100, 120, 140, 160]) {
         let cur = play(standing(w, at, dir, {}), w, [{ type: 'move', dir, fresh: true }]);
         cur = play(
           cur.s,
@@ -287,17 +332,20 @@ describe('Pilzkarussell: fahren', () => {
         cur = play({ ...cur.s, wokeAt: cur.s.tick - 100 }, w, [
           { type: 'move', dir: 'n', fresh: true, tap: true, ride: KARUSSELL },
         ]);
-        for (let i = 0; i < 300 && cur.s.ride; i++) cur = play(cur.s, w, [TICK]);
-        tapped++;
-        const p: Point = [cur.s.player.x, cur.s.player.y];
-        if (cur.s.ride) bad.push(`${after}: fährt noch`);
-        else if (standHeight(w, OPEN, ...p) === null || w.cell(...p).solid) bad.push(`${after}: ${key(p)} nicht frei`);
-        else if (cheb(p, r.spin!.at) > 3) bad.push(`${after}: ${key(p)} zu weit weg`);
+        const off = cur.s.ride?.off;
+        let pos = cur.s.ride?.pos ?? 0; // wo der Sitz im Moment des Aussteigens ist
+        for (let i = 0; i < 300 && cur.s.ride; i++) {
+          pos = cur.s.ride.pos;
+          cur = play(cur.s, w, [TICK]);
+        }
+        if (off) tapped++;
+        const problem = cur.s.ride ? 'fährt noch' : offProblem(w, r, cur.s, off, pos);
+        if (problem) bad.push(`${after}: ${problem}`);
         // leer zurück an den Halt, dann steht es wieder dort
         for (let i = 0; i < 400 && !parked(KARUSSELL_SPEC, r, cur.s, w); i++) cur = play(cur.s, w, [TICK]);
         if (!parked(KARUSSELL_SPEC, r, cur.s, w)) bad.push(`${after}: nicht zurück am Halt`);
       }
-      expect(tapped).toBeGreaterThan(3);
+      expect(tapped).toBeGreaterThanOrEqual(5);
       expect(bad).toEqual([]);
     },
   );
@@ -432,13 +480,20 @@ describe('Pilzkarussell: Bild', () => {
 });
 
 describe('Pilzkarussell: Töne', () => {
-  it('eine ganz leise Spieluhr beim Anfahren, ein leises G5 beim Ankommen, sonst still; Pentatonik', () => {
+  it('eine ganz leise Spieluhr beim Anfahren, ein leises G5 beim Ankommen, sonst still; Pentatonik; Bild wie jede Rundfahrt', () => {
     const fx = (what: RideEvent['what']) => karussellFx({ type: 'ride', what, id: KARUSSELL, x: 0, y: 0 });
-    expect(fx('go')?.score).toBe(SPIELUHR);
-    expect(fx('arrive')?.score).toBe(ANKUNFT);
-    for (const what of ['board', 'alight', 'nudge', 'wave', 'stop', 'halt'] as const)
+    expect(fx('go')?.score).toEqual(SPIELUHR);
+    expect(fx('arrive')?.score).toEqual(ANKUNFT);
+    for (const what of ['board', 'alight', 'nudge', 'wave', 'stop', 'halt', 'shoo', 'snore'] as const)
       expect(fx(what)?.score, what).toEqual([]);
     expect(fx('board')).toMatchObject({ who: 'player', heart: true });
+    expect(fx('nudge')).toMatchObject({ who: 'player', heart: true });
+    expect(fx('alight')).toMatchObject({ who: 'player', heart: true });
+    // wie jede Rundfahrt (`loopFx`): döst es, bis sein Paket geladen ist, Zzz; das Tier, das beiseitehüpft
+    expect(fx('snore')).toMatchObject({ zzz: true });
+    expect(karussellFx({ type: 'ride', what: 'shoo', id: KARUSSELL, x: 0, y: 0, who: 'pilze:igel' })).toMatchObject({
+      who: 'pilze:igel',
+    });
     for (const [f, , , gain] of [...SPIELUHR, ...ANKUNFT]) {
       expect(penta(f)).toBe(true);
       expect(gain).toBeLessThanOrEqual(0.02);

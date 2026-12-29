@@ -9,7 +9,8 @@
 // src/data/games/worlds/pilze/mitwachsen-karussell-model.ts. Bei reduzierter Bewegung dreht es in festen Bildern (je
 // ein Feld des Rings, ein Achtel). Ton (Konzept: „wenige, sanfte Töne, nur als Antwort“): beim Anfahren einmal eine ganz
 // leise Spieluhr E5 → G5 → C6, beim Ankommen ein leises G5; sonst still (Einsteigen mit Hüpfer und Herz, Drehen,
-// Aussteigen), nichts klingt im Takt der Runde.
+// Aussteigen), nichts klingt im Takt der Runde. Das Bild der Ereignisse ist das jeder Rundfahrt (`loopFx`,
+// mitwachsen-ride-loop.ts), samt Zzz, wenn es döst, bis sein Paket geladen ist.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“, Pilzkarussell)
 
 import {
@@ -28,6 +29,7 @@ import {
 import type { Part } from '../../../../lib/games/front';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import { dirTo } from '../../mitwachsen-free';
+import { loopFx } from '../../mitwachsen-ride-loop';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -146,21 +148,14 @@ export const SPIELUHR: readonly Scored[] = [
 /** Beim Ankommen ein leises G5 */
 export const ANKUNFT: readonly Scored[] = [[G5, 0.3, 'sine', 0.018, 1, 0]];
 
-/** Bild und Ton zu einem Ereignis des Karussells (ein anderes Fahrzeug: undefined); nur Anfahren und Ankommen klingen */
+const loopLook = loopFx(KARUSSELL, (e) => (e.what === 'go' ? [...SPIELUHR] : e.what === 'arrive' ? [...ANKUNFT] : []));
+
+/**
+ * Bild und Ton zu einem Ereignis des Karussells (ein anderes Fahrzeug: undefined): wie jede Rundfahrt (`loopFx`: Herz
+ * beim Aussteigen, Zzz beim Schnarchen, das Tier beim Beiseitehüpfen), dazu ein Hüpfer mit Herz beim Einsteigen und
+ * Anstupsen; nur Anfahren und Ankommen klingen
+ */
 export function karussellFx(e: RideEvent): RideFx | undefined {
-  if (e.id !== KARUSSELL) return undefined;
-  switch (e.what) {
-    case 'board': // auf den Sitz gesetzt: ein Hüpfer und ein Herz, still
-    case 'alight':
-    case 'nudge':
-      return { score: [], who: 'player', heart: true };
-    case 'go':
-      return { score: SPIELUHR };
-    case 'arrive':
-      return { score: ANKUNFT };
-    case 'wave':
-      return { score: [], who: 'player' };
-    default:
-      return { score: [] };
-  }
+  const fx = loopLook(e);
+  return fx && (e.what === 'board' || e.what === 'nudge') ? { ...fx, who: 'player', heart: true } : fx;
 }

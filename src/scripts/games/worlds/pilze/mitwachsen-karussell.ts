@@ -1,8 +1,8 @@
 // Das Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9, Plan docs/games/pilzwelt.md, Konzept „Pilzwelt öffnen“, „Die
 // Rundfahrt: das Pilzkarussell“) – rein, ohne DOM: was die Fahr-Engine über es wissen muss (`karussell`,
 // `WorldRules.more`). Vom ersten Besuch an da: mitten im Kreis der Glockenpilze ein großer, flacher Pilz, dessen Hut sich
-// langsam dreht, darauf kleine Pilzsitze. Wer von irgendwo auf den Hut läuft oder ihn antippt, setzt sich auf den Sitz am
-// Halt (im Süden, zum Ringweg hin), Glitzi oben auf die Spitze (`RideSpec.perch`), und der Hut dreht sich einmal ganz
+// langsam dreht, darauf kleine Pilzsitze. Wer am Halt (im Süden, zum Ringweg hin) oder gleich daneben auf den Hut läuft
+// oder ihn antippt, setzt sich auf den Sitz am Halt, Glitzi oben auf die Spitze (`RideSpec.perch`), und der Hut dreht sich einmal ganz
 // herum, eine Runde in etwa 20 s, danach steigt das Kind vor dem Halt ab. Aussteigen per Antippen geht unterwegs wie bei
 // jeder Rundfahrt: Der Hut dreht sanft aus, das Kind steigt neben dem Sitz ab, der Hut dreht leer zurück an den Halt.
 // Keine Strecke, keine Spur, kein neuer Weg: Neu ist nur die Fahrart „drehen am Ort“ (mitwachsen-ride-spin.ts), mit dem
