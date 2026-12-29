@@ -37,6 +37,7 @@ import { glockenSpots, orteCells } from './mitwachsen-pilze-orte-place';
 import { view3d } from './view-3d';
 import { hutrutscheBodies } from './mitwachsen-hutrutsche-look';
 import { karussellBodies } from './mitwachsen-karussell-look';
+import { lichtBodies } from './mitwachsen-pilze-licht-look';
 import { pack } from '.';
 
 const view = pack.view!;
@@ -461,8 +462,14 @@ describe('Bild der Orte', () => {
       ...PILZE_COLORS.orte.spitze,
     ];
     for (const c of reds) expect(hats, c).toContain(c);
-    // dazu das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts) und das Karussell (PZ9, mitwachsen-karussell.test.ts)
-    expect(view.bodies!(s, w, AT)).toEqual([...bodies, ...hutrutscheBodies(s, w, AT), ...karussellBodies(s, w, AT)]);
+    // dazu das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), das Karussell (PZ9, mitwachsen-karussell.test.ts)
+    // und Tau und Dunst des Morgens (PZ12, mitwachsen-pilze-licht.test.ts)
+    expect(view.bodies!(s, w, AT)).toEqual([
+      ...bodies,
+      ...hutrutscheBodies(s, w, AT),
+      ...karussellBodies(s, w, AT),
+      ...lichtBodies(s, w, AT),
+    ]);
   });
 
   it('antwortet ein Ort, bewegt sich sein Bild; bei reduzierter Bewegung steht es still', () => {

@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen) und PZ11 (Öffnen) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen), PZ11 (Öffnen) und PZ12 (Tag, Abend, Nacht) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -42,7 +42,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ9 | Pilzkarussell (**gebaut**, unten) | Fahrart „drehen am Ort“, Glätte-Test, Aussteigen per Tippen | PZ7 |
 | PZ10 | Schnirkel und Blattwägelchen (**gebaut**, unten) | Modell, Pendel Lichtung ↔ Pilzbett, Glitzis Platz, Tempo wie Zug und Schlitten, Mess- und Nachbesserungsrunde für enge Kurven; der gemeinsame Weg-Baustein aus #235 W10a | PZ3 |
 | PZ11 | Öffnen (**gebaut**, unten) | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
-| PZ12 | Tag, Abend, Nacht | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
+| PZ12 | Tag, Abend, Nacht (**gebaut**, unten) | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
 | PZ13 | Das Besondere | Rückblick auf dem Weltenpilz, Fest auf der Lichtung mit Boten, Wimpelkette, Reise-Geschichte; Messung Ladezeit und Bildrate | PZ5, PZ11, PZ12 |
 | PZ14 | Review der ganzen Welt | mit Bildern (2D und 3D), Nachbesserungen | alle davor |
 | PZ15 | Messen und Schalter an | Messen auf Jonas' Tablet, Spec und Doku, `PILZ_LIVE` an; nur nach dem Wort des Vaters | PZ14, `WASSER_LIVE` an |
@@ -272,7 +272,7 @@ Welt-Paket Pilze 11,2 KB (11 448 Bytes; PZ1: 7,9 KB), über der Grenze 8,7 KB, n
 
 - Mit Jonas ansehen, ob er den Pilzwall auf den ersten Blick als Rand erkennt.
 - Die Riesenpilze der Fläche (PZ4) bekommen dieselben Hutfarben nach Gegend; ob der Pilzwall dann ein Tupfen-Muster bekommt, entscheidet PZ4.
-- Leuchten der Hüte in der Nacht (PZ12); Bildrate auf Jonas' Gerät (PZ15).
+- ~~Leuchten der Hüte in der Nacht (PZ12)~~: gebaut, Abschnitt „PZ12“; Bildrate auf Jonas' Gerät (PZ15).
 
 ### Tests
 
@@ -517,8 +517,8 @@ Welt-Paket Pilze 28,0 KB (28 682 Bytes; PZ4: 20,7 KB), über der Grenze 22,8 KB,
 ### Offen
 
 - Mit Jonas ansehen, ob er jede Art erkennt (besonders Spitzmaus und Kröte von oben, Hütchen und Pustling).
-- Hütchen mit blauem und orangem Hut (je Tier eine Farbe) und abends mit tief geklapptem Hut (PZ12).
-- Der Marienkäfer auf den Hüpfhüten, die Kröte am Krötenstein, die Hütchen drehen sich im Tanzkreis (PZ7); bei Regen unter die großen Hüte (PZ12).
+- Hütchen mit blauem und orangem Hut (je Tier eine Farbe); ~~abends mit tief geklapptem Hut (PZ12)~~: gebaut, Abschnitt „PZ12“.
+- Der Marienkäfer auf den Hüpfhüten, die Kröte am Krötenstein, die Hütchen drehen sich im Tanzkreis (PZ7); ~~bei Regen unter die großen Hüte (PZ12)~~: gebaut, Abschnitt „PZ12“.
 
 ### Tests
 
@@ -581,7 +581,7 @@ Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel
 ### Offen
 
 - Mit Jonas ausprobieren, ob er die Hüpfhüte und den Krötenstein findet und ob der Sprung zu klein ist.
-- ~~Glitzerspur an Schnirkels echte Linie anpassen (PZ10)~~: erledigt, die Spur liegt seit PZ10 auf ihrer Strecke (`spurOf`). Tau auf den Hüten, Glimmen der Orte am Abend (PZ12). ~~Das Karussell im Tanzkreis (PZ9)~~: gebaut, Abschnitt „PZ9“.
+- ~~Glitzerspur an Schnirkels echte Linie anpassen (PZ10)~~: erledigt, die Spur liegt seit PZ10 auf ihrer Strecke (`spurOf`). ~~Tau auf den Hüten, Glimmen der Orte am Abend (PZ12)~~: gebaut, Abschnitt „PZ12“. ~~Das Karussell im Tanzkreis (PZ9)~~: gebaut, Abschnitt „PZ9“.
 
 ### Tests
 
@@ -825,3 +825,65 @@ Welt-Paket Pilze 136,3 KB (PZ9 und PZ10 zusammen: 115,7 KB) über der Grenze 118
 ### Tests
 
 `mitwachsen-schnirkel-bote.test.ts` (Schlüssel und Auslöser, Spielstand, Nacht und Morgen an allen acht Betten, Abend, neues Bett, Wolkenbett mit Glitzis Flug, Fahrt und Ritual von allen acht Betten bis ans Pilzbett, Pfeile, neu laden, „Noch nicht“, Töne und Farben, mit dem Schalter aus nichts), `worlds/pilze/mitwachsen-schnirkel-tor.test.ts` (Wegsuche von jedem Bett je Seed, Sonderfälle), `mitwachsen-pilz-live.test.ts` (Schlüssel nur mit Schalter), `mitwachsen-dev.test.ts` (`&schnecke=1`), `mitwachsen-stories.test.ts` (Tor-Geschichte).
+
+## PZ12: Tag, Abend, Nacht (#298, 29.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Zu sehen mit `?entwickler=pilze` (`&abend=1` für die Bettzeit). Muster waren Wetter und Abend der Wüste (#217 Aufgabe 12) und des Walds (#147 Aufgabe 8): dieselbe Wetter-Maschine im Kern, dasselbe Einrollen am Abend (`curls`, `curledOf`), Bild als Körper am Haken `View2D.bodies`, gleich in 2D und 3D. Konzept: Teil F „Tag, Abend, Nacht und alle Töne“.
+
+### Gebaut
+
+- **Wetterreihe** (Kern, `mitwachsen-weather.ts`): eigene Reihe `pilze` (Salz 79), je Abschnitt von 5 Minuten, weich überblendet, jeder Tag beginnt mit Sonne: Sonne 75 %, sanfter Nieselregen 25 % (die Art `drizzle`, wie der Nieselregen des Walds). Kein Gewitter, kein Sturm. Die Reihen der Wolkenwelt, der Lava und der Wüste stehen jetzt mit ihr in einer kleinen Tafel (`ONE_IN_FOUR`), unverändert.
+- **Unterstand bei Nieselregen** (`sheltering`: im Pilzwald auch bei `drizzle`; `coverSpots`, `coverPlaces` in `mitwachsen-meadow.ts`): Die frei umherlaufenden Tiere des Pilzwalds gehen unter den nächsten großen Hut (ein freies Feld, das an einen Riesenpilz grenzt), jedes an ein eigenes Feld, höchstens 10 Felder weit (`COVER_REACH`), sonst bleiben sie, wo sie sind. Die Tiere, die schon ein Zuhause haben, gehen wie überall unter den Schirmpilz über dem Pilzbett. Unter dem Hut stehen sie still, bis die Sonne wiederkommt (`mitwachsen-state.ts`: Wer nass ist, läuft bis aufs Feld).
+- **Morgen** (`pilzSky` in `worlds/pilze/mitwachsen-pilze-licht.ts`): Im ersten Abschnitt jedes Tags liegt leichter lila Dunst flach über dem Moos (bis zu 8 durchscheinende Schleier bis 7 Felder um die Figur, ziehen sehr langsam; seit dem Review jeder ein quer breiter Streifen aus fünf kleinen Stücken, innen `dunst`, zum Rand hin in ungleichen Stufen blasser `dunstRand`, statt einer hellen Platte) und Tau glitzert auf den Hüten (bis zu 36 winzige weiße Punkte ohne Schein, je Hut 4, bis 9 Felder, jeder auf der Lage des Huts unter ihm, `surfaceOf`). Jeder Glanzpunkt blitzt ab und zu weich auf und vergeht wieder (`twinkle`): Seine Zeit ist in Runden von 3,2 bis 5,8 s geteilt, in jeder Runde höchstens ein Blitz von 0,9 bis 1,6 s an einer Stelle aus dem Hash, in gut einem Drittel der Runden keiner. So gibt es keinen festen Takt, und die meiste Zeit ist er dunkel. Im letzten Drittel des Abschnitts vergeht beides. Nach dem Nieselregen glitzert der Tau noch einmal, so lange wie die Pfützen nach dem Regen anderswo (`puddle` aus `weatherLook`).
+- **Nieselregen** (`nieselAt`): bis zu 22 feine Tropfen (hell, dünn, 0,22 hoch) fallen bis 6 Felder um die Figur aus gut drei Blöcken Höhe, nie auf ein trockenes Feld (unter einem Riesenpilz, unter dem Dach des Schirmpilzes: `dry`). Bei reduzierter Bewegung oder „Kamera bewegen: aus“ keine Tropfen.
+- **Abend** (`glimm`, `huete`): Ab dem Abend glimmen die großen Hüte, einer nach dem anderen: zuerst Schirmpilz und Weltenpilz (der Weg zum Bett bleibt hell), gleich danach die Orte, die antworten (je ein kleiner Fleck auf jedem Hüpfhut und an der Spitze jedes Glockenpilzes; Offen aus PZ7), dann die Riesenpilze vom Weltenpilz aus nach außen, jeder mit einer eigenen kleinen Verzögerung (kein Takt), bis zur „Ins Bett“-Zeit alle. Jeder Hut trägt ein paar weiche Leuchtflecken (auf einem Riesenpilz einer mitten auf der Kuppe und zwei kleinere links und rechts auf der mittleren Lage; fünf auf dem Schirmpilz, zwei auf dem Buckel, drei auf der mittleren Lage; sechs im Kreis auf dem ebenen Hut des Weltenpilzes zwischen seinen acht Flecken der Welten), die über einen kurzen Teil des Abends hell werden. Jeder liegt ganz auf einer Lage: Seine Höhe kommt aus den Quadern, die den Hut zeichnen (`surfaceOf`, `topOf`), an seiner Mitte und seinen Ecken. Stumm.
+- **Hütchen klappen den Hut tief** (`lies` in `PILZE_SPECIES`, `curls.huetchen` = `HUETCHEN_TIEF` in `mitwachsen-pilze-models.ts`): Am Abend sitzt der Hut 0,11 tiefer über dem Stiel, die Augen verschwinden darunter; das Hütchen schläft im Stehen.
+- **Nacht**: Die großen Hüte leuchten ganz, blau die blauen Hüte, lila alle anderen (`#7fb0ff`, `#e08cff`, Konzept Teil G), wie es die Tor-Geschichte verspricht. Am Pilzbett leuchtet der Schirmpilz über dem Kind: nie dunkel um es. Bis zu 24 Sporen (winzig, blass lila, ohne Schein) schweben bis 6 Felder um die Figur sehr langsam aufwärts (1,6 Blöcke in 11 bis 17 s) und vergehen oben; bei reduzierter Bewegung keine Sporen, nur das ruhige Leuchten.
+- **Leuchten nur über den weichen Schein** (`halo` an kleinen flachen Teilen, wie die Laternen und die Glut): keine Punktlichter. Gezählt: um das Pilzbett 20 Leuchtflecken, mitten im Wald bis gut 60; Tau 20, Dunst 7, Tropfen 16 bis 22, Sporen 19 bis 24 (Seed 1, Bilder unten). Einen Schein bekommen nur die Flecken der Hüte, die der Figur am nächsten stehen, höchstens 36 (`GLOW_HALOS`, ganze Hüte); weiter weg leuchtet nur der Fleck. Tau und Sporen haben keinen Schein (Review: Sie sind winzig, und die wandernden Sporen verdrängten sonst am Rand der Auswahl `haloPick` mal hier, mal da den Schein eines Huts). Alle Körper des Pakets zusammen bringen so höchstens 48 Scheine (Test), Platz unter `HALO_LIMIT` 64 für die übrigen.
+- **Kein Schatten** (Review): Licht, Dunst, Tropfen und Sporen tragen `RideBody.shadowless`; die 3D-Ansicht gibt solchen Körpern weder einen echten (`dress`) noch einen gemalten Schatten (`rideShade`). `noShadow` am Teil reichte nicht: Es wirkt nur in den Stücken der Welt (`sinkOf`), ein Körper ist ein Netz, dessen Schattenwurf `dress` je Körper setzt. Vorher warf jeder Leuchtfleck in 3D ein dunkles Quadrat neben sich.
+- **Farben**: Alles kühl oder weiß (Tau `#ffffff`, Dunst `#dccff5`, Tropfen `#cfe0f2`/`#f3f8fd`, Sporen `#e3c4ff`; `PILZE_COLORS.licht`); kein Gold, kein Rot. Der Pilzwald bekommt keinen eigenen Abendschein (`dusk`) und kein eigenes Licht am Tag: das leicht lila Licht ist seit PZ0 gesetzt.
+
+### Töne
+
+Keine. Wetter, Glimmen, Leuchten und Sporen sind stumm (Konzept: „ohne Takt und ohne Ton“). Nichts klingt in regelmäßigen Abständen.
+
+### Gemessen
+
+- **Wetterreihe** über Seeds 1–30, je 4 Tage zu 20 Abschnitten: nur Sonne und Nieselregen, Sonne über 65 %, Nieselregen über 18 %, jeder Tag beginnt mit Sonne.
+- **Unterstand** in der Stichprobe der Seeds (1–12, 2, 309): über 50 Plätze unter Hüten je Welt, keiner auf einem festen Feld, jedes Tier an ein eigenes Feld, höchstens 10 Felder weit; mehr als ein Drittel der frei laufenden Tiere findet einen Platz. Im Spiel (Seed 1, 900 Takte Nieselregen über `step`): über 70 % stehen dann trocken auf ihrem Platz und bleiben dort.
+- **Kein Tropfen auf einem trockenen Feld**, in jeder Welt der Stichprobe unter jedem Riesenpilz und unter dem Schirmpilz geprüft.
+- **Höhe der Flecken und des Taus** (Review): In allen Welten der Stichprobe liegt jeder Leuchtfleck jedes Huts mit Mitte und Ecken auf derselben Lage (Unterschied höchstens 0,05), im Spiel jeder Fleck und jeder Glanzpunkt höchstens 0,05 über der Oberseite des Huts unter ihm. Vorher lagen die äußeren Flecken auf der Höhe der Kuppe über den tieferen Lagen (bis 0,56 Blöcke in der Luft).
+- **Scheine** (Review, Seeds 1–6 der Stichprobe, je 12 Bilder über 30 s): mitten im Wald am Abend und in der Nacht höchstens 36 aus dem Licht, nachts am Bett 20; alle Körper des Pakets zusammen höchstens 48.
+- **Bildrate am Abend und in der Nacht** (Review; `PROBES=zelt,,abend,nacht taskset -c 0,1 node scripts/measure-pilze.ts`, 3D und `TWO_D=1`, je ein Lauf, 960 × 540, Seed 1; `abend` die Figur im dichtesten Stück Riesenpilze zur „Ins Bett“-Zeit, alle Hüte glimmen, `nacht` die Figur schläft im Pilzbett mit Leuchten und Sporen). Gemessen, während ein zweiter Bau im Container lief (Last 6 auf 4 Kernen), darum alle Werte tiefer als oben; verglichen wird mit dem Zeltbett im selben Lauf:
+
+| Ansicht | Zeltbett der Wüste (Maß) | Pilzbett am Tag | Abend im Wald | Nacht im Pilzbett |
+| --- | --- | --- | --- | --- |
+| 3D, Bilder je s (`render` ms im Mittel) | 21,8 (0,88) | 22,2 (0,88) | 23,3 (0,81) | 22,5 (0,69) |
+| 2D, Bilder je s (`draw` ms im Mittel / höchstens) | 59,8 (2,78 / 15,8) | 59,9 (2,02 / 11,4) | 59,9 (1,66 / 11,1) | 59,8 (2,00 / 8,1) |
+
+  Abend und Nacht sind so schnell wie das Zeltbett: Das Licht kostet keine Bilder.
+- **Im Browser** (Seed 1, 2D und 3D, `?entwickler=pilze`): Dunst und Tau am Morgen, Nieselregen mit Tieren unter den Hüten (das Rotkehlchen unter dem Riesenpilz am Weltenpilz, ein Hütchen unter dem rechten Hut), Glimmen am Abend auf Weltenpilz, Riesenpilzen und Orten, die Hütchen mit tiefem Hut, die Nacht im Pilzbett mit leuchtendem Schirmpilz und Sporen. Nach dem ersten Ansehen nachgebessert: Die Sporen waren fast weiß und wirkten wie Schnee, jetzt kleiner (0,06) und blass lila. Nach dem Review alle 14 Bilder neu: Die Flecken liegen auf den Lagen, ohne dunkle Quadrate daneben, der Dunst liegt als weiche Streifen statt als Platten (erst wie ein Kreuz, das den Flecken der Welten glich, darum quer). Bilder im PR (Zweig `bilder/298-pz12`).
+
+### Paketzeile
+
+Gemessen nach dem Review auf `main` mit PZ11 und #341: Welt-Paket Pilze 146,7 KB von 149,9 KB (PZ11: 136,3 KB), gut 10 KB für Wetter, Licht und Bild samt der Höhe aus den Quadern der Hüte; 2,1 % Luft, darum nach der Regel gemessen + 10 % = 161,4 KB (`scripts/verify-bundles.ts`). Der Kern (index.html) 322,3 KB von 339,1 KB (die Wetterreihe und der Unterstand). Der Vorab-Speicher ohne Three.js lag mit 2 032,8 KiB nur noch 1,2 % unter 2 057,9 KiB, darum nach der Regel gemessen + 10 % = 2 236,1 KiB (`scripts/verify-pwa.ts`).
+
+### Selbst entschieden (nächst am Konzept)
+
+1. **Nieselregen ist die Art `drizzle`** des Walds, nicht eine neue Wetterart: gleich sanft, nur mit eigenen Tropfen im Paket; der Kern bekommt keine neue Überblendung. Kein Regenschleier über dem ganzen Bild (die Wasserwelt hat gar kein Wetter, der Wald seinen eigenen Herbst).
+2. **Tau nach dem Regen** nutzt das Fenster der Pfützen (`puddle`), statt einer eigenen Uhr.
+3. **Die Tiere gähnen nicht und gehen nicht zu eigenen Schlafplätzen**: wie in der Wüste (#217 Aufgabe 12) kein neues Laufen zur Bettzeit; nur die Hütchen klappen den Hut tief (`lies`), die übrigen Arten bleiben, wie die Wüste es hält.
+4. **Was glimmt**: die großen Hüte (Riesenpilze der Fläche, Schirmpilz, Weltenpilz) und die Orte, die antworten (Hüpfhüte, Glockenpilze). Die Hüte des Pilzwalls am Rand glimmen nicht (sie sind ein Rand, kein Ort; 64 Scheine höchstens, `HALO_LIMIT`).
+5. **Unterstand für frei laufende Tiere**: unter dem nächsten großen Hut, höchstens 10 Felder von dort, wo sie gerade sind; weiter weg bleiben sie stehen, statt quer durch den Wald zu laufen.
+6. **Sporen nur in der Nacht**, nicht am Abend (Konzept: Nacht).
+7. **Tau und Sporen ohne Schein, Flecken nur nah mit Schein** (Review): Der Review ließ die Wahl zwischen Flecken nach Abstand und keinem Schein für Sporen und Tau; beides genommen, weil der Schein eines Glanzpunkts von 0,07 kaum 0,1 Feld reicht und die Sporen sonst die Auswahl der Scheine durcheinanderbrachten. `HALO_LIMIT` bleibt 64.
+8. **Höhe aus den Quadern der Hüte** (`surfaceOf`) statt fester Versätze innerhalb der Kuppe: So liegen Flecken und Tau auf jeder Lage, auch auf dem Schirmpilz und dem Weltenpilz, und folgen jeder späteren Änderung am Hut.
+
+### Offen
+
+- Mit Jonas schauen, ob ihm das Glimmen und Leuchten hell genug ist (Tablet, hell und dunkel).
+- Bildrate auf Jonas' Gerät mit Leuchten und Sporen (PZ15).
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilze-licht.test.ts` (Wetterreihe, Unterstand der Tiere samt Lauf im Spiel, Morgen mit Dunst und Tau, Tau auf der Lage unter ihm, Glitzern ohne Takt, Nieselregen und trockene Felder, Glimmen in der Reihenfolge samt Orten, Leuchten am Abend und in der Nacht, Flecken auf ihrer Lage, kein Schatten, höchstens 48 Scheine, Schirmpilz am Bett, Sporen, Hütchen mit tiefem Hut, Farben und Ton), angepasst `worlds/pilze/mitwachsen-pilze-orte.test.ts` (die Körper des Pakets enthalten jetzt auch die des Lichts).

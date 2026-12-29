@@ -385,7 +385,8 @@ export const RULES: Rule[] = [
       // Pilzkarussell (Hut, Sitze, Spitze, Fahrart „drehen am Ort“ aus `mitwachsen-ride-spin.ts`), PZ10 Schnecke
       // Schnirkel mit dem Blattwägelchen (Modell, Halte, Pendel; dazu die geteilten Stücke der Pendel:
       // `mitwachsen-ride-pendel.ts`, `mitwachsen-ride-ground.ts`), PZ11 das Öffnen (Schnirkel als Bote, Fahrt der Öffnung
-      // von allen acht Betten mit dem geteilten `mitwachsen-ride-tor.ts`, Ritual am blauen Pilzhut, Nachtschnecke); hinter
+      // von allen acht Betten mit dem geteilten `mitwachsen-ride-tor.ts`, Ritual am blauen Pilzhut, Nachtschnecke), PZ12
+      // Tag, Abend und Nacht (Dunst, Tau, Nieselregen, Glimmen, Leuchten, Sporen, Hütchen mit tiefem Hut); hinter
       // `PILZ_LIVE`, mit ihm geholt, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
@@ -398,8 +399,10 @@ export const RULES: Rule[] = [
     // nachlädt. Seit PZ8 vorher 74,3 KB (Hutrutsche), davor 41,6 KB. Mit PZ9 (Pilzkarussell, samt gemeinsamem
     // `loopFx`) gemessen 115,7 KB, unter der Grenze. Gemessen 136,3 KB (29.12.2026, PZ11: das Öffnen, gut 20 KB wie
     // W11 der Wasserwelt, zum Teil die geteilte Fahrt der Öffnung `mitwachsen-ride-tor.ts`): über der Grenze von
-    // 118,8 KB, Grenze nach gemessen + 10 %
-    budget: 149.9 * 1024,
+    // 118,8 KB, Grenze nach gemessen + 10 %. Gemessen 146,7 KB (29.12.2026, PZ12 nach dem Review: Tag, Abend und
+    // Nacht, Höhe der Leuchtflecken und des Taus aus den Quadern der Hüte): 2,1 % Luft unter 149,9 KB, darum gemessen
+    // + 10 %
+    budget: 161.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

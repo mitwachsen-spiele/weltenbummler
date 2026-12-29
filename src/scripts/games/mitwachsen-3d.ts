@@ -996,11 +996,12 @@ export class World3D {
 
   /**
    * Material eines Fahrzeugkörpers; hoch in der Luft wirft er keinen echten Schatten (gemalt, #210 J2), ein Schleier
-   * (`veil`, die Sandfahnen der Wüste) nie: Sein Schatten läge wie Stäbe auf dem Hang
+   * (`veil`, die Sandfahnen der Wüste) nie: Sein Schatten läge wie Stäbe auf dem Hang; ein Körper ohne Schatten
+   * (`shadowless`, das Licht des Pilzwalds) auch nie
    */
   private dress(m: Mesh, r: RideBody, casts: boolean) {
     m.material = r.sheer ? (r.veil ? this.veil : this.sheer) : this.entity;
-    m.castShadow = casts && !r.veil;
+    m.castShadow = casts && !r.veil && !r.shadowless;
   }
 
   /**
@@ -1041,6 +1042,7 @@ export class World3D {
    * hoch genug ist, dass der gemalte allein steht; tief in der Luft beide, der gemalte blendet ein (`airFade`)
    */
   private rideShade(r: RideBody, model: Model, sc: Scene): { air: AirSpot | null; casts: boolean } {
+    if (r.shadowless) return { air: null, casts: false }; // weder gemalt noch echt (Licht, Dunst, Tropfen)
     const air = this.airShadow(r, model, sc);
     return { air: air && air.a > 0 ? air : null, casts: !air?.solo };
   }
