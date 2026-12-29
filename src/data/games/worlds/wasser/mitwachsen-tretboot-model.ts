@@ -31,6 +31,10 @@ export const TRET_DRAFT = 0.1;
 /** Halber Durchmesser des runden Rumpfs (Felder) */
 export const TRET_R = 0.46;
 const WALL = 0.3; // Höhe der Bordwand
+/** Oberkante des Sitzes über dem Kiel */
+export const TRET_SEAT = 0.22;
+/** So weit sitzt die Figur tiefer als sie steht: Ihr Rumpf (über den Beinen bei 0,34) beginnt auf dem Sitz */
+const SIT_DROP = 0.34 - TRET_SEAT;
 
 /** So viele Lagen quer hat alles Runde (gestuft rund) */
 const SLICES = 7;
@@ -75,17 +79,21 @@ const HULL: readonly Part[] = [
   ...round(TRET_R - 0.09, 0.16, 0.006, ...TRET_COLORS.floor), // innen hell
   ...ring(TRET_R, 0.09, 0.16, WALL - 0.18, ...TRET_COLORS.hull), // Bordwand
   ...ring(TRET_R + 0.01, 0.11, WALL - 0.02, 0.05, ...TRET_COLORS.rim), // Creme oben auf dem Bord
-  [-0.26, -0.2, 0.16, 0.22, 0.4, 0.16, ...TRET_COLORS.seat],
+  [-0.11, -0.2, 0.16, 0.22, 0.4, TRET_SEAT - 0.16, ...TRET_COLORS.seat],
   // das Schaufelrad hinten: Nabe und vier Schaufeln
   [-TRET_R - 0.08, -0.05, 0.12, 0.08, 0.1, 0.1, TRET_COLORS.hub, TRET_COLORS.hub],
   [-TRET_R - 0.18, -0.14, 0.02, 0.06, 0.28, 0.3, ...TRET_COLORS.wheel],
   [-TRET_R - 0.3, -0.14, 0.14, 0.3, 0.28, 0.06, ...TRET_COLORS.wheel],
 ];
 
-/** Die Figur sitzt in der Mitte: ohne Beine, Kopf und Schultern schauen über das Bord */
+/**
+ * Die Figur sitzt genau in der Mitte auf dem Sitz: ohne Beine, ihr Rumpf beginnt auf dem Sitz (`SIT_DROP` tiefer als im
+ * Stehen), Kopf und Schultern schauen über das Bord. So passt der Kopf unter den Bogen der Brücke und streift dort nie
+ * die Stufen an seinen Enden, wie das Boot auch gedreht ist (Test)
+ */
 const FIGURE: readonly Part[] = figureParts(LOOK)
   .slice(FIGURE_LEGS)
-  .map(([f, r, z, ...rest]): Part => [f - 0.12, r, z, ...rest]);
+  .map(([f, r, z, ...rest]): Part => [f, r, z - SIT_DROP, ...rest]);
 
 /** Goldene Leiste oben auf dem Bord bis zur ersten Fahrt */
 const GOLD_RIM: readonly Part[] = ring(TRET_R + 0.02, 0.08, WALL + 0.03, 0.03, GOLD.side, GOLD.top);

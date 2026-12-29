@@ -543,6 +543,7 @@ export class Renderer {
     if (!r.landmark && !sc.explored(Math.round(r.x), Math.round(r.y))) return;
     if (footOf(r) > 0) contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.z, footOf(r), 0, sc.reduced);
     drawRide(this.ctx, P, r, r.fixed ? this.fixedAlpha(r, row) : 1);
+    for (const b of r.cover ?? []) drawLater(this.ctx, P, b, this.fine); // was über ihm liegt (#336 R3a: der Bogen)
   }
 
   /**

@@ -21,8 +21,10 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import { REGIONS, roomOf, type Point, type Room } from '../../../../data/games/mitwachsen';
+import { DIRS, type Dir } from '../../../../lib/games/front';
 import {
   ARCH,
+  ARCH_EDGE,
   WASSER,
   RUN_X,
   WASSER_ROOM,
@@ -295,7 +297,26 @@ function runs(cell: Cell, c: PlanCell, at: Place['at']): Cell {
           : undefined;
   if (!block) return cell;
   const [o, run] = [at(0, 0), block.y1 - block.y0 > block.x1 - block.x0 ? at(0, 1) : at(1, 0)];
-  return run[0] === o[0] ? cell : { ...cell, note: (cell.note ?? 0) | RUN_X };
+  const note = (cell.note ?? 0) | (run[0] === o[0] ? 0 : RUN_X) | archEdges(c, at);
+  return note === (cell.note ?? 0) ? cell : { ...cell, note };
+}
+
+/**
+ * Seiten eines Felds des Bogens, an denen die tiefere Brücke liegt (`ARCH_EDGE` in `note`, Richtung in der Karte, gedreht
+ * wie der Gang der Welt); 0 sonst
+ */
+function archEdges(c: PlanCell, at: Place['at']): number {
+  if (!c.arch) return 0;
+  const [x, y] = at(c.u, c.v);
+  let out = 0;
+  for (const dv of [-1, 1]) {
+    const v = c.v + dv;
+    if (v >= WASSER.tretboot.arch.y0 && v <= WASSER.tretboot.arch.y1) continue; // dort geht der Bogen weiter
+    const [nx, ny] = at(c.u, v);
+    const d = (Object.keys(DIRS) as Dir[]).find((k) => DIRS[k][0] === nx - x && DIRS[k][1] === ny - y);
+    if (d) out |= ARCH_EDGE[d];
+  }
+  return out;
 }
 
 /**

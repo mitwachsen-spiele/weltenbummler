@@ -135,13 +135,16 @@ const CHILD_LIVE: readonly (readonly [number, string])[] = [
 const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
-  [1, '976416e5'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 976416e5)
+  [1, '4c8ebec5'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ae93ad73)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e314d703)
-  [660, '12e70c78'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 12e70c78)
+  [660, 'fefc87f4'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 089814e5)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 9524593a)
-  [209, '12f2cbf4'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 12f2cbf4)
+  [209, 'ca2989f1'],
 ];
 
 describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {

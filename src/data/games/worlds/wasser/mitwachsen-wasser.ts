@@ -452,6 +452,13 @@ export const RUN_X = 4;
  */
 export const ARCH = 8;
 
+/**
+ * In `Cell.note` eines Felds des Bogens: Auf dieser Seite (Richtung in der Karte) liegt die tiefere Brücke, dort zeigt
+ * das Bild die Stufe als Wand aus Holz von den tieferen Planken bis unter den Bogen (so liest sich der Bogen als Buckel
+ * der Brücke, nicht als Lücke; #336 R3a, Durchsicht)
+ */
+export const ARCH_EDGE = { n: 16, e: 32, s: 64, w: 128 } as const;
+
 /** Kennung eines Orts der Wasserwelt (`WASSER.places`) */
 export type WasserPlace = keyof typeof WASSER.places;
 /** Kennung eines Stegs der Wasserwelt (`WASSER.stegs`) */

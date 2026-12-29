@@ -10,8 +10,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { ARCH, WASSER } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
-import { TRET_COLORS, buoyParts, tretParts } from '../../../../data/games/worlds/wasser/mitwachsen-tretboot-model';
+import { ARCH, ARCH_EDGE, WASSER } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import {
+  TRET_COLORS,
+  TRET_DRAFT,
+  buoyParts,
+  tretParts,
+} from '../../../../data/games/worlds/wasser/mitwachsen-tretboot-model';
 import { bendFor } from '../../../../lib/games/bend';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import type { RideAt } from '../../mitwachsen-ride-view';
@@ -43,6 +48,7 @@ import {
   type Paddle,
 } from './mitwachsen-tretboot';
 import { TRET_ID, shownPose, tretBodies } from './mitwachsen-tretboot-look';
+import { ARCH_DECK, ARCH_RISER } from './mitwachsen-wasser-look';
 import { pack } from '.';
 
 const view = pack.view!;
@@ -135,12 +141,28 @@ function planDir(w: World, d: 'N' | 'E' | 'S' | 'W'): Dir {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   return DIR_LIST.find((x) => DIRS[x][0] === Math.sign(dx) && DIRS[x][1] === Math.sign(dy))!;
 }
+/** Nur die Teile der sitzenden Figur im Modell des Boots */
+const figureOnly = () => tretParts({ rider: true }).slice(tretParts({}).length);
+/** Abstände der vier Ecken eines Teils von der Mitte des Boots (waagrecht) */
+const corners = (q: ReturnType<typeof tretParts>[number]) =>
+  [q[0], q[0] + q[3]].flatMap((f) => [q[1], q[1] + q[4]].map((r) => Math.hypot(f, r)));
 /** Ein Feld, auf dem man steht (Land oder Planke) */
 const stands = (w: World, s: State) => standHeight(w, s.openGates, s.player.x, s.player.y) !== null;
 
 // ── Steg und Gebiet ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('Tretboot: Steg und Gebiet', () => {
+  it('die Seeds dieses Laufs decken alle vier Lagen des Tors ab (Gebiet und Runde je Lage geprüft)', () => {
+    const lagen = new Set(
+      SEEDS.map((seed) => {
+        const at = wasserField(wasserWorld(seed))!;
+        const [a, b] = [at(0, 0), at(0, 1)];
+        return key([b[0] - a[0], b[1] - a[1]]);
+      }),
+    );
+    expect(lagen.size).toBe(4);
+  });
+
   it.each(SEEDS)(
     'Seed %i: Steg am Weststrand, Gebiet zusammenhängend, unter dem Bogen der Brücke hindurch, bis an die Klippe',
     (seed) => {
@@ -253,19 +275,37 @@ describe('Tretboot: Steg und Gebiet', () => {
     expect(steps).toBe(46);
   });
 
-  it('Bogen der Brücke: eine Stufe höher, ohne Säule, man geht darüber', () => {
-    const w = wasserWorld(1);
-    const at = wasserField(w)!;
-    for (let v = WASSER.tretboot.arch.y0; v <= WASSER.tretboot.arch.y1; v++)
-      for (let u = WASSER.bridge.x0; u <= WASSER.bridge.x1; u++) {
-        const [x, y] = at(u, v);
-        const c = w.cell(x, y);
-        expect(c).toMatchObject({ ground: 'path', deco: 'planke', h: WASSER.floor + 1, swell: 0 });
-        expect((c.note ?? 0) & ARCH).toBe(ARCH);
-        const boxes = view.decos.planke!(w, c, x, y, { now: 0, reduced: false, picked: {}, packs: {} });
-        expect(boxes?.some((b) => b[2] === 0 && b[5] === WATER_TOP)).toBe(true); // Wasser darunter
-      }
-  });
+  it.each(SEEDS)(
+    'Seed %i: Bogen der Brücke eine Stufe höher, ohne Säule, man geht darüber; an seinen Enden die Stufe aus Holz',
+    (seed) => {
+      const w = wasserWorld(seed);
+      const at = wasserField(w)!;
+      let ends = 0;
+      for (let v = WASSER.tretboot.arch.y0; v <= WASSER.tretboot.arch.y1; v++)
+        for (let u = WASSER.bridge.x0; u <= WASSER.bridge.x1; u++) {
+          const [x, y] = at(u, v);
+          const c = w.cell(x, y);
+          expect(c).toMatchObject({ ground: 'path', deco: 'planke', h: WASSER.floor + 1, swell: 0 });
+          expect((c.note ?? 0) & ARCH).toBe(ARCH);
+          const boxes = view.decos.planke!(w, c, x, y, { now: 0, reduced: false, picked: {}, packs: {} })!;
+          expect(boxes.some((b) => b[2] === 0 && b[5] === WATER_TOP)).toBe(true); // Wasser darunter
+          // die Stufe: genau zur tieferen Brücke hin, von ihren Planken bis unter die Platte
+          const sides = DIR_LIST.filter((d) => ((c.note ?? 0) & ARCH_EDGE[d]) !== 0);
+          expect(sides).toHaveLength(1);
+          const d = sides[0]!;
+          const n = w.cell(x + DIRS[d][0], y + DIRS[d][1]);
+          expect(n).toMatchObject({ deco: 'planke', h: WASSER.floor });
+          const riser = boxes.filter((b) => b[2] === WASSER.floor + 0.08);
+          expect(riser).toHaveLength(1);
+          const [bx, by, , bw, bd, bh] = riser[0]!;
+          expect(bx + bw / 2 - (x + 0.5)).toBeCloseTo(DIRS[d][0] * (0.5 - ARCH_RISER / 2));
+          expect(by + bd / 2 - (y + 0.5)).toBeCloseTo(DIRS[d][1] * (0.5 - ARCH_RISER / 2));
+          expect(WASSER.floor + 0.08 + bh).toBeCloseTo(c.h - ARCH_DECK);
+          ends++;
+        }
+      expect(ends).toBe(4);
+    },
+  );
 });
 
 // ── Einsteigen ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -387,6 +427,33 @@ describe('Tretboot: Lenken', () => {
 // ── Aussteigen ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('Tretboot: Aussteigen', () => {
+  it.each(SEEDS)('Seed %i: jedes Ufer, an dem das Kind aussteigen kann, ist zu Fuß mit dem Bett verbunden', (seed) => {
+    const w = wasserWorld(seed);
+    const g = tretGebiet(w)!;
+    const bed = w.homes.wasser.bed;
+    const reach = new Set([key(bed)]);
+    const queue: Point[] = [bed];
+    for (let i = 0; i < queue.length; i++) {
+      const [x, y] = queue[i]!;
+      for (const [dx, dy] of Object.values(DIRS)) {
+        const n: Point = [x + dx, y + dy];
+        if (reach.has(key(n)) || standHeight(w, [], ...n) === null || w.realm(...n) !== 'wasser') continue;
+        reach.add(key(n));
+        queue.push(n);
+      }
+    }
+    // alle Felder rings um das Gebiet (acht Nachbarn, mehr als das Boot je erreicht), an denen es ausstiege
+    const shore = new Set<string>();
+    for (const k of g.cells) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++)
+          if (ashoreAt({ animals: [] }, w, g, x + dx, y + dy)) shore.add(key([x + dx, y + dy]));
+    }
+    expect(shore.size).toBeGreaterThan(10);
+    expect([...shore].filter((k) => !reach.has(k))).toEqual([]);
+  });
+
   it.each(SEEDS)(
     'Seed %i: Antippen bringt es mit dem Kind zum Steg, dort auf die Planke; der Weg allein bleibt im Gebiet',
     (seed) => {
@@ -596,6 +663,65 @@ describe('Tretboot: Bild', () => {
     const still = tretBodies(on, w, { ...AT, reduced: true, now: 1234 });
     expect(still.find((b) => b.id === TRET_ID)).toMatchObject({ x: paddleOf(on)!.x, y: paddleOf(on)!.y });
     expect(HALF).toBeLessThan(0.5);
+  });
+
+  it('unter dem Bogen: Der Kopf des Kinds bleibt unter der Platte, auch beim Auf und Ab und beim Schaukeln', () => {
+    const w = wasserWorld(1);
+    const g = tretGebiet(w)!;
+    const arch = [...g.cells]
+      .map((k) => k.split(',').map(Number) as [number, number])
+      .filter(([x, y]) => ((w.cell(x, y).note ?? 0) & ARCH) !== 0);
+    const [ax, ay] = [
+      arch.reduce((a, [x]) => a + x, 0) / arch.length,
+      arch.reduce((a, [, y]) => a + y, 0) / arch.length,
+    ];
+    expect(fits(g, ax, ay)).toBe(true);
+    const on = boarded(w);
+    const p0 = paddleOf(on)!;
+    const figure = figureOnly();
+    const top = Math.max(...figure.map((q) => q[2] + q[5]));
+    const wide = Math.max(...figure.flatMap(corners));
+    let highest = -Infinity;
+    for (const rock of [undefined, 0, 2, 5, 9]) {
+      const p: Paddle = {
+        ...p0,
+        x: ax,
+        y: ay,
+        was: [ax, ay, 0],
+        before: [ax, ay, 0],
+        ...(rock !== undefined && { rock }),
+      };
+      const s: State = {
+        ...on,
+        tick: 10,
+        packs: { ...on.packs, wasser: { ...(on.packs.wasser as object), tretboot: p } },
+      };
+      for (let now = 0; now < 20000; now += 37)
+        for (const frac of [0, 0.5, 1]) {
+          const b = tretBodies(s, w, { ...AT, now, frac }).find((x) => x.id === TRET_ID)!;
+          highest = Math.max(highest, b.z + top + wide * Math.sin(Math.abs(b.bank ?? 0)));
+        }
+    }
+    // in 2D liegt der Bogen über dem Boot: Platte, Stufen und Bretter noch einmal nach ihm (`cover`), am Steg nichts
+    const under = {
+      ...on,
+      packs: { ...on.packs, wasser: { ...(on.packs.wasser as object), tretboot: { ...p0, x: ax, y: ay } } },
+    };
+    const cover = tretBodies(under, w, AT).find((x) => x.id === TRET_ID)!.cover ?? [];
+    expect(cover.filter((q) => q[2] === WASSER.floor + 1 - ARCH_DECK)).toHaveLength(4); // die Platte aller vier Felder
+    expect(cover.every((q) => q[2] > WATER_TOP)).toBe(true); // nie das Wasser darunter
+    expect(tretBodies(on, w, AT).find((x) => x.id === TRET_ID)!.cover).toBeUndefined();
+    const underside = WASSER.floor + 1 - ARCH_DECK;
+    expect(highest).toBeGreaterThan(WATER_TOP - TRET_DRAFT + top); // es schaukelt wirklich
+    expect(underside - highest).toBeGreaterThanOrEqual(0.05);
+  });
+
+  it('unter dem Bogen: Die Figur streift nie die Stufen an seinen Enden, wie das Boot auch gedreht ist', () => {
+    // `fits`: Das Boot bleibt mit `HALF` um seine Mitte im Gebiet, die Stufe liegt innen am Rand des Bogens
+    const above = WASSER.floor + 0.08 - (WATER_TOP - TRET_DRAFT); // ab hier (über dem Kiel) steht die Stufe
+    const high = figureOnly().filter((q) => q[2] + q[5] > above);
+    expect(high.length).toBeGreaterThan(0);
+    expect(Math.max(...high.flatMap(corners))).toBeLessThanOrEqual(HALF - ARCH_RISER);
   });
 
   it('nach einem Laden liegt das Boot wieder am Steg (der Stand von früher gilt nicht)', () => {

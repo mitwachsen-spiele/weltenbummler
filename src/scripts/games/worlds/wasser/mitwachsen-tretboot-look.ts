@@ -2,8 +2,9 @@
 // `View2D.bodies`) – rein, ohne DOM und Three.js. Körper: das Boot (Platzhalter, Modell in
 // src/data/games/worlds/wasser/mitwachsen-tretboot-model.ts), solange die Figur in der Wasserwelt ist, und die Bojen.
 // - Geschmeidig: Zwischen den Takten liegt das Boot nach der glatten Uhr auf dem quadratischen B-Spline durch die
-//   letzten drei Stände der Regeln (`was`, `before`, jetzt; dieselbe Formel wie `shownPos` der Fahrzeuge), Lage und
-//   Kurs. So ändert sich das Tempo im Bild gleichmäßig, der Bug dreht stufenlos (3D `yaw`, 2D die Richtung).
+//   letzten drei Stände der Regeln (`was`, `before`, jetzt), Lage und Kurs, mit derselben Formel `spline` wie
+//   `shownPos` der Fahrzeuge (src/lib/games/glide-clock.ts). So ändert sich das Tempo im Bild gleichmäßig, der Bug
+//   dreht stufenlos (3D `yaw`, 2D die Richtung).
 // - Sitzt das Kind darin, trägt der Körper die Figur (`seat`, `carry`, `sits`: das Modell zeigt sie sitzend und mit dem
 //   Bug gedreht; die Kamera folgt). Glitzi fliegt wie zu Fuß.
 // - Anstoßen: sacht schaukeln (`ROCK_TICKS` Takte, quer geneigt und ein wenig auf und ab), sonst ruhiges Auf und Ab
@@ -13,38 +14,29 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt (#336 R3a: Tretboot)“)
 
 import { dirTo } from '../../mitwachsen-free';
+import { spline } from '../../../../lib/games/glide-clock';
 import type { Part } from '../../../../lib/games/front';
 import {
   BUOY_DRAFT,
   TRET_DRAFT,
+  TRET_R,
   buoyParts,
   tretParts,
 } from '../../../../data/games/worlds/wasser/mitwachsen-tretboot-model';
-import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import type { CoverBox, RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { ARCH } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { archCover } from './mitwachsen-wasser-look';
 import type { State } from '../../mitwachsen-state';
 import { WATER_TOP, type World } from '../../mitwachsen-world';
-import { ROCK_TICKS, TRETBOOT, boatOf, tretGebiet, tretRidden, wrap, type Pose } from './mitwachsen-tretboot';
+import { ROCK_TICKS, TRETBOOT, boatOf, cellAt, tretGebiet, tretRidden, wrap, type Pose } from './mitwachsen-tretboot';
+
+/** So weit um seine Mitte reicht das Boot samt Kind (Felder): darüber zeichnet 2D den Bogen noch einmal */
+const COVER_R = TRET_R + 0.04;
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
 export const TRET_ID = `ride:${TRETBOOT}`;
-/** Halbe Spanne des Glättens um die Mitte eines Takts (wie `SMOOTH` der glatten Uhr) */
-const SMOOTH = 0.5;
-
 const memo = new Map<string, readonly Part[]>();
 const model = (k: string, make: () => readonly Part[]) => memo.get(k) ?? (memo.set(k, make()), memo.get(k)!);
-
-/**
- * Ein Wert im Bild nach der glatten Uhr (`f`, −1 … 1) aus den drei Ständen: um die Mitte eines Takts auf dem
- * quadratischen B-Spline, sonst geradlinig (wie `shownPos` in src/lib/games/glide-clock.ts)
- */
-export function shownAt(before: number, was: number, now: number, f: number, smooth: boolean): number {
-  if (smooth && Math.abs(f) <= SMOOTH) {
-    const u = f + SMOOTH;
-    return ((1 - u) ** 2 / 2) * before + ((1 + 2 * u - 2 * u * u) / 2) * was + ((u * u) / 2) * now;
-  }
-  if (f >= 0) return was + (now - was) * f;
-  return was + (was - before) * f;
-}
 
 /** Lage und Kurs des Boots im Bild (Kurs stetig: über ±π ohne Sprung) */
 export function shownPose(before: Pose, was: Pose, now: Pose, at: Pick<RideAt, 'frac' | 'glide'>): Pose {
@@ -54,9 +46,9 @@ export function shownPose(before: Pose, was: Pose, now: Pose, at: Pick<RideAt, '
   const b = w + wrap(before[2] - w);
   const n = w + wrap(now[2] - w);
   return [
-    shownAt(before[0], was[0], now[0], f, smooth),
-    shownAt(before[1], was[1], now[1], f, smooth),
-    wrap(shownAt(b, w, n, f, smooth)),
+    spline(before[0], was[0], now[0], f, smooth),
+    spline(before[1], was[1], now[1], f, smooth),
+    wrap(spline(b, w, n, f, smooth)),
   ];
 }
 
@@ -91,8 +83,23 @@ export function tretBodies(state: State, world: World, at: RideAt): readonly Rid
     parts: model(k, () => tretParts({ rider, gold })),
     foot: 0,
     ...(rider && { seat: true as const, carry: true as const, sits: true as const }),
+    ...coverOf(world, x, y),
   };
   return [boat, ...buoyBodies(g.buoys, at, still)];
+}
+
+/**
+ * Liegt das Boot (Mitte x, y) ganz oder halb unter dem Bogen der Brücke: dessen Platte, Stufen und Bretter, damit 2D
+ * sie über dem Boot noch einmal zeichnet (`RideBody.cover`, nördliche Reihe zuerst); sonst nichts
+ */
+function coverOf(world: World, x: number, y: number): { cover?: readonly CoverBox[] } {
+  const out: CoverBox[] = [];
+  for (let cy = cellAt(y - COVER_R); cy <= cellAt(y + COVER_R); cy++)
+    for (let cx = cellAt(x - COVER_R); cx <= cellAt(x + COVER_R); cx++) {
+      const c = world.cell(cx, cy);
+      if (c.deco === 'planke' && ((c.note ?? 0) & ARCH) !== 0) out.push(...archCover(c, cx, cy));
+    }
+  return out.length ? { cover: out } : {};
 }
 
 /** Die Bojen: sacht auf und ab, je eine etwas versetzt; still bei reduzierter Bewegung */

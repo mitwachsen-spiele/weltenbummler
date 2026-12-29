@@ -60,31 +60,40 @@ const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'wasser'] 
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
-  [1, '976416e5'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 976416e5)
+  [1, '4c8ebec5'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cadf9a15)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ce5b5c3d)
-  [2, '9687e40f'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 9687e40f)
+  [2, '2eaf2634'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0a2e040e)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e3322f36)
-  [7, '6f3ebb24'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 6f3ebb24)
+  [7, '8d253cf8'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher c0381b1f)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ee8e05f4)
-  [861, '8d4ae59f'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 8d4ae59f)
+  [861, '3c5ec757'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7b787ff2)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 544a4fcf)
-  [309, 'a46e4af9'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher a46e4af9)
+  [309, '2b0b53e5'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 08a304cd)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher dd17bcda)
-  [729, 'cf33aa13'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher cf33aa13)
+  [729, '556ac438'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 151c8064)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4be4f1a5)
-  [672, '28dd2219'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 28dd2219)
+  [672, '32c81cea'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f0d1c7ce)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ead10f55)
-  [700, '1276ac51'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 1276ac51)
+  [700, '9747464a'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ef73c19a)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 968d279c)
-  [39, '22150120'],
+  // #336 R3a: Steg des Tretboots und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 22150120)
+  [39, '4e5793f0'],
 ];
 /**
  * Seeds für den Platz mit Schalter (Messung in PZ0): 1 neben dem Gang, ohne dass etwas rückt; 2, 309 und 729 mit
