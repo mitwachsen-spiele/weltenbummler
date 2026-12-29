@@ -4943,6 +4943,155 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   expect(errors).toEqual([]);
 });
 
+// Licht neben der Figur (#336 R1, Review): Über der Schulter soll ein Gang neben der Figur so hell sein wie einer voraus
+// (Entscheidung vom 29.12.2026: Lichtkreis unter der Figur, Glitzis Licht etwas näher). Pixelprobe am fertigen Bild
+// (Bildschirmfoto, Tablet 4 : 3) an der Abzweigung im Irrgarten, die am weitesten von den Laternen liegt, ein Feld zu früh in der
+// nahen Spur: der Boden der anderen Spur neben der Figur gegen dieselbe Spur zwei Felder voraus, höchstens 10 %
+// Unterschied. Der Lichtkreis ist da; von oben (Kamera bewegen: aus) zeichnet er nicht
+test('Spiel: Licht neben der Figur drinnen so hell wie voraus (Ecke mitnehmen)', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type V = { x: number; y: number; z: number; set(x: number, y: number, z: number): V; project(c: unknown): V };
+  type Game = {
+    world: {
+      realm(x: number, y: number): string;
+      cell(x: number, y: number): { solid?: boolean; h: number };
+      insides: Map<string, { inner: [number, number][]; stairs: Map<string, { to: [number, number] }> }>;
+    };
+    state: { player: { x: number; y: number; dir: string }; sleeping: boolean; wokeAt: number };
+    apply(cmd: { type: string; dir?: string }): void;
+    r3d: unknown;
+    gl3d: {
+      within: {
+        pool: { visible: boolean; position: { y: number } } | null;
+        built: { lanterns: { x: number; y: number }[] } | null;
+      } | null;
+      camera: { position: { clone(): V } };
+    } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'sand&innen=1', seed: 1 });
+  const webgl = await expectView(page);
+  test.skip(!webgl, 'nur mit WebGL: das Licht drinnen gibt es nur in 3D');
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  // die Ansicht drinnen zeichnet (die Bettkammer liegt in der Pyramide), dann kennt sie ihre Laternen
+  await expect
+    .poll(async () => {
+      await packed(page);
+      await render(page);
+      return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within?.built);
+    })
+    .toBe(true);
+  // die Abzweigungen ein Feld zu früh in der nahen Spur (wie `cornerAhead`), auf ebenem Boden, die fernste von den Laternen
+  const spot = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const w = el.world;
+    const way = w.insides.get('pyramide')!;
+    const STEP: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+    const CLOCK = ['n', 'e', 's', 'w'];
+    const BACK: Record<string, string> = { n: 's', s: 'n', e: 'w', w: 'e' };
+    const free = (x: number, y: number) => w.realm(x, y) === 'pyramide' && !w.cell(x, y).solid;
+    const walks = (x: number, y: number, u: number, v: number) =>
+      free(x, y) && free(u, v) && w.cell(u, v).h - w.cell(x, y).h <= 1;
+    const run = (x: number, y: number, d: string, max: number) => {
+      const [dx, dy] = STEP[d]!;
+      let n = 0;
+      while (n < max && walks(x + dx * n, y + dy * n, x + dx * (n + 1), y + dy * (n + 1))) n++;
+      return n;
+    };
+    const lamps = el.gl3d!.within!.built!.lanterns;
+    const far = (x: number, y: number) => Math.min(...lamps.map((l) => Math.max(Math.abs(l.x - x), Math.abs(l.y - y))));
+    const seen = new Set<string>();
+    const stack: [number, number][] = [...way.inner, ...[...way.stairs.values()].map((v) => v.to)];
+    const out: { from: [number, number]; f: string; to: string; d: number }[] = [];
+    while (stack.length) {
+      const [x, y] = stack.pop()!;
+      if (seen.has(`${x},${y}`)) continue;
+      seen.add(`${x},${y}`);
+      for (const d of CLOCK)
+        if (walks(x, y, x + STEP[d]![0], y + STEP[d]![1])) stack.push([x + STEP[d]![0], y + STEP[d]![1]]);
+      for (const f of CLOCK)
+        for (const to of [CLOCK[(CLOCK.indexOf(f) + 1) % 4]!, CLOCK[(CLOCK.indexOf(f) + 3) % 4]!]) {
+          if (run(x, y, to, 1) > 0 || run(x, y, BACK[to]!, 2) !== 1) continue; // nahe Spur eines Gangs 2 breit
+          const [ax, ay] = [x + STEP[f]![0], y + STEP[f]![1]];
+          if (!walks(x, y, ax, ay) || run(ax, ay, to, 2) < 2) continue;
+          const [ox, oy] = [x + STEP[BACK[to]!]![0], y + STEP[BACK[to]!]![1]];
+          const level = w.cell(x, y).h;
+          const flat = [0, 1, 2, 3].every((k) => w.cell(ox + STEP[f]![0] * k, oy + STEP[f]![1] * k).h === level);
+          if (flat && run(ox, oy, f, 3) === 3) out.push({ from: [x, y], f, to, d: far(x, y) });
+        }
+    }
+    out.sort((a, b) => b.d - a.d || a.from[0] - b.from[0] || a.from[1] - b.from[1] || a.f.localeCompare(b.f));
+    return out;
+  });
+  expect(spot.length).toBeGreaterThan(0);
+  const c = spot[0]!;
+  await game.evaluate((node, c) => {
+    const el = node as unknown as Game;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: c.from[0], y: c.from[1], dir: c.f } };
+    el.apply({ type: 'tick' });
+  }, c);
+  await expect
+    .poll(async () => {
+      await packed(page);
+      await render(page);
+      return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within?.pool);
+    })
+    .toBe(true);
+  // Körper, Kamera und Licht kommen an: die Bilder dahin nur rechnen, nicht zeichnen (in der Pipeline 80–150 ms je
+  // gezeichnetem Bild, 80 davon sprengten die Frist), dann ein Bild zeichnen für die Probe
+  await drawEvery(page, 1e9);
+  await render(page, 80);
+  await drawEvery(page, 1);
+  await render(page);
+  const STEP: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+  const BACK: Record<string, string> = { n: 's', s: 'n', e: 'w', w: 'e' };
+  const o = STEP[BACK[c.to]!]!;
+  const [fx, fy] = STEP[c.f]!;
+  const beside: [number, number] = [c.from[0] + o[0], c.from[1] + o[1]];
+  const ahead: [number, number] = [beside[0] + fx * 2, beside[1] + fy * 2];
+  const canvas = page.locator('canvas.mw-canvas');
+  const box = (await canvas.boundingBox())!;
+  const px = await game.evaluate(
+    (node, pts) => {
+      const el = node as unknown as Game;
+      const cam = el.gl3d!.camera;
+      const floor = el.gl3d!.within!.pool!.position.y - 0.02;
+      return pts.map(([u, v]) => {
+        const p = cam.position
+          .clone()
+          .set(u + 0.5, floor, v + 0.5)
+          .project(cam);
+        return [((p.x + 1) / 2) * node.clientWidth, ((1 - p.y) / 2) * node.clientHeight] as [number, number];
+      });
+    },
+    [beside, ahead],
+  );
+  const shot = await page.screenshot({ scale: 'css', clip: box });
+  const lum = await page.evaluate(
+    async ([b64, pts]) => {
+      const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+      const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const cv = new OffscreenCanvas(img.width, img.height);
+      const ctx = cv.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      return pts.map(([x, y]) => {
+        const d = ctx.getImageData(Math.round(x) - 4, Math.round(y) - 4, 9, 9).data;
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!;
+        return sum / (d.length / 4);
+      });
+    },
+    [shot.toString('base64'), px] as const,
+  );
+  const [lb, la] = lum as [number, number];
+  test.info().annotations.push({
+    type: 'licht',
+    description: `${JSON.stringify(c)}: neben ${lb.toFixed(1)}, voraus ${la.toFixed(1)}`,
+  });
+  expect(Math.abs(lb / la - 1), `neben ${lb.toFixed(1)}, voraus ${la.toFixed(1)}`).toBeLessThanOrEqual(0.1);
+  expect(await game.evaluate((node) => (node as unknown as Game).gl3d!.within!.pool!.visible)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 // Lange still drinnen (#275): Spielt niemand, setzt sich die Figur nach `READ_AFTER` und liest. Draußen sitzt sie dabei
 // 0,35 tiefer im Gras, drinnen (Pyramide, Geheimorte) auf dem festen Boden: Vorher sank sie dort sichtbar in die Platten
 // (die Beine verschwanden), über der Schulter wie von oben. Die Test-Uhr springt 95 s weiter, dann gleitet der Körper

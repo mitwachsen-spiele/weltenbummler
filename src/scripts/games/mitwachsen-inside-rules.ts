@@ -14,7 +14,8 @@ import { dirTo, freeNear } from './mitwachsen-free';
 import type { InsideWay } from './mitwachsen-pack-types';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { GameEvent, InsideRules, State } from './mitwachsen-state';
-import type { World } from './mitwachsen-world';
+import { canStep, type World } from './mitwachsen-world';
+import { BACK, STEP, turned } from './mitwachsen-inside-turn';
 import { markEntered, placeOfRegion } from './mitwachsen-stage-door';
 
 const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
@@ -238,4 +239,61 @@ export function insideSlip(s: State, world: World, to: Point, dir: Dir, events: 
 }
 
 /** Die Regeln drinnen für `WorldRules.inside` (jedes Paket eines Innenraums reicht dieselben) */
-export const INSIDE_RULES: InsideRules = { meet: insideMeet, raus: insideRaus, mond: insideMond };
+// ——— Ecke mitnehmen (#336 R1) ————————————————————————————————————————————————————————————————————————————————————————
+// Über der Schulter liegt neben Bauch und Kopf der Figur im Bild der Boden ein bis zwei Felder voraus (Kamera 2,8 Felder
+// hinter ihr, Rückmeldung vom 28.12.2026). Darum dreht man oft ein Feld zu früh und schaut auf die Wand. Die Regel nimmt
+// das ab: Geht es in die neue Richtung nicht weiter, öffnet sich aber ein Feld voraus auf dieser Seite ein Gang, geht die
+// Figur erst den einen Schritt und dreht dort. Hier die Lage der Felder (`cornerAhead`) und die Regel des Innenraums
+// (`insideCorner`); ob der Schritt voraus ein schlichter Schritt ist (keine Treppe, Tür, kein Bett, keine Geheimwand,
+// kein Wesen), prüft der Kern (`cornered` in mitwachsen-corner.ts). Nicht in mitwachsen-inside-turn.ts: Der Test-Gang
+// lädt das Drehen und braucht die Ecke nicht (Bundle-Zeile „Test-Gang Pyramide“).
+
+/** Was die Regel „Ecke mitnehmen“ über die Felder wissen muss: Geht ein Schritt von (x, y) nach (u, v)? */
+export type CornerGrid = { walks: (x: number, y: number, u: number, v: number) => boolean };
+
+/** So viele Felder geht es von (x, y) aus geradeaus in Richtung `d`, höchstens `max` */
+export function freeRun(g: CornerGrid, x: number, y: number, d: Dir, max: number): number {
+  const [dx, dy] = STEP[d];
+  let n = 0;
+  while (n < max && g.walks(x + dx * n, y + dy * n, x + dx * (n + 1), y + dy * (n + 1))) n++;
+  return n;
+}
+
+/** Ein Gang ist so breit (die Figur geht in einer der zwei Spuren); breiter ist ein Raum */
+export const LANES = 2;
+
+/**
+ * Die Regel „Ecke mitnehmen“ (#336 R1), nur die Lage: Steht die Figur auf (x, y) mit Blick `facing` in einem Gang (quer
+ * höchstens `LANES` Felder frei, sonst ein Raum: wie heute) und dreht eine Viertel nach `to`, und geht es dorthin nicht
+ * weiter (höchstens ein freies Feld: nur die andere Spur, dann Wand), öffnet sich aber ein Feld voraus auf dieser Seite
+ * ein Gang (von dort mindestens zwei freie Felder nach `to`, gezählt ab der Wand neben der eigenen Reihe): das Feld voraus, auf das sie erst geht. Sonst null (die Seite
+ * ist frei, eine Sackgasse, voraus Wand, umdrehen oder „vor“: nur drehen wie heute)
+ */
+export function cornerAhead(g: CornerGrid, x: number, y: number, facing: Dir, to: Dir): [number, number] | null {
+  if (to !== turned(facing, 1) && to !== turned(facing, -1)) return null;
+  const side = freeRun(g, x, y, to, 2);
+  if (side >= 2) return null; // die Seite ist frei: drehen wie heute
+  if (1 + side + freeRun(g, x, y, BACK[to], LANES) > LANES) return null; // ein Raum
+  const [ax, ay] = [x + STEP[facing][0], y + STEP[facing][1]];
+  if (!g.walks(x, y, ax, ay)) return null; // voraus Wand: eine Sackgasse
+  // der Gang geht von dort mindestens zwei Felder weit über die Wand neben der eigenen Reihe hinaus (aus der fernen Spur
+  // zählt die andere Spur mit: so greift die Regel aus beiden Spuren gleich, nie an einer Nische von einem Feld)
+  return freeRun(g, ax, ay, to, side + 2) >= side + 2 ? [ax, ay] : null;
+}
+
+/**
+ * „Ecke mitnehmen“ (#336 R1, `InsideRules.corner`): Dreht die wache Figur drinnen eine Viertel ein Feld zu früh, das Feld
+ * voraus, auf das sie erst geht (`cornerAhead`: im Gang, zur Seite Wand, ein Feld voraus öffnet sich ein Gang); gezählt
+ * werden nur Felder derselben Gegend, auf die ein Schritt geht (Rampen höchstens eine Stufe hinauf). Nicht im Fahrzeug,
+ * nicht oben auf einer Ebene, nie per Antippen, draußen nie. Ob der Schritt dorthin schlicht ist, prüft der Kern
+ */
+export function insideCorner(s: State, world: World, cmd: MoveCmd): Point | null {
+  if (s.ride || s.deck || cmd.tap || !cmd.turn || s.sleeping) return null;
+  const realm = world.realm(s.player.x, s.player.y);
+  if (!world.insides?.has(realm)) return null;
+  const walks = (x: number, y: number, u: number, v: number) =>
+    world.realm(u, v) === realm && canStep(world, s.openGates, x, y, u, v);
+  return cornerAhead({ walks }, s.player.x, s.player.y, s.player.dir, cmd.dir);
+}
+
+export const INSIDE_RULES: InsideRules = { meet: insideMeet, raus: insideRaus, mond: insideMond, corner: insideCorner };

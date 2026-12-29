@@ -46,6 +46,7 @@ import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './m
 import { dozingOf } from './mitwachsen-preload';
 import { listen } from './mitwachsen-listen';
 import { staysPut } from './mitwachsen-roost';
+import { cornered } from './mitwachsen-corner';
 
 export const SLEEP_LOCK = 30; // Takte nach dem Einschlafen, in denen Tasten nicht wecken (3 s)
 export const WAKE_GRACE = 15; // Takte nach dem Aufwachen, in denen das Bett nur ein Hindernis ist (1,5 s)
@@ -158,15 +159,19 @@ type StepRules = readonly {
  * wartende Tiere (`wait`) und wieder eingereihte (`rejoin`). `tick` (#234 P9): je Takt, solange die Figur wach ist, die
  * Wesen drinnen (rollen, sich einmal je Besuch melden; neutral in mitwachsen-inside-wesen.ts). `mond` (#234 P10): der
  * Mond-Knopf in der Bett-Blase; true, wenn die Figur jetzt ins Bett ihrer Gegend darf (drinnen, wach, spät): Der Kern
- * legt sie dann schlafen wie im Bett (`sleep`)
+ * legt sie dann schlafen wie im Bett (`sleep`). `corner` (#336 R1, „Ecke mitnehmen“): Zu einer Vierteldrehung (`turn`)
+ * das Feld voraus, auf das die Figur erst geht, wenn sie ein Feld zu früh gedreht hat (nur die Lage der Felder, ohne den
+ * Zustand zu ändern); null: nur drehen. Ob der Schritt dorthin ein schlichter Schritt ist, prüft der Kern (`cornered` in mitwachsen-corner.ts)
  */
 export type InsideRules = {
   meet: (s: State, world: World, cmd: MoveCmd, events: GameEvent[]) => boolean;
   raus: (s: State, world: World, events: GameEvent[]) => boolean;
   tick?: (s: State, world: World, events: GameEvent[]) => void;
   mond?: (s: State, world: World, events: GameEvent[]) => boolean;
+  corner?: (s: State, world: World, cmd: MoveCmd) => Point | null;
 };
 type Explored = (x: number, y: number) => boolean;
+type StepCtx = { explored: Explored; guide: GuideRules | undefined; rules: StepRules };
 const EVERYWHERE: Explored = () => true;
 // move: `fresh` neu gedrückt, `tap` Fahrzeug angetippt, `turn` drinnen nur drehen (mitwachsen-rider.ts); tick: `held`
 // Pfeil unten; raus: der Raus-Knopf oder Escape drinnen (#234 P5, `InsideRules.raus` aus dem Paket des Innenraums);
@@ -370,6 +375,14 @@ export function step(
   guide?: GuideRules,
   rules: StepRules = [],
 ): Step {
+  // drinnen ein Feld zu früh gedreht: erst der Schritt voraus, dann die Drehung (#336 R1, mitwachsen-corner.ts)
+  const once = (c: Cmd) => stepOnce(state, world, c, { explored, guide, rules });
+  return cornered(state, world, cmd, rules, once) ?? once(cmd);
+}
+
+/** Ein Befehl ohne „Ecke mitnehmen“ (`step`), mit dem Übrigen von `step` in `ctx` */
+function stepOnce(state: State, world: World, cmd: Cmd, ctx: StepCtx): Step {
+  const { explored, guide, rules } = ctx;
   // Flache Kopie: Tiere werden beim Ändern ersetzt, nie verändert – alte Zustände bleiben gültig
   const s: State = {
     ...state,

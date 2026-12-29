@@ -144,3 +144,29 @@ export function palTarget(
   if (c.lead || kind === 'oben') return [c.x + 0.5, floor + COMPANION.up, c.y + 0.5];
   return companionSpot(cell, pose, now, still);
 }
+
+/**
+ * Licht um die Figur: so weit vor ihr, so hoch, so weit reicht es (dort fliegt mit P10 Glitzi). Seit #336 R1 etwas näher
+ * an der Figur (vorher 0,9 voraus), damit ein Gang neben ihr so hell ist wie einer voraus; fliegt Glitzi, rückt ihr Licht
+ * um `back` des Wegs von ihr zur Figur zurück (sie selbst fliegt, wo sie fliegt). Gemessen im Browser (Review R1): Mit
+ * 0,55 und `back` 0,4 war der Boden neben der Figur deutlich heller als voraus, darum nur etwas näher
+ */
+export const NEAR_LIGHT = { ahead: 0.8, up: 1.5, reach: 6.5, back: 0.25 } as const;
+/**
+ * Weicher Lichtkreis unter der Figur (#336 R1): so groß (Radius in Feldern), dass er im Gang 2 Felder breit aus jeder
+ * Spur quer bis an beide Wände reicht (die fernere steht 1,5 Felder von ihrer Mitte), so hell, knapp über dem Boden.
+ * Nur ein Hauch (Review R1, im Browser gemessen, docs/specs/mitwachsen.md): Mit 0,55 stand die Figur auf einem deutlich
+ * helleren Fleck; ab gut 0,08 ist der Boden neben ihr über 10 % heller als voraus
+ */
+export const FOOT_POOL = { r: 2.1, opacity: 0.04, up: 0.02 } as const;
+
+/**
+ * Wo das Licht um die Figur steht (#336 R1; Felder: x, Höhe, y): fliegt Glitzi (`pal`, ihr Licht), um `NEAR_LIGHT.back`
+ * des Wegs von ihr zur Figur zurück, sonst `NEAR_LIGHT.ahead` vor der Figur in Blickrichtung
+ */
+export function nearLightAt(pose: InsidePose, pal: V3 | null): V3 {
+  const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
+  if (pal) return [pal[0] + (cx - pal[0]) * NEAR_LIGHT.back, pal[1], pal[2] + (cz - pal[2]) * NEAR_LIGHT.back];
+  const [fx, fz] = forward(pose.quarter);
+  return [cx + fx * NEAR_LIGHT.ahead, pose.z + NEAR_LIGHT.up, cz + fz * NEAR_LIGHT.ahead];
+}

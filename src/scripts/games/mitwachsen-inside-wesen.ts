@@ -387,10 +387,18 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
 
 /**
  * Die Regeln drinnen samt Wesen (`WorldRules.inside` eines Pakets mit Wesen): Tür, Treppen, Raus und Mond-Knopf wie
- * immer (`rules`), dazu Hineinlaufen in ein Wesen und der Takt der Wesen
+ * immer (`rules`), dazu Hineinlaufen in ein Wesen und der Takt der Wesen. „Ecke mitnehmen“ (#336 R1, `corner`) nie,
+ * wenn voraus ein Wesen steht, auch keins, über oder unter dem die Figur hindurchgeht: dann nur drehen
  */
 export function withBeings(rules: InsideRules, b: Beings): InsideRules {
+  const corner = rules.corner;
   return {
+    ...(corner && {
+      corner: (s: State, world: World, cmd: MoveCmd) => {
+        const at = corner(s, world, cmd);
+        return at && !beingAt(b.of(world), beingsOf(s.packs, b.pack, s.tick), s.tick, ...at) ? at : null;
+      },
+    }),
     meet: (s, world, cmd, events) => rules.meet(s, world, cmd, events) || beingsMeet(b, s, world, cmd, events),
     raus: rules.raus,
     ...(rules.mond && { mond: rules.mond }),

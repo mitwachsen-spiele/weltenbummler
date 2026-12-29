@@ -23,6 +23,7 @@ import {
 } from './mitwachsen-inside-camera';
 import type { LookGrid } from './mitwachsen-inside-look';
 import { ShownTurn } from './mitwachsen-inside-steer';
+import { STEP, turned } from './mitwachsen-inside-turn';
 
 /**
  * Von oben drinnen (#234 P8; bei reduzierter Bewegung und „Kamera bewegen: aus“, der Rückfall „von oben“ aus P1): so hoch
@@ -95,5 +96,46 @@ export class InsideEye {
     this.glide = glideCam(this.glide, top ? undefined : hint, now, reduced || fresh);
     const view = top ? topView(pose) : liftedView(cell, pose, this.cam, this.glide);
     return { pose, view, fresh, dt };
+  }
+}
+
+/** So nah (Felder) muss der Körper am Feld der Regeln sein, dann gilt er als angekommen */
+export const ARRIVED = 0.01;
+
+/**
+ * „Ecke mitnehmen“ im Bild (#336 R1): Die Regeln gehen den Schritt und drehen in einem Zug (`cornered` im Kern). Das Bild
+ * zeigt erst das Gleiten, dann die Drehung: Ging die Figur genau ein Feld in ihre bisherige Blickrichtung und schaut
+ * zugleich eine Viertel weiter, bleibt der Blick im Bild beim alten, bis der Körper auf dem neuen Feld angekommen ist;
+ * erst dann dreht `ShownTurn` wie bei jeder Drehung (nie schneller als `MAX_TURN_DEG`). Geht die Figur dabei schon weiter
+ * oder springt, gilt sofort die Richtung der Regeln
+ */
+export class CornerHold {
+  private last: { x: number; y: number; dir: Dir } | null = null;
+  private hold: { x: number; y: number; dir: Dir } | null = null;
+
+  /** Die Richtung fürs Bild: die der Regeln (`rules`), solange eine Ecke gleitet die alte; `body` der Körper im Bild */
+  dir(rules: { x: number; y: number; dir: Dir }, body: { x: number; y: number }): Dir {
+    const was = this.last;
+    this.last = { x: rules.x, y: rules.y, dir: rules.dir };
+    if (
+      was &&
+      rules.x === was.x + STEP[was.dir][0] &&
+      rules.y === was.y + STEP[was.dir][1] &&
+      (rules.dir === turned(was.dir, 1) || rules.dir === turned(was.dir, -1))
+    )
+      this.hold = { x: rules.x, y: rules.y, dir: was.dir };
+    const h = this.hold;
+    if (h && (h.x !== rules.x || h.y !== rules.y || Math.hypot(body.x - h.x, body.y - h.y) < ARRIVED)) this.hold = null;
+    return this.hold ? this.hold.dir : rules.dir;
+  }
+
+  /** Gleitet gerade eine Ecke (dann nimmt der Pfeil keine neue Drehung an, wie während einer Drehung)? */
+  get holding(): boolean {
+    return this.hold !== null;
+  }
+
+  /** Von vorn (neue Welt, Schlaf, von oben): keine Ecke offen */
+  reset() {
+    this.last = this.hold = null;
   }
 }

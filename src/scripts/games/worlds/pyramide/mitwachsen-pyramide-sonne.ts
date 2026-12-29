@@ -246,6 +246,7 @@ export function sonneAnswers(s: State, world: World, events: GameEvent[], from =
  */
 export function withGeschichte(rules: InsideRules): InsideRules {
   return {
+    ...rules, // was sonst noch dazugehört, etwa „Ecke mitnehmen“ (`corner`, #336 R1)
     meet: (s, world, cmd, events) => {
       if (world.realm(s.player.x, s.player.y) === 'pyramide') {
         if (geheimMeet(s, world, cmd, events) || sonneMeet(s, world, cmd, events)) return true;

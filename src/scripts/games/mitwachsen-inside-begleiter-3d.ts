@@ -23,13 +23,21 @@ import {
   SpriteMaterial,
   type Material,
   type Object3D,
-  type PlaneGeometry,
+  PlaneGeometry,
   type Scene,
 } from 'three';
 import { SPECIES, type Look, type RegionId, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Part } from '../../lib/games/front';
 import { YAW, modelGeometry } from './mitwachsen-3d';
-import { BEAM_REACH, COMPANION, beamCells, companionIn, morningOf, palTarget } from './mitwachsen-inside-begleiter';
+import {
+  BEAM_REACH,
+  COMPANION,
+  FOOT_POOL,
+  beamCells,
+  companionIn,
+  morningOf,
+  palTarget,
+} from './mitwachsen-inside-begleiter';
 import { quarterYaw, softDisc } from './mitwachsen-inside-body-3d';
 import type { InsidePose, V3 } from './mitwachsen-inside-camera';
 import { STEP, type LookGrid } from './mitwachsen-inside-look';
@@ -243,4 +251,24 @@ export class Companion3D {
     pal.glow.scale.setScalar(rest ? PAL_GLOW.rest : PAL_GLOW.fly);
     return rest ? null : [g[0], g[1] + 0.2, g[2]];
   }
+}
+
+/**
+ * #336 R1: der weiche Lichtkreis unter der Figur (`FOOT_POOL`), in der Farbe des Lichts um sie (`color`, sonst warm); quer
+ * bis an beide Wände des Gangs, damit ein Gang neben ihr so hell ist wie einer voraus. Die Szene setzt ihn je Bild unter
+ * die Figur
+ */
+export function footPool(color?: string): Mesh {
+  const mat = new MeshBasicMaterial({
+    map: softDisc(),
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    opacity: FOOT_POOL.opacity,
+  });
+  if (color) mat.color.set(color);
+  const pool = new Mesh(new PlaneGeometry(1, 1), mat);
+  pool.scale.setScalar(FOOT_POOL.r * 2);
+  pool.rotation.x = -Math.PI / 2;
+  return pool;
 }

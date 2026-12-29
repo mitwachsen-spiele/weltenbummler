@@ -234,6 +234,8 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 
 **Bedienung drinnen (3D):** hoch = einen Schritt vor, links und rechts = Vierteldrehung (0,55 s), runter = umdrehen (1,05 s), wie im Test-Gang. Das Bild dreht sanft, die Regeln sofort (`MoveCmd.turn`). Gehalten läuft nur „vor“ weiter; gedreht wird nur auf einen neuen Druck und nicht, solange das Bild noch dreht. Die Tasten und die großen Pfeile auf dem Bildschirm gehen beide durch denselben Haken (`World3D.steer` in `apply`). In 2D, bei reduzierter Bewegung und mit „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben mit den Pfeilen wie draußen (Rückfall, Plan „Was Jonas sieht“; das Dunkel von oben kommt mit P8).
 
+**Ecke mitnehmen (#336 R1, Rückmeldung vom 28.12.2026):** Wer ein Feld zu früh links oder rechts dreht (zur Seite Wand, ein Feld voraus geht ein Gang ab), geht erst den einen Schritt und dreht dort; im Bild erst gleiten, dann drehen. Nie an Treppe, Tür, Bett, Geheimwand oder Wesen, nicht in Räumen, nicht zu spät. Dazu ein weicher Lichtkreis unter der Figur bis an beide Wände und Glitzis Licht näher an der Figur. Die Kamera bleibt. Gilt für die Pyramide und alle Geheimorte. Regeln und Tests: Spec, Abschnitt „Ecke mitnehmen drinnen (#336 R1)“.
+
 **Elternschalter „Feine Wände drinnen“** (P1: Rückfall „einfache Wände“, falls die Messung auf dem Tablet niedrig ausfällt): im Menü für Eltern, nur zu sehen, wenn es einen Innenraum gibt (bis P11 also nur mit dem Entwickler-Schalter). Aus: Wände und Boden ohne Muster. Gespeichert wie die anderen Schalter (`larmic.games.walls`), an der Spielfläche `data-walls`.
 
 **Wo der Plan offen war, nächstliegend gewählt:**
