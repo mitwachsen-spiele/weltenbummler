@@ -183,12 +183,14 @@ export function ashoreAt(s: Pick<Heralded, 'animals'>, world: World, g: Gebiet, 
   return c.deco === null ? c.ground === 'sand' || c.ground === 'grass' : g.steg.has(key(x, y));
 }
 
-/** Kann das Boot geradeaus von a nach b fahren, ohne anzustoßen? */
+/**
+ * Kann das Boot geradeaus von a nach b fahren, ohne anzustoßen? Geprobt wie beim Fahren (`freeAhead`): Sonst sah der Weg
+ * allein eine Ecke als frei, an der das Boot dann anlag und stehen blieb (#336 R3a, Steg am Brückenkopf)
+ */
 export const clear = (g: Gebiet, [ax, ay]: readonly [number, number], [bx, by]: readonly [number, number]) => {
   const d = Math.hypot(bx - ax, by - ay);
   if (d < 1e-9) return fits(g, bx, by);
-  for (let t = 0; t <= d; t += 0.1) if (!fits(g, ax + ((bx - ax) * t) / d, ay + ((by - ay) * t) / d)) return false;
-  return fits(g, bx, by);
+  return freeAhead(g, ax, ay, Math.atan2(by - ay, bx - ax), d) >= d - 1e-9 && fits(g, bx, by);
 };
 
 /**

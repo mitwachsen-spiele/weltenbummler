@@ -165,14 +165,15 @@ export const WASSER = {
    * Delfin springt in einem ruhigen Bogen vor der Inselspitze und am Ende des langen Stegs“), je vier, wie alle Arten.
    * Jede liegt auf tiefem Wasser in Treffweite (`swimReach`) eines Felds, auf dem das Kind steht: Brücke, Steg oder Ufer
    * (Plan-Test). So trifft ein Kind jede Art zu Fuß, auch ohne Boot (Konzept). Die Seekühe zu beiden Seiten der
-   * Plankenbrücke, die Delfine vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs. Jeder bleibt beim
+   * Plankenbrücke (die erste seit #336 R3a bei [−9, −27] statt [−9, −35]: dort liegt der Steg des Tretboots), die Delfine
+   * vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs. Jeder bleibt beim
    * Treiben mit dem ganzen Körper (Kreis `DRIFT` plus Länge des Modells plus ein halbes Feld) über freiem Wasser, nie
    * über Sand, Planken oder Seegras (Test; #235 W5 Review: der Delfin bei [10, −35] schwamm mit dem Schwanz über den
    * Strand, die beiden am Tauchsteg streiften seine Planken)
    */
   swimmers: {
     seekuh: [
-      [-9, -35],
+      [-9, -27],
       [-2, -33],
       [-9, -30],
       [-2, -38],
@@ -311,8 +312,9 @@ export const WASSER = {
   /**
    * Das Tretboot (Rückmeldung vom 28.12.2026, Punkt 4, entschieden am 29.12.2026): die erste Ausnahme von „gelenkt wird
    * nie“, nur dieses Boot und nur auf dem Wasser. `steg`: ein kleiner Steg am Weststrand links neben dem Brückenkopf
-   * (Rechteck mit Grenzen eingeschlossen, Planken nur über dem Wasser wie bei den anderen Stegen; zwischen den beiden
-   * Seekühen westlich der Brücke, genau gegenüber dem Bogen); `home`: Dort liegt das Boot, wenn niemand fährt, gleich vor
+   * (Rechteck mit Grenzen eingeschlossen, Planken nur über dem Wasser wie bei den anderen Stegen; ein Feld Wasser zwischen
+   * ihm und der Brücke; Entscheidung des Vaters vom 29.12.2026 „Näher, Seekuh versetzen“: 37 Schritte vom Bett, die
+   * Seekuh, die hier trieb, treibt jetzt weiter nördlich an der Brücke); `home`: Dort liegt das Boot, wenn niemand fährt, gleich vor
    * dem Ende des Stegs (Mitte des Boots, Lage im Grundriss, auch zwischen Feldern). Gebiet (`tretGebiet` in
    * mitwachsen-tretboot.ts): freies Wasser des Sees im Westteil, an der Brücke entlang, um die Westseite der Insel bis an
    * die Klippe; südlich der Insel (`south.v`, nach Norden höchstens) nur bis `south.u` quer, nördlich bis `north.u`. So
@@ -323,8 +325,8 @@ export const WASSER = {
    * von der Brücke zur Inselspitze im Süden und eine von der Inselspitze im Norden bis an die Klippe
    */
   tretboot: {
-    steg: { x0: -14, y0: -33, x1: -12, y1: -32 },
-    home: [-11, -32.5] as Spot,
+    steg: { x0: -9, y0: -37, x1: -8, y1: -36 },
+    home: [-8.5, -35] as Spot,
     arch: { y0: -32, y1: -31 },
     south: { v: -24, u: 0 },
     north: { u: -5 },

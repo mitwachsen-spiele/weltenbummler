@@ -25,7 +25,7 @@ import { initialState, step, type Cmd, type GameEvent, type State } from '../../
 import { WATER_TOP, standHeight, type World } from '../../mitwachsen-world';
 import { FAHRT_PACK, WASSER_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { bootRoute } from './mitwachsen-wasser-boot';
-import { wasserField, swimmersIn } from './mitwachsen-wasser-schwimmer';
+import { swimmerKey, wasserField, swimmersIn } from './mitwachsen-wasser-schwimmer';
 import {
   ACCEL,
   BRAKE,
@@ -256,7 +256,7 @@ describe('Tretboot: Steg und Gebiet', () => {
     },
   );
 
-  it('Weg vom Bett zum Steg: zu Fuß 46 Schritte (Seed 1, in jeder Lage des Tors gleich gemessen)', () => {
+  it('Weg vom Bett zum Steg: zu Fuß 37 Schritte (Seed 1, in jeder Lage des Tors gleich gemessen)', () => {
     const w = wasserWorld(1);
     const g = tretGebiet(w)!;
     const bed = w.homes.wasser.bed;
@@ -272,7 +272,33 @@ describe('Tretboot: Steg und Gebiet', () => {
       }
     }
     const steps = Math.min(...g.planks.map((p) => dist.get(key(p)) ?? Infinity));
-    expect(steps).toBe(46);
+    expect(steps).toBe(37);
+  });
+
+  // #336 R3a, Entscheidung des Vaters vom 29.12.2026 („Näher, Seekuh versetzen“): Der Steg liegt am Brückenkopf, die
+  // Seekuh, die dort trieb, treibt jetzt weiter nördlich an der Brücke. Jede Seekuh bleibt zu Fuß (mitwachsen-wasser-
+  // schwimmer.test.ts) und vom Boot aus zu treffen, auch die versetzte
+  it.each(SEEDS)('Seed %i: jede Seekuh ist vom Boot aus zu treffen, ohne dass es sie streift', (seed) => {
+    const w = wasserWorld(seed);
+    const g = tretGebiet(w)!;
+    const cells = [...g.cells]
+      .map((k) => k.split(',').map(Number) as [number, number])
+      .filter(([x, y]) => fits(g, x, y));
+    const cows = swimmersIn(w).filter((sw) => sw.species === 'seekuh');
+    expect(cows).toHaveLength(4);
+    for (const cow of cows) {
+      const near = cells
+        .map(([x, y]) => ({ x, y, d: Math.hypot(cow.x - x, cow.y - y) }))
+        .filter(({ d }) => d <= WASSER.swimReach)
+        .sort((a, b) => a.d - b.d)[0];
+      expect(near, `Seekuh ${cow.n}`).toBeDefined();
+      expect(near!.d).toBeGreaterThanOrEqual(WASSER.tretboot.keep);
+      const s0 = boarded(w);
+      const p: Paddle = { ...paddleOf(s0)!, x: near!.x, y: near!.y, v: 0, mode: 'steer' };
+      const s: State = { ...s0, met: [], packs: { ...s0.packs, wasser: { tretboot: p } } };
+      const r = run(s, w, [TICK]);
+      expect(r.s.met, `Seekuh ${cow.n}`).toContain(swimmerKey('seekuh'));
+    }
   });
 
   it.each(SEEDS)(
