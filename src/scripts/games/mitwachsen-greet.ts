@@ -10,7 +10,9 @@
 // (lauschen), Springmaus (hopsen), Strauß (plustern), Sandflughuhn (tränken), Oryx (verneigen), Klippschliefer (sonnen),
 // Chamäleon (wiegen), ohne Funken. Seit #235 W5 die Tricks der Wasserwelt: Reiher (Bein wechseln), Pelikan (Tasche),
 // Krabbe (seitwärts), Seestern (Arm drehen), Zwergflusspferd (blubbern), Möwe (Schleife), ohne Funken; die Schwimmer
-// zeichnet ihr Paket. Jeder Trick beginnt und endet in der Haltung davor.
+// zeichnet ihr Paket. Seit #298 PZ6 die Tricks des Pilzwalds: Kristallschnecke (Fühler), Spitzmaus (schnuppern),
+// Marienkäfer (brummen), Rotkehlchen (Kopf schief), Kröte (Backen), Hirschkäfer (Geweih), Hütchen (Hut), Pustling
+// (pusten, dazu ein Wölkchen, `PUFFY`). Jeder Trick beginnt und endet in der Haltung davor.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { Greet } from '../../data/games/mitwachsen-species';
@@ -27,6 +29,8 @@ export type GreetPose = { dx: number; dy: number; dz: number; hop: number; puff:
  * Aufgabe 4) zeigen nur ihren Trick, ohne Funken
  */
 export const FIERY: ReadonlySet<Greet> = new Set<Greet>(['wings', 'blaze', 'unroll', 'sit']);
+/** Tricks, bei denen ein kleines weißes Wölkchen aufsteigt (der Pustling, #298 PZ6); nicht bei reduzierter Bewegung */
+export const PUFFY: ReadonlySet<Greet> = new Set<Greet>(['pust']);
 /** Ruhehaltung: kein Trick */
 export const STILL: GreetPose = { dx: 0, dy: 0, dz: 0, hop: 0, puff: 1 };
 
@@ -129,6 +133,43 @@ const POSES: Record<Greet, (t: number) => { f?: number; q?: number; dz?: number;
     dz: arc(t, 0, 1) * 0.28,
     q: Math.sin(t * Math.PI * 2) * 0.14 * arc(t, 0, 1),
     f: -(1 - Math.cos(t * Math.PI * 2)) * 0.08 * arc(t, 0, 1),
+  }),
+  // Pilzwald (#298 PZ6): die Kristallschnecke zieht die Fühler ein (sie wird kurz kleiner und duckt sich ins Haus) und
+  // streckt sie wieder aus (ein wenig größer, dann wie vorher)
+  feel: (t) => ({ puff: 1 - arc(t, 0, 0.45) * 0.08 + arc(t, 0.45, 0.95) * 0.06, dz: -arc(t, 0, 0.45) * 0.02 }),
+  // die Spitzmaus schnuppert in die Luft: Sie reckt sich zweimal kurz hoch und wackelt ein wenig mit der Nase
+  sniff: (t) => ({
+    dz: (arc(t, 0.05, 0.4) + arc(t, 0.5, 0.85)) * 0.05,
+    q: Math.sin(t * Math.PI * 10) * 0.012 * arc(t, 0, 1),
+  }),
+  // der Marienkäfer hebt die Flügeldecken (er wird breiter), brummt kurz und hebt sich ein Stückchen, dann landet er
+  buzz: (t) => ({
+    puff: 1 + arc(t, 0.05, 0.85) * 0.1,
+    dz: arc(t, 0.2, 0.8) * 0.12,
+    q: Math.sin(t * Math.PI * 14) * 0.008 * arc(t, 0.2, 0.8),
+  }),
+  // das Rotkehlchen legt den Kopf schief: Es neigt sich zur Seite, hält still und richtet sich wieder auf
+  tilt: (t) => ({ q: arc(t, 0, 1) * 0.06, dz: arc(t, 0.2, 0.8) * 0.015 }),
+  // die Kröte bläst die Backen auf (sie wird rund und ein wenig größer) und lässt die Luft wieder heraus
+  cheeks: (t) => ({ puff: 1 + arc(t, 0.1, 0.8) * 0.12, hop: arc(t, 0.8, 0.95) * 0.03 }),
+  // der Hirschkäfer hebt das Geweih wie zum Winken: Er richtet sich vorn auf (lehnt sich zurück, nie auf das Kind zu)
+  // und wiegt sich zweimal hin und her
+  antlers: (t) => ({
+    f: -arc(t, 0, 1) * 0.05,
+    dz: arc(t, 0, 1) * 0.05,
+    q: Math.sin(t * Math.PI * 4) * 0.03 * arc(t, 0.15, 0.85),
+  }),
+  // das Hütchen verbeugt sich (sein Hut senkt sich zum Kind, höchstens eine Handbreit) und richtet sich wieder auf; der
+  // Hut wippt dabei zweimal nach
+  doff: (t) => ({
+    f: arc(t, 0, 0.6) * 0.06,
+    dz: -arc(t, 0, 0.6) * 0.04,
+    hop: arc(t, 0.6, 0.75) * 0.03 + arc(t, 0.78, 0.92) * 0.02,
+  }),
+  // der Pustling pustet ein Wölkchen: Er holt Luft (wird kurz größer), pustet (kleiner) und kichert mit zwei kleinen Hüpfern
+  pust: (t) => ({
+    puff: 1 + arc(t, 0, 0.35) * 0.1 - arc(t, 0.35, 0.6) * 0.06,
+    hop: (arc(t, 0.62, 0.76) + arc(t, 0.8, 0.94)) * 0.04,
   }),
 };
 

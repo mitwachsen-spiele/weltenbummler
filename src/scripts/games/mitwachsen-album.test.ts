@@ -98,12 +98,13 @@ describe('Leiste unten auf dem Handy (Review der Wüste, #217): jede Welt passt 
   }));
 
   it('kennt jede Welt mit Tieren', () => {
-    // seit #235 W5 mit der Wasserwelt (acht Arten, wie die anderen)
+    // seit #235 W5 mit der Wasserwelt, seit #298 PZ6 mit dem Pilzwald (acht Arten, wie die anderen)
     expect(worst.map((w) => w.id).sort()).toEqual([
       'eis',
       'hoehle',
       'lava',
       'lichtung',
+      'pilze',
       'sand',
       'wald',
       'wasser',

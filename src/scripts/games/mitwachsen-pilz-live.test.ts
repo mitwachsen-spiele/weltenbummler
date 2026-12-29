@@ -106,8 +106,18 @@ describe('Schalter PILZ_LIVE (PZ0)', () => {
       yields: true,
       wayClear: true,
       rescues: true,
-      animals: [], // die acht Arten kommen mit PZ6
     });
+    // seit PZ6 die acht Arten, je vier, alle an Land
+    expect(pilze.animals.map((a) => a.species)).toEqual([
+      'kristallschnecke',
+      'spitzmaus',
+      'marienkaefer',
+      'rotkehlchen',
+      'kroete',
+      'hirschkaefer',
+      'huetchen',
+      'pustling',
+    ]);
     expect(roomOf(pilze)).toBeUndefined();
     tryLive('pilze');
     expect(roomOf(pilze)).toEqual(PILZE_ROOM);

@@ -10,6 +10,8 @@
 // Helfer, weil Pakete einander nicht importieren (`world-packs-stay-apart`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
+import type { PilzeSpeciesId } from '../../mitwachsen-pilze';
+
 /** Eine Lage [quer, nach Norden] relativ zur Mitte des Raums */
 export type Spot = readonly [number, number];
 /** Ein Kreis um `at` mit Halbmesser `r` */
@@ -110,6 +112,26 @@ export const PILZE = {
   ] as readonly Spot[],
   /** Platz des Klangsteins des Pilztors (zweite Fassung der Tor-Geschichte, PZ11): am Vorplatz gleich hinter der Mündung */
   gateStone: [4, -35] as Spot,
+  // ——— Tiere (PZ6, worlds/pilze/mitwachsen-pilze-tiere.ts) ———
+  /**
+   * Lieblingsorte der acht Arten (Konzept „Tiere: 8 Arten zu je 4“, was jede Art gern tut): Das erste Tier jeder Art
+   * wohnt dort (`spawnsOf`), die anderen drei verteilt der Seed über die ganze Welt. Die Kristallschnecke am Ringweg
+   * („kriecht am Ringweg“), die Spitzmaus zwischen den Stielen der Erdbeerbüsche im Westen, der Marienkäfer auf der
+   * Hüpfhutwiese („sitzt gern auf den Hüpfhüten“), das Rotkehlchen bei den Walderdbeeren im Osten, die Kröte am Ufer
+   * des Tauteichs („wohnt am Tauteich“), der Hirschkäfer am Moospolster („schiebt gern einen kleinen Moosball“), das
+   * Hütchen am Tanzkreis (dort drehen sich die Hütchen, PZ7), der Pustling im Pustepilzhain. `place`: ein Platz
+   * (`places`), der Ringweg (`ringweg`) oder das Ufer des Tauteichs (`tauteich`); `at`: der Platz darin
+   */
+  animals: [
+    { species: 'kristallschnecke', place: 'ringweg', at: [-19, 2] },
+    { species: 'spitzmaus', place: 'beerenwest', at: [-18, -18] },
+    { species: 'marienkaefer', place: 'huepfhuete', at: [-10, 7] },
+    { species: 'rotkehlchen', place: 'beerenost', at: [18, -18] },
+    { species: 'kroete', place: 'tauteich', at: [25, -8] },
+    { species: 'hirschkaefer', place: 'moospolster', at: [10, -8] },
+    { species: 'huetchen', place: 'tanzkreis', at: [2, 26] },
+    { species: 'pustling', place: 'pustepilze', at: [-15, 24] },
+  ],
   // ——— Pilzwall am Rand (PZ2, worlds/pilze/mitwachsen-pilzwall.ts und mitwachsen-pilzwall-look.ts) ———
   /**
    * Der Pilzwall (Konzept, Teil B „Rand“: „Riesenpilze, Stiel an Stiel, die Hüte überlappen wie ein Dach. Davor eine
@@ -172,6 +194,11 @@ export const PILZE = {
 
 /** Kennung eines Platzes im Pilzwald (`PILZE.places`) */
 export type PilzPlace = keyof typeof PILZE.places;
+/**
+ * Lieblingsort einer Art (`PILZE.animals`, PZ6): ihr Platz (`PILZE.places`), der Ringweg oder das Ufer des Tauteichs, und
+ * die Stelle darin
+ */
+export type PilzHaunt = { species: PilzeSpeciesId; place: PilzPlace | 'ringweg' | 'tauteich'; at: Spot };
 
 /**
  * Farben des Pilzwalds (Konzept, Teil „Farben“: lila Moos, Hüte in Rot, Blau und Orange; Gold nur für Aktion). Je

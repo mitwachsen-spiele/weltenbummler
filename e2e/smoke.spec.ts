@@ -3442,6 +3442,85 @@ test(
   },
 );
 
+// Die acht Tierarten des Pilzwalds (#298 PZ6: Kristallschnecke, Spitzmaus, Marienkäfer, Rotkehlchen, Kröte,
+// Hirschkäfer, Hütchen, Pustling) über den Entwickler-Schalter (`?entwickler=pilze`): je vier wohnen dort, keins im
+// Wasser. Vor den ersten Pustling gestellt und hineingelaufen: getroffen, er folgt und zeigt seinen Trick (`greet:<id>`,
+// er pustet ein Wölkchen aus vier weichen Bällchen). In 2D und 3D ohne Fehler, gespeichert wird nichts
+test('Spiel: die acht Tierarten des Pilzwalds, treffen, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null };
+  type Animal = { id: string; species: string; x: number; y: number; realm: string; mode: string };
+  type Game = {
+    world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
+    hops: Map<string, number>;
+    particles: { soft?: object }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+  };
+  const game = await openGame(page, { clock: true, dev: 'pilze' });
+  await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await render(page, 2);
+  const census = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const mine = el.state.animals.filter((a) => a.realm === 'pilze');
+    return {
+      kinds: [...new Set(mine.map((a) => a.species))].sort(),
+      count: mine.length,
+      wet: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'water').length,
+    };
+  });
+  expect(census).toEqual({
+    kinds: [
+      'hirschkaefer',
+      'huetchen',
+      'kristallschnecke',
+      'kroete',
+      'marienkaefer',
+      'pustling',
+      'rotkehlchen',
+      'spitzmaus',
+    ],
+    count: 32,
+    wet: 0,
+  });
+  // vor den ersten Pustling gestellt und hineingelaufen: getroffen, er folgt und zeigt seinen Trick
+  const side = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const a = el.state.animals.find((t) => t.id === 'pilze:pustling')!;
+    const sides = { s: [0, -1], n: [0, 1], e: [-1, 0], w: [1, 0] } as const;
+    const found = Object.entries(sides).find(([, [dx, dy]]) => {
+      const c = el.world.cell(a.x + dx, a.y + dy);
+      return !c.solid && c.ground !== 'water' && !el.state.animals.some((t) => t.x === a.x + dx && t.y === a.y + dy);
+    });
+    if (!found) return null;
+    const [dir, [dx, dy]] = found;
+    el.state = { ...el.state, player: { x: a.x + dx, y: a.y + dy, dir } };
+    el.lift();
+    return dir;
+  });
+  expect(side).not.toBeNull();
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), side!);
+  await ticks(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return [
+        el.state.met.includes('pilze:pustling'),
+        el.state.animals.find((t) => t.id === 'pilze:pustling')?.mode,
+        el.hops.has('greet:pilze:pustling'),
+        el.particles.filter((p) => p.soft).length, // das Wölkchen: vier weiche Bällchen (`cloudlet`)
+      ];
+    }),
+  ).toEqual([true, 'follow', true, 4]);
+  await render(page, 4);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Das Gezeitenbecken der Wasserwelt (#235 W6), über den Entwickler-Schalter (`?entwickler=wasser`): Seestern und Krabbe
 // (schon getroffen) stehen drei Felder neben einem Becken; läuft die Figur hinein, nennt das Ereignis `wasserort` beide in
 // `greets`, und die Komponente legt ihre Trick-Haltung auf sie (`greet:<id>`); Antwort und Trick spielen keinen Ton (nur

@@ -25,6 +25,7 @@ import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { tryInside, tryLive, tryWegweiser } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
 import { SPARKS, choreSparks, edgeParticles, isApple, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
+import { cloudlet, homeSparks } from './mitwachsen-glyphs'; // Einzugsfunken je Gegend (Pilzwald eigen), Wölkchen
 import { Sfx } from './sfx';
 import { nightIn, tunnelNight } from './mitwachsen-dusk';
 import { plateToy } from './mitwachsen-plate-toy';
@@ -96,7 +97,7 @@ import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-g
 import { windAt } from './mitwachsen-weather';
 import { Air, postures, stepSound } from './mitwachsen-air';
 import { glideZ, heldTired, restPose, restTarget, type Pose } from './mitwachsen-tired';
-import { FIERY, STILL, greetPose, type GreetPose } from './mitwachsen-greet';
+import { FIERY, PUFFY, STILL, greetPose, type GreetPose } from './mitwachsen-greet';
 import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
@@ -843,7 +844,7 @@ class LarmicMitwachsen extends HTMLElement {
           // Zu Hause angekommen: Das Tier ruft seinen eigenen Ton, dazu ein heller Klang und ein Herz. Ziehen mehrere
           // zugleich ein, rufen sie kurz nacheinander, damit man jedes hört
           this.cheer(e, now, HOME_STAGGER * homes++);
-          this.burst(e.id, SPARKS[realmOfAnimal(e.id)], 14); // in der Eis-Welt eine Funkenwolke in Eisblau
+          this.burst(e.id, homeSparks(realmOfAnimal(e.id)), 14); // in der Eis-Welt eine Funkenwolke in Eisblau
           persist = true;
           break;
         case 'portal': // Plattform erwacht bzw. gereist (Funken in der Farbe ihres Portals)
@@ -1126,12 +1127,16 @@ class LarmicMitwachsen extends HTMLElement {
   /**
    * Kleiner Trick beim ersten Treffen (`Species.greet`, mitwachsen-greet.ts): Die Haltung legt `glide` auf das Wesen.
    * Phönix, Flämmchen und Glutdino lodern dabei auf: ein paar Funken in Gelb, Orange und Rot, die verglühen (nicht bei
-   * reduzierter Bewegung); die Glieder der Glutraupe leuchten auf (ein stilles Glitzern); Wald-Tiere ohne Funken (`FIERY`)
+   * reduzierter Bewegung); die Glieder der Glutraupe leuchten auf (ein stilles Glitzern); Wald-Tiere ohne Funken (`FIERY`).
+   * Der Pustling des Pilzwalds pustet ein kleines weißes Wölkchen (`PUFFY`, `cloudlet`, #298 PZ6; nicht bei reduzierter
+   * Bewegung)
    */
   private greet(id: string, greet: Greet | undefined, now: number) {
     if (!greet) return;
     this.hops.set(`greet:${id}`, now);
     if (FIERY.has(greet)) this.burst(id, SPARKS.feuer, 8, undefined, greet === 'unroll');
+    const b = PUFFY.has(greet) && !this.reduced.matches && this.bodies.get(id); // rechts neben Herz und Note, doppelt groß
+    if (b) this.particles.push(...cloudlet(this.project(b.x + 1.2, b.y + 0.5, b.z + 0.9), this.size.zoom, 0, 2));
   }
 
   /** Ein Ort der Wasserwelt nennt Tiere, die ihren Trick zeigen (`wasserort` mit `greets`): still, wie beim Treffen */

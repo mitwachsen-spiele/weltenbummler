@@ -7,7 +7,8 @@
 // Erdbeerbüsche und die Tröge aus hohlen Pilzhüten (mitwachsen-pilze-home-look.ts, `decos`, mit weichem Fleck `foot`) und
 // das Pilzbett (`bedFrame`). PZ4 (Pilze und Füllung): die Riesenpilze der Fläche, auf ihrem Feld der Stiel, der Hut als
 // großes Ding über mehrere Reihen (`wide`), über Figur und Tieren durchscheinend (`crowns`); die kleinen Pilze auf dem Moos
-// (mitwachsen-pilze-riesen-look.ts).
+// (mitwachsen-pilze-riesen-look.ts). PZ6 (Tiere): der leise Ruf einer Art, die noch niemand getroffen hat (`score`);
+// die Tiere zeichnet der Kern aus ihren Modellen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -17,6 +18,7 @@ import { probeBodies, type PilzProbe } from './mitwachsen-pilze-probe';
 import { PILZE_DECOS, pilzBoxes } from './mitwachsen-pilze-look';
 import { pilzwallDeco } from './mitwachsen-pilzwall-look';
 import { RIESEN_WIDE, kleinBoxes, stielBoxes } from './mitwachsen-pilze-riesen-look';
+import { meetScore } from './mitwachsen-pilze-tiere';
 
 /** Dinge des Pilzwalds: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => pilzBoxes(c, x, y);
@@ -37,5 +39,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   ground: () => null,
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
+  // eine Art, die noch niemand getroffen hat, ruft leise (PZ6)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : undefined),
   ...(probe && { bodies: (state, world) => probeBodies(probe, world, state.player.x, state.player.y) }),
 });

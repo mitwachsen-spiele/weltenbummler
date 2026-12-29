@@ -396,9 +396,9 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
   it('spielt vor: Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Bett; `&abend=1` schlafend', () => {
     const p = devProgress(['wolken', 'eis', 'hoehle'], '?entwickler=wolken&drache=1&bett=eis', given);
     expect(p.openGates).toEqual(['eis', 'hoehle']);
-    // Lava-, Wald-, Wüsten- und Wasserwelt (seit #96 Aufgabe 3, #147 Aufgabe 4, #217 Aufgabe 4 bzw. #235 W5 mit Tieren)
-    // zählen für Glitzi nie mit (`OPENING.wolken`)
-    const later = ['wolken', 'lava', 'wald', 'sand', 'wasser'];
+    // Lava-, Wald-, Wüsten-, Wasserwelt und Pilzwald (seit #96 Aufgabe 3, #147 Aufgabe 4, #217 Aufgabe 4, #235 W5 bzw.
+    // #298 PZ6 mit Tieren) zählen für Glitzi nie mit (`OPENING.wolken`)
+    const later = ['wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze'];
     const all = REGIONS.filter((x) => !later.includes(x.id)).flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
@@ -441,8 +441,9 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken']);
-    // Wald-, Wüsten- und Wasserwelt (#147, #217 Aufgabe 4 bzw. #235 W5) zählen für Pünktchen nie mit (`OPENING.lava`)
-    const later = ['lava', 'wald', 'sand', 'wasser'];
+    // Wald-, Wüsten-, Wasserwelt und Pilzwald (#147, #217 Aufgabe 4, #235 W5 bzw. #298 PZ6) zählen für Pünktchen nie mit
+    // (`OPENING.lava`)
+    const later = ['lava', 'wald', 'sand', 'wasser', 'pilze'];
     const all = REGIONS.filter((x) => !later.includes(x.id)).flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
@@ -477,8 +478,9 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava']);
-    // Wald-, Wüsten- und Wasserwelt (#217 Aufgabe 4, #235 W5) zählen für den Specht nie mit (`OPENING.wald`), alle anderen ganz
-    const later = ['wald', 'sand', 'wasser'];
+    // Wald-, Wüsten-, Wasserwelt und Pilzwald (#217 Aufgabe 4, #235 W5, #298 PZ6) zählen für den Specht nie mit
+    // (`OPENING.wald`), alle anderen ganz
+    const later = ['wald', 'sand', 'wasser', 'pilze'];
     const all = REGIONS.filter((x) => !later.includes(x.id)).flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
@@ -510,8 +512,8 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava', 'wald']);
-    // die Wasserwelt (#235 W5 mit Tieren) zählt für die Erdmännchen nie mit (`OPENING.sand`)
-    const all = REGIONS.filter((x) => x.id !== 'sand' && x.id !== 'wasser').flatMap((r) =>
+    // Wasserwelt und Pilzwald (#235 W5, #298 PZ6 mit Tieren) zählen für die Erdmännchen nie mit (`OPENING.sand`)
+    const all = REGIONS.filter((x) => !['sand', 'wasser', 'pilze'].includes(x.id)).flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
@@ -542,7 +544,10 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand']);
-    const all = REGIONS.filter((x) => x.id !== 'wasser').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    // der Pilzwald (#298 PZ6 mit Tieren) zählt für die Otter nie mit (`OPENING.wasser`)
+    const all = REGIONS.filter((x) => x.id !== 'wasser' && x.id !== 'pilze').flatMap((r) =>
+      r.animals.map((a) => `${r.id}:${a.species}`),
+    );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
     expect(p.met.some((id) => id.startsWith('wasser:'))).toBe(false); // Arten der Wasserwelt zählen für sie nie mit
     expect(p.packs.sand).toEqual({ erdmaennchen: { stage: 'offen' } });

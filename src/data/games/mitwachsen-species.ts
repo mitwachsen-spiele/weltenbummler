@@ -38,7 +38,12 @@ export type Gait = 'watscheln' | 'robben' | 'huepfen' | 'huschen' | 'flattern';
  * „Tiere: 8 Arten zu je 4“, Spalte „Macht“): Bein wechseln (der Reiher steht auf einem Bein und wechselt langsam das
  * Bein), Tasche (der Pelikan öffnet den Schnabel wie eine Tasche), seitwärts (die Krabbe läuft seitwärts und winkt mit
  * einer Schere), Arm drehen (der Seestern dreht langsam einen Arm), blubbern (das Zwergflusspferd bläst Blasen durch die
- * Nase), Schleife (die Möwe fliegt eine kurze Schleife); die Schwimmer (Seekuh, Delfin) zeichnet ihr Paket
+ * Nase), Schleife (die Möwe fliegt eine kurze Schleife); die Schwimmer (Seekuh, Delfin) zeichnet ihr Paket. Seit #298
+ * PZ6 die Tricks des Pilzwalds (Konzept „Tiere: 8 Arten zu je 4“, Spalte „Begrüßung“): Fühler (die Kristallschnecke
+ * zieht die Fühler ein und streckt sie wieder aus), schnuppern (die Spitzmaus schnuppert in die Luft), brummen (der
+ * Marienkäfer hebt die Flügeldecken und brummt kurz), Kopf schief (das Rotkehlchen legt den Kopf schief), Backen (die
+ * Kröte bläst die Backen auf), Geweih (der Hirschkäfer hebt das Geweih wie zum Winken), Hut (das Hütchen verbeugt sich,
+ * der Hut wippt), pusten (der Pustling pustet ein Wölkchen und kichert)
  */
 export type Greet =
   | 'wings'
@@ -68,7 +73,15 @@ export type Greet =
   | 'sidle'
   | 'twirl'
   | 'bubble'
-  | 'loop';
+  | 'loop'
+  | 'feel'
+  | 'sniff'
+  | 'buzz'
+  | 'tilt'
+  | 'cheeks'
+  | 'antlers'
+  | 'doff'
+  | 'pust';
 
 /** Eine Art: Name, Größe, Modell aus Quadern (`front.ts`), Ton und Gangart */
 export type SpeciesOf<Id extends string> = {

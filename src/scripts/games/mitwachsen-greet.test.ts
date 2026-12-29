@@ -1,21 +1,22 @@
 // Kleine Tricks beim ersten Treffen (Lava-Welt, #96 Aufgabe 3, seit #137 Aufgabe 5 mit den Feuerwesen; Wald-Welt seit
-// #147 Aufgabe 4, Wüste seit #217 Aufgabe 4, Wasserwelt seit #235 W5): jede Art an Land ihr Trick, kurz, weich, nie auf
-// das Kind zu, bei reduzierter Bewegung keiner
+// #147 Aufgabe 4, Wüste seit #217 Aufgabe 4, Wasserwelt seit #235 W5, Pilzwald seit #298 PZ6): jede Art an Land ihr
+// Trick, kurz, weich, nie auf das Kind zu, bei reduzierter Bewegung keiner
 import { describe, expect, it } from 'vitest';
 import { SPECIES } from '../../data/games/mitwachsen';
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../data/games/mitwachsen-lava';
 import { WALD_SPECIES, type WaldSpeciesId } from '../../data/games/mitwachsen-wald';
 import { SAND_SPECIES, type SandSpeciesId } from '../../data/games/mitwachsen-sand';
 import { WASSER_SPECIES, type WasserSpeciesId } from '../../data/games/mitwachsen-wasser';
+import { PILZE_SPECIES, type PilzeSpeciesId } from '../../data/games/mitwachsen-pilze';
 import { DIRS, type Dir } from '../../lib/games/front';
-import { BOW, FIERY, GREET_MS, greetPose, type GreetPose } from './mitwachsen-greet';
+import { BOW, FIERY, GREET_MS, PUFFY, greetPose, type GreetPose } from './mitwachsen-greet';
 
 /**
  * Die Arten mit Trick: alle an Land (die Schwimmer der Lava- und der Wasserwelt zeichnet ihr Paket), dazu alle acht der
  * Wald-Welt und der Wüste
  */
-type Id = LavaSpeciesId | WaldSpeciesId | SandSpeciesId | WasserSpeciesId;
-const WITH = { ...LAVA_SPECIES, ...WALD_SPECIES, ...SAND_SPECIES, ...WASSER_SPECIES };
+type Id = LavaSpeciesId | WaldSpeciesId | SandSpeciesId | WasserSpeciesId | PilzeSpeciesId;
+const WITH = { ...LAVA_SPECIES, ...WALD_SPECIES, ...SAND_SPECIES, ...WASSER_SPECIES, ...PILZE_SPECIES };
 const IDS = (Object.keys(WITH) as Id[]).filter((id) => WITH[id].greet);
 const TIMES = Array.from({ length: 181 }, (_, i) => (i * GREET_MS) / 180).filter((t) => t < GREET_MS);
 const poses = (id: Id, dir: Dir = 'e') => TIMES.map((t) => greetPose(WITH[id].greet, t, dir, false)!);
@@ -23,7 +24,7 @@ const still = (p: GreetPose) =>
   Math.max(Math.abs(p.dx), Math.abs(p.dy), Math.abs(p.dz), Math.abs(p.hop), Math.abs(p.puff - 1));
 
 describe('Tricks beim ersten Treffen', () => {
-  it('jede Art an Land der Lava-, Wald-, Wüsten- und Wasserwelt hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
+  it('jede Art an Land der Lava-, Wald-, Wüsten-, Wasserwelt und des Pilzwalds hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
     const all = Object.keys(LAVA_SPECIES) as LavaSpeciesId[];
     expect(Object.fromEntries(all.map((id) => [id, LAVA_SPECIES[id].greet]))).toEqual({
       phoenix: 'wings',
@@ -67,6 +68,17 @@ describe('Tricks beim ersten Treffen', () => {
       moewe: 'loop',
       seekuh: undefined,
       delfin: undefined,
+    });
+    const pilze = Object.keys(PILZE_SPECIES) as PilzeSpeciesId[];
+    expect(Object.fromEntries(pilze.map((id) => [id, PILZE_SPECIES[id].greet]))).toEqual({
+      kristallschnecke: 'feel',
+      spitzmaus: 'sniff',
+      marienkaefer: 'buzz',
+      rotkehlchen: 'tilt',
+      kroete: 'cheeks',
+      hirschkaefer: 'antlers',
+      huetchen: 'doff',
+      pustling: 'pust',
     });
     for (const sp of Object.values(SPECIES)) if (!(sp.id in WITH)) expect(sp.greet, sp.id).toBeUndefined();
   });
@@ -203,6 +215,28 @@ describe('Tricks beim ersten Treffen', () => {
     expect(Math.min(...poses('zwergflusspferd').map((p) => p.dz))).toBeLessThan(-0.03); // taucht ab und blubbert
     for (const id of Object.keys(WASSER_SPECIES) as WasserSpeciesId[])
       if (WASSER_SPECIES[id].greet) expect(FIERY.has(WASSER_SPECIES[id].greet), id).toBe(false);
+  });
+
+  it('Pilzwald: die Kröte bläst die Backen auf, der Hirschkäfer hebt das Geweih zurück, das Hütchen verbeugt sich, der Pustling pustet', () => {
+    expect(Math.max(...poses('kroete').map((p) => p.puff))).toBeGreaterThan(1.08); // die Backen gehen auf
+    const antlers = poses('hirschkaefer', 'e');
+    expect(Math.min(...antlers.map((p) => p.dx))).toBeLessThan(-0.03); // lehnt sich zurück …
+    expect(Math.max(...antlers.map((p) => p.dx))).toBeLessThanOrEqual(1e-9); // … nie auf das Kind zu
+    const doff = poses('huetchen', 'e');
+    expect(Math.max(...doff.map((p) => p.dx))).toBeGreaterThan(0.04); // eine Verbeugung, höchstens eine Handbreit
+    expect(Math.min(...doff.map((p) => p.dz))).toBeLessThan(-0.02);
+    expect(Math.max(...poses('rotkehlchen', 'e').map((p) => Math.abs(p.dy)))).toBeGreaterThan(0.04); // Kopf schief
+    const feel = poses('kristallschnecke');
+    expect(Math.min(...feel.map((p) => p.puff))).toBeLessThan(0.95); // Fühler ein …
+    expect(Math.max(...feel.map((p) => p.puff))).toBeGreaterThan(1.03); // … und wieder aus
+    expect(Math.max(...poses('marienkaefer').map((p) => p.dz))).toBeGreaterThan(0.08); // hebt kurz ab
+    expect(Math.max(...poses('spitzmaus').map((p) => p.dz))).toBeGreaterThan(0.03); // reckt sich zum Schnuppern
+    const pust = poses('pustling');
+    expect(Math.min(...pust.map((p) => p.puff))).toBeLessThan(0.98); // pustet …
+    expect(Math.max(...pust.map((p) => p.hop))).toBeGreaterThan(0.03); // … und kichert mit kleinen Hüpfern
+    expect([...PUFFY]).toEqual(['pust']); // nur er pustet ein Wölkchen
+    for (const id of Object.keys(PILZE_SPECIES) as PilzeSpeciesId[])
+      expect(FIERY.has(PILZE_SPECIES[id].greet!), id).toBe(false);
   });
 
   it('bei reduzierter Bewegung und ohne Trick keiner', () => {
