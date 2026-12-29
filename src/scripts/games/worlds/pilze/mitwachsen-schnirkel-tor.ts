@@ -33,9 +33,11 @@ export const STRAIGHT = 5;
 
 /**
  * So viele Felder früher hält sie zur Not (`TorSpec.back`), wenn sie sonst in den Halt kriecht (Review, Bogen-Guard:
- * Seed 8, Moosstufen gleich vor dem Pilztor)
+ * Seed 8, Moosstufen gleich vor dem Pilztor). 5 statt 3, seit ihr Halt am Pilzbett wieder wie in PZ10 liegt (`MOUTH` in
+ * mitwachsen-schnirkel.ts): Im tiefen Lauf kroch sie in Seed 2 sonst 90 Bilder in den Halt vor dem Pilzhut (mit 4 noch
+ * 86, erlaubt 84); weiter vorn hält sie nur, wenn sie sonst kriecht
  */
-export const BACK = 3;
+export const BACK = 5;
 
 /**
  * Wo sie vor dem Pilztor nicht hält (`TorSpec.avoid`): im Schatten des Torhauses (`shaded`, die Kamera schaut aus
