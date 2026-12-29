@@ -126,11 +126,13 @@ const napping = (s: Pick<Heralded, 'sleeping'>, e: RideEntry) => s.sleeping || e
 /**
  * Darf er auf diesem Feld stehen? Nie auf einer Torplatte, einem Gleis, einer Plattform oder dem Startplatz der
  * Dünenrutsche (#217 Aufgabe 6: dort liegt die Schale, die lockt; er stünde davor und deckte sie zu) oder der
- * Muschelrutsche (#235 W7)
+ * Muschelrutsche (#235 W7), nie unter der Rinne der Hutrutsche (#298 PZ8: ihre Brücke über der Rampe; ihr Startplatz ist
+ * ein Feld des Huts des Weltenpilzes und hier nicht zu erkennen)
  */
 const fits = (world: World, x: number, y: number) => {
   const c = world.cell(x, y);
-  return !c.plate && !c.rail && !c.portal && c.deco !== 'duenenrutsche' && c.deco !== 'muschelrutsche';
+  const slide = c.deco === 'duenenrutsche' || c.deco === 'muschelrutsche' || c.deco === 'hutrutsche';
+  return !c.plate && !c.rail && !c.portal && !slide;
 };
 
 /**

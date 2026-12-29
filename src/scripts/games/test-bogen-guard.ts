@@ -41,6 +41,7 @@ import {
   PACKS,
   SAND_PACK,
   WALD_PACK,
+  PILZE_PACK,
   WASSER_PACK,
   WOLKEN_PACK,
   seedRange,
@@ -69,6 +70,7 @@ import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
 import { duenenBoxes } from './worlds/sand/mitwachsen-sand-rutsche-look';
 import { muschelBoxes } from './worlds/wasser/mitwachsen-wasser-rutsche-look';
+import { hutrutscheBoxes, startBoxes } from './worlds/pilze/mitwachsen-hutrutsche-look';
 import { BAHN_GAUGE, trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
 import { BAHN_TRACK } from '../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
 import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
@@ -81,9 +83,10 @@ const OUT_BEDS = REGION_IDS.filter((id) => !REGIONS.find((r) => r.id === id)?.wi
  * Wüstenwelt (#217, hinter `SAND_LIVE`): Ihr Schalter ist in diesem Test an, damit die Dünenrutsche (Aufgabe 6) eine
  * Strecke hat; die anderen Welten liegen damit wie ohne sie (mitwachsen-sand-live.test.ts). Ebenso die Wasserwelt (#235,
  * hinter `WASSER_LIVE`): In mitwachsen-bogen-guard.test.ts ist ihr Schalter an, damit die Muschelrutsche (W7) eine
- * Strecke hat (ohne Schalter baut ihr Paket nichts, so im Teil des Sandseglers)
+ * Strecke hat (ohne Schalter baut ihr Paket nichts, so im Teil des Sandseglers). Ebenso der Pilzwald (#298, hinter
+ * `PILZ_LIVE`): In mitwachsen-bogen-guard.test.ts ist sein Schalter an, damit die Hutrutsche (PZ8) eine Strecke hat
  */
-const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK];
+const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK, PILZE_PACK];
 const SAVED = { ...DUG, ...BUILT };
 const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
 export const SEEDS = seedsFor(seedRange(1, 20), [1, 7, 42]);
@@ -140,10 +143,17 @@ export const TRACKED: ReadonlySet<string> = new Set([
   'baumrutsche',
   'duenenrutsche',
   'muschelrutsche',
+  'hutrutsche',
   'dattelbahn',
   'krone',
   'seilzug',
 ]);
+
+/** Die gezeichnete Hutrutsche an einem Feld ihrer Bahn: Startplatz (Moospolster auf dem Hut), Rinne, Moospolster */
+const hutBoxes = (w: World, x: number, y: number): readonly Box[] => [
+  ...startBoxes(w, w.cell(x, y), x, y),
+  ...(hutrutscheBoxes(w, w.cell(x, y), x, y) ?? []),
+];
 
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
@@ -211,6 +221,12 @@ export const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: R
   // Höhe längs des Bogens), dazu das Planschbecken am Ende; der nächste Punkt eines Bands zum Bogen, waagrecht gemessen
   muschelrutsche: (w, b, p, r) => {
     const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, muschelBoxes(w, w.cell(x, y), x, y) ?? []]));
+    return nearestBox(boxes, b, p);
+  },
+  // Hutrutsche (#298 PZ8): das Moospolster des Startplatzes auf dem Hut, die Rinne aus orangen Platten je Feld der Bahn
+  // (`hutrutscheBoxes`, in der Höhe längs des Bogens) und das Moospolster am Ende; der nächste Punkt zum Bogen, waagrecht
+  hutrutsche: (w, b, p, r) => {
+    const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, hutBoxes(w, x, y)]));
     return nearestBox(boxes, b, p);
   },
   // Dattelbahn (#217 Aufgabe 8): das Bohlengleis (`trackOf`, Bohlen quer und Leisten längs als glatte Stücke je Feld der
@@ -293,6 +309,7 @@ export const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>
   baumrutsche: (w, r) => r.path.flatMap(([x, y]) => (rutscheBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   duenenrutsche: (w, r) => r.path.flatMap(([x, y]) => (duenenBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   muschelrutsche: (w, r) => r.path.flatMap(([x, y]) => (muschelBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
+  hutrutsche: (w, r) => r.path.flatMap(([x, y]) => hutBoxes(w, x, y).map(boxPiece)),
   dattelbahn: (w) => mapPieces(bahnTrack(w)),
   krone: (w) => ropeBoxes(w).map(boxPiece),
   seilzug: () => [],
@@ -352,6 +369,7 @@ export const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
   'scripts/games/worlds/sand/mitwachsen-sand-rutsche-look.ts': ['duenenrutsche'],
   'scripts/games/worlds/sand/mitwachsen-dattelbahn-look.ts': ['dattelbahn'],
   'scripts/games/worlds/wasser/mitwachsen-wasser-rutsche-look.ts': ['muschelrutsche'],
+  'scripts/games/worlds/pilze/mitwachsen-hutrutsche-look.ts': ['hutrutsche'],
   'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
 };
 /**

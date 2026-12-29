@@ -13,6 +13,7 @@ import {
   SCHALE_SPARE as MUSCHEL_SPARE,
   schaleParts as muschelParts,
 } from '../../data/games/worlds/wasser/mitwachsen-muschelrutsche-model';
+import { BLATT_SPARE, blattParts } from '../../data/games/worlds/pilze/mitwachsen-hutrutsche-model';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { withTok } from './mitwachsen-ride-save';
 import { ownSeat, withPillion, type RideAt, type RideBody } from './mitwachsen-ride-view';
@@ -210,5 +211,34 @@ describe('Glitzi auf dem Schoß in der Muschelschale der Muschelrutsche (#235 W7
     // auf dem Schoß, in der Schale: nicht breiter als ihr Rand, vorn höchstens mit dem Kopf über den Rand hinaus
     expect(hi(him, 1)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 1) + 0.05);
     expect(hi(him, 0)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 0) + 0.25);
+  });
+});
+
+describe('Glitzi vorn im Blatt der Hutrutsche des Pilzwalds (#298 PZ8)', () => {
+  it('größer als in der Dünenrutsche; man sieht ihn von vorn, von hinten und von beiden Seiten: Er ragt aus dem Umriss des Kinds und über den Rand des Blatts', () => {
+    const rider = blattParts({ rider: true });
+    const leaf = blattParts({});
+    const kid = rider.slice(leaf.length);
+    const S = BLATT_SPARE;
+    const him = dracheFly(0).map(([f, r, z, l, wd, h]) => [
+      S.f + f * S.scale,
+      S.r + r * S.scale,
+      S.z + z * S.scale,
+      l * S.scale,
+      wd * S.scale,
+      h * S.scale,
+    ]);
+    type Box6 = readonly number[];
+    const hi = (ps: readonly Box6[], i: number) => Math.max(...ps.map((p) => p[i]! + p[i + 3]!));
+    const k = kid as readonly Box6[];
+    const OUT = 0.05;
+    expect(S.scale).toBeGreaterThan(SCHALE_SPARE.scale); // Konzept: „groß genug, dass man sie sieht“
+    expect(hi(him, 0) - hi(k, 0), 'von vorn und von der Seite: vor dem Kind').toBeGreaterThan(OUT);
+    expect(hi(him, 1) - hi(k, 1), 'von hinten: rechts neben dem Kind').toBeGreaterThan(OUT);
+    const rim = (leaf as readonly Box6[]).filter((p) => p[2]! > 0 && p[5]! > 0.05); // der Rand des Blatts
+    expect(hi(him, 2) - hi(rim, 2), 'über dem Rand').toBeGreaterThan(0.2);
+    // im Blatt: nicht breiter als sein Rand, vorn höchstens mit dem Kopf über die Spitze hinaus
+    expect(hi(him, 1)).toBeLessThanOrEqual(hi(leaf as readonly Box6[], 1) + 0.05);
+    expect(hi(him, 0)).toBeLessThanOrEqual(hi(leaf as readonly Box6[], 0) + 0.25);
   });
 });

@@ -26,6 +26,7 @@ import { kanteBump, weltenpilzOf } from './mitwachsen-weltenpilz';
 import { WELTENPILZ_LOOK, disc, fleckTone, weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 import { pack } from '.';
 import { view3d } from './view-3d';
+import { startBoxes } from './mitwachsen-hutrutsche-look';
 
 beforeAll(() => tryLive('pilze'));
 afterAll(() => tryLive('pilze', false));
@@ -242,7 +243,9 @@ describe('Weltenpilz in der gebauten Welt', () => {
         if (c.kind === 'hut' && (cell.deco !== 'weltenpilz' || cell.swell !== PILZE.floor || cell.solid))
           bad.push(`${key(c.u, c.v)}: Hut ${cell.deco} ${cell.swell}`);
         if (c.kind === 'hut' && cell.note !== c.fleck) bad.push(`${key(c.u, c.v)}: Fleck ${cell.note}`);
-        if (c.kind === 'rampe' && (cell.ground !== 'path' || cell.deco || cell.swell !== undefined))
+        // über die Rampe führt die Hutrutsche als Brücke (PZ8): Das Feld bleibt begehbare Rampe
+        const deco = cell.deco && cell.deco !== 'hutrutsche';
+        if (c.kind === 'rampe' && (cell.ground !== 'path' || deco || cell.solid || cell.swell !== undefined))
           bad.push(`${key(c.u, c.v)}: Rampe ${cell.ground} ${cell.deco}`);
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
@@ -490,8 +493,10 @@ describe('Weltenpilz im Bild', () => {
     const v3 = await pack.view3d!();
     expect(v3).toBe(view3d);
     for (const { x, y, c, boxes } of all()) {
-      expect(pack.view!.decos.weltenpilz!(w, c, x, y, deco)).toEqual(boxes);
-      expect(view3d.decos.weltenpilz!(w, c, x, y, deco)).toEqual(boxes);
+      // auf dem Startplatz der Hutrutsche dazu ihr Moospolster (PZ8, mitwachsen-hutrutsche.test.ts)
+      const both = [...boxes, ...startBoxes(w, c, x, y)];
+      expect(pack.view!.decos.weltenpilz!(w, c, x, y, deco)).toEqual(both);
+      expect(view3d.decos.weltenpilz!(w, c, x, y, deco)).toEqual(both);
       for (const [bx, by, , bw, bd] of boxes)
         expect(bx >= x - EPS && bx + bw <= x + 1 + EPS && by >= y - EPS && by + bd <= y + 1 + EPS).toBe(true);
     }

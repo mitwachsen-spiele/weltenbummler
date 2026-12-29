@@ -223,6 +223,7 @@ describe('Glutballon: Eintrag', () => {
       'muschelrutsche', // die Muschelschale der Muschelrutsche der Wasserwelt (#235 W7)
       'glasboot', // das Glasbodenboot der Wasserwelt (#235 W8)
       'muschelboot', // die eingerollte Spitze des Muschelboots der Wasserwelt (#235 W10b)
+      'hutrutsche', // das Blatt der Hutrutsche des Pilzwalds (#298 PZ8)
     ]);
     // samt Topfboot, Hebekran und Obsidianrutsche (`rules.more`, Aufgabe 10)
     expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);

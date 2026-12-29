@@ -380,16 +380,18 @@ export const RULES: Rule[] = [
       // Bau, Bild in 2D und 3D), PZ3 das Zuhause (Schirmpilz über dem Pilzbett, Hut- und Schalentrog,
       // Erdbeerbüsche), PZ4 die Riesenpilze und kleinen Pilze der Fläche, PZ5 der Weltenpilz (Hut, Rampe, Flecken), PZ6 die Tiere (Modelle der acht Arten,
       // Lieblingsorte, Begegnung aus dem gemeinsamen Modul `mitwachsen-meet.ts`), PZ7 die Orte, die antworten (Hüpfhüte,
-      // Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur); hinter `PILZ_LIVE`, bis PZ11 nur per
+      // Pustepilze, Tanzkreis, Tauteich, Krötenstein, Glitzerspur), PZ8 die Hutrutsche (Rinne, Moospolster, Blatt,
+      // „pluff“; dazu die geteilten Stücke der Rutschen: `mitwachsen-ride-slide.ts`, Kurve, Fahrt-Hilfen); hinter `PILZ_LIVE`, bis PZ11 nur per
       // Entwickler-Schalter geholt
       { chunks: /\/welt-pilze\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-pilze-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-pilze)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 41,6 KB (29.12.2026, PZ7: Orte, die antworten, nach dem Review auf dem neuen Stand von PZ5; vorher
-    // 30,7 KB aus PZ5, Grenze 30,9 KB): Grenze nach gemessen + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der
-    // Pilzwald wächst mit jeder Lieferung nach der Regel)
-    budget: 45.8 * 1024,
+    // Gemessen 74,3 KB (29.12.2026, PZ8: Hutrutsche; vorher 41,6 KB aus PZ7, Grenze 45,8 KB): Grenze nach gemessen
+    // + 10 % (die Wasserwelt brauchte am Ende gut 150 KB; der Pilzwald wächst mit jeder Lieferung nach der Regel). Der
+    // Sprung kommt zum größten Teil aus den Stücken, die der Pilzwald seit PZ8 mit Wüste und Wasserwelt teilt (der
+    // gemeinsame Weg der Rutschen, Kurve, Bogen, Fahrt-Hilfen): Sie zählen bei jedem Paket mit, das sie nachlädt
+    budget: 81.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

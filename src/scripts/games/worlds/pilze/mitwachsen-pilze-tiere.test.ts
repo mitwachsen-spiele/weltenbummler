@@ -475,7 +475,9 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
     const w = pilzWorld(1);
     const s = initialState(w, {});
     expect(MEET_SIGHTS.map((x) => x.id)).toEqual(PILZE_IDS.map((id) => `pilze:${id}`));
-    expect(pack.sights).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]); // dazu die Orte, die antworten (PZ7)
+    // die Arten, die Orte, die antworten (PZ7), dann das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts)
+    expect(pack.sights!.slice(0, -1)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
+    expect(pack.sights!.at(-1)!.id).toBe('halt:hutrutsche');
     for (const [i, sight] of MEET_SIGHTS.entries()) {
       const id = PILZE_IDS[i]!;
       const first = s.animals.find((a) => a.id === animalId('pilze', id))!;

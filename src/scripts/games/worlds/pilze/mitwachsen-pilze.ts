@@ -6,7 +6,7 @@
 // Mitte (seit PZ5 mit der Rampe aus Erdpfad außen um den Stiel und dem begehbaren Hut, `weltenpilzAt`); der Ringweg aus
 // hellem Erdpfad führt rund um die Mitte. Rechts gleich
 // außen am Ringweg der Tauteich, eine Stufe tiefer und nie begehbar. Alles andere ist lila Moos, mit den Plätzen der
-// späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster) und seit PZ3 die Erdbeerbüsche
+// späteren Lieferungen (Zonen: Hüpfhutwiese, Pustepilzhain, Tanzkreis, Moospolster mit der Hutrutsche seit PZ8) und seit PZ3 die Erdbeerbüsche
 // (zwei am Vorplatz, je drei in den Plätzen der Walderdbeeren), seit PZ4 Riesenpilze auf freiem Moos und kleine Pilze
 // (mitwachsen-pilze-riesen.ts). Ringsum der Pilzwall
 // (`pilzwall`, fest; seit PZ2 Riesenpilze mit Moosbank, Höhe und Hutfarbe im Bild aus mitwachsen-pilzwall.ts), auch in den hinteren Ecken, die abgeschnitten sind, damit kein Feld
@@ -38,6 +38,7 @@ import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-pilze-tiere';
 import { placeOrte } from './mitwachsen-pilze-orte-place';
+import { placeHutrutsche, rutscheBand } from './mitwachsen-hutrutsche-place';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -183,6 +184,8 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
   };
   for (const c of out.values()) if (Math.hypot(c.u - PILZE.bed[0], c.v - PILZE.bed[1]) <= PILZE.home) keep([c.u, c.v]);
   keep(PILZE.gateStone);
+  // ein Band um die Hutrutsche (PZ8) bleibt freies Moos: kein Riesenpilz, keine kleinen Pilze im Weg der Rinne
+  for (const k of rutscheBand()) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
   // schmale Spitzen zwischen Teich und Pilzwall werden Pilzwall: keine Sackgasse, in der man umkehren muss
   for (let more = true; more;) {
     more = false;
@@ -279,7 +282,7 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
- * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten. Liefert Bett, Felder (`realm`), Wohnplätze,
+ * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten, seit PZ8 die Hutrutsche. Liefert Bett, Felder (`realm`), Wohnplätze,
  * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal
  */
 export function buildPilze(
@@ -315,6 +318,8 @@ export function buildPilze(
   homeGround(home, map, onWay, put);
   // Orte, die antworten (PZ7): Hüpfhüte, Pustepilze, Tanzkreis, Krötenstein in den Plätzen des Grundrisses
   placeOrte(map, at, onWay, put);
+  // die Hutrutsche vom Hut des Weltenpilzes ins Moospolster (PZ8)
+  placeHutrutsche(at, map, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {

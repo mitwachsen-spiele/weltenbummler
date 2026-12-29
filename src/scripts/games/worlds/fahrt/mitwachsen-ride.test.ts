@@ -190,6 +190,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['baumrutsche', undefined, undefined, undefined], // Baumrutsche der Wald-Welt (#168 Aufgabe C4)
       ['duenenrutsche', undefined, undefined, undefined], // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6)
       ['muschelrutsche', undefined, undefined, undefined], // Muschelrutsche der Wasserwelt (#235 W7)
+      ['hutrutsche', undefined, undefined, undefined], // Hutrutsche des Pilzwalds (#298 PZ8)
     ]);
     // fünf Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
     // #96 das Topfboot in der Lava-Welt (bis #125 Aufgabe 3 der Stapftopf; der Drehkran ist seitdem der Hebekran, ein
