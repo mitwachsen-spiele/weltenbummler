@@ -9,13 +9,15 @@
 // in der Farbe des Eisfalls, so findet die Ansicht sie wieder), davor liegen zwei Felder des gefrorenen Beckens, auf
 // denen man nach dem Hinausgehen steht (`porch`). Alle anderen Felder bleiben, wie sie sind (geprüft in
 // mitwachsen-eisgrotte-live.test.ts je Seed).
-// Nur mit dem Schalter `EISGROTTE_LIVE` (aus; im Blick hinein `tryInside('eisgrotte')`): Sonst ändert sich am Tal kein Feld
-// (Abdruck-Tests). Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf aufgewacht
-// ist (`doorAwake`, Tür-Kette #255 K2). Bild: mitwachsen-eisgrotte-tuer-look.ts.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) liegt der
+// Spalt in jedem Tal, auch ohne den Schalter `EISGROTTE_LIVE`: schlafend, mit dem Vorfeld davor
+// (mitwachsen-vorfeld.ts). Die Grotte selbst, ihr Paket, der Platz weit weg und das Andenken bleiben hinter dem
+// Schalter (`spaltOn`). Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf
+// aufgewacht ist (`doorAwake`, Tür-Kette #255 K2). Bild: mitwachsen-eisgrotte-tuer-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Eisgrotte: Tür und Zone 1 (#255 X3b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { insideOn } from '../../../../data/games/mitwachsen-live';
+import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import { KESSEL_COLORS } from '../../../../data/games/worlds/eis/mitwachsen-kessel';
 import type { Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
@@ -82,15 +84,15 @@ export function spaltAt(
   };
 }
 
-/** Ist die Eisgrotte in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es den Spalt */
+/** Ist die Eisgrotte in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Den Spalt gibt es seit #327 immer */
 export const spaltOn = (): boolean => insideOn('eisgrotte');
 
 /**
  * Den Spalt in die Karte legen (zwei Felder fest und niedrig, `SPALT_CELL`) und die Tür melden (`Kessel.doors.eisgrotte`).
- * Ohne Schalter nichts: undefined, kein Feld ändert sich
+ * Seit #327 immer, auch ohne Schalter (dann bleibt er verschlossen)
  */
 export function placeSpalt(portal: Point, bed: Point, map: Map<string, Cell>): InsideDoor | undefined {
-  if (!spaltOn()) return undefined;
+  if (!tuerShown('eisgrotte')) return undefined;
   const spalt = spaltAt(portal, bed, (x, y) => map.get(`${x},${y}`));
   if (!spalt) return undefined;
   for (const [x, y] of spalt.gate) map.set(`${x},${y}`, SPALT_CELL);
@@ -104,7 +106,7 @@ export function placeSpalt(portal: Point, bed: Point, map: Map<string, Cell>): I
 
 /**
  * Für den Bau des Tals (mitwachsen-kessel.ts): den Spalt legen, gleich nach den Plattformen und vor allem Gewürfelten
- * (so weicht alles danach dem festen Spalt aus, und nichts überdeckt ihn), und die Tür melden; ohne Schalter nichts
+ * (so weicht alles danach dem festen Spalt aus, und nichts überdeckt ihn), und die Tür melden (seit #327 immer)
  */
 export function spaltDoors(portal: Point, bed: Point, map: Map<string, Cell>): Pick<Kessel, 'doors'> {
   const eisgrotte = placeSpalt(portal, bed, map);

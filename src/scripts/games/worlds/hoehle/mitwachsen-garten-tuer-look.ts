@@ -16,7 +16,8 @@
 // Bett, er selbst kommt nicht herein“): Es kommt von oben aus dem Lichtschacht über den Wurzelarm der Moosranke, hängt
 // über dem rechten Geländer herab und liegt vorn rechts vor der untersten Stufe dick und hell aufgerollt (`seilParts`).
 // Tok selbst bleibt der Bote der Grotte mit seinen eigenen Regeln draußen; sein Seil zeigt, wohin der Korb sinkt.
-// Nur mit dem Schalter `GARTEN_LIVE` (sonst steht keine Treppe und liegt kein Lichtfleck, `tuerOn`).
+// Die Treppe steht seit #327 immer (ohne den Schalter `GARTEN_LIVE` schlafend, verschlossen); der Lichtfleck des
+// Andenkens nur mit dem Schalter (`tuerOn`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zone 4
 // und die Geschichte (#255 X1d)“)
 
@@ -27,6 +28,7 @@ import type { World } from '../../mitwachsen-world';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { flatRows, roundFlach } from '../../mitwachsen-inside-flach';
 import { keepsakes } from '../../mitwachsen-stage-door';
+import { doorOf } from '../../mitwachsen-inside-tuer';
 import { GARTEN_TUER, RANKE, tuerOn, tuerWach } from './mitwachsen-garten-tuer';
 
 /** Farben der Tür: Wurzelholz (schlafend dunkler), Moos, Ranke, Knospe und Blüte; kein Gold */
@@ -274,9 +276,12 @@ const body = (id: string, key: string, x: number, y: number, z: number, parts: r
   fixed: true, // gehört zu einem festen Ding: macht nichts davor durchsichtig
 });
 
-/** Die Tür zum Garten oben je Bild: Wurzeltreppe, Moosranke, wach dazu der Wach-Stern (nur mit `GARTEN_LIVE`) */
+/**
+ * Die Tür zum Garten oben je Bild: Wurzeltreppe, Moosranke, wach dazu Toks Seil und der Wach-Stern. Seit #327 auch ohne
+ * `GARTEN_LIVE` (dann immer schlafend: verschlossen)
+ */
 export function tuerBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!tuerOn()) return [];
+  if (!doorOf(world, 'garten')) return []; // die Grotte hat keine Treppe gelegt
   const bed = world.homes.hoehle?.bed;
   if (!bed || world.cell(...bed).deco !== 'bed') return [];
   const wach = tuerWach(state.packs, state.age);

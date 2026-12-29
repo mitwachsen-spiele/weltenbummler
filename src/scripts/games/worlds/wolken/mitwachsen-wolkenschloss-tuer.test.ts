@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { AUFZUG_BREATH, aufzugBreath, aufzugParts } from '../../../../data/games/mitwachsen-aufzug-model';
 import { WOLKENSCHLOSS_REGENBOGEN } from '../../../../data/games/mitwachsen-geheimorte';
-import { tryInside } from '../../../../data/games/mitwachsen-live';
+import { tryInside, withoutTueren } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import type { Cell } from '../../mitwachsen-cell';
 import { STERN_COLORS } from '../../mitwachsen-inside-stern';
@@ -95,10 +95,19 @@ describe('Suche nach dem Platz (#255 X5b)', () => {
 });
 
 describe('Bild an der Kuschelwolke (#255 X5b)', () => {
-  it('ohne Schalter kein Bild, auch mit dem Paket', () => {
+  it('wie vor #327 (`withoutTueren`) ohne Schalter kein Bild, auch mit dem Paket', () => {
+    withoutTueren(() => {
+      const w = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
+      expect(aufzugOf(w)).toBeUndefined();
+      expect(aufzugBodies(state(w, true), w, AT)).toEqual([]);
+    });
+  });
+
+  it('seit #327 ohne Schalter (Vater, 28.12.2026): das Wölkchen steht, schlafend, auch mit `wach` im Spielstand', () => {
     const w = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
-    expect(aufzugOf(w)).toBeUndefined();
-    expect(aufzugBodies(state(w, true), w, AT)).toEqual([]);
+    expect(w.insides?.get('wolkenschloss')).toBeUndefined();
+    expect(aufzugOf(w)).toBeDefined();
+    expect(aufzugBodies(state(w, true), w, AT).map((b) => b.id)).toEqual(['wolken:aufzug']);
   });
 
   it('schlafend: nur das Wölkchen, Augen zu, kein Gold; wach: Gold am Rand und der weiße Wach-Stern darüber', () => {
@@ -150,7 +159,8 @@ describe('Andenken an der Kuschelwolke (#255 X5d)', () => {
     });
     const w0 = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
     const plain = initialState(w0, { openGates: ['eis', 'wolken'], packs: packs(true) }, 1, 4);
-    expect(aufzugBodies(plain, w0, AT)).toEqual([]);
+    // ohne Schalter kein Andenken; das Wölkchen steht seit #327 trotzdem, schlafend (Vater, 28.12.2026)
+    expect(aufzugBodies(plain, w0, AT).map((b) => b.id)).toEqual(['wolken:aufzug']);
     tryInside('wolkenschloss');
     const w = createWorld(1, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
     expect(aufzugBodies(state(w, true), w, AT).map((b) => b.id)).not.toContain('wolken:andenken');

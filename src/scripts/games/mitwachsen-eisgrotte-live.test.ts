@@ -5,10 +5,13 @@
 // Lieferung von X3 sie ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur das
 // Tal der Eis-Welt, und dort nur die zwei Felder des Spalts im Fuß des Eisfalls gleich hinter dem Eis-Portal (davor das
 // gefrorene Becken, Boden geprüft); die Grotte selbst liegt im Platz weit weg.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) steht die Tür
+// auch ohne den Schalter in ihrer Welt (`TUEREN_LIVE`); die Abdrücke „ohne Schalter“ unten gelten darum wie vor #327 mit
+// `withoutTueren` (sonst ändert sich nichts), was die verschlossene Tür ändert, prüft mitwachsen-tueren-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
-import { EISGROTTE_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
+import { EISGROTTE_LIVE, insideOn, tryInside, withoutTueren } from '../../data/games/mitwachsen-live';
 import { ICE_PORTAL } from '../../data/games/mitwachsen-portals';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import { KESSEL_COLORS } from '../../data/games/worlds/eis/mitwachsen-kessel';
@@ -68,7 +71,7 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Eisgrotte', (seed, print) => {
-    expect(printOf(createWorld(seed, [...PACKS, EISGROTTE_PACK]))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, EISGROTTE_PACK])))).toBe(print);
   });
 
   // dieselben Abdrücke wie „mit allen Paketen“ in mitwachsen-garten-live.test.ts: seit #234 P11 (26.12.2026) ist die
@@ -81,7 +84,7 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
     [367, 'dc3f66af'],
   ])('Seed %i mit allen Paketen samt Wüste, Pyramide, Garten und Eisgrotte, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
 
   // die Welt, die das Kind wirklich hat (Stufe 3: das Paket der Pyramide kommt nie, `insideWanted`): mit dem Paket der
@@ -95,7 +98,7 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
     [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Eisgrotte, ohne Pyramide', (seed, print) => {
-    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, EISGROTTE_PACK], BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, EISGROTTE_PACK], BUILT)))).toBe(print);
   });
 
   it('ohne Schalter kein Spalt, auch mit dem Paket: Die Eis-Welt meldet keine Tür', () => {
@@ -117,7 +120,7 @@ describe('mit dem Schalter: nur der Spalt im Eisfall, die Grotte weit weg', () =
   it.each([1, 42, 96, 7])(
     'Seed %i: draußen ändern sich genau die zwei Felder des Spalts, im Fuß des Eisfalls, davor frei',
     (seed) => {
-      const before = createWorld(seed, [EIS_PACK]);
+      const before = withoutTueren(() => createWorld(seed, [EIS_PACK])); // wie vor #327: ohne Tür
       tryInside('eisgrotte');
       const after = createWorld(seed, [EIS_PACK, EISGROTTE_PACK]);
       const portal = after.portals.get(ICE_PORTAL)!;

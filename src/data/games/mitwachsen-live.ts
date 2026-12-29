@@ -11,7 +11,12 @@
 // („Schalter an“, nur nach dem Wort des Vaters). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
 // P11 („Freischalten“, 26.12.2026) an, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
 // Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
-// hinter `WEGWEISER_LIVE`, aus. Eigene Datei ohne
+// hinter `WEGWEISER_LIVE`, aus. Seit #327 (Entscheidung des Vaters vom 28.12.2026: „Ich würde gerne alle Tore sehen. Die
+// sollten für jeden von Anfang an sichtbar sein. Aber die sind halt noch verschlossen. Also mit Feld davor und die
+// Kamera schwenkt entsprechend um.“) gilt die Regel „mit allen Schaltern aus ändert sich an Jonas' Welt nichts“ für die
+// Türen nicht mehr: `TUEREN_LIVE` (an) stellt jede gebaute Tür eines Geheimorts in ihre Welt, auch wenn der Schalter des
+// Orts aus ist, verschlossen und mit dem Vorfeld davor (mitwachsen-vorfeld.ts); das Innere, sein Paket, der Platz weit
+// weg, Andenken und Geheimweg bleiben hinter dem Schalter des Orts. Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“, „Die
@@ -187,3 +192,28 @@ let triedWegweiser = false; // Blick hinein und Tests: Wegweiser für diese Seit
 export const wegweiserOn = (): boolean => WEGWEISER_LIVE || triedWegweiser;
 /** Wegweiser an- oder ausschalten, nur im Arbeitsspeicher: Tests und der Entwickler-Schalter `&wegweiser=1` */
 export const tryWegweiser = (on = true) => void (triedWegweiser = on);
+
+/**
+ * Türen der Geheimorte von Anfang an sichtbar (#327, Entscheidung des Vaters vom 28.12.2026), an: Jede Welt legt die Tür
+ * zu ihrem Geheimort (`Kessel.doors`), auch wenn der Schalter des Orts aus ist; sie bleibt dann verschlossen (schläft,
+ * `doorAwake`), davor liegt das Vorfeld, und auf ihm dreht die Kamera zur Tür (mitwachsen-vorfeld.ts). Das Innere, sein
+ * Paket, der Platz weit weg, Andenken und Geheimweg bleiben hinter dem Schalter des Orts (`insideOn`). Aus (bis #327)
+ * stand eine Tür nur mit dem Schalter ihres Orts (Abdruck-Tests: mit `withoutTueren` dieselben Abdrücke wie vorher)
+ */
+export const TUEREN_LIVE: boolean = true;
+let heldTueren = false; // nur Tests: Türen wie vor #327 nur mit dem Schalter ihres Orts (`withoutTueren`)
+/** Steht die Tür des Orts `id` in ihrer Welt? Seit #327 immer (`TUEREN_LIVE`), sonst nur mit seinem Schalter */
+export const tuerShown = (id: InsideId): boolean => (TUEREN_LIVE && !heldTueren) || insideOn(id);
+/**
+ * Nur Tests: `run` so ausführen, als stünden die Türen wie vor #327 nur mit dem Schalter ihres Orts (Vergleich der Welt
+ * des Kindes mit und ohne die verschlossenen Türen); danach gilt wieder, was vorher galt, auch wenn `run` wirft
+ */
+export function withoutTueren<T>(run: () => T): T {
+  const was = heldTueren;
+  heldTueren = true;
+  try {
+    return run();
+  } finally {
+    heldTueren = was;
+  }
+}

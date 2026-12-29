@@ -11,7 +11,7 @@ import { WALD_MAP, mapColor } from '../../mitwachsen-map';
 import { glimpse } from '../../mitwachsen-dev';
 import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachsen-world';
 import { PACK_IDS } from '../../mitwachsen-packs';
-import { WALD_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { doorAt, WALD_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { THICKET, cellOf, placeWald, waldPlan, walkable } from './mitwachsen-wald';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-wald-orte-look';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
@@ -43,6 +43,7 @@ describe('Wald-Welt: gebaut hinter dem Tor im Spechtbaum', () => {
     for (const c of waldPlan().values()) {
       const p = at(c.u, c.v);
       if (nearBed(bed, ...p) || steg.has(key(...p))) continue;
+      if (doorAt(w, ...p)) continue; // #327: der Eingang zum Biberbau steht von Anfang an (Vater, 28.12.2026)
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
       // die Biberburg steht im Teich (Aufgabe 4): fest, darunter Wasser; ein Mast des Seils der Gondel steht fest auf
@@ -72,7 +73,8 @@ describe('Wald-Welt: gebaut hinter dem Tor im Spechtbaum', () => {
         // jedes begehbare Feld außer den Masten des Seils der Gondel (#168 Aufgabe C2): Sie versperren keinen Weg
         // ebenso Startbrett und Rinne der Baumrutsche (#168 Aufgabe C4): Sie stehen abseits der Wege
         const mast = w.cell(...p).deco === 'gondelmast' || w.cell(...p).deco === 'baumrutsche';
-        if (walkable(c) && !mast && !nearBed(bed, ...p) && !reach.has(key(...p)))
+        // #327: der Eingang zum Biberbau steht von Anfang an, fest (Vater, 28.12.2026)
+        if (walkable(c) && !mast && !doorAt(w, ...p) && !nearBed(bed, ...p) && !reach.has(key(...p)))
           bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (c.kind === 'water' && standHeight(w, ['wald'], ...p) !== null) bad.push(`Stand auf Wasser ${c.u},${c.v}`);
       }

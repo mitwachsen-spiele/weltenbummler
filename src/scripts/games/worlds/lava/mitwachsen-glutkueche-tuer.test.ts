@@ -3,7 +3,7 @@
 // mitwachsen-glutkueche-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
-import { tryInside } from '../../../../data/games/mitwachsen-live';
+import { tryInside, withoutTueren } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { STERN_COLORS, sternParts } from '../../mitwachsen-inside-stern';
 import { initialState, type State } from '../../mitwachsen-state';
@@ -70,10 +70,19 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
     expect(platteBox({ ...PLATTE_CELL, biome: 'sand' }, 3, 4)).toBeNull();
   });
 
-  it('ohne Schalter kein Bild, auch mit dem Paket', () => {
+  it('wie vor #327 (`withoutTueren`) ohne Schalter kein Bild, auch mit dem Paket', () => {
+    withoutTueren(() => {
+      const w = createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK]);
+      expect(ofenklappeOf(w)).toBeUndefined();
+      expect(ofenklappeBodies(state(w, true), w, AT)).toEqual([]);
+    });
+  });
+
+  it('seit #327 ohne Schalter (Vater, 28.12.2026): die Klappe steht, schlafend, auch mit `wach` im Spielstand', () => {
     const w = createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK]);
-    expect(ofenklappeOf(w)).toBeUndefined();
-    expect(ofenklappeBodies(state(w, true), w, AT)).toEqual([]);
+    expect(w.insides?.get('glutkueche')).toBeUndefined();
+    expect(ofenklappeOf(w)).toBeDefined();
+    expect(ofenklappeBodies(state(w, true), w, AT).map((b) => b.id)).toEqual(['lava:ofenklappe']);
   });
 
   it.each([1, 42])(

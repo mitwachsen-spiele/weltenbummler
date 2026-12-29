@@ -259,7 +259,9 @@ describe('Licht der Grotte: Kristall-Laterne', () => {
     expect(lanternBodies(s, worldOf(1, [EIS_PACK]))).toEqual([]); // ohne Paket kein Sockel, keine Laterne
     // dazu die Tupfspinnen vor ihren Netzen (mitwachsen-spider.test.ts)
     const all = view.bodies!(s, w, { now: 0, frac: 0, reduced: false, lit: false });
-    expect(all.filter((b) => !b.id.startsWith('spider:'))).toEqual([body]);
+    // seit #327 steht auch die Wurzeltreppe zum Garten oben in der Grotte, verschlossen (Vater, 28.12.2026)
+    const tuer = ['hoehle:gartentreppe', 'hoehle:ranke'];
+    expect(all.filter((b) => !b.id.startsWith('spider:') && !tuer.includes(b.id))).toEqual([body]);
     // in der Hand: kein Gold, eigener Schlüssel, zusammen mit Kanne und Netz
     expect(LANTERN_PARTS.flatMap((p) => [p[6], p[7]]).filter((c) => GOLDS.includes(c))).toEqual([]);
     const none = { basket: false, shrooms: false, bucket: false, fish: false };

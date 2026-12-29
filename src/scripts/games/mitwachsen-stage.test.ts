@@ -301,10 +301,12 @@ describe('mit Stufe 3 ändert sich nichts', () => {
   it.each([
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
-    [1, '5d07e200'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
+    [1, '598611f1'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
-    [42, 'f2833ed9'],
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
+    [42, '878068a0'],
   ])('Seed %i mit Eis-Welt und Grotte: derselbe Abdruck', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });

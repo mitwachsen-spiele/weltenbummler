@@ -11,13 +11,15 @@
 // vom Zuhause im Weg ist, nimmt es. Kein Feld ändert sich: Der Wulst bleibt Wulst (fest, er federt zurück, solange das
 // Wölkchen schläft); das Wölkchen ist nur ein Bild darauf (mitwachsen-wolkenschloss-tuer-look.ts). Wer bei wachem
 // Wölkchen dagegen läuft, steigt auf (das neutrale Tür-Ereignis, mitwachsen-inside-rules.ts).
-// Nur mit dem Schalter `WOLKENSCHLOSS_LIVE` (aus; im Blick hinein `tryInside('wolkenschloss')`): Sonst meldet die Welt
-// keine Tür, und das Schloss wird nicht gebaut (Abdruck-Tests in mitwachsen-wolkenschloss-live.test.ts). Wach ist die Tür,
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) meldet jede
+// Wolkenwelt die Tür, auch ohne den Schalter `WOLKENSCHLOSS_LIVE`: Das Wölkchen schläft, davor liegt das Vorfeld
+// (mitwachsen-vorfeld.ts). Das Schloss selbst, sein Paket, der Platz weit weg und das Andenken bleiben hinter dem
+// Schalter (`aufzugOn`; Abdruck-Tests in mitwachsen-wolkenschloss-live.test.ts). Wach ist die Tür,
 // wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf aufgewacht ist (`doorAwake`, Tür-Kette #255 K2).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wolkenschloss: Tür und Zone 1 (#255 X5b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { insideOn } from '../../../../data/games/mitwachsen-live';
+import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
@@ -88,12 +90,12 @@ export function aufzugAt(
   return undefined;
 }
 
-/** Ist das Wolkenschloss in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es das Wölkchen */
+/** Ist das Wolkenschloss in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Das Wölkchen gibt es seit #327 immer */
 export const aufzugOn = (): boolean => insideOn('wolkenschloss');
 
 /**
  * Für den Bau der Wolkenwelt (mitwachsen-wolken.ts): ganz zuletzt die Stelle des Aufzug-Wölkchens suchen und die Tür
- * melden; kein Feld ändert sich. Ohne Schalter oder ohne Stelle nichts
+ * melden; kein Feld ändert sich. Seit #327 auch ohne Schalter; ohne Stelle nichts
  */
 export function aufzugDoors(
   map: ReadonlyMap<string, Cell>,
@@ -101,7 +103,7 @@ export function aufzugDoors(
   h: number,
   keep: ReadonlySet<string>,
 ): Pick<Kessel, 'doors'> {
-  if (!aufzugOn()) return {};
+  if (!tuerShown('wolkenschloss')) return {};
   const a = aufzugAt(map, bed, h, keep);
   if (!a) return {};
   const wolkenschloss: InsideDoor = {

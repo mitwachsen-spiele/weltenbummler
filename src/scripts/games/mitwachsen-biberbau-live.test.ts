@@ -4,10 +4,13 @@
 // ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur die Wald-Welt, und dort
 // nur die zwei Felder des runden Eingangs am Ufer vor der Biberburg (fest); davor Waldboden, vom Waldbett aus
 // erreichbar. Der Bau selbst liegt im Platz weit weg.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) steht die Tür
+// auch ohne den Schalter in ihrer Welt (`TUEREN_LIVE`); die Abdrücke „ohne Schalter“ unten gelten darum wie vor #327 mit
+// `withoutTueren` (sonst ändert sich nichts), was die verschlossene Tür ändert, prüft mitwachsen-tueren-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { BIBERBAU_LICHTER, FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
-import { BIBERBAU_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
+import { BIBERBAU_LIVE, insideOn, tryInside, withoutTueren } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import { WALD } from '../../data/games/worlds/wald/mitwachsen-wald';
 import {
@@ -72,7 +75,7 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
     [1, '5d07e200'],
     [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket des Biberbaus', (seed, print) => {
-    expect(printOf(createWorld(seed, [...PACKS, BIBERBAU_PACK]))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, BIBERBAU_PACK])))).toBe(print);
   });
 
   it.each([
@@ -80,7 +83,7 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
     [861, '1d28f091'],
     [367, 'dc3f66af'],
   ])('Seed %i mit allen Paketen samt Geheimorten und Biberbau, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
 
   // die Welt, die das Kind wirklich hat: mit dem Paket des Biberbaus in der Liste dieselben Abdrücke
@@ -90,15 +93,25 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
     [861, 'cf798f88'],
     [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Biberbau, ohne Pyramide', (seed, print) => {
-    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, BIBERBAU_PACK], BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, BIBERBAU_PACK], BUILT)))).toBe(print);
   });
 
-  it('ohne Schalter kein Eingang, auch mit dem Paket: Die Wald-Welt meldet keine Tür, das Bild zeigt nichts', () => {
-    const w = createWorld(1, [WALD_PACK, BIBERBAU_PACK]);
+  it('wie vor #327 (`withoutTueren`) ohne Schalter kein Eingang, auch mit dem Paket: keine Tür, das Bild zeigt nichts', () => {
+    const w = withoutTueren(() => createWorld(1, [WALD_PACK, BIBERBAU_PACK]));
     expect(w.insides?.has('biberbau') ?? false).toBe(false);
     expect(eingangOf(w)).toBeUndefined();
     const s = initialState(w, { openGates: ['wald'], packs: { innen: { wach: ['biberbau'] } } }, 1, 4);
     expect(eingangBodies(s, w, { now: 0, frac: 0, reduced: false, lit: true })).toEqual([]);
+  });
+
+  it('seit #327 ohne Schalter: der Eingang steht verschlossen, auch wenn der Spielstand ihn wach nennt; kein Bau', () => {
+    const w = createWorld(1, [WALD_PACK, BIBERBAU_PACK]);
+    expect(w.insides?.has('biberbau') ?? false).toBe(false);
+    expect(eingangOf(w)).toBeDefined();
+    const s = initialState(w, { openGates: ['wald'], packs: { innen: { wach: ['biberbau'] } } }, 1, 4);
+    expect(w.doors?.get('biberbau')?.open(s.packs, 4)).toBe(false);
+    const ids = eingangBodies(s, w, { now: 0, frac: 0, reduced: false, lit: true }).map((b) => b.id);
+    expect(ids).toEqual(['wald:biberbau']); // kein Trittstein, kein Wach-Stern
   });
 });
 
@@ -145,7 +158,7 @@ describe('Grundriss: der Eingang am Ufer vor der Biberburg (in jedem Seed gleich
 
 describe('mit dem Schalter: der runde Eingang am Ufer, der Bau weit weg', () => {
   it.each([1, 42, 96, 7])('Seed %i: draußen ändern sich nur die zwei Felder des Eingangs; davor Waldboden', (seed) => {
-    const before = createWorld(seed, [WALD_PACK]);
+    const before = withoutTueren(() => createWorld(seed, [WALD_PACK])); // wie vor #327: ohne Tür
     tryInside('biberbau');
     const after = createWorld(seed, [WALD_PACK, BIBERBAU_PACK]);
     const bed = after.homes.wald.bed;

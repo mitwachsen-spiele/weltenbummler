@@ -12,6 +12,7 @@ import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { kesselPlace, type World } from '../../mitwachsen-world';
 import {
   BUILT,
+  doorAt,
   LAVA_PACK,
   PACKS,
   WOLKEN_PACK,
@@ -49,6 +50,7 @@ function planFaults(w: World, seed: number): string[] {
     const p = at(c.u, c.o);
     if (home.has(key(...p)) || onSteg(c.u, c.o)) continue; // das Zuhause liegt im Raster der Karte
     if (ORGAN.has(`${c.u},${c.o}`)) continue; // die Säulen der Orgel stehen höher (Aufgabe 10, eigener Test)
+    if (doorAt(w, ...p)) continue; // #327: die Ofenklappe steht von Anfang an (Vater, 28.12.2026), eigener Test
     const cell = w.cell(...p);
     const kind =
       cell.ground === 'lava'

@@ -4,10 +4,13 @@
 // Lieferung von X1 sie ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur die
 // Grotte, und dort nur die vier Felder der Wurzeltreppe, alle auf der Mooswiese am Bett (Boden geprüft); der Garten selbst
 // liegt im Platz weit weg.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) steht die Tür
+// auch ohne den Schalter in ihrer Welt (`TUEREN_LIVE`); die Abdrücke „ohne Schalter“ unten gelten darum wie vor #327 mit
+// `withoutTueren` (sonst ändert sich nichts), was die verschlossene Tür ändert, prüft mitwachsen-tueren-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
-import { GARTEN_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
+import { GARTEN_LIVE, insideOn, tryInside, withoutTueren } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import {
   BAHN_PACK,
@@ -52,7 +55,7 @@ describe('ohne GARTEN_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', 
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket des Gartens', (seed, print) => {
-    expect(printOf(createWorld(seed, [...PACKS, GARTEN_PACK]))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, GARTEN_PACK])))).toBe(print);
   });
 
   // dieselben Abdrücke wie „mit PYRAMIDE_LIVE und ihrem Paket“ in mitwachsen-pyramide-live.test.ts: seit #234 P11
@@ -66,7 +69,7 @@ describe('ohne GARTEN_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', 
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
     [367, 'dc3f66af'],
   ])('Seed %i mit allen Paketen samt Wüste, Pyramide und Garten, ganz gebautem Gleis', (seed, print) => {
-    expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
 
   // die Welt, die das Kind wirklich hat (Stufe 3: das Paket der Pyramide kommt nie, `insideWanted`): mit dem Paket des
@@ -80,7 +83,7 @@ describe('ohne GARTEN_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', 
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
     [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Garten, ohne Pyramide', (seed, print) => {
-    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, GARTEN_PACK], BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, GARTEN_PACK], BUILT)))).toBe(print);
   });
 });
 
@@ -88,7 +91,7 @@ describe('mit dem Schalter: nur die Wurzeltreppe in der Grotte, der Garten weit 
   it.each([1, 42, 96])(
     'Seed %i: draußen ändern sich genau die vier Felder der Treppe, nah am Bett, davor frei',
     (seed) => {
-      const before = createWorld(seed, [HOEHLE_PACK]);
+      const before = withoutTueren(() => createWorld(seed, [HOEHLE_PACK])); // wie vor #327: ohne Tür
       tryInside('garten');
       const after = createWorld(seed, [HOEHLE_PACK, GARTEN_PACK]);
       const bed = after.homes.hoehle.bed;

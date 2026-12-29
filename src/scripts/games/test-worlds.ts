@@ -161,6 +161,13 @@ export function worldOf(
   return recent(worlds, key, () => createWorld(seed, packs, saved));
 }
 
+/**
+ * #327: Ist hier ein Feld einer Tür zu einem Geheimort (`World.doors`)? Seit der Entscheidung des Vaters vom 28.12.2026
+ * stehen die Türen von Anfang an in ihrer Welt, verschlossen; Tests des Grundrisses einer Welt nehmen diese Felder aus
+ */
+export const doorAt = (w: World, x: number, y: number): boolean =>
+  [...(w.doors?.values() ?? [])].some((d) => d.gate.some(([u, v]) => u === x && v === y));
+
 /** Tiefer Lauf (`MITWACHSEN_DEEP=1`, `npm run test:deep`): Eigenschafts-Tests über ihre vollen Seed-Bereiche */
 export const DEEP = process.env.MITWACHSEN_DEEP === '1';
 /** Wenige Seeds, die zeigen, wie die Welten meist sind: Über sie (und REGRESSION_SEEDS) laufen Eigenschafts-Tests sonst */

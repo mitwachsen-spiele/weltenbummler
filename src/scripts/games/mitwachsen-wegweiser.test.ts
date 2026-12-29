@@ -99,9 +99,11 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
   // dieselben Abdrücke wie in mitwachsen-pyramide-live.test.ts (auf main gemessen)
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
-    [1, '5d07e200'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
+    [1, '598611f1'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
-    [42, 'f2833ed9'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
+    [42, '878068a0'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK]))).toBe(print);
   });
@@ -111,7 +113,8 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
     // #217 Aufgabe 14: Wüste freigeschaltet, ihre Welt kommt dazu (vorher 44cad025, wie in mitwachsen-pyramide-live.test.ts);
     // seit #234 P11 ist die Pyramide an: „kein Ort an“ hält ihren Schalter mit `withoutInside` zurück
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
-    expect(withoutInside('pyramide', () => printOf(createWorld(7, ALL, BUILT)))).toBe('5e8a9f2a');
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
+    expect(withoutInside('pyramide', () => printOf(createWorld(7, ALL, BUILT)))).toBe('4647774e');
   });
 
   it('die Pyramide an (#234 P11), `WEGWEISER_LIVE` aus: kein Wegweiser, die Lichtung bleibt (alle Pakete, Seed 7)', () => {
@@ -119,7 +122,8 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
     // Pyramide kommt dazu, auf der Lichtung steht nichts Neues
     const world = createWorld(7, ALL, BUILT);
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
-    expect(printOf(world)).toBe('4af8a0dc');
+    // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4af8a0dc)
+    expect(printOf(world)).toBe('9a2b7b10');
     expect(world.cell(...POST).deco).not.toBe('wegweiser');
     expect(wegweiserBodies({ packs: { innen: { wach: ['pyramide'] } }, age: 4 }, world)).toEqual([]);
   });

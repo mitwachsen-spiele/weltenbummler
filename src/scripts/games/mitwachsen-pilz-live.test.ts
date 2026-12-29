@@ -58,15 +58,24 @@ const EARLIER = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'wasser'] 
  * keinen freien Platz; 39: Dort steht mit ihm nur eine Klippe hinter dem Pilztor (Messung in PZ0)
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
-  [1, '4e31a113'],
-  [2, 'cadf9a15'],
-  [7, '0a2e040e'],
-  [861, 'c0381b1f'],
-  [309, '7b787ff2'],
-  [729, '08a304cd'],
-  [672, '151c8064'],
-  [700, 'f0d1c7ce'],
-  [39, 'ef73c19a'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
+  [1, 'fd20a8b5'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cadf9a15)
+  [2, 'ce5b5c3d'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0a2e040e)
+  [7, 'e3322f36'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher c0381b1f)
+  [861, 'ee8e05f4'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7b787ff2)
+  [309, '544a4fcf'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 08a304cd)
+  [729, 'dd17bcda'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 151c8064)
+  [672, '4be4f1a5'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f0d1c7ce)
+  [700, 'ead10f55'],
+  // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ef73c19a)
+  [39, '968d279c'],
 ];
 /**
  * Seeds für den Platz mit Schalter (Messung in PZ0): 1 neben dem Gang, ohne dass etwas rückt; 2, 309 und 729 mit

@@ -15,7 +15,7 @@ import { bergPeak } from './mitwachsen-ice-sky';
 import { ICE_CRYSTALS } from '../../../../data/games/worlds/eis/mitwachsen-ice-colors';
 import { crossings } from '../../mitwachsen-border';
 import { canStep, kesselPlace, standHeight, type Cell, type World } from '../../mitwachsen-world';
-import { EIS_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { doorAt, EIS_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 
 /** Die acht Nachbarfelder und das Feld selbst */
 /** Nur das Paket dieser Welt: Ein neues Paket baut die Welten dieser Tests nicht mit */
@@ -385,7 +385,9 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
   it(`Zugefrorene Seen mit je einem Eisloch: Schollen darauf, Ufer eben und erreichbar, Eis und Wasser höchstens 15 % des Bodens, kein Weg abgeschnitten (${VALLEY_SEEDS.length} Seeds)`, () => {
     for (const seed of VALLEY_SEEDS) {
       const w = worldOf(seed, ICE);
-      const floor = kesselPlace(seed, EIS_PACK).cells.filter(([x, y]) => w.cell(x, y).region === 'eis');
+      const floor = kesselPlace(seed, EIS_PACK).cells.filter(
+        ([x, y]) => w.cell(x, y).region === 'eis' && !doorAt(w, x, y),
+      ); // #327: ohne den Spalt
       const reach = new Set(reachable(w, [], w.homes.eis.wake[0]!, 200000).map(keyOf));
       // je See ein Loch (Wasser, Höhe 0), darauf mindestens eine weiße Scholle; ringsum ebenes Ufer aus Eis, erreichbar
       const holes = holesOf(w, floor);
@@ -420,7 +422,7 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
     const reach = new Set(reachable(w, [], w.homes.eis.wake[0]!, 200000).map(keyOf));
     const foot = fall
       .flatMap(([x, y]) => RING_1.map(([dx, dy]) => [x + dx, y + dy] as const))
-      .filter(([x, y]) => w.cell(x, y).region === 'eis');
+      .filter(([x, y]) => w.cell(x, y).region === 'eis' && !doorAt(w, x, y)); // #327: der Spalt steht im Fuß
     if (foot.length < 10) wrong.push(`nur ${foot.length} Felder am Fuß`);
     for (const [x, y] of foot)
       if (w.cell(x, y).ground !== 'ice' || w.cell(x, y).h !== 1 || !reach.has(`${x},${y}`)) wrong.push(`Fuß ${x},${y}`);
@@ -451,7 +453,15 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
       // nur Klippen sind gefärbt (keine Bodenfelder außer Kristallen, Schollen und den Stufen des Eisbergs)
       for (const [x, y] of cells) {
         const c = w.cell(x, y);
-        if (c.color && c.region !== 'border' && c.deco !== 'crystal' && c.deco !== 'floe' && !isBerg(c))
+        // #327: auch der Spalt zur Eisgrotte (Vater, 28.12.2026: Tore von Anfang an sichtbar)
+        if (
+          c.color &&
+          c.region !== 'border' &&
+          c.deco !== 'crystal' &&
+          c.deco !== 'floe' &&
+          !isBerg(c) &&
+          !doorAt(w, x, y)
+        )
           wrong.push(`Farbe ${x},${y}`);
       }
       const gate = w.portals.get('eiskessel')!.gate;
@@ -536,7 +546,9 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
   it(`Eisberg am See: Stufe für Stufe bis Höhe 5 erreichbar, nie mehr als eine Stufe, Fahne auf dem Gipfel, Steg zur Mitte des Tals, in Sichtweite des Hauptwegs; Seeufer und Eislöcher bleiben erreichbar (${VALLEY_SEEDS.length} Seeds)`, () => {
     for (const seed of VALLEY_SEEDS) {
       const w = worldOf(seed, ICE);
-      const floor = kesselPlace(seed, EIS_PACK).cells.filter(([x, y]) => w.cell(x, y).region === 'eis');
+      const floor = kesselPlace(seed, EIS_PACK).cells.filter(
+        ([x, y]) => w.cell(x, y).region === 'eis' && !doorAt(w, x, y),
+      ); // #327: ohne den Spalt
       const reach = new Set(reachable(w, [], w.homes.eis.wake[0]!, 200000).map(keyOf));
       const wrong = [...heightFaults(w, floor), ...bergFaults(w, floor, reach)];
       // Seeufer und Eislöcher bleiben erreichbar (auch der See am Eisberg)
@@ -554,7 +566,9 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
       walk = 0;
     for (const seed of VALLEY_SEEDS) {
       const w = worldOf(seed, ICE);
-      const floor = kesselPlace(seed, EIS_PACK).cells.filter(([x, y]) => w.cell(x, y).region === 'eis');
+      const floor = kesselPlace(seed, EIS_PACK).cells.filter(
+        ([x, y]) => w.cell(x, y).region === 'eis' && !doorAt(w, x, y),
+      ); // #327: ohne den Spalt
       const open = floor.filter(([x, y]) => standHeight(w, ['eis'], x, y) !== null);
       // Dinge: Tannen, Eisblöcke, Kristalle, Schneewehen, Fischkisten und die Fülle im Schnee (nicht Bett, Wiese und
       // Plattformen)

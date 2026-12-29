@@ -13,13 +13,15 @@
 // „Unter 15 Schritte vom Waldbett“ geht im Baumwald nicht: Der Biberteich liegt ganz rechts vorn, gut 30 Schritte vom
 // Waldbett. Nächstliegend an der Hub-Seite bleibt der Eingang an der Burg am Teich (dort sitzt die Biberfamilie abends
 // auf dem Damm); den Weg dorthin bringt die Tür-Kette (#255 K2: Glitzi bringt Jonas morgens nah an die wache Tür).
-// Nur mit dem Schalter `BIBERBAU_LIVE` (aus; im Blick hinein `tryInside('biberbau')`): Sonst ändert sich an der Welt kein
-// Feld (Abdruck-Tests). Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) liegt der
+// Eingang in jeder Wald-Welt, auch ohne den Schalter `BIBERBAU_LIVE`: verschlossen, mit dem Vorfeld davor
+// (mitwachsen-vorfeld.ts). Der Bau selbst, sein Paket, der Platz weit weg, die Damm-Aufgabe und das Andenken bleiben
+// hinter dem Schalter (`eingangOn`). Wach ist die Tür, wenn ihr Ort freigeschaltet ist, die Stufe reicht und sie über Schlaf
 // aufgewacht ist (`doorAwake`, Tür-Kette #255 K2); die Damm-Aufgabe als Bedingung kommt spätestens mit Schritt e.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { insideOn } from '../../../../data/games/mitwachsen-live';
+import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import { WALD, type Spot } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
@@ -61,20 +63,23 @@ export function eingangAt(at: (u: number, v: number) => Point): Eingang {
   return doorPairAt(EINGANG.gate, EINGANG.out, at);
 }
 
-/** Ist der Biberbau in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es den Eingang */
+/**
+ * Ist der Biberbau in dieser Welt freigeschaltet (Schalter oder Blick hinein)? Nur dann gibt es den Bau und die
+ * Damm-Aufgabe; den Eingang gibt es seit #327 immer
+ */
 export const eingangOn = (): boolean => insideOn('biberbau');
 
 /**
  * Für den Bau der Wald-Welt (mitwachsen-wald.ts): ganz zuletzt die zwei Felder des Eingangs fest legen
- * (`EINGANG_CELL`), Eingang und die Felder davor aus den Wohnplätzen nehmen und die Tür melden. Ohne Schalter nichts:
- * kein Feld, kein Wohnplatz ändert sich
+ * (`EINGANG_CELL`), Eingang und die Felder davor aus den Wohnplätzen nehmen und die Tür melden. Seit #327 immer, auch
+ * ohne Schalter (dann bleibt er verschlossen)
  */
 export function eingangDoors(
   at: (u: number, v: number) => Point,
   map: Map<string, Cell>,
   spots: readonly Point[],
 ): Pick<Kessel, 'doors' | 'spots'> {
-  if (!eingangOn()) return { spots };
+  if (!tuerShown('biberbau')) return { spots };
   const e = eingangAt(at);
   for (const [x, y] of e.gate) map.set(`${x},${y}`, EINGANG_CELL);
   const taken = new Set([...e.gate, ...e.porch].map(([x, y]) => `${x},${y}`));

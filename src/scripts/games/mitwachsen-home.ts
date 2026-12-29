@@ -14,7 +14,7 @@ import {
 } from '../../data/games/mitwachsen';
 import { HOMES, type HomePlan } from '../../data/games/mitwachsen-homes';
 import { STAGE_PLACES, stageAllows, type Age } from '../../data/games/mitwachsen-stage';
-import type { InsideBuilt, InsideWay } from './mitwachsen-pack-types';
+import type { InsideBuilt, InsideDoor, InsideWay, Kessel } from './mitwachsen-pack-types';
 
 /** Zuhause einer Gegend in Feldern: Bett, Plätze zum Aufwachen, Wiese, Tröge und Unterstand (`HOMES`, ans Bett gelegt) */
 export type Homestead = Omit<HomePlan, 'wake' | 'food' | 'water' | 'shelter' | 'shelterStem' | 'lee'> & {
@@ -41,6 +41,12 @@ export type Realms = {
   readonly worlds: readonly RegionId[];
   /** Weg durch die Tür jeder gebauten Gegend in einer Gegend (#234 P5, `InsideWay`); ohne Schalter und Paket keiner */
   readonly insides?: ReadonlyMap<RegionId, InsideWay>;
+  /**
+   * Jede Tür zu einem Geheimort, die eine gebaute Welt draußen meldet (`Kessel.doors`, #255), je Gegend des Orts; auch
+   * ohne seinen Schalter (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen,
+   * #327). Gebaut ist der Ort dahinter nur mit Schalter und Paket (dann auch in `insides`)
+   */
+  readonly doors?: ReadonlyMap<RegionId, InsideDoor>;
 };
 
 /** Zuhause einer Gegend an ihr Bett legen: alle Lagen aus `HOMES` sind relativ zum Bett */
@@ -85,7 +91,14 @@ export const bedsOf = (inner: ReadonlyMap<RegionId, { bed: Point; realm: Readonl
 export function realmsOf(
   inner: ReadonlyMap<
     RegionId,
-    { bed: Point; realm: ReadonlySet<string>; built?: boolean; way?: InsideBuilt['way']; homeIn?: RegionId }
+    {
+      bed: Point;
+      realm: ReadonlySet<string>;
+      built?: boolean;
+      way?: InsideBuilt['way'];
+      homeIn?: RegionId;
+      doors?: Kessel['doors'];
+    }
   >,
 ): Realms {
   const homes = { lichtung: LICHTUNG_HOME } as Record<RegionId, Homestead>;
@@ -104,7 +117,22 @@ export function realmsOf(
     homes,
     worlds: [...inner].filter(([, r]) => r.built ?? true).map(([id]) => id),
     insides: new Map([...inner].flatMap(([region, b]) => (b.way ? [[region, { ...b.way, region }] as const] : []))),
+    doors: doorsOf(inner.values()),
   };
+}
+
+/**
+ * Die Türen zu den Geheimorten, die die gebauten Welten melden (`Kessel.doors`), je Gegend des Orts (`Region.far`): mit
+ * und ohne Schalter des Orts (#327). Eine Welt, die nicht gebaut ist, meldet keine
+ */
+function doorsOf(hosts: Iterable<{ built?: boolean; doors?: Kessel['doors'] }>): Map<RegionId, InsideDoor> {
+  const out = new Map<RegionId, InsideDoor>();
+  for (const h of hosts)
+    for (const [far, door] of Object.entries(h.built === false ? {} : (h.doors ?? {}))) {
+      const region = REGIONS.find((r) => r.far === far)?.id;
+      if (region && door) out.set(region, door);
+    }
+  return out;
 }
 
 /** Zuhause der Gegend, in der ein Feld liegt (Bett, Wiese, Unterstand dort, wo die Figur gerade ist) */

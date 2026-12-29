@@ -4,10 +4,13 @@
 // ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem Schalter ändert sich draußen nur die Lava-Welt, und dort
 // nur die zwei Felder der Ofenklappe am Westfuß der Insel des Kochtopfbergs und die acht Platten über die Lava davor
 // (begehbar, vom Kachelofen-Bett aus erreichbar); die Küche selbst liegt im Platz weit weg.
+// Seit #327 (Entscheidung des Vaters vom 28.12.2026: alle Tore von Anfang an sichtbar, noch verschlossen) steht die Tür
+// auch ohne den Schalter in ihrer Welt (`TUEREN_LIVE`); die Abdrücke „ohne Schalter“ unten gelten darum wie vor #327 mit
+// `withoutTueren` (sonst ändert sich nichts), was die verschlossene Tür ändert, prüft mitwachsen-tueren-live.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
-import { GLUTKUECHE_LIVE, insideOn, tryInside } from '../../data/games/mitwachsen-live';
+import { GLUTKUECHE_LIVE, insideOn, tryInside, withoutTueren } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import { LAVA } from '../../data/games/worlds/lava/mitwachsen-lava';
 import {
@@ -70,7 +73,7 @@ describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     [42, 'f2833ed9'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Glutküche', (seed, print) => {
-    expect(printOf(createWorld(seed, [...PACKS, GLUTKUECHE_PACK]))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, GLUTKUECHE_PACK])))).toBe(print);
   });
 
   it.each([
@@ -83,7 +86,7 @@ describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck
   ])(
     'Seed %i mit allen Paketen samt Wüste, Pyramide, Garten, Eisgrotte und Glutküche, ganz gebautem Gleis',
     (seed, print) => {
-      expect(printOf(createWorld(seed, ALL, BUILT))).toBe(print);
+      expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
     },
   );
 
@@ -98,12 +101,14 @@ describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
     [367, 'b0b08978'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Glutküche, ohne Pyramide', (seed, print) => {
-    expect(printOf(createWorld(seed, [...CHILD, SAND_PACK, GLUTKUECHE_PACK], BUILT))).toBe(print);
+    expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, GLUTKUECHE_PACK], BUILT)))).toBe(print);
   });
 
-  it('ohne Schalter keine Ofenklappe und keine Platten, auch mit dem Paket: Die Lava-Welt meldet keine Tür', () => {
+  it('ohne Schalter keine Glutküche, auch mit dem Paket: seit #327 meldet die Lava-Welt nur die verschlossene Klappe', () => {
     const w = createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK]);
     expect(w.insides?.has('glutkueche') ?? false).toBe(false);
+    expect(w.doors?.get('glutkueche')?.open({ innen: { wach: ['glutkueche'] } }, 4)).toBe(false);
+    expect(withoutTueren(() => createWorld(1, [LAVA_PACK, GLUTKUECHE_PACK])).doors?.has('glutkueche')).toBe(false);
   });
 });
 
@@ -155,7 +160,7 @@ describe('mit dem Schalter: nur Ofenklappe und Platten, die Küche weit weg', ()
   it.each([1, 42, 96, 7])(
     'Seed %i: draußen ändern sich genau die zwei Felder der Klappe und die acht Platten, vom Bett aus erreichbar',
     (seed) => {
-      const before = createWorld(seed, [LAVA_PACK]);
+      const before = withoutTueren(() => createWorld(seed, [LAVA_PACK])); // wie vor #327: ohne Tür
       tryInside('glutkueche');
       const after = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
       expect(after.homes.lava.bed).toEqual(before.homes.lava.bed);
@@ -241,9 +246,9 @@ describe('Blasen im Glutsee (#255 X4b): nie auf den Platten', () => {
   });
 
   it.each([1, 42, 96, 7])(
-    'Seed %i: ohne Schalter liegt die Lava des Plans gebaut als Lava, die Blasen bleiben',
+    'Seed %i: wie vor #327 ohne Schalter liegt die Lava des Plans gebaut als Lava, die Blasen bleiben',
     (seed) => {
-      const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+      const w = withoutTueren(() => createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]));
       const at = lavaField(w)!;
       // die neue Bedingung (Lava auch in der gebauten Welt) schließt ohne Schalter kein Feld aus, das zählt: im See samt
       // dem Ring eines Felds darum ist jede Lava des Plans gebaut Lava (weiter draußen liegen Krusten und Damm darauf)
@@ -253,14 +258,14 @@ describe('Blasen im Glutsee (#255 X4b): nie auf den Platten', () => {
       for (const c of lavaPlan().values())
         if (c.kind === 'lava' && inLake(c.u, c.o)) expect(w.cell(...at(c.u, c.o)).ground, `${c.u},${c.o}`).toBe('lava');
       // und dieselben Stellen wie in der Welt ohne das Paket der Glutküche
-      expect(lakeBubbles(w)).toEqual(lakeBubbles(createWorld(seed, [LAVA_PACK])));
+      expect(lakeBubbles(w)).toEqual(lakeBubbles(withoutTueren(() => createWorld(seed, [LAVA_PACK]))));
     },
   );
 });
 
 describe('Kante der Block-Lava in 2D (#255 X4b): ohne Schalter nirgends', () => {
-  it.each([1, 42, 7])('Seed %i: ohne Schalter vor keinem Lavafeld der Lava-Welt eine Kante', (seed) => {
-    const w = createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]);
+  it.each([1, 42, 7])('Seed %i: wie vor #327 ohne Schalter vor keinem Lavafeld der Lava-Welt eine Kante', (seed) => {
+    const w = withoutTueren(() => createWorld(seed, [LAVA_PACK, GLUTKUECHE_PACK]));
     const bed = w.homes.lava.bed;
     let lava = 0;
     for (let y = bed[1] - 70; y <= bed[1] + 70; y++)

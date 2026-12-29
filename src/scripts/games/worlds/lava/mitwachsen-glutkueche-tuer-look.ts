@@ -24,7 +24,8 @@
 //   frei von Klappe und Ofenhaus; die linke Reihe bleibt frei bis hinein), so groß wie am Bett, schaut zu Jonas, ein
 //   hölzerner Kochlöffel steht aufrecht neben ihm. Läuft Jonas in ihn, antwortet er wie am warmen Stein
 //   (`punktKlappeMeet`). Danach sitzt er wieder auf seinem warmen Stein am Bett (nie zweimal zu sehen).
-// Nur mit dem Schalter `GLUTKUECHE_LIVE` (sonst gibt es die Klappe nicht, `ofenklappeOn`). Wo sie sitzt, sagt die Tür, die
+// Die Klappe gibt es seit #327 immer (ohne den Schalter `GLUTKUECHE_LIVE` zu); Pünktchen an der Klappe und das Andenken
+// nur mit dem Schalter (`ofenklappeOn`). Wo sie sitzt, sagt die Tür, die
 // die Welt gelegt hat (`World.insides`, `ofenklappeOf`), nicht ein zweites Rechnen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Glutküche: Tür und Zone 1 (#255 X4b)“ und „Glutküche: Zone 4
 // und die Geschichte (#255 X4d)“)
@@ -225,7 +226,8 @@ export const STERN_AT = { out: 0.5, z: 2.4 } as const;
  * `ofenklappeDoors` beim Bau der Lava-Welt), Blick hinein gegen `outward`; ohne Tür (Schalter aus, Paket noch nicht da)
  * undefined. Eine Quelle für Bau, Regeln und Bild
  */
-export const ofenklappeOf = (world: Pick<World, 'insides'>): Ofenklappe | undefined => doorOf(world, 'glutkueche');
+export const ofenklappeOf = (world: Pick<World, 'insides' | 'doors'>): Ofenklappe | undefined =>
+  doorOf(world, 'glutkueche');
 
 const body = (
   id: string,
@@ -262,7 +264,7 @@ export const andenkenBob = (now: number, still: boolean): number =>
 
 /** Das Andenken der Glutküche je Bild: der bunte Ring um den Kochtopfberg, sobald die Suppe gekocht ist */
 export function andenkenBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!keepsakes(state.packs).includes('glutkueche')) return [];
+  if (!ofenklappeOn() || !keepsakes(state.packs).includes('glutkueche')) return [];
   const field = lavaField(world);
   if (!field) return [];
   const [x, y] = field(...BERG_AT);
@@ -279,10 +281,9 @@ export function andenkenBodies(state: State, world: World, at: RideAt): RideBody
 
 /**
  * Die Tür zur Glutküche je Bild: das Ofenhaus mit der Klappe, wach dazu der Wach-Stern, nach der Geschichte das
- * Andenken über dem Berg (alles nur mit `GLUTKUECHE_LIVE`)
+ * Andenken über dem Berg (das nur mit `GLUTKUECHE_LIVE`; ohne ihn bleibt die Klappe zu, #327)
  */
 export function ofenklappeBodies(state: State, world: World, at: RideAt): RideBody[] {
-  if (!ofenklappeOn()) return [];
   const klappe = ofenklappeOf(world);
   if (!klappe) return [];
   const wach = ofenklappeWach(state.packs, state.age);
