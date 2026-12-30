@@ -21,8 +21,8 @@
 // mitwachsen-pilztor-2d.ts). PZ12 (Tag, Abend, Nacht): Dunst und Tau am Morgen, Tropfen im Nieselregen, das Glimmen
 // der großen Hüte am Abend, ihr Leuchten und die Sporen in der Nacht (`bodies`, mitwachsen-pilze-licht-look.ts). PZ13
 // (Das Besondere): die leuchtenden Flecken des Rückblicks mit Glitzis Bogen, die Boten auf der Lichtung, die
-// Wimpelkette über dem Bett (`bodies`), ihre Töne (`score`) und die Reise-Geschichte (`goodNight`,
-// mitwachsen-pilze-fest-look.ts).
+// Wimpelkette über dem Bett (`bodies`), ihre Töne (`score`, mitwachsen-pilze-fest-look.ts) und die Reise-Geschichte
+// (`goodNight`, mitwachsen-pilze-reise-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -48,7 +48,8 @@ import { pilzAjar } from './mitwachsen-pilz-ritual';
 import { rankenBoxes } from './mitwachsen-pilztor-2d';
 import { PILZHUT_PLATE } from '../../mitwachsen-plate';
 import { lichtBodies } from './mitwachsen-pilze-licht-look';
-import { festBodies, festGoodNight, festScore } from './mitwachsen-pilze-fest-look';
+import { festAside, festBodies, festScore } from './mitwachsen-pilze-fest-look';
+import { festGoodNight } from './mitwachsen-pilze-reise-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -86,7 +87,8 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   rideFx: (e) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e),
   // am Lichtungsbett Schnirkel ganz leise, wenn sie in Sichtweite steht (PZ10)
   // in der Nacht nach dem Fest erzählt der Gute-Nacht-Stein einmal die Reise, vor allen Fahrzeugen (PZ13)
-  goodNight: (state, world) => festGoodNight(state) ?? schnirkelGoodNight(state, world),
+  // (beide: die Geschichte zuerst, Schnirkel danach mit ihrem Licht, #298 PZ13 Review)
+  goodNight: (state, world) => [festGoodNight(state), schnirkelGoodNight(state, world)].filter((g) => g !== undefined),
   // Orte, die antworten (PZ7): Hüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur, gesprossene Pilze
   bodies: (state, world, at) => [
     ...orteBodies(state, world, at),
@@ -98,6 +100,8 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...festBodies(state, world, at), // Flecken des Rückblicks, Boten am Tag des Festes, die Wimpelkette (PZ13)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
+  // Glitzi fliegt im Bogen um den Weltenpilz und hängt die Wimpelkette auf: der Begleiter so lange nicht daneben (PZ13)
+  aside: (state, world, still) => festAside(state, world, still),
   heraldFx: (e) => boteFx(e), // die kleine Schnecke, Schnirkels „blubb“, das „pomf“ und die Melodie (PZ11)
   ajar: (state, reduced) => pilzAjar(state, reduced), // das Pilztor im Ritual (PZ11)
   plate: PILZHUT_PLATE, // die Torplatte als blauer Pilzhut mit hellen Tupfen, wie in 3D (PZ11 Review)

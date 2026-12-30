@@ -105,7 +105,7 @@ import type { TiredEvent } from './mitwachsen-tired';
 import { cheers, type InsideEvent, type PackEvent } from './mitwachsen-pack-types';
 import { CHORUS_MS, heard, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
-import { awayIn, packScore } from './mitwachsen-view';
+import { asideIn, awayIn, nightsOf, packScore } from './mitwachsen-view';
 import { listenTap } from './mitwachsen-tap';
 import { SLEEP_EVENT, type GameMoment } from './pwa-update';
 import { browserStore } from './browser-store';
@@ -252,6 +252,7 @@ class LarmicMitwachsen extends HTMLElement {
   private raze = new RazeLook(); // Abbau einer Portal-Plattform: wer die Steine trägt (mitwachsen-abbau-look.ts, #187 E2)
   private razing: ReadonlyMap<string, RazeFrame> = new Map(); // Plattformen, die gerade abgebaut werden (dieses Bild)
   private rides: readonly RideBody[] = []; // Körper eines Fahrzeugs in diesem Bild (aus dem Welt-Paket)
+  private asides: ReadonlySet<string> = new Set(); // Tiere, die in diesem Bild nur im Bild eines Pakets fliegen (`View2D.aside`)
   private tickAt = 0; // wann der letzte Takt lief (das Fahrzeug gleitet zwischen den Takten weiter)
   private tickCount = 0; // Takte seit dem Start, für die glatte Uhr der Fahrzeuge
   private glideAt: Glide | undefined; // glatte Uhr der Fahrzeuge im vorigen Bild (src/lib/games/glide-clock.ts)
@@ -1011,7 +1012,12 @@ class LarmicMitwachsen extends HTMLElement {
     };
     // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern; ein Mitfahrer
     // (Glitzi im Zug) sitzt im Wagen mit Platz für ihn (`withPillion`)
-    const all = this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []);
+    // fliegt ein Tier gerade nur im Bild eines Pakets (Glitzi beim Fest im Pilzwald, `View2D.aside`), fällt es an seinem
+    // Platz weg, als Begleiter in der Luft auch sein Körper (`pal`)
+    this.asides = asideIn(this.renderer.views.values(), this.state, this.world, at.reduced || calm);
+    const palAside = this.state.animals.some((a) => a.aloft && this.asides.has(a.id));
+    const every = this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []);
+    const all = palAside ? every.filter((b) => !b.pal) : every;
     const ground = (x: number, y: number) => this.world.cell(x, y).h;
     // Abbau einer Portal-Plattform (#187 E2): wie weit, und das Tier, das die Steine trägt
     const portals = this.world.portals;
@@ -1054,7 +1060,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.sfx.lullaby();
     this.nightSince = now;
     // die Fahrzeuge in Sichtweite sagen nacheinander gute Nacht und machen ihr Licht aus (`View2D.goodNight`)
-    this.nights.start(this.renderer.all((v) => [v.goodNight?.(this.state, this.world)].filter((g) => g !== undefined)));
+    this.nights.start(nightsOf(this.renderer.views.values(), this.state, this.world));
     this.tired = freshDay(Date.now());
     this.sitUntil = 0;
     this.bubble.hidden = true;
@@ -1475,6 +1481,7 @@ class LarmicMitwachsen extends HTMLElement {
       bottomInset: this.touchUi.offsetParent ? this.touchUi.offsetHeight + 16 : 0,
       explored: this.seen,
       away: (x, y) => !this.reduced.matches && awayIn(this.renderer.views.values(), x, y, t), // Fledermaus auf Runde
+      aside: (id) => this.asides.has(id), // Glitzi fliegt gerade im Bild eines Pakets (Fest im Pilzwald)
       // Torplatte unter den Füßen (wo der Körper gerade ist, nicht das Ziel des Schritts): Ton, einsinken; nicht im
       // Fahrzeug, das über eine Platte fährt (der Flug des Drachen)
       plate: this.plates(this.world, player, this.state.sleeping || !!this.state.ride, this.packs.loaded, t),

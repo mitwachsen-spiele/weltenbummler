@@ -402,8 +402,9 @@ export const RULES: Rule[] = [
     // W11 der Wasserwelt, zum Teil die geteilte Fahrt der Öffnung `mitwachsen-ride-tor.ts`): über der Grenze von
     // 118,8 KB, Grenze nach gemessen + 10 %. Gemessen 146,7 KB (29.12.2026, PZ12 nach dem Review: Tag, Abend und
     // Nacht, Höhe der Leuchtflecken und des Taus aus den Quadern der Hüte): 2,1 % Luft unter 149,9 KB, darum gemessen
-    // + 10 %
-    budget: 161.4 * 1024,
+    // + 10 %. Gemessen 159,0 KB (29.12.2026, PZ13 nach dem Review: Rückblick, Fest, Kette, Reise, Plätze der Boten im
+    // Kreis ums Bett, Glitzi im Bild des Festes): 1,5 % Luft unter 161,4 KB, darum gemessen + 10 %
+    budget: 174.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -10,9 +10,10 @@
 // - Fest auf der Lichtung (`fest`, gespeichert `packs.pilze.fest`): Ist das Pilztor offen, hat das Kind von jeder Art
 //   aller Welten eines getroffen (die acht Pilz-Arten zuletzt; „getroffen genügt“) und schläft ein, ist das Fest fällig
 //   (`faellig`). Am Morgen holt Glitzi es zur Lichtung (aus jedem anderen Bett mit dem warmen Abblenden des Morgen-Rufs,
-//   `morgen`), dort ist das Fest gleich da (`tag`): Die Boten aller Welten sitzen auf den Blumenplätzen der abgebauten
-//   Portale im Kreis um das Bett und winken, wenn das Kind zu ihnen kommt (einmal je Besuch ihr eigener Ton). Glitzi
-//   hängt die Wimpelkette der acht Welten vom Riesenpilz über das Bett (`kette`, gespeichert) und spielt dabei einmal die
+//   `morgen`), dort ist das Fest gleich da (`tag`): Die Boten aller Welten sitzen im Kreis nah um das Bett, jeder auf der
+//   Seite seines Portals (wo nach dem Abbau die Blumen seiner Welt blühen), und winken, wenn das Kind zu ihnen kommt
+//   (einmal je Besuch ihr eigener Ton). Glitzi hängt die Wimpelkette der acht Welten vom Riesenpilz hinab über das Bett
+//   (`kette`, gespeichert) und spielt dabei einmal die
 //   acht Töne der Torplatten. Am Abend gehen die Boten einer nach dem anderen heim (`abend`); mit dem Schlaf ist das Fest
 //   vorbei (`vorbei`). Die Wimpelkette bleibt für immer und glimmt nachts. Das Kind muss nichts tun: Es kann gleich in
 //   eine Welt fahren, das Fest wartet bis zum Abend.
@@ -25,7 +26,6 @@
 import { type GateId, type Point } from '../../../../data/games/mitwachsen';
 import { CARRIER } from '../../../../data/games/mitwachsen-abbau';
 import { PILZE, FLECKEN } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
-import { isRazed } from '../../mitwachsen-abbau';
 import { allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import type { PilzortEvent } from '../../mitwachsen-pack-types';
@@ -127,6 +127,8 @@ export function fleckSpots(world: World): readonly Point[] {
 /** Winkel eines Felds um die Mitte des Weltenpilzes (Bogenmaß) */
 const angleOf = (mid: readonly [number, number], x: number, y: number) =>
   Math.atan2(y + 0.5 - mid[1], x + 0.5 - mid[0]);
+/** Abstand zweier Felder, auch schräg */
+const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 /** Abstand zweier Winkel (0 … π) */
 const apart = (a: number, b: number) => Math.abs(((((a - b) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
 /** Halbe Breite der Kehre um einen Fleck: So weit (Bogenmaß) vom Winkel seines Flecks leuchtet er auf */
@@ -204,25 +206,119 @@ export const festWanted = (s: Pick<Heralded, 'openGates' | 'met' | 'packs'> & Pa
   s.openGates.includes('pilze') && !festOf(s.packs) && allMet(s, []);
 
 /**
- * Plätze der Boten (je Welt, in der Reihe `FEST_BOTEN`): vorn auf der Plattform ihres Portals im Kreis um das
- * Lichtungsbett (ein Feld von der Mitte zum Bett hin), wo nach dem Abbau die Blumen ihrer Welt blühen; steht sie noch,
- * sitzt der Bote auf ihr. Ohne Portal kein Platz
+ * So weit (Felder, auch schräg) vom Lichtungsbett sitzen die Boten im Kreis, lieber auf dem inneren Ring: nah genug, dass
+ * das Kind sie beim Aufwachen alle sieht (2D und 3D), weit genug, dass keiner schon am Bett winkt (das Kind wacht
+ * höchstens ein Feld vom Bett auf, winken erst ab `WINK_NEAR`); höchstens `SEAT_ROUND` Felder gerade Linie, damit es ein
+ * Kreis wird, kein Viereck. Der äußere Ring nur, wo Stein und Tröge den inneren belegen
  */
-export function seatsOf(world: World): { gate: GateId; at: Point }[] {
-  const out: { gate: GateId; at: Point }[] = [];
-  const [bx, by] = world.homes.lichtung.bed;
-  for (const gate of FEST_BOTEN) {
-    const p = world.portals.get(gate);
-    if (!p) continue;
-    // ein Feld vor der Mitte, zum Bett hin: nicht im Stein oder Kristall des Portals
-    const [hx, hy] = p.home;
-    out.push({ gate, at: [hx + Math.sign(bx - hx), hy + Math.sign(by - hy)] });
-  }
-  return out;
+export const SEAT_RING = { near: 4, far: 5 } as const;
+const SEAT_ROUND = 5.4;
+
+/**
+ * Darf hier ein Bote sitzen? Freies Gras der Lichtung auf Höhe des Betts, nichts darauf und nichts Festes daneben, nicht
+ * unter dem Riesenpilz
+ */
+function seatFree(world: World, x: number, y: number): boolean {
+  const home = world.homes.lichtung;
+  const c = world.cell(x, y);
+  const { x0, x1, y1 } = home.shelter;
+  if (c.region !== 'lichtung' || c.solid || c.ground !== 'grass' || c.roof || c.h !== world.cell(...home.bed).h)
+    return false;
+  if ((c.deco && c.deco !== 'flower') || c.plate || c.portal || c.ride || c.rail || c.stop || c.lane) return false;
+  if (y <= y1 && x >= x0 - 1 && x <= x1 + 1) return false; // nicht unter dem Hut, auch nicht an seinem Rand
+  // nicht dicht an Stein, Trog oder Wegweiser (die großen Boten, Schnirkel, ragten hinein)
+  return [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => !world.cell(x + dx, y + dy).solid));
 }
 
-/** Steht die Plattform des Portals dieser Welt am Bett noch (dann sitzt der Bote obenauf)? */
-export const seatRaised = (razed: readonly string[], gate: GateId) => !isRazed(razed, gate, 'home');
+/** Winkel eines Felds um das Bett (Bogenmaß, 0 … 2π) */
+const around = (bx: number, by: number, x: number, y: number) =>
+  (Math.atan2(y - by, x - bx) + 2 * Math.PI) % (2 * Math.PI);
+
+/**
+ * Rundherum in Reihe verteilen (rein): `m` Dinge in ihrer Reihe auf `n` Plätze in ihrer Reihe um einen Kreis, jedes auf
+ * einem späteren Platz als das vorige (über den Anfang hinweg), Nachbarn nur, wo `ok` es erlaubt (auch das letzte und das
+ * erste); die kleinste Summe von `cost`. Gibt je Ding den Platz; undefined, wenn es nicht geht
+ */
+export function ringPick(
+  m: number,
+  n: number,
+  cost: (thing: number, place: number) => number,
+  ok: (a: number, b: number) => boolean,
+): number[] | undefined {
+  let best: { sum: number; pick: number[] } | undefined;
+  for (let s = 0; s < n && m > 0 && n >= m; s++) {
+    const got = ringFrom(m, n, s, cost, ok);
+    if (got && (!best || got.sum < best.sum)) best = got;
+  }
+  return best?.pick;
+}
+
+/** `ringPick` mit dem ersten Ding auf Platz `s`: kleinste Summe je Ding und Platz (dynamisch), dann rückwärts */
+function ringFrom(
+  m: number,
+  n: number,
+  s: number,
+  cost: (thing: number, place: number) => number,
+  ok: (a: number, b: number) => boolean,
+): { sum: number; pick: number[] } | undefined {
+  const P = (j: number) => (s + j) % n; // j-ter Platz ab `s`
+  const sum: number[][] = Array.from({ length: m }, () => Array<number>(n).fill(Infinity));
+  const from: number[][] = Array.from({ length: m }, () => Array<number>(n).fill(-1));
+  sum[0]![0] = cost(0, P(0));
+  for (let g = 1; g < m; g++)
+    for (let j = g; j < n; j++) {
+      const c = cost(g, P(j));
+      for (let i = g - 1; i < j; i++) {
+        const v = sum[g - 1]![i]! + c;
+        if (v < sum[g]![j]! && ok(P(i), P(j))) [sum[g]![j], from[g]![j]] = [v, i];
+      }
+    }
+  let end = -1;
+  for (let j = m - 1; j < n; j++)
+    if (sum[m - 1]![j]! < (sum[m - 1]![end] ?? Infinity) && (m === 1 || ok(P(j), P(0)))) end = j;
+  if (end < 0) return undefined;
+  const pick = [end];
+  for (let g = m - 1; g > 0; g--) pick.unshift(from[g]![pick[0]!]!);
+  return { sum: sum[m - 1]![end]!, pick: pick.map(P) };
+}
+
+/**
+ * Plätze der Boten (je Welt, in der Reihe `FEST_BOTEN`): im Kreis um das Lichtungsbett (`SEAT_RING`, vier oder fünf Felder), jeder auf der Seite
+ * seines Portals (dort, wo nach dem Abbau die Blumen seiner Welt blühen), auf freiem Gras, je zwei Nachbarn mindestens
+ * zwei Felder auseinander. Die Boten sitzen rundherum in derselben Reihe wie ihre Portale; unter allen solchen Plätzen
+ * die, die zusammen am nächsten an den Richtungen der Portale liegen, lieber ohne Blume (der Hut des Riesenpilzes
+ * nimmt den Norden: wessen Portal dort liegt, rückt zur Seite). Ohne Portal kein Platz; je Welt einmal gerechnet
+ */
+const seated = new WeakMap<World, readonly { gate: GateId; at: Point }[]>();
+export function seatsOf(world: World): readonly { gate: GateId; at: Point }[] {
+  const known = seated.get(world);
+  if (known) return known;
+  const [bx, by] = world.homes.lichtung.bed;
+  const cells: Point[] = [];
+  const { near, far } = SEAT_RING;
+  for (let y = by - far; y <= by + far; y++)
+    for (let x = bx - far; x <= bx + far; x++)
+      if (cheb(x, y, bx, by) >= near && Math.hypot(x - bx, y - by) <= SEAT_ROUND && seatFree(world, x, y))
+        cells.push([x, y]);
+  cells.sort((a, b) => around(bx, by, ...a) - around(bx, by, ...b));
+  const gates = FEST_BOTEN.flatMap((gate) => {
+    const p = world.portals.get(gate);
+    return p ? [{ gate, toward: around(bx, by, ...p.home) }] : [];
+  }).sort((a, b) => a.toward - b.toward);
+  const cost = (g: number, c: number) => {
+    const [x, y] = cells[c]!;
+    const extra = (world.cell(x, y).deco ? 0.2 : 0) + (cheb(x, y, bx, by) > near ? 0.3 : 0); // lieber ohne Blume, innen
+    return apart(around(bx, by, x, y), gates[g]!.toward) + extra;
+  };
+  const best = ringPick(gates.length, cells.length, cost, (a, b) => cheb(...cells[a]!, ...cells[b]!) >= 2);
+  const got = new Map(gates.map(({ gate }, g) => [gate, best && cells[best[g]!]] as const));
+  const out = FEST_BOTEN.flatMap((gate) => {
+    const at = got.get(gate);
+    return at ? [{ gate, at }] : [];
+  });
+  seated.set(world, out);
+  return out;
+}
 
 /** So nah (Felder, auch schräg) muss das Kind einem Boten kommen, damit er winkt; so weit weg, damit er es wieder tut */
 export const WINK_NEAR = 2;
@@ -234,7 +330,6 @@ export const KETTE_NEAR = 8;
 /** So viele Takte nach dem Abend geht der nächste Bote heim */
 export const HEIM_GAP = 30;
 
-const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 /**
  * Steht die Figur auf der Lichtung selbst? Nach der Gegend des Felds, nicht nach der Karte (`realm`): Der Pilzwald und
  * die anderen Kessel liegen auf derselben Karte wie die Lichtung

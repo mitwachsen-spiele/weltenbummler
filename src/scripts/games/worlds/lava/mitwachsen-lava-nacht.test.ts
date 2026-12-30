@@ -81,7 +81,7 @@ describe('Gute Nacht in der Lava-Welt: wann und wie lange', () => {
     const [lx, ly] = w.homes.lichtung.bed;
     const lichtung = { ...asleep(w, 0), player: { ...asleep(w, 0).player, x: lx, y: ly } };
     expect(lavaNight(lichtung, w)).toBeUndefined();
-    expect(view.goodNight!(asleep(w, 0), w)?.id).toBe(NIGHT_ID);
+    expect([view.goodNight!(asleep(w, 0), w) ?? []].flat()[0]?.id).toBe(NIGHT_ID);
   });
 
   it('die Töne: je schlafendes Tier einer ganz leise (höchstens acht), fünf abwärts, ein weiches „klapp“ zuletzt; alles in der Zeit', () => {

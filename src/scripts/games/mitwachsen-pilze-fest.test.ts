@@ -46,6 +46,7 @@ import {
   HEIM_GAP,
   KETTE_AFTER,
   RUECKBLICK_SIGHT,
+  SEAT_RING,
   WINK_NEAR,
   festOf,
   festWanted,
@@ -56,24 +57,25 @@ import {
   rampeFoot,
   rueckblickOf,
   rueckblickStep,
+  ringPick,
   scene,
   seatsOf,
   withFest,
   withRueckblick,
 } from './worlds/pilze/mitwachsen-pilze-fest';
 import {
+  BOGEN,
   HEIM,
+  KETTE_GAP,
   WIMPEL_BILD,
   botenBodies,
   festBodies,
-  festGoodNight,
   festScore,
   ketteAt,
   ketteBodies,
-  reiseNote,
-  reiseScore,
   rueckblickBodies,
 } from './worlds/pilze/mitwachsen-pilze-fest-look';
+import { festGoodNight, reiseNote, reiseScore } from './worlds/pilze/mitwachsen-pilze-reise-look';
 import { GLOW_HALOS } from './worlds/pilze/mitwachsen-pilze-licht-look';
 import { weltenpilzOf } from './worlds/pilze/mitwachsen-weltenpilz';
 
@@ -94,8 +96,8 @@ const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
 
 beforeAll(() => {
   for (const id of ['lava', 'wald', 'sand', 'wasser', 'pilze'] as const) tryLive(id);
-  // die Modelle der Boten, wie im Spiel, wenn die Pakete ankommen
-  for (const p of RULES) {
+  // die Modelle der Boten aus den Paketen aller Welten (Tok kommt mit der Bahn), wie der Entwickler-Schalter sie lädt
+  for (const p of new Set([...PACKS, BAHN_PACK, GRUBE_PACK, ...RULES])) {
     const pk = p as { models?: Record<string, readonly Part[]>; roosts?: never; outlines?: never; curls?: never };
     addModels(pk.models, pk.roosts, {}, pk.outlines, pk.curls);
   }
@@ -263,6 +265,24 @@ describe('Rückblick auf dem Weltenpilz (#298 PZ13)', () => {
     expect(RUECKBLICK_SIGHT.cells(w, {} as never)).toEqual([foot]);
   });
 
+  it('rundherum in Reihe (rein): jedes Ding auf einem späteren Platz, über den Anfang hinweg, Nachbarn mit Abstand', () => {
+    // acht Plätze im Kreis, drei Dinge, die gern auf 7, 0 und 1 säßen: in Reihe, über den Anfang hinweg
+    const want = [7, 0, 1];
+    const far = (a: number, b: number) => Math.min((a - b + 8) % 8, (b - a + 8) % 8) >= 2;
+    const ring = (a: number, b: number) => Math.min((a - b + 8) % 8, (b - a + 8) % 8);
+    expect(
+      ringPick(
+        3,
+        8,
+        (g, c) => ring(c, want[g]!),
+        () => true,
+      ),
+    ).toEqual([7, 0, 1]);
+    expect(ringPick(3, 8, (g, c) => ring(c, want[g]!), far)).toEqual([6, 0, 2]);
+    expect(ringPick(5, 8, () => 0, far)).toBeUndefined(); // passt nicht
+    expect(ringPick(0, 8, () => 0, far)).toBeUndefined();
+  });
+
   it.each([1, 2, 5, 16])(
     'Seed %i: nur durch Gehen: die Rampe hinauf je Kehre der nächste Fleck in der Reihe der Reise, oben alle übrigen; danach still',
     (seed) => {
@@ -331,6 +351,30 @@ describe('Rückblick auf dem Weltenpilz (#298 PZ13)', () => {
     expect(noGold(colorsOf(oben))).toBe(true);
   });
 
+  it('Glitzi fliegt den Bogen selbst: genau ein Glitzi im Bild, der Begleiter neben dem Kind so lange nicht (`aside`)', () => {
+    const s0 = awake(w, 'pilze');
+    const pilz = weltenpilzOf(w)!;
+    const [px, py] = [Math.floor(pilz.mid[0]), Math.floor(pilz.mid[1]) - 7];
+    const pal = { ...s0.animals[0]!, id: animalId('wolken', 'drache'), species: 'drache' as const, x: px + 1, y: py };
+    const s = {
+      ...s0,
+      player: { ...s0.player, x: px, y: py },
+      animals: [...s0.animals.filter((a) => a.species !== 'drache'), pal],
+      packs: withRueckblick(s0.packs, 8),
+    };
+    scene.oben = s.tick - 10;
+    const glitzis = (b: readonly RideBody[]) => b.filter((x) => x.parts === SPECIES.drache.parts);
+    expect(SPECIES.drache.parts.length).toBeGreaterThan(0);
+    expect(glitzis(festBodies(s, w, AT)).map((b) => b.id)).toEqual(['pilze:bogen:glitzi']);
+    const aside = (x: State, ww: World, still: boolean) => PILZE_PACK.view!.aside!(x, ww, still);
+    expect(aside(s, w, false)).toEqual([pal.id]);
+    expect(aside(s, w, true)).toEqual([]); // reduziert: kein Bogen, er bleibt beim Kind
+    expect(glitzis(festBodies(s, w, { ...AT, reduced: true }))).toEqual([]);
+    const after = { ...s, tick: scene.oben + BOGEN.ticks + 1 };
+    expect(aside(after, w, false)).toEqual([]);
+    expect(glitzis(festBodies(after, w, AT))).toEqual([]);
+  });
+
   it('Ton: je Fleck der Klang der Torplatte seiner Welt; oben die übrigen nacheinander; der stille Ruf ohne Ton', () => {
     expect(festScore({ type: 'pilzort', x: 0, y: 0, ort: 'fleck', n: 3 })).toEqual(plateTones('lava', 0));
     expect(festScore({ type: 'pilzort', x: 0, y: 0, ort: 'fleck', n: -1 })).toEqual([]);
@@ -359,6 +403,66 @@ describe('Fest auf der Lichtung (#298 PZ13)', () => {
     expect(festWanted({ ...due.s, packs: withFest(due.s.packs, { stage: 'vorbei' }) })).toBe(false);
   });
 
+  it.each([1, 2, 5, 16])(
+    'Seed %i: sieben Plätze im Kreis nah um das Lichtungsbett, frei, auseinander, keiner winkt schon beim Aufwachen',
+    (seed) => {
+      const ws = worldFor(seed);
+      const home = ws.homes.lichtung;
+      const [bx, by] = home.bed;
+      const seats = seatsOf(ws);
+      expect(seats.map((x) => x.gate)).toEqual(FEST_BOTEN);
+      for (const { gate, at } of seats) {
+        const [x, y] = at;
+        const d = Math.max(Math.abs(x - bx), Math.abs(y - by));
+        expect(d).toBeGreaterThanOrEqual(SEAT_RING.near);
+        expect(d).toBeLessThanOrEqual(5); // im Blick beim Aufwachen, 2D und 3D
+        const c = ws.cell(x, y);
+        expect(c.region).toBe('lichtung');
+        expect(c.solid || !!c.roof || !!c.portal || !!c.plate).toBe(false);
+        for (const [dx, dy] of [
+          [-1, -1],
+          [0, -1],
+          [1, -1],
+          [-1, 0],
+          [1, 0],
+          [-1, 1],
+          [0, 1],
+          [1, 1],
+        ] as const)
+          expect(ws.cell(x + dx, y + dy).solid).toBeFalsy(); // nichts Festes daneben (Stein, Trog)
+        // auf der Seite seines Portals (weniger als eine Dritteldrehung daneben: Wessen Portal hinter dem Hut liegt, rückt
+        // zur Seite)
+        const home2 = ws.portals.get(gate)!.home;
+        const off = Math.abs(
+          ((Math.atan2(y - by, x - bx) - Math.atan2(home2[1] - by, home2[0] - bx) + 3 * Math.PI) % (2 * Math.PI)) -
+            Math.PI,
+        );
+        expect(off).toBeLessThan((2 * Math.PI) / 3);
+        // vom Aufwachplatz aus winkt keiner gleich (erst, wenn das Kind zu ihm geht)
+        for (const [wx, wy] of home.wake)
+          expect(Math.max(Math.abs(x - wx), Math.abs(y - wy))).toBeGreaterThan(WINK_NEAR);
+      }
+      // rundherum in derselben Reihe wie die Portale
+      const turn = (p: readonly [number, number]) => (Math.atan2(p[1] - by, p[0] - bx) + 2 * Math.PI) % (2 * Math.PI);
+      const order = (ps: (readonly [number, number])[]) =>
+        ps
+          .map((p, i) => [turn(p), i] as const)
+          .sort((a, b) => a[0] - b[0])
+          .map(([, i]) => FEST_BOTEN[i]);
+      const bySeat = order(seats.map((x) => x.at));
+      const byPortal = order(seats.map((x) => ws.portals.get(x.gate)!.home));
+      const k = bySeat.indexOf(byPortal[0]);
+      expect([...bySeat.slice(k), ...bySeat.slice(0, k)]).toEqual(byPortal);
+      // die meisten auf dem inneren Ring
+      expect(
+        seats.filter(({ at }) => Math.max(Math.abs(at[0] - bx), Math.abs(at[1] - by)) === 4).length,
+      ).toBeGreaterThanOrEqual(4);
+      for (const a of seats)
+        for (const b of seats)
+          if (a !== b) expect(Math.max(Math.abs(a.at[0] - b.at[0]), Math.abs(a.at[1] - b.at[1]))).toBeGreaterThan(1);
+    },
+  );
+
   it.each(['pilze', 'wald', 'lichtung'] as const)(
     'am Morgen holt Glitzi das Kind aus dem Bett „%s“ zur Lichtung, das Fest ist da',
     (bett) => {
@@ -382,11 +486,9 @@ describe('Fest auf der Lichtung (#298 PZ13)', () => {
     // die Boten: auf den Plätzen der Portale um das Bett, jeder winkt einmal, wenn das Kind nah kommt
     const seats = seatsOf(w);
     expect(seats.map((x) => x.gate)).toEqual(FEST_BOTEN);
+    // alle sieben Boten sind da, keiner fehlt (jedes Modell geladen, jeder Platz gefunden)
     const bodies = botenBodies(hang.s, w, AT);
-    expect(bodies.length).toBe(
-      seats.filter((x) => (SPECIES[CARRIER[x.gate]].solo ?? SPECIES[CARRIER[x.gate]].parts).length).length,
-    );
-    expect(bodies.length).toBeGreaterThanOrEqual(5);
+    expect(bodies.map((b) => b.id)).toEqual(FEST_BOTEN.map((g) => `pilze:fest:${g}`));
     const seat = seats[0]!;
     const there = walkTo(
       hang.s,
@@ -419,6 +521,11 @@ describe('Fest auf der Lichtung (#298 PZ13)', () => {
     const told = festGoodNight(night.s);
     expect(told?.first).toBe(true);
     expect(told!.score).toEqual(reiseScore());
+    // Schnirkel steht in Sichtweite des Betts: Sie sagt nach der Geschichte gute Nacht und macht ihr Licht aus
+    const nights = [PILZE_PACK.view!.goodNight!(night.s, w) ?? []].flat();
+    expect(nights[0]).toEqual(told);
+    expect(nights.map((g) => g.id)).toEqual([undefined, 'schnirkel']);
+    expect(bedtime(nights).off.schnirkel).toBeDefined();
     const plan = bedtime([{ id: 'hoehle', score: [[880, 0.3, 'sine', 0.03, 1, 0]] }, told!]);
     expect(plan.tones[0]![5]).toBe(BEDTIME.from);
     expect(plan.tones).toHaveLength(STORIES.reise.melody.notes.length + 1);
@@ -444,17 +551,27 @@ describe('Wimpelkette (#298 PZ13)', () => {
     w = worldFor(1);
   });
 
-  it('hängt vor dem Hut des Riesenpilzes über dem Bett, acht Wimpel in den Farben der Welten mit dem Bild ihrer Torplatte', () => {
+  it('hängt vom Rand des Huts am Riesenpilz hinab über das Bett, acht Wimpel in den Farben der Welten mit dem Bild ihrer Torplatte', () => {
     const points = ketteAt(w);
     const home = w.homes.lichtung;
+    const [bx, by] = home.bed;
     expect(points).toHaveLength(8);
-    const h = w.cell(...home.bed).h;
+    const h = w.cell(bx, by).h;
     for (const p of points) {
       expect(p.x + 0.5).toBeGreaterThan(home.shelter.x0 - 0.3);
       expect(p.x + 0.5).toBeLessThan(home.shelter.x1 + 1.3);
-      expect(p.z).toBeGreaterThan(h + 2.2); // hoch über Kind und Bett
+      expect(p.z).toBeGreaterThan(h + 1.6); // über Kind und Bett
       expect(p.y + 0.5).toBeGreaterThan(home.shelter.y1 + 1); // vor dem Hut
-      expect(p.y + 0.5).toBeLessThan(home.bed[1] + 0.5);
+      expect(p.y).toBeLessThan(by + 0.5);
+    }
+    // die Enden am Rand des Huts, hoch; die Mitte über dem Bett (höchstens ein Feld davon)
+    for (const end of [points[0]!, points[7]!]) {
+      expect(end.y + 0.5 - (home.shelter.y1 + 1)).toBeLessThan(1);
+      expect(end.z).toBeGreaterThan(h + 2.8);
+    }
+    for (const mid of [points[3]!, points[4]!]) {
+      expect(Math.hypot(mid.x - bx, mid.y - by)).toBeLessThanOrEqual(1);
+      expect(mid.z).toBeLessThan(h + 2.2);
     }
     expect(Object.values(WIMPEL_BILD).map((b) => b.join('/')).length).toBe(
       new Set(Object.values(WIMPEL_BILD).map((b) => b.join('/'))).size,
@@ -475,10 +592,32 @@ describe('Wimpelkette (#298 PZ13)', () => {
   });
 
   it('beim Aufhängen kommt ein Wimpel nach dem anderen, Glitzern vorneweg; reduziert hängt sie gleich', () => {
-    const s = { ...awake(w, 'lichtung'), packs: withFest({ ...OPENED }, { stage: 'tag', kette: true }) };
+    const s0 = awake(w, 'lichtung');
+    const [bx, by] = w.homes.lichtung.bed;
+    const glitzi = {
+      ...s0.animals[0]!,
+      id: animalId('wolken', 'drache'),
+      species: 'drache' as const,
+      x: bx + 2,
+      y: by,
+    };
+    const s = {
+      ...s0,
+      animals: [...s0.animals.filter((a) => a.species !== 'drache'), glitzi],
+      packs: withFest({ ...OPENED }, { stage: 'tag', kette: true }),
+    };
     scene.kette = s.tick;
     expect(ketteBodies(s, w, AT).filter((b) => b.id.startsWith('pilze:wimpel:'))).toHaveLength(1);
     expect(ketteBodies(s, w, AT).some((b) => b.id === 'pilze:kette:glitzer')).toBe(true);
+    // Glitzi selbst trägt die Kette vorneweg; der Begleiter neben dem Kind ist so lange nicht zu sehen
+    expect(
+      ketteBodies(s, w, AT)
+        .filter((b) => b.parts === SPECIES.drache.parts)
+        .map((b) => b.id),
+    ).toEqual(['pilze:kette:glitzi']);
+    expect(PILZE_PACK.view!.aside!(s, w, false)).toEqual([glitzi.id]);
+    expect(PILZE_PACK.view!.aside!(s, w, true)).toEqual([]);
+    expect(PILZE_PACK.view!.aside!({ ...s, tick: s.tick + 8 * KETTE_GAP }, w, false)).toEqual([]);
     expect(ketteBodies(s, w, { ...AT, reduced: true })).toHaveLength(8);
     const done = { ...s, tick: s.tick + 100 };
     expect(ketteBodies(done, w, AT)).toHaveLength(8);

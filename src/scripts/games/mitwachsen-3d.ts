@@ -1118,6 +1118,7 @@ export class World3D {
       const sp = SPECIES[a.species];
       const perch = this.world ? hangAt(a, this.world.cell(a.x, a.y)) : undefined; // kopfüber am Sitzplatz (Fledermaus im Bogen)
       if (perch !== undefined && sc.away(a.x, a.y)) continue; // gerade auf ihrer Runde (Bild des Welt-Pakets)
+      if (sc.aside?.(a.id)) continue; // fliegt gerade im Bild eines Pakets (Glitzi beim Fest im Pilzwald)
       const curl = this.world && curledOf(state, this.world, a, sc.evening, b);
       if (b && perch !== undefined && sp.roost) {
         const roost = this.roostModel(a.species, sp);
