@@ -10,7 +10,8 @@
 // Wald-Geschichte (`wald-offen`) am offenen Tor im Spechtbaum und an der Ankunft im Baumwald; seit #217 Aufgabe 10 die
 // zweite Fassung der Sand-Geschichte (`sand-offen`) am offenen Sandtor und an der Ankunft in der Wüste (hinter
 // `SAND_LIVE`); seit #235 W11 die zweite Fassung der Wasser-Geschichte (`wasser-offen`) am offenen Muscheltor und an der
-// Ankunft in der Wasserwelt (`WASSER_LIVE`, seit W12 an). Läuft die Figur hinein, erklingt die
+// Ankunft in der Wasserwelt (`WASSER_LIVE`, seit W12 an); seit #298 PZ13 die Reise-Geschichte (`reise`), die der
+// Gute-Nacht-Stein nach dem Fest im Pilzwald einmal beim Einschlafen erzählt (hinter `PILZ_LIVE`). Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).
@@ -28,6 +29,7 @@ export type StoryId =
   | 'sand-offen'
   | 'wasser-offen'
   | 'pilze-offen'
+  | 'reise'
   | 'lichtgeister'
   | 'lokschuppen'
   | 'bahnhof'
@@ -393,6 +395,25 @@ export const STORIES: Record<StoryId, Story> = {
   // Zweite Fassung der Pilz-Geschichte (Schnirkel hat die Ranken aufgerollt, #298 PZ11), an der Ankunft im Pilzwald
   'pilze-offen': {
     melody: PILZE_MELODY,
+  },
+  // Die Reise-Geschichte (#298 PZ13): Nach dem Fest auf der Lichtung erzählt sie der Gute-Nacht-Stein einmal beim
+  // Einschlafen im Bett der Lichtung (Paket des Pilzwalds, worlds/pilze/mitwachsen-pilze-fest.ts), die acht Wimpel der
+  // Kette leuchten dazu einer nach dem anderen: je Welt ein Ton, hinauf und wieder heim
+  reise: {
+    melody: {
+      wave: 'sine',
+      gap: 0.08,
+      notes: [
+        [C5, 0.3],
+        [D5, 0.3],
+        [E5, 0.3],
+        [G5, 0.3],
+        [A5, 0.3],
+        [G5, 0.3],
+        [E5, 0.3],
+        [C5, 0.5],
+      ],
+    },
   },
 };
 

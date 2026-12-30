@@ -97,4 +97,8 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
     title: 'Am offenen Pilztor',
     text: 'Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Jetzt ist das Tor offen. Du bist auf den blauen Pilzhut getreten, und Schnirkel hat mit ihren Fühlern die Ranken aufgerollt. Sie hat gern auf dich gewartet. Jetzt fährt sie dich im Blattwägelchen bis an dein Bett unter dem großen Schirmpilz.',
   },
+  reise: {
+    title: 'Die ganze Reise',
+    text: 'Weißt du noch, wie alles anfing? Der kleine Pinguin hat dich ins Eis geholt, und du bist übers Eis gerutscht. Tok hat dich im Zug in die Kristallgrotte mitgenommen, wo alles funkelt. Glitzi hat dich hinauf zu den Wolken getragen. Pünktchen hat dir den warmen Weg in die Lava-Welt gezeigt. Der alte Specht hat das Tor im Baum aufgeklopft. In der Sandwelt hast du Wasser in die Mulde gegossen, und das Kamel hat getrunken. Die Otter haben dich übers Wasser zur Insel gebracht. Und Schnirkel hat dir den Pilzwald gezeigt, wo nachts die Hüte leuchten. Du warst in allen Welten. Jetzt hängen ihre Wimpel über deinem Bett. Gute Nacht.',
+  },
 };

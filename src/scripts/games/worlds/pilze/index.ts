@@ -26,7 +26,9 @@
 // mitwachsen-pilz-ritual.ts); Glitzi führt zu ihr am Bett (`torSight`), am nächsten Spieltag kommt sie wieder aus dem
 // Haus (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`). PZ12 (Tag, Abend, Nacht): Dunst und Tau am Morgen, sanfter
 // Nieselregen (die Wetterreihe im Kern; die Tiere laufen unter die großen Hüte), das Glimmen der Hüte am Abend, ihr
-// Leuchten und die Sporen in der Nacht (mitwachsen-pilze-licht*.ts), die Hütchen klappen den Hut tief (`curls`). Hinter dem Schalter `PILZ_LIVE`
+// Leuchten und die Sporen in der Nacht (mitwachsen-pilze-licht*.ts), die Hütchen klappen den Hut tief (`curls`). PZ13
+// (Das Besondere): der Rückblick auf dem Weltenpilz, das Fest der Boten auf der Lichtung, die Wimpelkette über dem Bett
+// und die Reise-Geschichte am Gute-Nacht-Stein (`rules.herald`, mitwachsen-pilze-fest*.ts). Hinter dem Schalter `PILZ_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); mit ihm, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt; der
 // Entwickler-Schalter holt es immer (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
@@ -63,6 +65,7 @@ import { dawnPilze } from '../../mitwachsen-schnirkel-save';
 import { SCHNIRKEL_UP } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
 import { karussell } from './mitwachsen-karussell';
 import { haltSight } from '../../mitwachsen-ride-kit';
+import { FEST_RULES, RUECKBLICK_SIGHT } from './mitwachsen-pilze-fest';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pilze',
@@ -72,13 +75,15 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // am Rand des Huts und der Rampe des Weltenpilzes fällt niemand hinab: stehen bleiben, sanft anstoßen (PZ5);
   // Pustepilze und Glockenpilze antworten auf Dagegenlaufen und Antippen, alle anderen Orte nach jedem Schritt (PZ7);
   // die Hutrutsche vom Hut ins Moospolster (PZ8); Schnirkel, das Pendel zur Lichtung (PZ10); das Pilzkarussell im
-  // Tanzkreis, das sich am Ort dreht (PZ9); Schnirkel als Bote und das Ritual am blauen Pilzhut (PZ11)
+  // Tanzkreis, das sich am Ort dreht (PZ9); Schnirkel als Bote und das Ritual am blauen Pilzhut (PZ11); das Besondere:
+  // Rückblick auf dem Weltenpilz, Fest auf der Lichtung, Wimpelkette und Reise-Geschichte (PZ13)
   rules: {
     bump: (...a) => orteBump(...a) || kanteBump(...a),
     herald: {
       step: (...a) => {
         ORTE_RULES.step(...a);
         BOTE_RULES.step(...a);
+        FEST_RULES.step(...a);
       },
       meet: (...a) => ORTE_RULES.meet(...a) || BOTE_RULES.meet(...a),
     },
@@ -88,7 +93,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   },
   // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), zu den Orten, die antworten (PZ7), zum Blatt
   // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Sitz am Halt des Karussells (PZ9), je bis zur ersten Fahrt;
-  // während der Öffnung zuerst zu Schnirkel am Bett (PZ11)
+  // während der Öffnung zuerst zu Schnirkel am Bett (PZ11); an den Fuß der Rampe des Weltenpilzes bis zum Rückblick (PZ13)
   sights: [
     torSight(schnirkel),
     ...MEET_SIGHTS,
@@ -96,6 +101,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     haltSight(hutrutsche),
     notDuringTor(haltSight(schnirkel)),
     haltSight(karussell),
+    RUECKBLICK_SIGHT,
   ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),

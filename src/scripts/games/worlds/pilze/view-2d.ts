@@ -19,7 +19,10 @@
 // blauen Pilzhut (`bodies`, `heraldFx`, `ajar`, `lacks`, mitwachsen-schnirkel-bote-look.ts); seit dem Review die
 // Torplatte als blauer Pilzhut wie in 3D (`plate`) und die Ranken auf dem Torbogen, die sich aufrollen (`gate`,
 // mitwachsen-pilztor-2d.ts). PZ12 (Tag, Abend, Nacht): Dunst und Tau am Morgen, Tropfen im Nieselregen, das Glimmen
-// der großen Hüte am Abend, ihr Leuchten und die Sporen in der Nacht (`bodies`, mitwachsen-pilze-licht-look.ts).
+// der großen Hüte am Abend, ihr Leuchten und die Sporen in der Nacht (`bodies`, mitwachsen-pilze-licht-look.ts). PZ13
+// (Das Besondere): die leuchtenden Flecken des Rückblicks mit Glitzis Bogen, die Boten auf der Lichtung, die
+// Wimpelkette über dem Bett (`bodies`), ihre Töne (`score`, mitwachsen-pilze-fest-look.ts) und die Reise-Geschichte
+// (`goodNight`, mitwachsen-pilze-reise-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -45,6 +48,8 @@ import { pilzAjar } from './mitwachsen-pilz-ritual';
 import { rankenBoxes } from './mitwachsen-pilztor-2d';
 import { PILZHUT_PLATE } from '../../mitwachsen-plate';
 import { lichtBodies } from './mitwachsen-pilze-licht-look';
+import { festAside, festBodies, festScore } from './mitwachsen-pilze-fest-look';
+import { festGoodNight } from './mitwachsen-pilze-reise-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -75,12 +80,15 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   foot: (_world, c, x, y) => homeFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)
   // eine Art, die noch niemand getroffen hat, ruft leise (PZ6); ein Ort antwortet (PZ7)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
+  // das Besondere: Flecken, Kette und Boten (PZ13)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (festScore(e) ?? orteScore(e))),
   // das „pluff“ der Hutrutsche ins Moospolster (PZ8); Schnirkel: „blubb“ beim Anfahren, ein Ton beim Ankommen (PZ10);
   // das Karussell: leise Spieluhr beim Anfahren, ein Ton beim Ankommen (PZ9)
   rideFx: (e) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e),
   // am Lichtungsbett Schnirkel ganz leise, wenn sie in Sichtweite steht (PZ10)
-  goodNight: (state, world) => schnirkelGoodNight(state, world),
+  // in der Nacht nach dem Fest erzählt der Gute-Nacht-Stein einmal die Reise, vor allen Fahrzeugen (PZ13)
+  // (beide: die Geschichte zuerst, Schnirkel danach mit ihrem Licht, #298 PZ13 Review)
+  goodNight: (state, world) => [festGoodNight(state), schnirkelGoodNight(state, world)].filter((g) => g !== undefined),
   // Orte, die antworten (PZ7): Hüte, Pustepilze, Glockenpilze, Seerosen-Pilze, Glitzerspur, gesprossene Pilze
   bodies: (state, world, at) => [
     ...orteBodies(state, world, at),
@@ -89,8 +97,11 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
     ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
     ...lichtBodies(state, world, at), // Dunst und Tau am Morgen, Nieselregen, Glimmen am Abend, Leuchten und Sporen (PZ12)
+    ...festBodies(state, world, at), // Flecken des Rückblicks, Boten am Tag des Festes, die Wimpelkette (PZ13)
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
+  // Glitzi fliegt im Bogen um den Weltenpilz und hängt die Wimpelkette auf: der Begleiter so lange nicht daneben (PZ13)
+  aside: (state, world, still) => festAside(state, world, still),
   heraldFx: (e) => boteFx(e), // die kleine Schnecke, Schnirkels „blubb“, das „pomf“ und die Melodie (PZ11)
   ajar: (state, reduced) => pilzAjar(state, reduced), // das Pilztor im Ritual (PZ11)
   plate: PILZHUT_PLATE, // die Torplatte als blauer Pilzhut mit hellen Tupfen, wie in 3D (PZ11 Review)

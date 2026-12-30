@@ -593,6 +593,47 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
   });
 });
 
+describe('Fest im Pilzwald vorspielen (#298 PZ13)', () => {
+  const given: Progress = {
+    met: [],
+    garden: [],
+    openGates: [],
+    portals: [],
+    position: [0, 0],
+    day: 1,
+    heard: [],
+    found: [],
+    razed: [],
+    packs: {},
+  };
+
+  it('`?entwickler=pilze&pilzfest=1`: holt alle Welten und die Fahr-Engine, Bett aus `&bett=` (alle neun), sonst die Lichtung', () => {
+    expect(glimpse('?entwickler=pilze&pilzfest=1', PACK_IDS)).toEqual({
+      packs: ['pilze', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'],
+      home: 'lichtung',
+    });
+    for (const bett of ['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand', 'wasser', 'pilze'] as const)
+      expect(glimpse(`?entwickler=pilze&pilzfest=1&bett=${bett}`, PACK_IDS).home).toBe(bett);
+    expect(glimpse('?entwickler=pilze&pilzfest=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=wasser&pilzfest=1', PACK_IDS).packs).toEqual(['wasser']); // nur mit dem Pilzwald
+  });
+
+  it('alle Tore offen, jede Art getroffen, Schnirkel zu Hause, das Fest fällig; ein Fest im Spielstand bleibt', () => {
+    const all = ['pilze', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'] as const;
+    const p = devProgress(all, '?entwickler=pilze&pilzfest=1&bett=wald', given);
+    expect([...p.openGates].sort()).toEqual(['eis', 'hoehle', 'lava', 'pilze', 'sand', 'wald', 'wasser', 'wolken']);
+    const species = REGIONS.flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(species.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.packs.pilze).toEqual({ bote: { stage: 'offen' }, fest: { stage: 'faellig' } });
+    const done = { ...given, packs: { pilze: { fest: { stage: 'vorbei', kette: true } } } };
+    expect(devProgress(all, '?entwickler=pilze&pilzfest=1', done).packs.pilze).toEqual({
+      bote: { stage: 'offen' },
+      fest: { stage: 'vorbei', kette: true },
+    });
+    expect(devProgress(['pilze'], '?entwickler=pilze', given)).toBe(given); // ohne `&pilzfest=1` nichts
+  });
+});
+
 describe('Test-Gang der Pyramide (#234 P0)', () => {
   it('`?entwickler=pyramide` öffnet ihn, auch mit Komma; ohne Schalter nie, und er holt kein Welt-Paket', () => {
     expect(gangIn('?entwickler=pyramide')).toBe(true);

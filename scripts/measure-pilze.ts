@@ -12,7 +12,10 @@
 // gates:ci); `RUNS=2` misst jede Probe zweimal; `PROBES=pilze,dicht` wählt, `PROBES=zelt,,dicht-echt,unter` ist die
 // Messung aus PZ4, `PROBES=zelt,,weltenpilz` die aus PZ5. Seit PZ12 (Review) `abend`: die Figur an der Stelle von
 // `dicht-echt` zur „Ins Bett“-Zeit (alle Hüte glimmen), `nacht`: die Figur schläft im Pilzbett (Leuchten und Sporen);
-// `PROBES=zelt,,abend,nacht` ist die Messung aus PZ12.
+// `PROBES=zelt,,abend,nacht` ist die Messung aus PZ12. Seit PZ13 `fest`: der Morgen des Festes auf der Lichtung
+// (`&pilzfest=1`, die Boten auf ihren Plätzen, Glitzi hängt die Wimpelkette auf), dazu je Probe die Ladezeit bis zum
+// ersten ruhigen Bild (`laden`, ms); zum Vergleich `alle`: dieselben Pakete aller Welten am Lichtungsbett ohne Fest
+// (`&schnecke=1`); `PROBES=zelt,alle,fest` ist die Messung aus PZ13.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die See-Probe der
 // Wasserwelt (scripts/measure-wasser.ts, #235 W0).
 import { chromium, type Page } from '@playwright/test';
@@ -37,7 +40,11 @@ const SPOTS = ['dicht-echt', 'unter', 'weltenpilz', 'abend', 'nacht'];
 const urlOf = (probe: string) =>
   probe === 'zelt'
     ? `${BASE}/?entwickler=sand`
-    : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
+    : probe === 'fest'
+      ? `${BASE}/?entwickler=pilze&pilzfest=1`
+      : probe === 'alle'
+        ? `${BASE}/?entwickler=pilze&schnecke=1`
+        : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
 
 type Game = {
   world: {
@@ -138,8 +145,10 @@ async function sleepInBed(page: Page) {
 
 /** Ein Lauf im Stand am Bett, mit oder ohne Probe */
 async function run(page: Page, probe: string) {
+  const start = Date.now();
   await page.goto(urlOf(probe));
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
+  const laden = Date.now() - start; // Ladezeit bis zum ersten ruhigen Bild (PZ13)
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible()) await ok.click();
   await page
@@ -151,7 +160,7 @@ async function run(page: Page, probe: string) {
     console.log(probe, await standAt(page, probe));
     await page.waitForTimeout(TWO_D ? 2500 : 6000); // die Ansicht kommt an der neuen Stelle an
   }
-  return still(page, STILL_MS);
+  return { laden, ...(await still(page, STILL_MS)) };
 }
 
 const stop = await serve(PORT);
