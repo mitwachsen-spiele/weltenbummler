@@ -180,6 +180,7 @@ export type Scene = {
   bottomInset: number; // Platz unten für die Touch-Steuerung (die Leiste rückt darüber)
   explored: (x: number, y: number) => boolean; // Nebel: nur Erkundetes wird gezeigt
   away: (x: number, y: number) => boolean; // Sitzplatz, dessen Tier gerade nur im Bild eines Pakets fliegt (`View2D.away`)
+  aside?: (id: string) => boolean; // Tier, das gerade nur im Bild eines Pakets unterwegs ist, wo es auch steht (`View2D.aside`)
   plate: PlateFx | null; // Torplatte, die die Figur zuletzt betreten oder verlassen hat (sinkt ein, springt hoch)
   front: FrontFx | null; // ebenso eine Blickplatte aus einem Paket (Pyramidenplatte, #217 Aufgabe 11c, mitwachsen-front.ts)
   fronts: readonly Front[]; // die Blickplatten der Pakete in dieser Welt (`View2D.fronts`)
@@ -502,6 +503,7 @@ export class Renderer {
     const scale = sp.scale * (b.puff ?? 1);
     const perch = hangAt(a, world.cell(a.x, a.y)); // hängt kopfüber an seinem Sitzplatz (Fledermaus im Bogen)
     if (perch !== undefined && sc.away(a.x, a.y)) return; // gerade auf ihrer Runde (Bild des Welt-Pakets)
+    if (sc.aside?.(a.id)) return; // fliegt gerade im Bild eines Pakets (Glitzi beim Fest im Pilzwald)
     if (full)
       contactShadow(this.ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
     const parts =
@@ -589,6 +591,7 @@ export class Renderer {
       if (!b || !sc.explored(Math.round(b.x), Math.round(b.y))) continue; // im Nebel nichts verraten
       if (this.inner && !within(world, this.inner, b)) continue; // drinnen von oben: nichts von draußen
       if (sc.away(a.x, a.y) && hangAt(a, world.cell(a.x, a.y)) !== undefined) continue; // fliegt gerade ihre Runde
+      if (sc.aside?.(a.id)) continue; // fliegt gerade im Bild eines Pakets
       const [hx, hy] = P(b.x + 0.5, b.y + 0.5, b.z + labelHeight(a, world.cell(a.x, a.y), b.hop)); // hängend: am Sitzplatz
       if (followers.has(a.id)) sprite(ctx, HEART, GAME_COLORS.heart, hx, hy, 2.5 * z);
       else if (a.nap) {

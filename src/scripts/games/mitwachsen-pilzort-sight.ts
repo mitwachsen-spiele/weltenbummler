@@ -7,7 +7,7 @@ import type { PilzOrt } from './mitwachsen-pack-types';
 
 /**
  * Welche Sehenswürdigkeit ein Ort des Pilzwalds als gefunden meldet (Ereignis `pilzort`, #298 PZ7), `null` mit Grund:
- * Hüpfhüte, Pustepilze, Tanzkreis, Tauteich (geschöpft) und Krötenstein
+ * Hüpfhüte, Pustepilze, Tanzkreis, Tauteich (geschöpft) und Krötenstein; seit PZ13 der Rückblick auf dem Weltenpilz
  */
 export const PILZORT_SIGHT: Record<PilzOrt, string | null> = {
   hut: 'pilze:huepfhuete',
@@ -16,4 +16,8 @@ export const PILZORT_SIGHT: Record<PilzOrt, string | null> = {
   teich: 'pilze:tauteich',
   stein: 'pilze:kroetenstein',
   spur: null, // Schnirkels Glitzerspur: zu ihr führt später sein Halt (PZ10)
+  fleck: 'pilze:weltenpilz', // der Rückblick auf dem Weltenpilz (PZ13): gefunden mit dem ersten Fleck
+  oben: 'pilze:weltenpilz',
+  kette: null, // die Wimpelkette auf der Lichtung (PZ13): einmal, kein Ort, zu dem Glitzi führt
+  bote: null, // ein Bote winkt am Tag des Festes (PZ13): einmal, kein Ort
 };

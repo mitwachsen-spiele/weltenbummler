@@ -60,6 +60,14 @@ export type Box = readonly [
 export const packScore = (views: Iterable<View2D>, e: PackEvent): Scored[] =>
   [...views].flatMap((v) => v.score?.(e) ?? []);
 
+/** Tiere, die gerade nur im Bild eines Pakets unterwegs sind (`View2D.aside`) */
+export const asideIn = (views: Iterable<View2D>, state: State, world: World, still: boolean): Set<string> =>
+  new Set([...views].flatMap((v) => v.aside?.(state, world, still) ?? []));
+
+/** Alle „Gute Nacht“ der Pakete beim Einschlafen (`View2D.goodNight`), eins oder mehrere je Paket, in ihrer Reihe */
+export const nightsOf = (views: Iterable<View2D>, state: State, world: World): GoodNight[] =>
+  [...views].flatMap((v) => [v.goodNight?.(state, world) ?? []].flat());
+
 /** Ist das Tier am Sitzplatz (x, y) gerade nur im Bild eines Pakets unterwegs (`View2D.away`)? */
 export const awayIn = (views: Iterable<View2D>, x: number, y: number, now: number) =>
   [...views].some((v) => v.away?.(x, y, now) ?? false);
@@ -352,6 +360,12 @@ export type View2D = {
    */
   away?(x: number, y: number, now: number): boolean;
   /**
+   * Tiere (Kennungen), die gerade nur im Bild dieses Pakets unterwegs sind, egal wo sie stehen (#298 PZ13: Glitzi fliegt
+   * im Bogen um den Weltenpilz und hängt die Wimpelkette auf): Die Ansichten zeichnen sie so lange nicht, auch nicht als
+   * Begleiter in der Luft (`RideBody.pal`). `still`: reduzierte Bewegung oder ruhige Kamera
+   */
+  aside?(state: State, world: World, still: boolean): readonly string[];
+  /**
    * Töne der Umgebung, je Bild gefragt, solange das Spiel läuft (nicht im Menü, nicht im Schlaf), in beiden Ansichten
    * (Grotte: „plink“ der Tropfsteine); `explored`: was die Figur schon kennt (aus dem Nebel kommt nichts); `still`:
    * reduzierte Bewegung oder „Kamera bewegen: aus“, dann klingt nichts, was nur als Teilchen im Bild wäre; meist leer
@@ -411,9 +425,10 @@ export type View2D = {
   /**
    * „Gute Nacht, Fahrzeuge“: Schläft die Figur im Bett der Lichtung und steht sein Fahrzeug in Sichtweite (`bedSight` in
    * mitwachsen-ride-kit.ts), seine Töne dazu (Zug: Pfiff; die Spielseite reiht alle nacheinander, höchstens 4 s, und
-   * macht danach sein Licht aus); sonst undefined. Gefragt einmal beim Einschlafen
+   * macht danach sein Licht aus); sonst undefined. Gefragt einmal beim Einschlafen. Ein Paket mit mehreren (#298 PZ13:
+   * die Reise-Geschichte des Gute-Nacht-Steins und Schnirkel) gibt sie als Liste (`nightsOf`)
    */
-  goodNight?(state: State, world: World): GoodNight | undefined;
+  goodNight?(state: State, world: World): GoodNight | readonly GoodNight[] | undefined;
   /**
    * Licht der Szene (1 wie immer): Fährt die Figur durch einen Tunnel (Bahn: Tunnelportal, Einschnitt, Gang), dimmt es
    * auf das 0,7-Fache, nie dunkler als die Dämmerung (`tunnelNight` in mitwachsen-dusk.ts), in 2D und 3D gleich

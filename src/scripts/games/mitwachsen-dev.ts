@@ -75,7 +75,9 @@
 // mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald`, `sand`,
 // `wasser`, sonst die Lichtung), daneben wartet am Morgen Schnirkel mit dem Blattwägelchen (am Wolkenbett am Fuß der
 // Treppe, Glitzi fliegt hin); mit `&abend=1` hat sie sich ins Haus zurückgezogen. Mit `&probe=pilze` oder `dicht`
-// zeichnet sein Paket die Pilz-Probe rund um die Figur (worlds/pilze/mitwachsen-pilze-probe.ts).
+// zeichnet sein Paket die Pilz-Probe rund um die Figur (worlds/pilze/mitwachsen-pilze-probe.ts). Mit `&pilzfest=1`
+// (#298 PZ13) ist dazu das Pilztor offen, jede Art des Pilzwalds getroffen und das Fest fällig: Die Figur schläft im
+// Bett aus `&bett=` (eines der neun), am Morgen holt Glitzi sie zum Fest auf die Lichtung.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';
@@ -203,6 +205,24 @@ const schneckeIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null
   const bed = q.get(DEV_BED) as RegionId;
   return SCHNECKE_BEDS.includes(bed) ? bed : 'lichtung';
 };
+/**
+ * Das Fest im Pilzwald vorspielen (`&pilzfest=1`, mit `?entwickler=pilze`, #298 PZ13): wie Schnirkel, dazu das Pilztor
+ * offen (Schnirkel zu Hause, Stufe `offen`), jede Art auch des Pilzwalds getroffen und das Fest fällig
+ * (`packs.pilze.fest`, Stufe `faellig`); die Figur schläft im Bett aus `&bett=` (eines der neun Betten, sonst die
+ * Lichtung). Am Morgen holt Glitzi sie zur Lichtung, dort sitzen die Boten, und Glitzi hängt die Wimpelkette auf
+ */
+export const DEV_PILZFEST = 'pilzfest';
+/** Betten, die `&bett=` mit `&pilzfest=1` kennt: alle neun */
+const FEST_BEDS: readonly RegionId[] = [...SCHNECKE_BEDS, 'pilze'];
+/** Bett aus `&bett=` (sonst die Lichtung), wenn das Fest vorgespielt wird; sonst null */
+const pilzfestIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('pilze') || q.get(DEV_PILZFEST) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return FEST_BEDS.includes(bed) ? bed : 'lichtung';
+};
+/** Bett aus `&bett=` für Schnirkel oder das Fest im Pilzwald (`&pilzfest=1` vor `&schnecke=1`); sonst null */
+const pilzwaldIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null =>
+  pilzfestIn(own, q) ?? schneckeIn(own, q);
 /** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */
 const PINGUIN = animalId('eis', 'pinguin');
 /** Betten, die `&bett=` mit `&salamander=1` kennt */
@@ -340,7 +360,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const specht = spechtIn(own, new URLSearchParams(search));
   const erd = erdIn(own, new URLSearchParams(search));
   const otter = otterIn(own, new URLSearchParams(search));
-  const schnecke = schneckeIn(own, new URLSearchParams(search));
+  const schnecke = pilzwaldIn(own, new URLSearchParams(search));
   const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search), ...inside])].filter((id) =>
     ids.includes(id),
   );
@@ -384,7 +404,7 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
     ...(erdIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'] as const) : []),
     ...(otterIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'fahrt'] as const) : []),
-    ...(schneckeIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'] as const) : []),
+    ...(pilzwaldIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'fahrt'] as const) : []),
   ];
 }
 
@@ -529,8 +549,29 @@ function withLate(p: Progress, dev: readonly PackId[], q: URLSearchParams): Prog
   const erded = erd ? withErdmaennchen(spechted, erd, late) : spechted;
   const otter = otterIn(dev, q);
   const ottered = otter ? withOtter(erded, otter, late) : erded;
+  const pilzfest = pilzfestIn(dev, q);
+  if (pilzfest) return withPilzfest(ottered);
   const schnecke = schneckeIn(dev, q);
   return schnecke ? withSchnecke(ottered, schnecke, late) : ottered;
+}
+
+/**
+ * Das Fest im Pilzwald vorspielen: wie Schnirkel (`withSchnecke`, Glitzi am Lichtungsbett), dazu das Pilztor offen
+ * (Schnirkel zu Hause, Stufe `offen`), jede Art des Pilzwalds getroffen und das Fest fällig, außer der Spielstand ist
+ * schon weiter (die Figur schläft im Bett aus `&bett=`, `pilzfestIn`)
+ */
+function withPilzfest(given: Progress): Progress {
+  const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const p = withSchnecke(given, 'lichtung', false);
+  const pilze = REGIONS.find((r) => r.id === 'pilze')?.animals.map(({ species }) => animalId('pilze', species)) ?? [];
+  const was = record(p.packs.pilze);
+  const fest = record(was.fest).stage ? was.fest : { stage: 'faellig' };
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'pilze' as const])],
+    met: [...new Set([...p.met, ...pilze])].sort(),
+    packs: { ...p.packs, pilze: { bote: { stage: 'offen' }, fest } },
+  };
 }
 
 /**

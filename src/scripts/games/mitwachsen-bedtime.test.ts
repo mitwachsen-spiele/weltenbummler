@@ -36,6 +36,18 @@ describe('„Gute Nacht, Fahrzeuge“ (mitwachsen-bedtime.ts)', () => {
     expect(BEDTIME.max).toBe(4);
   });
 
+  it('was `first` trägt, kommt vor allen anderen dran (#298 PZ13: der Gute-Nacht-Stein erzählt die Reise)', () => {
+    const b = bedtime([
+      { id: 'hoehle', score: [tone(0, 1)] },
+      { score: [tone(0, 2.9)], first: true },
+      { id: 'schlitten', score: [tone(0, 1)] },
+    ]);
+    expect(b.tones[0]![5]).toBe(BEDTIME.from);
+    expect(b.tones[0]![1]).toBe(2.9);
+    expect(b.tones).toHaveLength(1); // die Fahrzeuge passen danach nicht mehr hinein, ihr Licht geht still aus
+    expect(b.off).toEqual({ hoehle: BEDTIME.from + BEDTIME.max, schlitten: BEDTIME.from + BEDTIME.max });
+  });
+
   it('Töne kommen im Takt der Bilder (sofort, wenn ihre Zeit da ist), jede Taste beendet es: keine Töne mehr, alle Lichter aus', () => {
     const b = bedtime([
       { id: 'hoehle', score: [tone(0), tone(0.5)] },
