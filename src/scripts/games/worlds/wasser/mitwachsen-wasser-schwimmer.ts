@@ -131,6 +131,20 @@ export const swimPass =
     meetNear(s, world, p[0], p[1], (e) => events.push(e));
   };
 
+/**
+ * Treffen vom Tretboot (#336 R3a, bei jedem Takt mit dem Kind darin): dieselbe Regel um das Feld unter der Mitte des
+ * Boots
+ */
+export function swimPaddle(
+  s: { tick: number; met: string[] },
+  world: World,
+  x: number,
+  y: number,
+  events: HeraldEvents,
+) {
+  if (world.realm(x, y) === 'wasser') meetNear(s, world, x, y, (e) => events.push(e));
+}
+
 /** Haken für `rules.herald` des Pakets: nach jedem Schritt und Takt `swimShore`; nie ein Bote, der etwas will */
 export const SWIM_RULES: HeraldRules = {
   step: (s, world, _cmd, events) => swimShore(s, world, events),

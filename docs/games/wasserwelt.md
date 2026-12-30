@@ -895,3 +895,39 @@ Bau im Container (`npm run build`, dann `verify:bundles` und `verify:pwa`):
 ### Tests
 
 `mitwachsen-wasser-live.test.ts` (umgebaut wie bei der Wüste: Schalter an, neue Abdrücke mit Schalter, alte ohne über `withoutLive`, Feld für Feld nur im Land der Wasserwelt oder an der Grotte), `mitwachsen-otter.test.ts` („Freigeschaltet: das Muscheltor geht für das Kind auf, über Schlaf, und bleibt gespeichert“, ohne Schalter), Browser-Test „Spiel: Wasserwelt für das Kind – nach der Wüste kommen die Otter beim Einschlafen, gespeichert, ohne Fehler“. Neue Abdrücke in den Tests der anderen Welten (`-live`, `stage`, `wegweiser`); `mitwachsen-abstand-ferne.test.ts` jetzt samt Wasserwelt, `mitwachsen-welten-ferne.test.ts` hält Wüste und Wasserwelt zurück. Angepasst: `behind`, `dev`, `guide`, `state`, `world`, `mitwachsen.test.ts`, `wasser-tiere`, `kessel` (Durchgänge samt Muscheltor).
+
+## R3a: Tretboot, Teil 1 (#336, 29.12.2026)
+
+Rückmeldung des Vaters vom 28.12.2026, Punkt 4 (Hub-Seite „Rückmeldung 28.12.“), entschieden am 29.12.2026: Der See reicht an einer Seite bis an die Klippe, man kommt zu Fuß nicht herum; das Land bleibt so, Jonas kommt mit einem Tretboot bis an die Klippe. Es ist die erste und einzige Ausnahme von „gelenkt wird nie“ (nur dieses Boot, nur auf dem Wasser, kein Scheitern), es fährt auch unter der Plankenbrücke hindurch. Teil 1 mit Platzhalter-Bild; Pelikankopf, Glitzi auf dem Kopf und der Name „Plitsch“ im Bild kommen mit R3b. Regeln und Tests: Spezifikation, Abschnitt „Die Wasserwelt (#336 R3a: Tretboot)“.
+
+### Gebaut
+
+- **Steg und Bogen** im Grundriss (`WASSER.tretboot`, `mitwachsen-wasser.ts`): ein Steg aus drei Planken am Weststrand links am Brückenkopf, an die Brücke gelegt; die Reihen v −32 und −31 der Brücke liegen eine Stufe höher, ohne Säule, darunter Wasser (`ARCH`, Bild `archBoxes` in `mitwachsen-wasser-look.ts`).
+- **Regeln** `worlds/wasser/mitwachsen-tretboot.ts` (rein; Gebiet, Anstoßen und Weg allein in `mitwachsen-tretboot-gebiet.ts`, Spielstand in `mitwachsen-tretboot-stand.ts`): Gebiet, Einsteigen, Lenken mit den Pfeilen, sanft auslaufen, weich drehen, bremsen vor jedem Hindernis, sacht schaukeln beim Anstoßen, aussteigen am Steg (Antippen, Bettzeit) oder an Strand und Wiese, das leere Boot gleitet zurück; Seekuh und Delfin trifft man auch vom Boot. Als Haken `rules.herald` des Pakets (vor allen anderen), Stand in `packs.wasser.tretboot`.
+- **Bild** `mitwachsen-tretboot-look.ts`, Modell `src/data/games/worlds/wasser/mitwachsen-tretboot-model.ts`: rundes Boot in Meertürkis und Creme, Schaufelrad, goldene Leiste bis zur ersten Fahrt, das Kind sitzt darin und dreht sich mit dem Bug; elf Bojen. Im Kern ein kleiner Schalter `RideBody.sits` (mit `carry`): Die Figur sitzt im Modell, der Kern zeichnet sie nicht noch einmal stehend (2D und 3D).
+- **Glitzi** führt zum Boot, bis es einmal gefahren ist (`TRET_SIGHT`, still).
+
+### Gemessen
+
+- Weg vom Bett zum Steg: 35 Schritte, in allen vier Lagen des Tors gleich (Test je Seed; vor der Entscheidung vom 29.12.2026: 46, nach dem ersten Umzug 37).
+- Gebiet: 474 Felder, in allen geprüften Seeds gleich; kein Feld näher als 2 Felder an der Runde des Glasbodenboots.
+- Im Browser (Seed 1, 1024 × 768, über den Steg ins Boot, unter dem Bogen hindurch, nach Norden bis ans Ufer der Insel, das leere Boot zurück): je Takt der glatten Uhr höchstens 0,170 Drehung (Grenze `TURN_TICK` 0,17) und 0,64 Felder (Grenze 0,8); je Bild höchstens 0,12 Felder in 2D (60 Bilder je s) und 0,21 in 3D (Software-WebGL, bis 50 ms je Bild). In Wanduhr-Zeit schwanken Drehung und Tempo je Bild mit der gemeinsamen glatten Uhr (sie holt sanft auf, `PULL_MS`), wie bei jedem Fahrzeug.
+- Bundle: Welt-Paket Wasser 167,3 KB (0,7 % Luft unter 168,5 KB), vorab gespeichert ohne Three.js 2 011,9 KiB (2,2 % Luft unter 2 057,9 KiB): beide nach der Regel auf gemessen + 10 % (184,0 KB und 2 213,1 KiB).
+- Abdrücke der Welt des Kindes mit der Wasserwelt bewusst neu gesetzt (Steg und Bogen): `mitwachsen-wasser-live.test.ts`, `mitwachsen-pilz-live.test.ts`.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Steg am Brückenkopf, Seekuh versetzt** (Vater, 29.12.2026: „Näher, Seekuh versetzen“): Zuerst lag der Steg 46 Schritte vom Bett mitten an der Brücke gegenüber dem Bogen, weil die Seekuh [−9, −35] am Brückenkopf über einen Steg dort getrieben wäre. Jetzt treibt sie bei [−9, −27] an der Brücke (zu Fuß von der Brücke und vom Westufer der Insel zu treffen, vom Boot auch, Test), und der Steg liegt links am Brückenkopf, an die Brücke gelegt (u −8 … −7, v −38 … −37, drei Planken, das vierte Feld ist Strand), 35 Schritte vom Bett. Der Vater bat im PR #343 um „etwa 30 Schritte“: Das geht nicht, ohne das Land zu ändern, und das Land bleibt. Das Ufer des Sees liegt mindestens 23 Reihen vom Bett, das Ufer westlich des Brückenkopfs mindestens 34 Schritte, der Fuß der Brücke 31 bis 32. Darum liegt der Steg jetzt ohne Feld Wasser an der Brücke (vorher eins dazwischen, 37 Schritte).
+2. **Abstand zu Seekuh und Delfin:** Das Gebiet hält 2 Felder (Mitte zu Mitte) von jeder festen Stelle eines Schwimmers, so streift das Boot keinen Körper; an der Seekuh vorbei bleibt westlich ein schmaler Streifen.
+3. **Bogen statt hoher Brücke:** Nur zwei Reihen der Brücke heben sich um eine Stufe (eine Stufe hinauf und hinab für die Figur, wie jede Stufe); die übrigen Felder bleiben feste Pfeiler.
+4. **Gegen das Ufer heißt aussteigen:** Wer den Pfeil zum Ufer hält, steigt aus, sobald das Boot anliegt (Strand, Wiese, eigener Steg; nie Brücke, Fels, Riff). So kommt das Kind auch an der Insel und an der Klippe an Land.
+5. **Weg allein zum Steg probt wie das Fahren:** Mit dem neuen Steg blieb das leere Boot an der Ecke vor der Seekuh [−9, −30] hängen: Der Weg allein (`clear`) probte alle 0,1 Felder und sah die Ecke als frei, das Fahren (`freeAhead`) probt alle 0,05. Jetzt probt `clear` mit `freeAhead`, beide sehen dasselbe (Test „allein zum Steg von überall im Gebiet“ in allen Seeds).
+
+### Offen
+
+- R3b: das Aussehen (Pelikankopf, Glitzi auf dem Kopf, Name „Plitsch“) und ein leiser Ton beim Ein- und Aussteigen, falls gewünscht (heute still).
+- Spieltest mit Jonas: Wie fühlt sich das Lenken an, ist das Auslaufen lang genug?
+
+### Tests
+
+`worlds/wasser/mitwachsen-tretboot.test.ts` (Steg und Gebiet in allen vier Lagen des Tors, Bojen, Bogen, Einsteigen zu Fuß und per Antippen, Lenken, Auslaufen, Tipp, Anstoßen still, Aussteigen am Steg, an Strand und Wiese, zur Bettzeit, allein zum Steg von überall, Zufallsfahrten, Bild für Bild, Bild, Laden), `mitwachsen-wasser-plan.test.ts` und `mitwachsen-wasser.test.ts` (Bogen eine Stufe höher, Bretter quer), Abdrücke in `mitwachsen-wasser-live.test.ts` und `mitwachsen-pilz-live.test.ts`.

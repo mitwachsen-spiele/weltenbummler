@@ -66,12 +66,22 @@ export function shownPos(
   const f = at.glide ?? at.frac;
   const was = ride.was === undefined ? ride.pos - ride.speed : Math.min(ride.pos, ride.was);
   const before = ride.before !== undefined && ride.before <= was ? ride.before : 2 * was - ride.pos;
-  if (at.glide !== undefined && Math.abs(f) <= SMOOTH) {
+  return Math.max(from, spline(before, was, ride.pos, f, at.glide !== undefined));
+}
+
+/**
+ * Ein Wert im Bild aus den Ständen der letzten drei Takte (`before`, `was`, `now`) nach dem Bruchteil `f` (−`LAG` … 1):
+ * mit `smooth` (glatte Uhr) um die Mitte eines Takts auf dem quadratischen B-Spline, sonst geradlinig zwischen `was` und
+ * `now` (ab 0) oder `before` und `was` (unter 0). Ohne Grenzen; `shownPos` klemmt, das Tretboot (#336 R3a) glättet so
+ * Lage und Kurs mit derselben Formel
+ */
+export function spline(before: number, was: number, now: number, f: number, smooth: boolean): number {
+  if (smooth && Math.abs(f) <= SMOOTH) {
     const u = f + SMOOTH;
-    return Math.max(from, ((1 - u) ** 2 / 2) * before + ((1 + 2 * u - 2 * u * u) / 2) * was + ((u * u) / 2) * ride.pos);
+    return ((1 - u) ** 2 / 2) * before + ((1 + 2 * u - 2 * u * u) / 2) * was + ((u * u) / 2) * now;
   }
-  if (f >= 0) return Math.max(from, was + (ride.pos - was) * f);
-  return Math.max(from, was + (was - before) * f);
+  if (f >= 0) return was + (now - was) * f;
+  return was + (was - before) * f;
 }
 
 /**

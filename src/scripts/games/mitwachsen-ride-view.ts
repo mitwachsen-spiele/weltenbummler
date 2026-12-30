@@ -6,7 +6,8 @@
 // #74) kommt als Körper mit `pillion` aus seinem Paket und sitzt im Körper, der Platz für ihn hat (`spare`, `withPillion`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
-import { drawModel, type Dir, type Part, type Projection } from '../../lib/games/front';
+import { drawModel, type Dir, type Fine, type Part, type Projection } from '../../lib/games/front';
+import type { Ribbon } from '../../lib/games/ribbon';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import { dirTo } from './mitwachsen-free';
 import type { MoveCmd } from './mitwachsen-rider';
@@ -60,6 +61,17 @@ export type RideBody = {
    * so ein Sitz bleibt nur ohne Fahrt (`ownSeat`), nie neben einer
    */
   carry?: true;
+  /**
+   * #336 R3a: mit `carry` sitzt die Figur in diesem Körper, sein Modell zeigt sie schon (das Tretboot der Wasserwelt, das
+   * Kind darin dreht sich stufenlos mit dem Bug): Kern zeichnet sie nicht noch einmal stehend, wie in einer Fahrt
+   */
+  sits?: true;
+  /**
+   * #336 R3a: nur 2D, Quader der Welt, die über diesem Körper liegen (der Bogen der Brücke über dem Tretboot): Der Kern
+   * zeichnet sie gleich nach dem Körper noch einmal (in 2D zählt die Reihe, das Boot unter dem Bogen läge sonst obenauf;
+   * 3D verdeckt von selbst)
+   */
+  cover?: readonly CoverBox[];
   /**
    * #255 X5b: mit `carry` ein Hinweis für die Kamera drinnen über der Schulter (`CamHint`, mitwachsen-inside-camera.ts):
    * von welchem Boden aus sie rechnet (nicht vom Bogen), wie weit sie sich hebt und zurückzieht. Danach gleitet sie zurück
@@ -159,8 +171,25 @@ export const CHORUS_MS = 400;
  */
 export type GoodNight = { id?: RideId; score: readonly Scored[] };
 
+/** Ein Quader der Welt, derselbe Typ wie `Box` in mitwachsen-view.ts (die Ansicht kennt diese Datei schon) */
+export type CoverBox = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string,
+  string,
+  ('see' | 'sway' | 'glow')?,
+  Fine?,
+  Ribbon?,
+];
+
 /** Der Körper, in dem die Figur sitzt (nur während der Fahrt) */
 export const seatOf = (rides: readonly RideBody[]) => rides.find((r) => r.seat);
+/** Sitzt die Figur ohne Fahrt in einem Körper, dessen Modell sie zeigt (`RideBody.sits`, #336 R3a: das Tretboot)? */
+export const sitsIn = (rides: readonly RideBody[]) => !!seatOf(rides)?.sits;
 
 /** Das Fahrzeug, dem ein Körper gehört, aus seiner Kennung `ride:<Fahrzeug>…`; undefined, wenn er keinem gehört */
 export const rideOfBody = (id: string): RideId | undefined =>

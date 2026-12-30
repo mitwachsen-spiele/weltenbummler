@@ -28,6 +28,9 @@
 // fährt vom Bett bis vor das Muscheltor (mitwachsen-muschelboot-fahrt.ts), dort tritt das Kind auf vier Wellensteine,
 // die Wasserwand sinkt, und das Tor geht auf (`rules.ritual`, mitwachsen-wasser-ritual.ts); Glitzi führt zum Boot am
 // Bett (`torSight`), am nächsten Spieltag wachen die Otter auf (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`).
+// #336 R3a (Tretboot „Plitsch“): die erste Ausnahme von „gelenkt wird nie“, das Kind lenkt es selbst auf dem Westteil des
+// Sees (`rules.herald`, mitwachsen-tretboot.ts; Bild mitwachsen-tretboot-look.ts); Glitzi führt hin bis zur ersten
+// Fahrt (`TRET_SIGHT`).
 // Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts), seit W12 an: Das Spiel holt dieses Paket, sobald die Otter kommen
 // können (`wasserWanted`) oder das Muscheltor eine Rolle spielt; bis W11 holte es nur der Entwickler-Schalter
@@ -61,6 +64,7 @@ import { RITUAL } from './mitwachsen-wasser-ritual';
 import { dawnWasser } from '../../mitwachsen-otter-save';
 import { OTTER_FINE, OTTER_UP } from '../../../../data/games/worlds/wasser/mitwachsen-otter-model';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wasser-orte';
+import { TRET_SIGHT, tretMeet, tretStep } from './mitwachsen-tretboot';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wasser',
@@ -75,11 +79,13 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     bump: orteBump,
     herald: {
       step: (...a) => {
+        tretStep(a[0], a[1], a[2], a[3]); // das Tretboot fährt (#336 R3a), vor den Treffen am Ufer
         SWIM_RULES.step(...a);
         ORTE_RULES.step(...a);
         OTTER_RULES.step(...a);
       },
-      meet: (...a) => SWIM_RULES.meet(...a) || ORTE_RULES.meet(...a) || OTTER_RULES.meet(...a),
+      // im Tretboot gehört jeder Pfeil dem Boot (#336 R3a), deshalb zuerst
+      meet: (...a) => tretMeet(...a) || SWIM_RULES.meet(...a) || ORTE_RULES.meet(...a) || OTTER_RULES.meet(...a),
     },
     ritual: RITUAL,
     vehicle: muschelboot,
@@ -96,6 +102,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     haltSight(muschelrutsche),
     haltSight(glasboot),
     notDuringTor(haltSight(muschelboot)),
+    TRET_SIGHT, // zum Tretboot am Steg, bis es einmal gefahren ist (#336 R3a)
   ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),

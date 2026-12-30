@@ -366,8 +366,9 @@ export const RULES: Rule[] = [
     ],
     // Gemessen 153,2 KB (27.12.2026, W11: das Öffnen, gut 26 KB; über der Grenze von 139,7 KB aus W6, davor 127,0 KB
     // gemessen): Grenze nach gemessen + 10 % (die Wüste brauchte am Ende gut 180 KB; die Wasserwelt wächst mit jeder
-    // Lieferung nach der Regel)
-    budget: 168.5 * 1024,
+    // Lieferung nach der Regel). #336 R3a: das Tretboot (Regeln, Weg allein zum Steg, Bild, Bojen) brachte 167,3 KB,
+    // 0,7 % Luft unter 168,5 KB: darum gemessen + 10 %
+    budget: 184.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

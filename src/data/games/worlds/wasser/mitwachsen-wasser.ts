@@ -165,14 +165,15 @@ export const WASSER = {
    * Delfin springt in einem ruhigen Bogen vor der Inselspitze und am Ende des langen Stegs“), je vier, wie alle Arten.
    * Jede liegt auf tiefem Wasser in Treffweite (`swimReach`) eines Felds, auf dem das Kind steht: Brücke, Steg oder Ufer
    * (Plan-Test). So trifft ein Kind jede Art zu Fuß, auch ohne Boot (Konzept). Die Seekühe zu beiden Seiten der
-   * Plankenbrücke, die Delfine vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs. Jeder bleibt beim
+   * Plankenbrücke (die erste seit #336 R3a bei [−9, −27] statt [−9, −35]: dort liegt der Steg des Tretboots), die Delfine
+   * vor der Nordspitze der Insel am Tauchsteg und am Ende des langen Stegs. Jeder bleibt beim
    * Treiben mit dem ganzen Körper (Kreis `DRIFT` plus Länge des Modells plus ein halbes Feld) über freiem Wasser, nie
    * über Sand, Planken oder Seegras (Test; #235 W5 Review: der Delfin bei [10, −35] schwamm mit dem Schwanz über den
    * Strand, die beiden am Tauchsteg streiften seine Planken)
    */
   swimmers: {
     seekuh: [
-      [-9, -35],
+      [-9, -27],
       [-2, -33],
       [-9, -30],
       [-2, -38],
@@ -307,6 +308,43 @@ export const WASSER = {
     post: [-5, -61] as Spot,
     nights: 3,
   },
+  // ——— Tretboot „Plitsch“ (#336 R3a, worlds/wasser/mitwachsen-tretboot*.ts) ———
+  /**
+   * Das Tretboot (Rückmeldung vom 28.12.2026, Punkt 4, entschieden am 29.12.2026): die erste Ausnahme von „gelenkt wird
+   * nie“, nur dieses Boot und nur auf dem Wasser. `steg`: ein kleiner Steg am Weststrand links am Brückenkopf, an die
+   * Brücke gelegt (Rechteck mit Grenzen eingeschlossen, Planken nur über dem Wasser wie bei den anderen Stegen, hier drei,
+   * das vierte Feld ist Strand; Entscheidung des Vaters vom 29.12.2026 „Näher, Seekuh versetzen“, im PR „etwa 30 Schritte
+   * vom Bett“: 35 Schritte, näher geht es nicht, ohne das Land zu ändern; die Seekuh, die hier trieb, treibt jetzt weiter
+   * nördlich an der Brücke); `home`: Dort liegt das Boot, wenn niemand fährt, gleich vor dem Ende des Stegs (Mitte des Boots, Lage im Grundriss, auch zwischen Feldern; mitten in der Spalte u −7, so fährt es geradeaus nach Norden zwischen Brücke und Seekühen hindurch). Gebiet (`tretGebiet` in
+   * mitwachsen-tretboot.ts): freies Wasser des Sees im Westteil, an der Brücke entlang, um die Westseite der Insel bis an
+   * die Klippe; südlich der Insel (`south.v`, nach Norden höchstens) nur bis `south.u` quer, nördlich bis `north.u`. So
+   * liegt kein Feld des Gebiets auf der Runde des Glasbodenboots (Test). Um jeden Schwimmer bleibt es weniger als `keep`
+   * Felder weg (Mitte zu Mitte), so streift das Boot keine Seekuh. Unter der
+   * Plankenbrücke fährt es durch den Bogen (`arch`: diese Reihen der Brücke liegen eine Stufe höher, darunter ist Wasser,
+   * oben geht man eine Stufe hinauf). `buoys`: helle Bojen auf Feldern des Sees gleich außerhalb des Gebiets, eine Kette
+   * von der Brücke zur Inselspitze im Süden und eine von der Inselspitze im Norden bis an die Klippe
+   */
+  tretboot: {
+    steg: { x0: -8, y0: -38, x1: -7, y1: -37 },
+    home: [-7, -36] as Spot,
+    arch: { y0: -32, y1: -31 },
+    south: { v: -24, u: 0 },
+    north: { u: -5 },
+    keep: 2,
+    buoys: [
+      [1, -39],
+      [1, -37],
+      [1, -35],
+      [1, -33],
+      [1, -31],
+      [-4, -16],
+      [-4, -12],
+      [-4, -8],
+      [-4, -4],
+      [-4, 0],
+      [-4, 3],
+    ] as readonly Spot[],
+  },
 } as const;
 
 /**
@@ -409,6 +447,19 @@ export const WASSER_BED = ['#a39c90', '#bdb6a9', 'holz', '#5fb3c2'] as const;
  * (quer zur Laufrichtung). Bei Stegen steht darunter, welcher Steg es ist (0 … 3)
  */
 export const RUN_X = 4;
+
+/**
+ * In `Cell.note` der Planken: Dieses Feld der Brücke ist ihr Bogen (#336 R3a, `WASSER.tretboot.arch`): eine Stufe höher,
+ * darunter Wasser, unter ihm fährt das Tretboot hindurch
+ */
+export const ARCH = 8;
+
+/**
+ * In `Cell.note` eines Felds des Bogens: Auf dieser Seite (Richtung in der Karte) liegt die tiefere Brücke, dort zeigt
+ * das Bild die Stufe als Wand aus Holz von den tieferen Planken bis unter den Bogen (so liest sich der Bogen als Buckel
+ * der Brücke, nicht als Lücke; #336 R3a, Durchsicht)
+ */
+export const ARCH_EDGE = { n: 16, e: 32, s: 64, w: 128 } as const;
 
 /** Kennung eines Orts der Wasserwelt (`WASSER.places`) */
 export type WasserPlace = keyof typeof WASSER.places;

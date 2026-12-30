@@ -99,7 +99,7 @@ import { CLOUD_BED } from '../../data/games/mitwachsen-wolken';
 import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
 import { ASK, BIRD, BIRD_EYE, HEART, NOTE, ZZZ, sprite, type Particle } from './mitwachsen-glyphs';
-import { byRow, drawRide, footOf, type RideBody } from './mitwachsen-ride-view';
+import { byRow, drawRide, footOf, sitsIn, type RideBody } from './mitwachsen-ride-view';
 import { curledOf, hangAt, labelHeight, roostDir, tintOf } from './mitwachsen-roost';
 import { isRing } from './mitwachsen-rim';
 import { PAL_RING, rimBlossoms } from './mitwachsen-rim-look';
@@ -244,6 +244,9 @@ const held = (sc: Scene, parts: readonly Part[]) =>
 /** Beim Lesen schaut die Figur zum Betrachter */
 const facing = (state: State, sc: Scene) => (sc.pose === 'stand' ? state.player.dir : 's');
 
+/** Liegt die Figur im Bett, fährt mit oder sitzt im Modell eines Körpers (`RideBody.sits`)? Dann steht sie nicht eigens da */
+const seatedAway = (state: State, sc: Scene) => state.sleeping || !!state.ride || sitsIn(sc.rides);
+
 /** Höhe der Oberseite eines Felds für den weichen Schatten am Boden; null, wo kein Boden ist (Wasser, Lava, Himmel) */
 const heightOrNull = (c: Cell): number | null =>
   c.ground === 'water' || c.ground === 'lava' || c.ground === 'sky' ? null : (c.swell ?? c.h);
@@ -311,7 +314,7 @@ export class Renderer {
     // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett; oben auf der Krone (`State.deck`) eigens (`deckOrder`)
     const rows = new Map<number, string[]>();
     for (const [id, b] of sc.bodies) {
-      if (id === 'player' && (state.sleeping || state.ride || state.deck)) continue;
+      if (id === 'player' && (state.deck || seatedAway(state, sc))) continue;
       if (inner && !within(world, inner, b)) continue; // drinnen nur, wer drinnen ist (Tiere warten draußen)
       const row = Math.ceil(b.y - 1e-6);
       rows.set(row, [...(rows.get(row) ?? []), id]);
@@ -366,7 +369,7 @@ export class Renderer {
     // Laub einer Welt mit `View2D.crowns` deutlicher, Tiere und Fahrzeuge dort auch
     this.ghosts(P, world, state, sc, byId);
     const me = sc.bodies.get('player');
-    if (me && !state.sleeping && !state.ride) {
+    if (me && !seatedAway(state, sc)) {
       ctx.globalAlpha = this.hidden.has('player') ? CROWN_GHOST : 0.35;
       const parts = figure(state, sc, world);
       this.model(P, parts, JSON.stringify(parts), me, facing(state, sc), 1, false); // ihre Leuchten zählen schon
@@ -540,6 +543,7 @@ export class Renderer {
     if (!r.landmark && !sc.explored(Math.round(r.x), Math.round(r.y))) return;
     if (footOf(r) > 0) contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.z, footOf(r), 0, sc.reduced);
     drawRide(this.ctx, P, r, r.fixed ? this.fixedAlpha(r, row) : 1);
+    for (const b of r.cover ?? []) drawLater(this.ctx, P, b, this.fine); // was über ihm liegt (#336 R3a: der Bogen)
   }
 
   /**

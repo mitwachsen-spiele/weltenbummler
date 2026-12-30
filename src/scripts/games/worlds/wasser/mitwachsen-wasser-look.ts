@@ -8,7 +8,9 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
-import { RUN_X, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { GAME_COLORS } from '../../../../data/games/mitwachsen';
+import { ARCH, ARCH_EDGE, RUN_X, WASSER_COLORS as C } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
+import { WATER_TOP } from '../../mitwachsen-world';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
 
@@ -19,6 +21,11 @@ const STEIN: Fine = {};
  * zur Laufrichtung: Läuft man längs x (`RUN_X` in `note`), liegen sie längs y
  */
 function plankBoxes(c: Cell, x: number, y: number): Box[] {
+  return (c.note ?? 0) & ARCH ? [archWater(x, y), ...archCover(c, x, y)] : boards(c, x, y);
+}
+
+/** Die zwei Bretter auf einem Feld der Planken */
+function boards(c: Cell, x: number, y: number): Box[] {
   const [side, top] = C.planks;
   if ((c.note ?? 0) & RUN_X)
     return [
@@ -29,6 +36,38 @@ function plankBoxes(c: Cell, x: number, y: number): Box[] {
     [x, y + 0.04, c.h, 1, 0.44, 0.08, side, top, undefined, STEIN],
     [x, y + 0.52, c.h, 1, 0.44, 0.08, side, top, undefined, STEIN],
   ];
+}
+
+/**
+ * Dicke des Bogens der Brücke unter den Planken (#336 R3a). Dünn genug, dass der Kopf des Kinds im Tretboot darunter
+ * Luft hat (Test in mitwachsen-tretboot.test.ts)
+ */
+export const ARCH_DECK = 0.1;
+/** Dicke der Stufe aus Holz an den Enden des Bogens: so dünn, dass das Kind im Boot sie nie streift (Test) */
+export const ARCH_RISER = 0.02;
+
+/** Unter dem Bogen der Plankenbrücke (#336 R3a): das Wasser bis zur Wasserlinie (das Feld hat keine Säule) */
+const archWater = (x: number, y: number): Box => [x, y, 0, 1, 1, WATER_TOP, GAME_COLORS.water, GAME_COLORS.water];
+
+/**
+ * Der Bogen der Plankenbrücke (#336 R3a, `ARCH` in `note`) über dem Wasser: eine Stufe höher als die Brücke, darunter
+ * Wasser (das Feld hat keine Säule, `swell` 0), so fährt das Tretboot hindurch. Eine dünne Platte aus Holz, darauf die
+ * Bretter wie überall; an den Enden zur tieferen Brücke (`ARCH_EDGE`) die Stufe als Wand aus Holz von den tieferen
+ * Planken bis unter die Platte, so liest sich der Bogen als Buckel der Brücke, nicht als Lücke. In 2D zeichnet das
+ * Tretboot diese Quader noch einmal über sich, wenn es darunter ist (`RideBody.cover`)
+ */
+export function archCover(c: Cell, x: number, y: number): Box[] {
+  const [side, top] = C.planks;
+  const z0 = c.h - 1 + 0.08; // Oberkante der tieferen Planken
+  const h = c.h - ARCH_DECK - z0;
+  const t = ARCH_RISER;
+  const note = c.note ?? 0;
+  const out: Box[] = [[x, y, c.h - ARCH_DECK, 1, 1, ARCH_DECK, side, side, undefined, STEIN]];
+  if (note & ARCH_EDGE.n) out.push([x, y, z0, 1, t, h, side, top, undefined, STEIN]);
+  if (note & ARCH_EDGE.s) out.push([x, y + 1 - t, z0, 1, t, h, side, top, undefined, STEIN]);
+  if (note & ARCH_EDGE.w) out.push([x, y, z0, t, 1, h, side, top, undefined, STEIN]);
+  if (note & ARCH_EDGE.e) out.push([x + 1 - t, y, z0, t, 1, h, side, top, undefined, STEIN]);
+  return [...out, ...boards(c, x, y)];
 }
 
 /** Höhe des Sockels des Leuchtturms über dem Land (dort steht der Turm, mitwachsen-wasser-orte-bild.ts) */

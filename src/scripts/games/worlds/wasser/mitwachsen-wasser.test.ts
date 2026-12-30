@@ -213,7 +213,9 @@ describe('Wasserwelt: Paket, Entwickler-Schalter und Bild', () => {
         if (runX !== (alongV === turned)) bad.push(`${c.kind} ${c.steg ?? ''} ${c.u},${c.v}`);
         runs.add(`${c.steg ?? 'brücke'} ${runX}`);
         // die zwei Bretter: lang quer zur Laufrichtung (längs x gelaufen: schmal in x, lang in y)
-        for (const [, , , wd, dp] of wasserBoxes(cell, 0, 0)!) if (runX !== wd < dp) bad.push(`Brett ${c.u},${c.v}`);
+        // nur die Bretter oben (im Bogen der Brücke liegen darunter noch Wasser und Platte, #336 R3a)
+        for (const [, , z, wd, dp] of wasserBoxes(cell, 0, 0)!)
+          if (z === cell.h && runX !== wd < dp) bad.push(`Brett ${c.u},${c.v}`);
       }
       expect(bad).toEqual([]);
       // beide Richtungen kommen vor: Insel- und Buchtsteg laufen quer zu langem Steg, Tauchsteg und Brücke
