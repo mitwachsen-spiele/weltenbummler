@@ -433,7 +433,9 @@ export const PILZE_COLORS = {
    * Die Hutrutsche (PZ8; Konzept: „eine breite, orange Rinne […] ins weiche Moospolster“): die Rinne im Orange der Hüte, im
    * Wechsel heller (`rinne`, `rinneHell`), die Ränder dunkler (`rand`), darunter ein Rücken aus Moos (`ruecken`, dunkler
    * als das Moos, damit man ihn vom Weg unterscheidet); das Moospolster unten und auf dem Startplatz hell und weich
-   * (`polster`, dazu Bällchen `bausch`); die Flocken, die beim „pluff“ aufstieben (`flocke`). Kein Gold, kein Rot
+   * (`polster`, dazu Bällchen `bausch`; die Bäusche des Moospolsters unten breit in `kissen`, kaum heller als das Polster,
+   * obenauf eine hellere Kuppe `kuppe`, je die Seite etwas heller als die Oberseite, damit kein dunkler Saum bleibt,
+   * Review PZ14); die Flocken, die beim „pluff“ aufstieben (`flocke`). Kein Gold, kein Rot
    */
   rutsche: {
     rinne: ['#e2702e', '#ec8a4c'] as const,
@@ -442,6 +444,8 @@ export const PILZE_COLORS = {
     ruecken: ['#7a62ad', '#8f74c4'] as const,
     polster: ['#9e86d2', '#b9a4e6'] as const,
     bausch: ['#b9a4e6', '#d2c3f2'] as const,
+    kissen: ['#cbb9f1', '#c4b1ed'] as const,
+    kuppe: ['#dacdf6', '#d2c3f2'] as const,
     flocke: ['#e6dcf7', '#f3efe6'] as const,
   },
   /**

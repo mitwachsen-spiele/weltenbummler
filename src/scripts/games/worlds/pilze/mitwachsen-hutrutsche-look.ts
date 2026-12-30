@@ -84,6 +84,19 @@ export function startBoxes(world: World, c: Cell, x: number, y: number): Box[] {
   ];
 }
 
+/** Saum des Moospolsters zu Nachbarn, die kein Moospolster sind; Höhe eines Bauschs, Breite (Anteil) und Höhe der Kuppe */
+const POLSTER_RIM = 0.14;
+const BAUSCH_H = 0.04;
+const KUPPE = 0.55;
+const KUPPE_H = 0.05;
+/** Nachbarn in der Reihenfolge Norden, Osten, Süden, Westen */
+const SIDES = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+] as const;
+
 /**
  * Das Moospolster unten: ein flaches, helles Kissen (`PILZE.rutsche.cushion` hoch), das zu jedem Nachbarn, der kein
  * Moospolster ist, einen niedrigeren Saum hat (es endet weich, ohne Kante; der gemeinsame Landeplatz der Rutschen wie das
@@ -93,43 +106,64 @@ export function polsterBoxes(world: World, c: Cell, x: number, y: number): Box[]
   const { cushion } = PILZE.rutsche;
   const out = padBoxes(world, c, x, y, {
     h: cushion,
-    rim: 0.14,
+    rim: POLSTER_RIM,
     rimH: cushion * 0.5,
     top: C.polster,
     edge: C.polster,
     fine: MOSS,
   });
-  const [bs, bt] = C.bausch;
+  const [ks, kt] = C.kissen;
+  const [us, ut] = C.kuppe;
+  // zu jedem Nachbarn, der auch Moospolster ist, dürfen die Bäusche bis an den Rand des Felds (dort gehen sie in die des
+  // Nachbarn über, das Raster der Felder verschwindet); sonst bleiben sie hinter dem Saum
+  const [n, e, s, w] = SIDES.map(([dx, dy]) => (world.cell(x + dx, y + dy).deco === c.deco ? 0 : POLSTER_RIM)) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const clip = (u: number, v: number, d: number) => {
+    const x0 = Math.max(w, u - d / 2);
+    const y0 = Math.max(n, v - d / 2);
+    return [x + x0, y + y0, Math.min(1 - e, u + d / 2) - x0, Math.min(1 - s, v + d / 2) - y0] as const;
+  };
   for (const [u, v, d] of baeuscheOf(x, y)) {
-    // ein Bausch: unten breit, oben ein kleinerer darauf, so wölbt er sich wie ein Kissen (Review PZ14)
-    out.push([x + u - d / 2, y + v - d / 2, c.h + cushion, d, d, 0.05, bs, bt, undefined, MOSS]);
-    out.push([x + u - d / 4, y + v - d / 4, c.h + cushion + 0.05, d / 2, d / 2, 0.04, bs, bt, undefined, MOSS]);
+    // ein Bausch (Review PZ14): unten breit, kaum heller als das Polster, obenauf eine hellere, höhere Kuppe; die Seiten
+    // etwas heller als die Oberseiten, so zeichnet sich kein dunkler Saum ab und er wölbt sich wie ein Kissen
+    const [bx, by, bw, bd] = clip(u, v, d);
+    out.push([bx, by, c.h + cushion, bw, bd, BAUSCH_H, ks, kt, undefined, MOSS]);
+    const [kx, ky, kw, kd] = clip(u, v, d * KUPPE);
+    out.push([kx, ky, c.h + cushion + BAUSCH_H, kw, kd, KUPPE_H, us, ut, undefined, MOSS]);
   }
   return out;
 }
 
-/** Bäusche je Feld des Polsters: Mitte (u, v) im Feld und Breite; die Bausch-Lagen je Feld aus dem Feld gestreut */
+/**
+ * Bäusche je Feld des Polsters: Mitte (u, v) im Feld und Breite, beschnitten am Feld (zum Rand hin am Saum); die Lage
+ * je Feld aus dem Feld gestreut. Groß und gegen das Raster versetzt, viele reichen über den Rand des Felds hinaus und
+ * gehen dort in die Bäusche des Nachbarn über
+ */
 const BAUSCH_LAGEN = [
   [
-    [0.3, 0.32, 0.3],
-    [0.68, 0.62, 0.24],
+    [0.3, 0.35, 0.62],
+    [0.8, 0.78, 0.5],
   ],
   [
-    [0.5, 0.42, 0.36],
-    [0.24, 0.76, 0.18],
+    [0.7, 0.3, 0.6],
+    [0.2, 0.8, 0.46],
   ],
+  [[0.5, 0.58, 0.84]],
   [
-    [0.26, 0.26, 0.2],
-    [0.62, 0.36, 0.26],
-    [0.42, 0.7, 0.28],
+    [0.15, 0.2, 0.4],
+    [0.62, 0.5, 0.58],
+    [0.3, 0.9, 0.36],
   ],
-  [[0.56, 0.58, 0.34]],
 ] as const;
 
 /**
  * Bäusche auf einem Feld des Moospolsters (Review PZ14): Vorher lagen auf jedem Feld zwei gleiche flache Quadrate fast an
  * derselben Stelle, das Polster las sich im Bild wie ein gepflasterter Platz. Jetzt je Feld eine von vier Lagen (eins
- * bis drei Bäusche verschiedener Größe), gewählt aus dem Feld
+ * bis drei große Bäusche verschiedener Größe, quer über die Ränder der Felder), gewählt aus dem Feld
  */
 export function baeuscheOf(x: number, y: number): readonly (readonly [number, number, number])[] {
   const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0;

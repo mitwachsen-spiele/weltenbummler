@@ -489,6 +489,12 @@ describe('Bild der Orte', () => {
     expect(Math.max(...boxes.map((b) => b[2] + b[5]))).toBeCloseTo(c.h, 5);
     const top = boxes.find((b) => Math.abs(b[2] + b[5] - c.h) < 1e-6)!;
     expect(top[6]).toBe(PILZE_COLORS.orte.moos[0]);
+    // der Moosbart hängt vorn (zur Kamera) unter dem Moos obenauf und ragt deutlich über die mittlere Lage hinaus
+    const front = Math.max(...stein.slice(1).map((b) => b[1] + b[4]));
+    const bart = boxes.find((b) => b[6] === PILZE_COLORS.orte.moos[0] && b[2] + b[5] < c.h - 1e-6)!;
+    expect(bart).toBeDefined();
+    expect(bart[1] + bart[4] - front).toBeGreaterThanOrEqual(0.04);
+    expect(bart[2] + bart[5]).toBeLessThanOrEqual(top[2] + 1e-6);
     for (const [x, y, , bw, bd] of boxes) {
       expect(x).toBeGreaterThanOrEqual(p[0]);
       expect(y).toBeGreaterThanOrEqual(p[1]);
