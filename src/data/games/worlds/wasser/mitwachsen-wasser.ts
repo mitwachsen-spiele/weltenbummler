@@ -344,6 +344,35 @@ export const WASSER = {
       [-4, 0],
       [-4, 3],
     ] as readonly Spot[],
+    /**
+     * Das Seerosenfeld im Westteil des Sees (#336 R3b, Hub-Seite „Rückmeldung 28.12.“, Punkt 4): feste Stellen (auch
+     * zwischen Feldern), gleich in jeder Welt, alle auf Feldern des Gebiets, fern der Schwimmer und der Bojen. `roses`
+     * tragen eine Knospe, die aufgeht, wenn das Boot hindurchfährt; `leaves` sind nur Blätter dazwischen
+     */
+    seerosen: {
+      roses: [
+        [-13.6, -11.2],
+        [-12.1, -9.5],
+        [-10.5, -11.7],
+        [-11.3, -7.7],
+        [-13.8, -8.1],
+        [-9.6, -9.1],
+        [-12.4, -13.1],
+        [-10.1, -6.2],
+        [-14.9, -9.9],
+        [-11.6, -10.6],
+      ] as readonly Spot[],
+      leaves: [
+        [-12.8, -12.2],
+        [-14.4, -11.9],
+        [-10.4, -8.4],
+        [-12.6, -6.9],
+        [-13.0, -10.3],
+        [-9.2, -10.6],
+        [-11.4, -12.6],
+        [-14.6, -7.4],
+      ] as readonly Spot[],
+    },
   },
 } as const;
 

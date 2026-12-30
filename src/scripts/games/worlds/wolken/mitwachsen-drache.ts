@@ -254,6 +254,7 @@ function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, e
   if (d.nap && !s.sleeping) return rise(s, world, events); // morgens: Er wacht mit ihr auf (#73)
   if (d.nap || s.sleeping || cmd !== 'tick') return;
   if (s.ride) return alongside(s, world, d);
+  if (s.perch) return perchIn(s, d); // im Tretboot der Wasserwelt (#336 R3b): Er sitzt auf dem Kopf des Pelikans
   if (s.deck) return overhead(s, d); // oben auf der Krone des Riesenbaums (#161 Aufgabe B3): Er fliegt neben ihr
   if (d.bench) {
     if (cheb(d, s.player) > LOST || world.realm(d.x, d.y) !== world.realm(s.player.x, s.player.y)) return;
@@ -321,6 +322,18 @@ function alongside(s: Heralded, world: World, d: Walker) {
   if (spec?.tunnel || spec?.perch)
     d.aboard = true; // im Tunnel und wo er einen Platz hat (Glutballon: Korbrand, Stapftopf: Deckelknauf, Drehkran: Arm)
   else delete d.aboard;
+  [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
+}
+
+/**
+ * Die Figur sitzt ohne Fahrt in einem Körper mit Platz für ihn (`Heralded.perch`, #336 R3b: das Tretboot der
+ * Wasserwelt): Er sitzt mit darin (`aboard`, dazu `aloft`: das Bild setzt ihn auf seinen Platz, den Kopf des Pelikans),
+ * auf ihrem Feld, ohne es zu besetzen. Steigt sie aus, landet er neben ihr (`land`)
+ */
+function perchIn(s: Heralded, d: Walker) {
+  d.aloft = true;
+  d.aboard = true;
+  delete d.bench;
   [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
 }
 

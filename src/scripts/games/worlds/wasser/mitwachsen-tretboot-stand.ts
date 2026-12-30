@@ -35,7 +35,12 @@ export type Paddle = {
   rock?: number;
   touch?: true;
   stall?: number; // allein unterwegs: Takte ohne Fortschritt
+  near?: readonly string[]; // #336 R3b: an welchen Stellen das Boot gerade ist (Klippe, Seekuh, Delfin), mitwachsen-tretboot-see.ts
+  klippe?: Klippe; // #336 R3b: die letzte Ankunft an der Klippe (es tropft, Fische springen am Bug; nur Bild)
 };
+
+/** Die Ankunft an der Klippe im Stand des Boots (#336 R3b): Takt, Lage und Kurs des Boots, Feld des Felsens, von dem es tropft */
+export type Klippe = { at: number; x: number; y: number; yaw: number; rock: readonly [number, number] };
 
 /** Das Boot am Steg, wie es ohne Spielstand liegt */
 export const docked = (g: Gebiet, tick: number): Paddle => {

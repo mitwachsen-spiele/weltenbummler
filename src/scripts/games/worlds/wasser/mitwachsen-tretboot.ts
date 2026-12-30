@@ -55,6 +55,7 @@ import {
   type Gebiet,
 } from './mitwachsen-tretboot-gebiet';
 import { docked, ownOf, paddleOf, tretRidden, written, type Paddle } from './mitwachsen-tretboot-stand';
+import { closeRoses, seeStep } from './mitwachsen-tretboot-see';
 
 export { aboard, boatOf, docked, paddleOf, tretRidden, type Paddle, type Pose } from './mitwachsen-tretboot-stand';
 export {
@@ -128,8 +129,10 @@ function board(s: Heralded, world: World, g: Gebiet, p: Paddle, cmd: MoveCmd, ev
   };
   delete next.path;
   delete next.i;
+  delete next.near; // jede Stelle antwortet bei der ersten Ankunft dieser Fahrt (#336 R3b)
   if (!walked) delete next.want;
   seat(s, world, next);
+  s.perch = true; // Glitzi sitzt auf dem Kopf des Pelikans (#336 R3b)
   written(s, next, { tretbootOffen: true });
   events.push(ev(p.x, p.y, 0));
 }
@@ -147,6 +150,7 @@ function seat(s: Heralded, world: World, p: Paddle) {
 /** Aussteigen auf das Feld `to` (Land), das Boot gleitet danach leer zurück an den Steg */
 function alight(s: Heralded, g: Gebiet, p: Paddle, to: Point, dir: Dir, events: HeraldEvents) {
   [s.player.x, s.player.y] = to;
+  delete s.perch;
   s.player.dir = dir;
   const next: Paddle = { ...p };
   delete next.rider;
@@ -266,7 +270,11 @@ export function tretStep(s: Heralded, world: World, kind: 'move' | 'action' | 't
   if (kind !== 'tick') return;
   const g = tretGebiet(world);
   if (!g) return;
+  closeRoses(s); // am Abend gehen die Seerosen wieder zu (#336 R3b)
   const had = paddleOf(s);
+  if (had?.rider && !s.sleeping)
+    s.perch = true; // Glitzi sitzt im Boot (#336 R3b); nach dem Laden nicht mehr
+  else delete s.perch;
   if (!had) {
     if ('tretboot' in ownOf(s.packs)) written(s, undefined); // aus einem früheren Laden: weg damit, es liegt am Steg
     return;
@@ -302,6 +310,7 @@ function steer(s: Heralded, world: World, g: Gebiet, p: Paddle, events: HeraldEv
   if (p.rock !== undefined && s.tick - p.rock > ROCK_GAP + ROCK_TICKS) delete p.rock;
   seat(s, world, p);
   swimPaddle(s, world, cellAt(p.x), cellAt(p.y), events); // Seekuh und Delfin trifft man auch vom Boot
+  seeStep(s, world, p); // Seerosen, Klippe, Seekühe und Delfine aus der Nähe (#336 R3b)
   written(s, p);
 }
 
@@ -358,7 +367,10 @@ function autopilot(s: Heralded, world: World, g: Gebiet, p: Paddle, events: Hera
     return arrived(s, g, p, events);
   }
   [p.path, p.i] = [path, i];
-  if (p.rider) seat(s, world, p);
+  if (p.rider) {
+    seat(s, world, p);
+    seeStep(s, world, p);
+  }
   written(s, p);
 }
 
@@ -370,6 +382,8 @@ function arrived(s: Heralded, g: Gebiet, p: Paddle, events: HeraldEvents) {
   delete next.stall;
   if (p.rider) {
     delete next.rider;
+    delete next.near;
+    delete s.perch;
     const spot = g.planks.find(([x, y]) => !s.animals.some((a) => !a.aloft && a.x === x && a.y === y)) ?? g.planks[0];
     if (spot) {
       [s.player.x, s.player.y] = spot;

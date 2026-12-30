@@ -34,6 +34,7 @@ export type Heralded = Guided & {
   dig?: Work;
   ride?: Ride; // die Fahrt, in der die Figur sitzt (Glitzi: im Flug zeigt ihn das Fahrzeug, nicht der Bote)
   deck?: { ride: string; z: number }; // die Figur steht oben auf der Krone (`State.deck`, #161 Aufgabe B3): Glitzi fliegt neben ihr
+  perch?: true; // die Figur sitzt ohne Fahrt in einem Körper mit Platz für Glitzi (`State.perch`, #336 R3b: das Tretboot): Glitzi sitzt darin
   age?: Age; // Spielstufe dieser Welt (`State.age`, nur lesen): Pünktchen wartet an der wachen Ofenklappe (#255 X4e)
 };
 

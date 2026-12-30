@@ -12,7 +12,10 @@
 // (W8) steht die Figur auf der Planke am Ende des langen Stegs und fährt mit dem Glasbodenboot (Fenster unter Wasser
 // offen) immer wieder ihre Runde (mit `STILL=1` nur im Stand neben dem wartenden Boot). Mit `SPOT=see` (W3) steht sie
 // im Stand an derselben Stelle über dem See, nachdem sie die Wasserwelt erkundet hat (sonst läge der See im Nebel, und
-// 2D zeichnete dort nichts): das Bild voll Wasser mit Glanz, Schaum und Schimmern. Muster: die Messung der Wüste
+// 2D zeichnete dort nichts): das Bild voll Wasser mit Glanz, Schaum und Schimmern. Mit `SPOT=tretboot` (#336 R3b) steht
+// sie auf dem Steg des Tretboots und steigt ein, lenkt es mit den Pfeilen im Westteil des Sees hin und her (Seerosen,
+// Seekühe; steigt sie am Ufer aus, gleich wieder vom Steg hinein), mit `STILL=1` nur im Stand auf dem Steg neben dem
+// Boot. Muster: die Messung der Wüste
 // (scripts/measure-sand.ts). Ausliefern, Seed 1 und die Messung im Stand kommen aus scripts/measure-still-kit.ts.
 import { chromium, type Page } from '@playwright/test';
 import { seedOne, serve, still } from './measure-still-kit.ts';
@@ -158,9 +161,58 @@ async function lakeSpot(page: Page) {
   await boatSpot(page, true);
 }
 
+/**
+ * `SPOT=tretboot` (#336 R3b): auf die Planke des Stegs gleich am Tretboot; ohne `STILL` hinein und mit den Pfeilen hin und
+ * her (je ein Druck alle 250 ms: sechsmal hoch, zweimal links, sechsmal runter, zweimal rechts); an Land ausgestiegen,
+ * gleich wieder vom Steg hinein
+ */
+async function pedalSpot(page: Page, calm = !!process.env.STILL) {
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node, quiet) => {
+    type Boat = { id: string; x: number; y: number };
+    const el = node as unknown as El & { rides: Boat[]; state: { packs: Record<string, unknown> } };
+    const boat = () => el.rides.find((r) => r.id === 'ride:tretboot');
+    const aboard = () => !!(el.state.packs.wasser as { tretboot?: { rider?: true } } | undefined)?.tretboot?.rider;
+    const onSteg = (): string | null => {
+      const b = boat();
+      if (!b) return null;
+      let best: [number, number] | null = null;
+      for (let x = Math.round(b.x) - 3; x <= Math.round(b.x) + 3; x++)
+        for (let y = Math.round(b.y) - 3; y <= Math.round(b.y) + 3; y++)
+          if (
+            el.world.cell(x, y).deco === 'planke' &&
+            (!best || Math.hypot(x - b.x, y - b.y) < Math.hypot(best[0] - b.x, best[1] - b.y))
+          )
+            best = [x, y];
+      if (!best) return null;
+      const dir =
+        Math.abs(b.x - best[0]) > Math.abs(b.y - best[1]) ? (b.x > best[0] ? 'e' : 'w') : b.y > best[1] ? 's' : 'n';
+      el.state = {
+        ...el.state,
+        animals: el.state.animals.filter((t) => Math.hypot(t.x - best[0], t.y - best[1]) > 14),
+        player: { x: best[0], y: best[1], dir },
+      };
+      el.lift();
+      return dir;
+    };
+    onSteg();
+    if (quiet) return;
+    const cycle = ['n', 'n', 'n', 'n', 'n', 'n', 'w', 'w', 's', 's', 's', 's', 's', 's', 'e', 'e'];
+    let i = 0;
+    setInterval(() => {
+      if (aboard()) return el.apply({ type: 'move', dir: cycle[i++ % cycle.length]!, fresh: true });
+      const p = (el.state.packs.wasser as { tretboot?: { mode?: string } } | undefined)?.tretboot;
+      if (p && p.mode !== 'dock') return; // das leere Boot gleitet noch zurück
+      const dir = onSteg();
+      if (dir) setTimeout(() => el.apply({ type: 'move', dir, fresh: true }), 100);
+    }, 250);
+  }, calm);
+  await page.waitForTimeout(2500);
+}
+
 /** Ein Lauf im Stand am Bett der Lichtung, mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
-  const fahrt = SPOT === 'rutsche' || SPOT === 'boot' || SPOT === 'see';
+  const fahrt = SPOT === 'rutsche' || SPOT === 'boot' || SPOT === 'see' || SPOT === 'tretboot';
   await page.goto(`${BASE}/?entwickler=wasser${fahrt ? ',fahrt' : ''}${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
@@ -189,6 +241,7 @@ async function run(page: Page, probe: string) {
   if (SPOT === 'rutsche') await slideSpot(page);
   if (SPOT === 'see') await lakeSpot(page);
   if (SPOT === 'boot') await boatSpot(page);
+  if (SPOT === 'tretboot') await pedalSpot(page);
   return still(page, STILL_MS);
 }
 
