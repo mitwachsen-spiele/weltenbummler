@@ -108,6 +108,7 @@ export type State = Omit<Progress, 'position'> & {
   held?: readonly [number, number]; // gespeicherte Position, solange ein Welt-Paket fehlt: bleibt im Spielstand (Abschnitt „Welt-Pakete“)
   ride?: Ride; // laufende Fahrt mit einem Fahrzeug (nicht gespeichert; Regeln aus dem Welt-Paket, `WorldRules.ride`)
   empty?: Ride; // eine Rundfahrt fährt leer ihre Runde zu Ende, nachdem die Figur per Antippen ausstieg (#168 Aufgabe C5; nicht gespeichert)
+  perch?: true; // sitzt ohne Fahrt in einem Körper mit Platz für Glitzi (das Tretboot der Wasserwelt, #336 R3b; das Paket setzt es je Takt, Glitzi sitzt darin, `aboard`; nicht gespeichert)
   deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (der Seilzug auf die Krone des Riesenbaums, #161 Aufgabe B3; Schritte regelt die Fahr-Engine; nicht gespeichert)
   rideDue: number; // Takt, ab dem das Fahrzeug erscheint, danach: herbeigetrabt bzw. angestoßen (-1: nie; nicht gespeichert)
   nudged?: { id: RideId; at: number }; // zuletzt angestoßenes Fahrzeug, das nicht von selbst erscheint (Zug), und wann (nicht gespeichert)

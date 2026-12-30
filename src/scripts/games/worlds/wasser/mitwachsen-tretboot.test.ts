@@ -3,7 +3,7 @@
 // hinein, Antippen; Tiere warten auf dem Steg), Lenken mit den Pfeilen (halten fährt, loslassen läuft sanft aus, der Bug
 // dreht weich, Tempo wie Glasbodenboot und Zug), Anstoßen (nur sacht schaukeln, kein Ton), Aussteigen (Antippen: allein
 // zum Steg; gegen Strand oder Wiese: dort aus, das Boot gleitet leer zurück; Bettzeit: von selbst zum Steg; nie ins
-// Wasser), Bild für Bild (kein Ruck, der Bug dreht nie zu schnell), Bild (Platzhalter, Gold bis zur ersten Fahrt, Bojen)
+// Wasser), Bild für Bild (kein Ruck, der Bug dreht nie zu schnell), Bild (Pelikan-Boot, Gold bis zur ersten Fahrt, Bojen)
 // und Glitzi führt hin. Bis W12 nur mit Schalter (`tryLive('wasser')`).
 // Ganze Welten: Seeds 1–20 im tiefen Lauf (alle vier Lagen des Tors), sonst 1, 2, 3, 16; dazu 209 (neben dem Gang).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import {
   TRET_COLORS,
   TRET_DRAFT,
   buoyParts,
+  tretFigure,
   tretParts,
 } from '../../../../data/games/worlds/wasser/mitwachsen-tretboot-model';
 import { bendFor } from '../../../../lib/games/bend';
@@ -47,7 +48,7 @@ import {
   wrap,
   type Paddle,
 } from './mitwachsen-tretboot';
-import { TRET_ID, shownPose, tretBodies } from './mitwachsen-tretboot-look';
+import { PLITSCH, TRET_ID, shownPose, tretBodies } from './mitwachsen-tretboot-look';
 import { ARCH_DECK, ARCH_RISER } from './mitwachsen-wasser-look';
 import { pack } from '.';
 
@@ -142,7 +143,7 @@ function planDir(w: World, d: 'N' | 'E' | 'S' | 'W'): Dir {
   return DIR_LIST.find((x) => DIRS[x][0] === Math.sign(dx) && DIRS[x][1] === Math.sign(dy))!;
 }
 /** Nur die Teile der sitzenden Figur im Modell des Boots */
-const figureOnly = () => tretParts({ rider: true }).slice(tretParts({}).length);
+const figureOnly = tretFigure;
 /** Abstände der vier Ecken eines Teils von der Mitte des Boots (waagrecht) */
 const corners = (q: ReturnType<typeof tretParts>[number]) =>
   [q[0], q[0] + q[3]].flatMap((f) => [q[1], q[1] + q[4]].map((r) => Math.hypot(f, r)));
@@ -447,8 +448,9 @@ describe('Tretboot: Lenken', () => {
       expect(fits(g, paddleOf(s)!.x, paddleOf(s)!.y)).toBe(true);
     }
     expect(rocked + (aboard(s) ? 0 : 1)).toBeGreaterThan(0);
-    // kein Ton: Ein- und Aussteigen und Anstoßen sind still
-    for (const e of events.filter((x) => x.type === 'wasserort')) expect(view.score?.(e) ?? []).toEqual([]);
+    // kein Ton beim Anstoßen; seit R3b nur ein weiches „Plitsch“ beim Ein- und Aussteigen
+    for (const e of events.filter((x) => x.type === 'wasserort'))
+      expect(view.score?.(e) ?? []).toEqual(e.type === 'wasserort' && (e.n === 0 || e.n === 1) ? PLITSCH : []);
   });
 });
 
@@ -654,7 +656,7 @@ describe('Tretboot: Bild für Bild', () => {
 // ── Bild ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('Tretboot: Bild', () => {
-  it('Platzhalter in Meertürkis und Creme, kein Rot, kein Aktionsgold; goldene Leiste nur bis zur ersten Fahrt; Kind sitzt darin', () => {
+  it('in Meertürkis und Creme, kein Rot, kein Aktionsgold; goldene Leiste nur bis zur ersten Fahrt; Kind sitzt darin', () => {
     const colors = JSON.stringify(TRET_COLORS).match(/#[0-9a-f]{6}/gi) ?? [];
     expect(colors.filter(red)).toEqual([]);
     expect(colors.map((c) => c.toLowerCase())).not.toContain(ACTION_GOLD.toLowerCase());

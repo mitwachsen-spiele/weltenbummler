@@ -65,16 +65,31 @@ export function swimmersIn(world: World): readonly Swimmer[] {
 
 /** So lange (Takte zu 0,1 s) grüßt ein Schwimmer beim Treffen (der Delfin springt, die Seekuh hebt den Kopf) */
 export const GREET_TICKS = 20;
-/** Wer zuletzt gegrüßt hat und zu welchem Takt (nur Bild, nicht gespeichert) */
-let greeted: { species: WasserSwimmer; n: number; tick: number } | undefined;
+/**
+ * Wer zuletzt gegrüßt hat und zu welchem Takt, je Schwimmer der letzte Gruß (nur Bild, nicht gespeichert; seit #336 R3b
+ * mehrere zugleich: Das Tretboot kommt an zwei Seekühen auf einmal vorbei)
+ */
+let greeted: { species: WasserSwimmer; n: number; tick: number }[] = [];
 /** Vergessen, wer gegrüßt hat (für Tests) */
 export const forgetGreet = () => {
-  greeted = undefined;
+  greeted = [];
 };
+/** Ein Schwimmer grüßt zum Takt `tick` (ersetzt seinen letzten Gruß) */
+function greet(species: WasserSwimmer, n: number, tick: number) {
+  greeted = [...greeted.filter((g) => g.species !== species || g.n !== n), { species, n, tick }];
+}
+/**
+ * Ein Schwimmer grüßt ohne Treffen (#336 R3b: das Tretboot kommt nah an eine Seekuh, sie hebt den Kopf; an einen Delfin
+ * hinter den Bojen, er springt), nur Bild
+ */
+export function greetSwimmer(sw: Pick<Swimmer, 'species' | 'n'>, tick: number) {
+  greet(sw.species, sw.n, tick);
+}
 /** Wie weit (0 … 1) der Gruß dieses Schwimmers zum Takt `tick` (plus `frac`) ist; null: gerade keiner */
 export function greetOf(sw: Pick<Swimmer, 'species' | 'n'>, tick: number, frac = 0): number | null {
-  if (!greeted || greeted.species !== sw.species || greeted.n !== sw.n || tick < greeted.tick) return null;
-  const p = (tick - greeted.tick + frac) / GREET_TICKS;
+  const g = greeted.find((e) => e.species === sw.species && e.n === sw.n);
+  if (!g || tick < g.tick) return null;
+  const p = (tick - g.tick + frac) / GREET_TICKS;
   return p >= 0 && p < 1 ? p : null;
 }
 
@@ -96,7 +111,7 @@ function meetNear(s: { tick: number; met: string[] }, world: World, x: number, y
       .sort((a, b) => a.d - b.d)[0]?.w;
     if (!near) continue;
     s.met = [...s.met, who].sort();
-    greeted = { species, n: near.n, tick: s.tick };
+    greet(species, near.n, s.tick);
     push({ type: 'wesen', x: near.x, y: near.y, who });
   }
 }

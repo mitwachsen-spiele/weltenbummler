@@ -24,7 +24,8 @@
 // W11 (Öffnen): Muschel, Otter, Wellensteine und das Kind darauf (`bodies`), ihre Töne (`heraldFx`), das Muscheltor im
 // Ritual (`ajar`) und „Noch nicht“ an der Torplatte (`lacks`, mitwachsen-otter-look.ts).
 // #336 R3a (Tretboot): das Boot und die Bojen (`bodies`, gleich in 2D und 3D, mitwachsen-tretboot-look.ts); der Bogen
-// der Brücke über dem Wasser bei den Planken (mitwachsen-wasser-look.ts). Kein Ton.
+// der Brücke über dem Wasser bei den Planken (mitwachsen-wasser-look.ts). Seit R3b der Pelikankopf, Glitzi darauf, die
+// Seerosen und die Klippe (mitwachsen-tretboot-see-look.ts) und ein weiches „Plitsch“ beim Ein- und Aussteigen (`score`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -43,7 +44,7 @@ import { ORTE_DECOS, orteDeco } from './mitwachsen-wasser-orte-look';
 import { orteBodies, orteScore } from './mitwachsen-wasser-orte-bild';
 import { lacks, otterBodies, otterFx } from './mitwachsen-otter-look';
 import { wasserAjar } from './mitwachsen-wasser-ritual';
-import { tretBodies } from './mitwachsen-tretboot-look';
+import { tretBodies, tretScore } from './mitwachsen-tretboot-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -79,12 +80,13 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...muschelbootBodies(state, world, at), // das Muschelboot, das Pendel zur Lichtung (W10b)
     ...orteBodies(state, world, at), // Leuchtturm, Wasserfall, Schilf, Fische, Flaschenpost (W6)
     ...otterBodies(state, world, at), // Muschel, Otter, Wellensteine und das Kind darauf (Öffnung, W11)
-    ...tretBodies(state, world, at), // das Tretboot und seine Bojen (#336 R3a)
+    ...tretBodies(state, world, at), // das Tretboot, seine Bojen (#336 R3a), Seerosen und Klippe (R3b)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste
-  // Treffen; ein Ort antwortet (W6): nur der Wasserfall rauscht leise
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (orteScore(e) ?? wesenScore(e))),
+  // Treffen; ein Ort antwortet (W6): nur der Wasserfall rauscht leise; das Tretboot (#336 R3b): „Plitsch“ beim Ein- und
+  // Aussteigen
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (tretScore(e) ?? orteScore(e) ?? wesenScore(e))),
   // der Platsch am Ende der Rutschfahrt (W7); das Glasbodenboot (W8): Tuten, Glocke am Halt, an dem das Kind wartet;
   // das Muschelboot (W10b): Plätschern beim Anfahren, ein Ton beim Ankommen
   rideFx: (e, state) => muschelFx(e) ?? bootFx(e, state) ?? muschelbootFx(e),

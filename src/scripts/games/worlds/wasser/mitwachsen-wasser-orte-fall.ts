@@ -153,7 +153,7 @@ export const FISH_UP = 1.2;
 const FISH_ROWS = [0.1, 0.6, 1.0, 0.3, 0.8] as const;
 
 /** Ein kleiner Fisch: silbriger Leib, dunklere Schwanzflosse, ein Auge an jeder Seite */
-const fishParts = (): Part[] => [
+export const fishParts = (): Part[] => [
   [-0.2, -0.08, -0.08, 0.4, 0.16, 0.16, ...C.fisch],
   [-0.34, -0.11, -0.05, 0.14, 0.22, 0.1, ...C.fischFlosse],
   cube(0.02, -0.03, 0.08, 0.12, 0.06, 0.04, C.fischFlosse[0]), // Rückenflosse

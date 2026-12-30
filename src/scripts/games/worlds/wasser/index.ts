@@ -30,7 +30,9 @@
 // Bett (`torSight`), am nächsten Spieltag wachen die Otter auf (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`).
 // #336 R3a (Tretboot „Plitsch“): die erste Ausnahme von „gelenkt wird nie“, das Kind lenkt es selbst auf dem Westteil des
 // Sees (`rules.herald`, mitwachsen-tretboot.ts; Bild mitwachsen-tretboot-look.ts); Glitzi führt hin bis zur ersten
-// Fahrt (`TRET_SIGHT`).
+// Fahrt (`TRET_SIGHT`). Seit R3b mit Pelikankopf, Glitzi auf dem Kopf, Seerosenfeld, Klippe, Seekühen und Delfinen aus
+// der Nähe (mitwachsen-tretboot-see.ts); die Seerosen schließen am Abend und sind am Morgen eines neuen Spieltags
+// wieder Knospen (`dawn`).
 // Hinter dem Schalter
 // `WASSER_LIVE` (src/data/games/mitwachsen-live.ts), seit W12 an: Das Spiel holt dieses Paket, sobald die Otter kommen
 // können (`wasserWanted`) oder das Muscheltor eine Rolle spielt; bis W11 holte es nur der Entwickler-Schalter
@@ -65,6 +67,7 @@ import { dawnWasser } from '../../mitwachsen-otter-save';
 import { OTTER_FINE, OTTER_UP } from '../../../../data/games/worlds/wasser/mitwachsen-otter-model';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wasser-orte';
 import { TRET_SIGHT, tretMeet, tretStep } from './mitwachsen-tretboot';
+import { dawnRoses } from './mitwachsen-tretboot-see';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wasser',
@@ -106,7 +109,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  dawn: dawnWasser, // am nächsten echten Spieltag wachen die Otter im Muschelboot auf (W11)
+  // am nächsten echten Spieltag wachen die Otter im Muschelboot auf (W11), die Seerosen sind wieder Knospen (#336 R3b)
+  dawn: (packs) => dawnRoses(dawnWasser(packs)),
   models: { ...WASSER_FINE_MODELS, otter: OTTER_FINE }, // die acht Arten fein (W5), die Otter (W11)
   outlines: { ...WASSER_MODELS, otter: OTTER_UP }, // Grundform: Umriss von „Noch nicht“ und der Leiste
 };
