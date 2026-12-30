@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { animalId } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
-import { TRET_DRAFT, TRET_SPARE } from '../../data/games/worlds/wasser/mitwachsen-tretboot-model';
+import { TRET_DRAFT, TRET_DUCK_STEPS, TRET_SPARE } from '../../data/games/worlds/wasser/mitwachsen-tretboot-model';
 import { WASSER } from '../../data/games/worlds/wasser/mitwachsen-wasser';
 import { dracheFly } from '../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { ownSeat, withPillion, type RideAt } from './mitwachsen-ride-view';
@@ -98,11 +98,13 @@ describe('Tretboot: Glitzi sitzt auf dem Kopf des Pelikans (#336 R3b)', () => {
     expect(Math.max(-box.f[0]!, box.f[1]!)).toBeLessThanOrEqual(0.72);
     expect(Math.max(-box.r[0]!, box.r[1]!)).toBeLessThanOrEqual(0.31);
     expect(box.h).toBeLessThanOrEqual(0.91);
-    const g = TRET_SPARE.duck;
+    const g = TRET_SPARE[TRET_DUCK_STEPS]!;
     const above = WASSER.floor + 0.08 - (WATER_TOP - TRET_DRAFT);
     expect(g.z + box.h * g.scale).toBeGreaterThan(above); // er ragt über die Stufe hinaus …
-    // … liegt dort aber (quer gedreht) nah genug an der Mitte, wie das Boot auch gedreht ist
-    expect(Math.hypot(g.f + box.r[1]! * g.scale, box.f[0]! * g.scale)).toBeLessThanOrEqual(HALF - ARCH_RISER);
+    // … liegt dort aber (längs, nach vorn) nah genug an der Mitte, wie das Boot auch gedreht ist
+    expect(g.turn).toBe(0);
+    const [front, side] = [Math.max(-box.f[0]!, box.f[1]!), Math.max(-box.r[0]!, box.r[1]!)];
+    expect(Math.hypot(g.f + front * g.scale, side * g.scale)).toBeLessThanOrEqual(HALF - ARCH_RISER);
     expect(g.z + box.h * g.scale + 0.043).toBeLessThanOrEqual(
       WASSER.floor + 1 - ARCH_DECK - (WATER_TOP - TRET_DRAFT) - 0.05,
     );

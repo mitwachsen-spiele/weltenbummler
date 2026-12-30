@@ -4,7 +4,8 @@
 // - Seerosenfeld im Westteil des Sees (`WASSER.tretboot.seerosen`, feste Stellen, gleich in jeder Welt, alle im Gebiet
 //   des Boots): Fährt das Boot hindurch (Mitte höchstens `ROSE_REACH` von einer Knospe), geht die Blüte auf und bleibt
 //   offen bis zum Abend (`late`, Schlafen; dazu am Morgen eines neuen Spieltags, `dawnRoses`). Gespeichert in
-//   `packs.wasser.seerosen` (je Seerose der Takt, an dem sie aufging; nach dem Laden gilt sie einfach als offen).
+//   `packs.wasser.seerosen` (je Seerose der Takt, an dem sie aufging; fertig aufgegangen oder aus einem früheren Laden:
+//   `OPENED`, damit das Aufgehen nie von selbst wieder spielt).
 // - Die Klippe im Norden: Kommt das Boot ganz nah an den Fels (Mitte höchstens `CLIFF_NEAR` von einem Feld des Gebiets an
 //   der Klippe), tropft es dort vom Fels, und ein paar Fische springen am Bug. Einmal je Ankunft: erst wenn das Boot
 //   wieder weiter als `CLIFF_LEAVE` weg war, wieder (im Stand des Boots `klippe`: Takt, Lage, Kurs, wo es tropft).
@@ -87,9 +88,27 @@ function withBloom(s: Heralded, open: ReadonlyMap<number, number>) {
   s.packs = { ...s.packs, wasser: rest };
 }
 
-/** Am Abend und im Schlaf gehen die Seerosen wieder zu (in jedem Takt geprüft, auch ohne Boot) */
+/** Takt einer Seerose, die fertig offen ist: Ihr Aufgehen spielt nie wieder (auch nicht nach dem Laden) */
+export const OPENED = -1;
+/** Wie weit (0 … 1) eine Seerose offen ist, die zum Takt `at` aufging (fertig, `OPENED`, oder nach dem Laden: ganz) */
+export const OPEN_TICKS = 6;
+export const openness = (at: number | undefined, tick: number, frac = 0): number =>
+  at === undefined ? 0 : at < 0 || at > tick ? 1 : Math.min(1, (tick - at + frac) / OPEN_TICKS);
+
+/**
+ * In jedem Takt, auch ohne Boot: Am Abend und im Schlaf gehen die Seerosen wieder zu. Sonst wird jede Seerose, die fertig
+ * aufgegangen ist oder aus einem früheren Laden stammt (Takt nach dem jetzigen; `tick` beginnt nach dem Laden bei 0),
+ * auf `OPENED` gesetzt, damit sie nie von selbst zugeht und wieder aufgeht
+ */
 export function closeRoses(s: Heralded) {
-  if ((s.late || s.sleeping) && 'seerosen' in ownOf(s.packs)) withBloom(s, new Map());
+  if (!('seerosen' in ownOf(s.packs))) return;
+  if (s.late || s.sleeping) return withBloom(s, new Map());
+  const open = bloomOf(s.packs);
+  const done = [...open].filter(([, at]) => at !== OPENED && (at > s.tick || s.tick - at >= OPEN_TICKS));
+  if (!done.length) return;
+  const next = new Map(open);
+  for (const [i] of done) next.set(i, OPENED);
+  withBloom(s, next);
 }
 
 /** Morgen eines neuen Spieltags (Haken `dawn` des Pakets): Die Seerosen sind wieder Knospen */
@@ -180,8 +199,3 @@ function bloom(s: Heralded, world: World, p: Paddle) {
   for (const r of more) next.set(r.i, s.tick);
   withBloom(s, next);
 }
-
-/** Wie weit (0 … 1) eine Seerose offen ist, die zum Takt `at` aufging (nach dem Laden: ganz) */
-export const OPEN_TICKS = 6;
-export const openness = (at: number | undefined, tick: number, frac = 0): number =>
-  at === undefined ? 0 : at > tick ? 1 : Math.min(1, (tick - at + frac) / OPEN_TICKS);

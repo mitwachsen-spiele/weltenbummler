@@ -14,12 +14,13 @@ import {
   SEEROSE_COLORS,
   TRET_COLORS,
   TRET_DRAFT,
-  TRET_SPARE,
+  TRET_DUCK_STEPS,
   leafParts,
   seeroseParts,
   tretFigure,
   tretHead,
   tretParts,
+  tretSpare,
   type TretPose,
 } from '../../../../data/games/worlds/wasser/mitwachsen-tretboot-model';
 import type { Part } from '../../../../lib/games/front';
@@ -29,12 +30,15 @@ import { initialState, step, type Cmd, type GameEvent, type State } from '../../
 import { WATER_TOP, type World } from '../../mitwachsen-world';
 import { FAHRT_PACK, WASSER_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { HALF, aboard, fits, paddleOf, tretGebiet, underBoat, type Paddle } from './mitwachsen-tretboot';
-import { DUCK, HALF_DUCK, PLITSCH, TRET_ID, poseAt, tretBodies, tretScore } from './mitwachsen-tretboot-look';
+import { V_MAX } from './mitwachsen-tretboot-gebiet';
+import { DUCK, PLITSCH, TRET_ID, UPRIGHT, poseAt, tretBodies, tretScore } from './mitwachsen-tretboot-look';
 import {
   CLIFF_LEAVE,
   CLIFF_NEAR,
   COW_NEAR,
   DOLPHIN_NEAR,
+  OPENED,
+  OPEN_TICKS,
   ROSE_REACH,
   bloomOf,
   cliffOf,
@@ -52,6 +56,8 @@ const view = pack.view!;
 beforeAll(() => tryLive('wasser'));
 afterAll(() => tryLive('wasser', false));
 
+/** Alle Stufen des Pelikans, von aufrecht (0) bis geduckt */
+const POSES: readonly TretPose[] = Array.from({ length: TRET_DUCK_STEPS + 1 }, (_, i) => i);
 const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), [1, 2, 3, 16]), 209])];
 const RULES = [pack, FAHRT_PACK];
 const TICK: Cmd = { type: 'tick' };
@@ -120,16 +126,32 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
     const lower = colors.map((c) => c.toLowerCase());
     for (const gold of [ACTION_GOLD, GOLD.side, GOLD.top]) expect(lower).not.toContain(gold.toLowerCase());
     const used = (parts: readonly Part[]) => new Set(parts.map((p) => p[6]));
-    for (const pose of ['up', 'half', 'duck'] as const) {
+    for (const pose of POSES) {
       const head = used(tretHead(pose));
       expect(head.has(TRET_COLORS.white[0])).toBe(true); // weißer Kopf
       expect(head.has(TRET_COLORS.pouch[0])).toBe(true); // Tasche in Pfirsich
-      expect(head.has(TRET_COLORS.eye)).toBe(true); // Augen
-      expect(
-        tretHead(pose)
-          .filter((p) => p[6] === TRET_COLORS.eye)
-          .map((p) => p[8]),
-      ).toEqual(['l', 'r']);
+      // Augen: zwei, an beiden Seiten, oben (von oben zu sehen) und ein wenig vorstehend (auch von hinten am Rand)
+      const eyes = tretHead(pose).filter((p) => p[6] === TRET_COLORS.eye);
+      expect(eyes).toHaveLength(2);
+      const skullW = Math.max(
+        ...tretHead(pose)
+          .filter((p) => p[6] === TRET_COLORS.white[0])
+          .map((p) => p[4]),
+      );
+      for (const e of eyes) {
+        expect(e[7]).toBe(TRET_COLORS.eye);
+        expect(Math.max(-e[1], e[1] + e[4])).toBeGreaterThan(skullW / 2);
+      }
+      // von oben: Augen und Bäckchen oben auf dem Kopf, die Tasche schaut neben dem Schnabel heraus
+      const tops = tretHead(pose).map((p) => p[7]);
+      expect(tops.filter((c) => c === TRET_COLORS.cheek)).toHaveLength(2);
+      const width = (c: string) =>
+        Math.max(
+          ...tretHead(pose)
+            .filter((p) => p[6] === c)
+            .map((p) => p[4]),
+        );
+      expect(width(TRET_COLORS.pouch[0])).toBeGreaterThan(width(TRET_COLORS.beak[0]));
     }
     const boat = used(tretParts({}));
     expect(boat.has(TRET_COLORS.wing[0])).toBe(true);
@@ -141,18 +163,31 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
     expect(tretParts({ wheel: 1 }).length).toBe(tretParts({ wheel: 0 }).length);
   });
 
-  it('der Kopf schaut vorn heraus (Bug), das Rad liegt hinten; Glitzi sitzt oben auf dem Kopf, quer, nie im Kind', () => {
+  it('der Kopf schaut vorn heraus (Bug), das Rad liegt hinten; Glitzi sitzt hinten auf dem Kopf, längs, nie im Kind, Gesicht und Schnabel frei', () => {
     const figure = tretFigure();
-    for (const pose of ['up', 'half', 'duck'] as const) {
+    for (const pose of POSES) {
       const head = tretHead(pose);
       expect(Math.max(...head.map((p) => p[0] + p[3]))).toBeGreaterThan(0.46); // der Schnabel über dem Bug
-      const top = Math.max(...head.map((p) => p[2] + p[5]));
-      const spare = TRET_SPARE[pose];
-      expect(spare.z).toBeCloseTo(top, 5); // auf dem Kopf
-      expect(spare.turn).toBe(1);
-      // quer gedreht ist Glitzi (Länge 1,44, Breite 0,62, Höhe 0,91 im eigenen Maß): vorn ±0,31, quer ±0,72
+      const spare = tretSpare(pose);
+      // hinten auf dem Kopf: auf dem höchsten Teil unter ihm
+      const under = head.filter((p) => p[0] <= spare.f && p[0] + p[3] >= spare.f && p[1] <= 0 && p[1] + p[4] >= 0);
+      expect(spare.z).toBeCloseTo(Math.max(...under.map((p) => p[2] + p[5])), 5);
+      // längs sitzt Glitzi (Länge 1,44, Breite 0,62, Höhe 0,91 im eigenen Maß): vorn ±0,72, quer ±0,31
+      expect(spare.turn).toBe(0);
       const k = spare.scale;
-      const box = [spare.f - 0.31 * k, spare.f + 0.31 * k, -0.72 * k, 0.72 * k, spare.z, spare.z + 0.91 * k];
+      const box = [spare.f - 0.72 * k, spare.f + 0.72 * k, -0.31 * k, 0.31 * k, spare.z, spare.z + 0.91 * k];
+      // neben und vor ihm frei: Augen und Bäckchen oben liegen nicht unter ihm, der Schnabel beginnt vor ihm
+      const face = head.filter((p) => p[7] === TRET_COLORS.eye || p[7] === TRET_COLORS.cheek);
+      expect(face).toHaveLength(4);
+      for (const p of face) expect(p[1] >= box[3]! || p[1] + p[4] <= box[2]!, `Stufe ${pose}`).toBe(true);
+      const beak = head.filter((p) => p[6] === TRET_COLORS.beak[0]);
+      expect(Math.min(...beak.map((p) => p[0]))).toBeGreaterThanOrEqual(box[1]! - 0.01);
+      // der Kopf ist viel breiter als Glitzi, samt Schnabel viel länger
+      const skull = head.find(
+        (p) => p[4] === Math.max(...head.filter((q) => q[6] === TRET_COLORS.white[0]).map((q) => q[4])),
+      )!;
+      expect(skull[4]).toBeGreaterThan(2.5 * (box[3]! - box[2]!));
+      expect(Math.max(...head.map((p) => p[0] + p[3])) - skull[0]).toBeGreaterThan(2 * (box[1]! - box[0]!));
       const hit = figure.filter(
         (q) =>
           q[0] < box[1]! &&
@@ -162,7 +197,7 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
           q[2] < box[5]! &&
           q[2] + q[5] > box[4]!,
       );
-      expect(hit, pose).toEqual([]);
+      expect(hit, `Stufe ${pose}`).toEqual([]);
     }
     // der Pelikan steckt in keiner Haltung im Kind
     const overlap = (a: Part, b: Part) =>
@@ -172,22 +207,22 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
       b[1] < a[1] + a[4] &&
       a[2] < b[2] + b[5] &&
       b[2] < a[2] + a[5];
-    for (const pose of ['up', 'half', 'duck'] as const)
+    for (const pose of POSES)
       expect(
         tretHead(pose).filter((h) => figure.some((q) => overlap(h, q))),
-        pose,
+        `Stufe ${pose}`,
       ).toEqual([]);
     expect(Math.min(...tretParts({}).map((p) => p[0]))).toBeLessThan(-0.46); // das Rad hinten
   });
 
   it('unter dem Bogen geduckt: Kopf und Schnabel streifen nie die Stufen an seinen Enden und bleiben unter der Platte', () => {
     const above = WASSER.floor + 0.08 - (WATER_TOP - TRET_DRAFT); // ab hier (über dem Kiel) steht die Stufe
-    const head = tretHead('duck');
+    const head = tretHead(TRET_DUCK_STEPS);
     const high = head.filter((q) => q[2] + q[5] > above);
     expect(Math.max(0, ...high.flatMap(corners))).toBeLessThanOrEqual(HALF - ARCH_RISER);
-    // Glitzi geduckt (quer): Länge 0,62, Breite 1,4 und Höhe 0,91 im eigenen Maß
-    const g = TRET_SPARE.duck;
-    const [hf, hr] = [0.31 * g.scale, 0.72 * g.scale];
+    // Glitzi geduckt (längs): Länge 1,44, Breite 0,62 und Höhe 0,91 im eigenen Maß
+    const g = tretSpare(TRET_DUCK_STEPS);
+    const [hf, hr] = [0.72 * g.scale, 0.31 * g.scale];
     expect(Math.hypot(g.f + hf, hr)).toBeLessThanOrEqual(HALF - ARCH_RISER);
     const underside = WASSER.floor + 1 - ARCH_DECK - (WATER_TOP - TRET_DRAFT);
     const rock = 0.012 + 0.006 + 0.025; // Auf und Ab und Schaukeln (mitwachsen-tretboot-look.ts)
@@ -195,14 +230,53 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
     expect(Math.max(...head.map((q) => q[2] + q[5])) + rock).toBeLessThanOrEqual(underside - 0.05);
   });
 
-  it('aufrecht und halb reicht der Kopf samt Schnabel nie bis an den Bogen (er duckt sich vorher)', () => {
+  it('nicht ganz geduckt reicht der Kopf samt Schnabel und Glitzi nie bis an den Bogen (er duckt sich vorher)', () => {
     const reach = (pose: TretPose) => {
-      const g = TRET_SPARE[pose];
-      return Math.max(...tretHead(pose).flatMap(corners), Math.hypot(g.f + 0.31 * g.scale, 0.72 * g.scale));
+      const g = tretSpare(pose);
+      return Math.max(...tretHead(pose).flatMap(corners), Math.hypot(g.f + 0.72 * g.scale, 0.31 * g.scale));
     };
-    expect(reach('up')).toBeLessThan(HALF_DUCK);
-    expect(reach('half')).toBeLessThan(DUCK);
+    for (const pose of POSES.slice(0, -1)) expect(reach(pose), `Stufe ${pose}`).toBeLessThan(DUCK);
   });
+
+  it.each([1, 16])(
+    'Seed %i: zum Bogen hin duckt er sich Stufe um Stufe, je Bild höchstens eine Stufe, kein Sprung',
+    (seed) => {
+      const w = wasserWorld(seed);
+      const g = tretGebiet(w)!;
+      const arch = cellsOf(w).filter(([x, y]) => ((w.cell(x, y).note ?? 0) & ARCH) !== 0);
+      const step = V_MAX / 6; // so weit fährt das Boot höchstens in einem Bild (60 Bilder je Sekunde)
+      // die Stufen liegen weiter auseinander, als das Boot in einem Bild fährt
+      expect((UPRIGHT - DUCK) / TRET_DUCK_STEPS).toBeGreaterThan(step);
+      const top = (pose: TretPose) => Math.max(...tretHead(pose).map((p) => p[2] + p[5]));
+      let lines = 0;
+      for (const [ax, ay] of arch)
+        for (const [dx, dy] of [
+          [1, 0],
+          [0, 1],
+        ] as const) {
+          // eine gerade Fahrt quer durch den Bogen, Bild um Bild
+          const path = Array.from(
+            { length: Math.ceil(10 / step) + 1 },
+            (_, i) => [ax + dx * (i * step - 5), ay + dy * (i * step - 5)] as const,
+          );
+          const inside = path.map(([x, y]) => g.cells.has(key([Math.round(x), Math.round(y)])));
+          if (inside.filter(Boolean).length < path.length / 2) continue;
+          lines++;
+          const poses = path.map(([x, y]) => poseAt(w, g, x, y));
+          expect(poses).toContain(0);
+          expect(poses).toContain(TRET_DUCK_STEPS);
+          for (let i = 1; i < poses.length; i++) {
+            if (!inside[i - 1] || !inside[i]) continue; // nur Bild um Bild auf dem Wasser
+            const [a, b] = [poses[i - 1]!, poses[i]!];
+            expect(Math.abs(a - b), `Bild ${i}`).toBeLessThanOrEqual(1);
+            expect(Math.abs(top(a) - top(b)), `Bild ${i}`).toBeLessThanOrEqual(0.1);
+            expect(Math.abs(tretSpare(a).z - tretSpare(b).z), `Bild ${i}`).toBeLessThanOrEqual(0.1);
+            expect(Math.abs(tretSpare(a).f - tretSpare(b).f), `Bild ${i}`).toBeLessThanOrEqual(0.07);
+          }
+        }
+      expect(lines).toBeGreaterThan(0);
+    },
+  );
 
   it.each(SEEDS)(
     'Seed %i: unter dem Bogen ist der Pelikan geduckt, weit weg aufrecht; der Körper zeigt die Haltung',
@@ -211,21 +285,20 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
       const g = tretGebiet(w)!;
       const arch = cellsOf(w).filter(([x, y]) => ((w.cell(x, y).note ?? 0) & ARCH) !== 0);
       expect(arch).toHaveLength(4);
-      for (const [x, y] of arch) expect(poseAt(w, g, x, y)).toBe('duck');
+      for (const [x, y] of arch) expect(poseAt(w, g, x, y)).toBe(TRET_DUCK_STEPS);
       const far = fitting(w).filter(([x, y]) => arch.every(([ax, ay]) => Math.hypot(ax - x, ay - y) > 4));
       expect(far.length).toBeGreaterThan(100);
-      for (const [x, y] of far) expect(poseAt(w, g, x, y)).toBe('up');
+      for (const [x, y] of far) expect(poseAt(w, g, x, y)).toBe(0);
       const [ax, ay] = arch[0]!;
       const s = afloat(w, ax, ay);
       const boat = tretBodies(s, w, AT).find((b) => b.id === TRET_ID)!;
-      expect(boat.key).toContain('duck');
-      expect(boat.parts).toEqual(tretParts({ rider: true, pose: 'duck' }));
+      expect(boat.parts).toEqual(tretParts({ rider: true, pose: TRET_DUCK_STEPS }));
     },
   );
 
   it('das Schaufelrad dreht sich nur, solange das Boot fährt, und steht bei reduzierter Bewegung', () => {
     const w = wasserWorld(1);
-    const [x, y] = fitting(w).find(([cx, cy]) => poseAt(w, tretGebiet(w)!, cx, cy) === 'up')!;
+    const [x, y] = fitting(w).find(([cx, cy]) => poseAt(w, tretGebiet(w)!, cx, cy) === 0)!;
     const keys = (s: State, reduced = false) =>
       new Set(
         Array.from(
@@ -290,12 +363,13 @@ describe('Tretboot R3b: das Seerosenfeld', () => {
       w,
       Array.from({ length: 50 }, () => TICK),
     ).s;
-    expect(bloomOf(s.packs).has(rose.i)).toBe(true);
-    const opened = bloomOf(s.packs).get(rose.i)!;
+    expect(bloomOf(s.packs).get(rose.i)).toBe(OPENED); // fertig aufgegangen: spielt nie wieder
+    const opened = 400;
     expect(openness(opened, opened + 3)).toBeGreaterThan(0);
     expect(openness(opened, opened + 3)).toBeLessThan(1);
     expect(openness(opened, opened + 10)).toBe(1);
     expect(openness(opened + 100, opened)).toBe(1); // nach dem Laden: offen
+    expect(openness(OPENED, 0)).toBe(1);
     expect(openness(undefined, 5)).toBe(0);
     // im Bild: offen
     const body = roseBodies({ ...s, player: { ...s.player, x, y } }, w, { ...AT, now: 0 }).find(
@@ -316,6 +390,26 @@ describe('Tretboot R3b: das Seerosenfeld', () => {
     // am Abend geht keine mehr auf
     const evening = run({ ...afloat(w, x, y), late: true }, w, [TICK]).s;
     expect(bloomOf(evening.packs).size).toBe(0);
+  });
+
+  it('nach dem Laden (Takt beginnt bei 0) bleibt eine offene Seerose offen und geht nie von selbst wieder auf', () => {
+    const w = wasserWorld(1);
+    const rose = rosesIn(w).find((r) => !r.leaf)!;
+    // weit weg von jeder Seerose, das Boot am Steg: nur die gespeicherte Blüte von Takt 500
+    const s0 = afloat(w, rose.x, rose.y);
+    delete (s0.packs.wasser as { tretboot?: Paddle }).tretboot;
+    let s: State = {
+      ...s0,
+      tick: 0,
+      packs: { ...s0.packs, wasser: { ...(s0.packs.wasser as object), seerosen: [[rose.i, 500]] } },
+    };
+    for (let t = 0; t <= 510; t++) {
+      for (const frac of [0, 0.5, 0.99])
+        expect(openness(bloomOf(s.packs).get(rose.i), s.tick, frac), `Takt ${s.tick}`).toBe(1);
+      s = run(s, w, [TICK]).s;
+    }
+    expect(s.tick).toBeGreaterThan(500 + OPEN_TICKS);
+    expect(bloomOf(s.packs).get(rose.i)).toBe(OPENED);
   });
 
   it('im Bild: Knospe, halb offen, offen; Blätter ohne Blüte; flach, ohne Schatten; bei reduzierter Bewegung gleich offen', () => {
@@ -417,6 +511,30 @@ describe('Tretboot R3b: Klippe, Seekühe und Delfine aus der Nähe', () => {
     expect(a).toEqual(b);
     expect(a.filter(([id]) => String(id).startsWith('tretboot:fisch'))).toHaveLength(1);
   });
+
+  it.each(SEEDS)(
+    'Seed %i: an fast jeder Stelle der Klippe fallen Tropfen neben dem Boot ins Wasser, nie ins Boot',
+    (seed) => {
+      const w = wasserWorld(seed);
+      const g = tretGebiet(w)!;
+      const water = (x: number, y: number) => g.cells.has(key([Math.round(x), Math.round(y)]));
+      let dripping = 0;
+      for (const c of cliffOf(w, g)) {
+        const k = { at: 100, x: c.x, y: c.y, yaw: 0, rock: c.rock };
+        let drops = 0;
+        for (let ms = 0; ms <= CLIFF_MS; ms += 50)
+          for (const b of cliffBodies(k, 100 + Math.floor(ms / 100), { ...AT, frac: (ms % 100) / 100 }, water)) {
+            if (!/^tretboot:tropfen:/.test(b.id)) continue; // wo er fällt, dort macht er seinen Ring
+            drops++;
+            expect(water(b.x, b.y), `${c.x},${c.y}`).toBe(true);
+            expect(Math.hypot(b.x - c.x, b.y - c.y), `${c.x},${c.y}`).toBeGreaterThan(0.5);
+          }
+        if (drops) dripping++;
+      }
+      // fast überall (in einer engen Ecke ist neben dem Boot kein Wasser, dort springen nur die Fische)
+      expect(dripping).toBeGreaterThanOrEqual(0.85 * cliffOf(w, g).length);
+    },
+  );
 
   it.each(SEEDS)('Seed %i: jede Seekuh hebt den Kopf, wenn das Boot nah kommt, einmal je Ankunft; kein Ton', (seed) => {
     const w = wasserWorld(seed);

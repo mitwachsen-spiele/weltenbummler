@@ -4,7 +4,7 @@
 //   (halb offen, dann offen) und bleibt so bis zum Abend. Je Seerose ein fester Dreh (nach ihrer Nummer), keine Bewegung
 //   im Takt; ohne Schatten (flach auf dem Wasser, `shadowless`).
 // - An der Klippe, einmal je Ankunft: drei Tropfen fallen nacheinander vom Fels ins Wasser (unregelmäßig versetzt) und
-//   machen kleine Ringe; drei kleine Fische springen nacheinander in einem Bogen quer über den Bug und platschen mit
+//   neben dem Boot und machen kleine Ringe; drei kleine Fische springen nacheinander in einem Bogen quer über den Bug und platschen mit
 //   ein paar Tropfen zurück. Nach `CLIFF_MS` ist alles vorbei.
 // - Seekuh und Delfin grüßen über das Bild der Schwimmer (mitwachsen-wasser-schwimmer-look.ts, `greetOf`).
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“: Seerosen gleich in ihrer Stufe, an der Klippe ein stilles Bild
@@ -27,11 +27,14 @@ import { arc, cube, model, still } from './mitwachsen-wasser-orte-kit';
 export const ROSE_VIEW = 26;
 /** So lange (ms) dauert die Antwort der Klippe nach der Ankunft */
 export const CLIFF_MS = 3600;
-/** Die Tropfen: Beginn (ms nach der Ankunft), quer versetzt (Felder), Fallzeit (ms), Höhe über dem Wasser */
+/**
+ * Die Tropfen: Beginn (ms nach der Ankunft), quer zum Boot versetzt (Felder; neben dem Boot, Halbmesser 0,46, damit
+ * man sie sieht und nichts ins Boot fällt), Fallzeit (ms), Höhe über dem Wasser
+ */
 const DRIPS: readonly (readonly [start: number, side: number])[] = [
-  [150, -0.22],
-  [1250, 0.18],
-  [2300, -0.04],
+  [150, -0.72],
+  [1250, 0.66],
+  [2300, -0.8],
 ];
 const DRIP_MS = 520;
 const DRIP_TOP = 1.5;
@@ -91,9 +94,15 @@ function ring(id: string, x: number, y: number, q: number): RideBody[] {
 
 /**
  * An der Klippe, nach der Ankunft `k` (im Stand des Boots): Tropfen vom Fels und Fische am Bug, `CLIFF_MS` lang; danach
- * nichts. `tick` und `frac`: jetzt
+ * nichts. `tick` und `frac`: jetzt. `water`: ob an dieser Stelle Wasser ist (ein Tropfen fällt neben dem Boot auf der
+ * Seite, wo Wasser ist, sonst auf der anderen, sonst etwas näher am Boot; ist nirgends Wasser, fällt er nicht)
  */
-export function cliffBodies(k: Klippe | undefined, tick: number, at: RideAt): RideBody[] {
+export function cliffBodies(
+  k: Klippe | undefined,
+  tick: number,
+  at: RideAt,
+  water: (x: number, y: number) => boolean = () => true,
+): RideBody[] {
   if (!k || k.at > tick) return [];
   const ms = (tick - k.at + at.frac) * 100;
   if (ms < 0 || ms > CLIFF_MS) return [];
@@ -104,11 +113,13 @@ export function cliffBodies(k: Klippe | undefined, tick: number, at: RideAt): Ri
   const [dx, dy] = [k.x - rx, k.y - ry];
   const n = Math.hypot(dx, dy) || 1;
   const [ux, uy] = [dx / n, dy / n];
-  DRIPS.forEach(([start, side], i) => {
+  const spot = (side: number) => [rx + ux * 0.62 - uy * side, ry + uy * 0.62 + ux * side] as const;
+  DRIPS.forEach(([start, want], i) => {
     const q = calm ? 0.5 : (ms - start) / DRIP_MS;
     if (q < 0 || q > 1.6) return;
-    const x = rx + ux * 0.62 - uy * side;
-    const y = ry + uy * 0.62 + ux * side;
+    const side = [want, -want, 0.55 * Math.sign(want), -0.55 * Math.sign(want)].find((sd) => water(...spot(sd)));
+    if (side === undefined) return;
+    const [x, y] = spot(side);
     if (q <= 1)
       out.push({
         id: `tretboot:tropfen:${i}`,

@@ -938,11 +938,11 @@ Teil 2 des Tretboots nach der Hub-Seite „Rückmeldung 28.12.“, Punkt 4, Empf
 
 ### Gebaut
 
-- **Pelikan-Boot** (Modell `mitwachsen-tretboot-model.ts`): vorn ein freundlicher Pelikankopf auf langem Hals (weiß, Augen, rosa Bäckchen, Schnabel in Pfirsich mit Tasche), Flügel an den Seiten, hinten das Schaufelrad in Meertürkis, das sich beim Fahren dreht. Eigene Grafik, anders als Muschelboot und Glasbodenboot, in 2D und 3D dieselben Teile. Goldene Leiste nur bis zur ersten Fahrt.
-- **Unter dem Bogen duckt sich der Pelikan** (`poseAt` in `mitwachsen-tretboot-look.ts`: aufrecht, halb, geduckt), so streifen Kopf und Glitzi nichts.
-- **Glitzi sitzt auf dem Kopf**: neues Feld `State.perch` (nicht gespeichert), das Paket der Wasserwelt setzt es, solange das Kind im Boot sitzt; Glitzi sitzt dann mit (`perchIn` in `worlds/wolken/mitwachsen-drache.ts`), Platz im Körper über `RideBody.spare` (`TRET_SPARE`).
-- **Seerosenfeld** (`WASSER.tretboot.seerosen`, `worlds/wasser/mitwachsen-tretboot-see.ts`, Bild `mitwachsen-tretboot-see-look.ts`): zehn Knospen und acht Blätter im Westteil; hindurchfahren öffnet die Blüten, sie bleiben offen bis zum Abend (`packs.wasser.seerosen`), am Morgen wieder Knospen (`dawn` des Pakets).
-- **Klippe**: einmal je Ankunft tropft es vom Fels, und drei Fische springen vor dem Bug, still (`cliffOf`, `cliffBodies`; die Fische aus `fishParts` des Wasserfalls).
+- **Pelikan-Boot** (Modell `mitwachsen-tretboot-model.ts`): vorn ein freundlicher Pelikankopf auf langem Hals (weiß, breit und flach, Augen und Bäckchen auch oben, so liest man ihn aus der Kamera von oben; langer, breiter Schnabel, daneben die Tasche in Pfirsich), Flügel an den Seiten, hinten das Schaufelrad in Meertürkis, das sich beim Fahren dreht. Eigene Grafik, anders als Muschelboot und Glasbodenboot, in 2D und 3D dieselben Teile. Goldene Leiste nur bis zur ersten Fahrt.
+- **Unter dem Bogen duckt sich der Pelikan** (`poseAt` in `mitwachsen-tretboot-look.ts`), Stufe um Stufe nach dem Abstand zum Bogen (11 Stufen, je Bild höchstens eine, kein Sprung), so streifen Kopf und Glitzi nichts.
+- **Glitzi sitzt auf dem Kopf**: neues Feld `State.perch` (nicht gespeichert), das Paket der Wasserwelt setzt es, solange das Kind im Boot sitzt; Glitzi sitzt dann mit (`perchIn` in `worlds/wolken/mitwachsen-drache.ts`), Platz im Körper über `RideBody.spare` (`tretSpare`): klein und längs hinten auf dem Kopf, Augen, Bäckchen und Schnabel bleiben frei.
+- **Seerosenfeld** (`WASSER.tretboot.seerosen`, `worlds/wasser/mitwachsen-tretboot-see.ts`, Bild `mitwachsen-tretboot-see-look.ts`): zehn Knospen und acht Blätter im Westteil; hindurchfahren öffnet die Blüten, sie bleiben offen bis zum Abend (`packs.wasser.seerosen`), am Morgen wieder Knospen (`dawn` des Pakets). Fertig aufgegangene Blüten stehen als `OPENED` im Spielstand, so spielt ihr Aufgehen nach dem Laden nie wieder.
+- **Klippe**: einmal je Ankunft tropft es vom Fels neben dem Boot ins Wasser, und drei Fische springen vor dem Bug, still (`cliffOf`, `cliffBodies`; die Fische aus `fishParts` des Wasserfalls).
 - **Seekühe und Delfine aus der Nähe**: Die Seekuh hebt den Kopf, ein Delfin hinter den Bojen springt, je Tier einmal je Ankunft (`greetSwimmer` in `mitwachsen-wasser-schwimmer.ts`, jetzt mehrere Grüße zugleich).
 - **Ton**: nur ein weiches „Plitsch“ beim Ein- und Aussteigen (`PLITSCH`, `tretScore`), sonst still.
 - **Messung** `SPOT=tretboot` in `scripts/measure-wasser.ts`: auf dem Steg (mit `STILL=1`) oder im Boot hin und her im Westteil.
@@ -950,14 +950,14 @@ Teil 2 des Tretboots nach der Hub-Seite „Rückmeldung 28.12.“, Punkt 4, Empf
 ### Gemessen
 
 - **Bildrate** mit `SPOT=tretboot PROBES= node scripts/measure-wasser.ts` (2 CPUs `taskset -c 0,1`, 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s): 3D am Steg 34,2 Bilder je s, unterwegs 32,0 (Abstand p50 33,3 ms, 0,39 und 0,40 ms in `render`); 2D am Steg 60,0, unterwegs 59,9 (1,18 und 1,57 ms in `draw`). Wie Muschelboot und Glasbodenboot; auf Jonas' Tablet nachmessen.
-- **Bundle**: Welt-Paket Wasser 177,2 KB von 184,0 KB (3,7 % Luft), Wolken 121,4 KB von 125,2 KB (3,0 %), Spiel 322,5 KB von 339,1 KB: keine Grenze angehoben.
+- **Bundle**: Welt-Paket Wasser 178,0 KB von 184,0 KB (3,3 % Luft, nach dem Review), Wolken 121,4 KB von 125,2 KB (3,0 %), Spiel 322,5 KB von 339,1 KB: keine Grenze angehoben.
 - **Lint-Grenze** `mitwachsen-state.ts`: 633 Zeilen (ein Feld `perch` über der Grenze 632), nach der Regel auf gemessen + 5 % angehoben (665).
 
 ### Selbst entschieden (nächst am Issue)
 
 1. **Kein Schriftzug „Plitsch“**: Jonas liest noch nicht, und kein Fahrzeug trägt im Bild einen Namen. Der Name steckt im Ton beim Ein- und Aussteigen und im Text.
 2. **Langer Hals**: Ein Kopf auf Höhe des Bords verschwand von hinten ganz hinter dem Kopf des Kinds. Aufrecht ragt er jetzt darüber; unter dem Bogen duckt er sich (geduckt passt er samt Glitzi darunter, Test).
-3. **Glitzi quer und klein**: Längs gesetzt hätte er in das Gesicht des Kinds geragt; quer (Gesicht nach rechts) passt er auf den Kopf, auch geduckt unter dem Bogen.
+3. **Glitzi klein und längs hinten auf dem Kopf** (seit dem Review): Quer verdeckte er aus der Kamera von oben das ganze Gesicht. Längs und schmal (Maß 0,16) sitzt er hinten, Augen und Bäckchen liegen neben ihm; der Kopf senkt sich zuerst vorn, so ragt er nie in das Gesicht des Kinds (Test).
 4. **Fische vor dem Bug, aber nie im Fels**: Zeigt der Bug zur Felswand, springen sie auf der Seite zum offenen Wasser.
 5. **Seerosen schließen am Abend und im Schlaf**: „offen bis zum Abend“; am Morgen eines neuen Spieltags sind alle wieder Knospen.
 6. **Gruß der Schwimmer nur im Bild**: Seekuh und Delfin grüßen das Boot ohne Ton (Ton nur „Plitsch“); treffen (Herz, Karte) wie bisher in R3a.

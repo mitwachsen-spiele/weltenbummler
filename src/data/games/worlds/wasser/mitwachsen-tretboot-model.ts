@@ -1,13 +1,14 @@
 // Modell des Tretboots „Plitsch“ der Wasserwelt (#336 R3a, Aussehen seit R3b), nur im Welt-Paket der Wasserwelt (Teile
 // wie in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik). Ein rundes Tretboot in
 // Meertürkis mit Bord in Creme (gestuft rund), vorn ein freundlicher Pelikankopf (der Pelikan wohnt schon an der Brücke):
-// weißer Hals und Kopf, Augen an beiden Seiten, Bäckchen in Pfirsich, langer heller Schnabel mit Tasche in Pfirsich;
-// an den Seiten graue Flügel mit dunkleren Spitzen, hinten ein kleines Schaufelrad (zwei Stellungen, im Bild dreht es
-// sich, solange das Boot fährt). So sieht es anders aus als das Muschelboot (rosa Schale) und das Glasbodenboot (lang, mit
-// Sonnendach). Glitzi sitzt auf dem Kopf des Pelikans (`TRET_SPARE`, je Haltung). Unter dem Bogen der Plankenbrücke duckt
-// sich der Pelikan (`TretPose`: `up`, `half`, `duck`): Geduckt bleibt alles, was höher liegt als die Stufen an den Enden
-// des Bogens, nah genug an der Mitte, dass nichts sie streift, wie das Boot auch gedreht ist (Test). Das Kind sitzt in der
-// Mitte; bis zur ersten Fahrt eine goldene Leiste auf dem Bord (Aktion: hier steigt man ein).
+// weißer Hals und breiter, flacher Kopf, Augen und Bäckchen an den Seiten und oben (so liest man ihn auch von oben), langer
+// breiter Schnabel, darunter die breitere Tasche in Pfirsich; an den Seiten graue Flügel mit dunkleren Spitzen, hinten ein
+// kleines Schaufelrad (zwei Stellungen, im Bild dreht es sich, solange das Boot fährt). So sieht es anders aus als das
+// Muschelboot (rosa Schale) und das Glasbodenboot (lang, mit Sonnendach). Glitzi sitzt klein und längs hinten auf dem
+// Kopf des Pelikans (`TRET_SPARE`, je Stufe), Augen, Bäckchen und Schnabel bleiben frei. Unter dem Bogen der Plankenbrücke duckt sich der
+// Pelikan, Stufe um Stufe (`TretPose`: 0 aufrecht … `TRET_DUCK_STEPS` geduckt): Geduckt bleibt alles, was höher liegt
+// als die Stufen an den Enden des Bogens, nah genug an der Mitte, dass nichts sie streift, wie das Boot auch gedreht ist
+// (Test). Das Kind sitzt in der Mitte; bis zur ersten Fahrt eine goldene Leiste auf dem Bord (Aktion: hier steigt man ein).
 // Dazu die Bojen, die das Gebiet des Tretboots von der Runde des Glasbodenboots trennen: hell, rund, mit einem
 // türkisfarbenen Band, kein Rot, kein Gold; und die Seerosen im Westteil des Sees (#336 R3b): runde grüne Blätter mit
 // Kerbe, darauf eine Knospe, halb offen oder eine offene Blüte in Weiß und hellem Rosa mit Mitte in Pfirsich (kein Gold:
@@ -137,43 +138,69 @@ function wheelParts(turn: 0 | 1): Part[] {
   return [hub, ...at.map(([f, z], i) => blade(f, z, i))];
 }
 
+/** So viele Stufen hat das Ducken des Pelikans: 0 aufrecht … `TRET_DUCK_STEPS` geduckt unter dem Bogen der Brücke */
+export const TRET_DUCK_STEPS = 11;
+/** In so vielen Stufen senkt er den Kopf (vorn bleibt er, vor dem Gesicht des Kinds), in den übrigen zieht er ihn zurück */
+const LOWER_STEPS = 8;
 /**
- * Haltung des Pelikans: aufrecht (`up`), halb geduckt (`half`) und geduckt unter dem Bogen der Brücke (`duck`, der Kopf
- * liegt vorn im Boot, der Schnabel auf dem Bord)
+ * Haltung des Pelikans: Stufe 0 (aufrecht) bis `TRET_DUCK_STEPS` (geduckt, der Kopf liegt vorn im Boot, der Schnabel
+ * auf dem Bord); dazwischen gleitet er Stufe um Stufe: erst senkt er den Kopf vorn (so bleiben Kopf und Glitzi vor dem
+ * Gesicht des Kinds), dann zieht er ihn tief zurück
  */
-export type TretPose = 'up' | 'half' | 'duck';
+export type TretPose = number;
 
-/**
- * Kopf des Pelikans je Haltung: Hals (vorn, unten, Höhe), Kopf (vorn, unten), Schnabel (vorn, unten). Aufrecht ragt er
- * mit langem Hals über den Kopf des Kinds (so sieht man ihn auch von hinten); halb nur dort, wo nichts über dem Boot ist
- * (nah am Bogen, `poseAt`), geduckt passt er samt Glitzi unter den Bogen (Test)
- */
-const HEADS: Readonly<
-  Record<
-    TretPose,
-    { neck: readonly [number, number, number]; head: readonly [number, number]; beak: readonly [number, number] }
-  >
-> = {
-  up: { neck: [0.32, 0.24, 0.76], head: [0.3, 0.96], beak: [0.5, 1.04] },
-  half: { neck: [0.32, 0.24, 0.42], head: [0.3, 0.62], beak: [0.5, 0.7] },
-  duck: { neck: [0.16, 0.2, 0.08], head: [0.16, 0.22], beak: [0.36, 0.28] },
+/** Kopf des Pelikans: Hals (vorn, unten, Höhe), Kopf (vorn, unten), Schnabel (vorn, unten) */
+type Head = {
+  neck: readonly [number, number, number];
+  head: readonly [number, number];
+  beak: readonly [number, number];
 };
-/** Länge des Kopfs (vorn), Breite (halb) und Höhe */
-const HEAD_L = 0.2;
-const HEAD_W = 0.1;
-const HEAD_H = 0.16;
-/** Länge des Schnabels je Haltung (geduckt liegt er auf dem Bord) */
-const BEAK_L: Readonly<Record<TretPose, number>> = { up: 0.28, half: 0.26, duck: 0.28 };
+/**
+ * Aufrecht ragt er mit langem Hals über den Kopf des Kinds (so sieht man ihn auch von hinten), geduckt passt er samt
+ * Glitzi unter den Bogen (Test)
+ */
+const UP: Head = { neck: [0.33, 0.24, 0.74], head: [0.31, 0.96], beak: [0.53, 0.99] };
+const DOWN: Head = { neck: [0.16, 0.2, 0.06], head: [0.16, 0.2], beak: [0.38, 0.25] };
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+const mix = (a: number, b: number, k: number) => r3(a + (b - a) * k);
+/** Kopf in der Stufe `pose`: Höhen gleiten in den ersten `LOWER_STEPS` Stufen, die Lage nach vorn in den übrigen */
+function headAt(pose: TretPose): Head {
+  const down = Math.min(1, Math.max(0, pose / LOWER_STEPS));
+  const back = Math.min(1, Math.max(0, (pose - LOWER_STEPS) / (TRET_DUCK_STEPS - LOWER_STEPS)));
+  return {
+    neck: [
+      mix(UP.neck[0], DOWN.neck[0], back),
+      mix(UP.neck[1], DOWN.neck[1], down),
+      mix(UP.neck[2], DOWN.neck[2], down),
+    ],
+    head: [mix(UP.head[0], DOWN.head[0], back), mix(UP.head[1], DOWN.head[1], down)],
+    beak: [mix(UP.beak[0], DOWN.beak[0], back), mix(UP.beak[1], DOWN.beak[1], down)],
+  };
+}
+/** Länge des Kopfs (vorn), Breite (halb) und Höhe: breit und flach, so liest man ihn auch von oben */
+const HEAD_L = 0.28;
+const HEAD_W = 0.16;
+const HEAD_H = 0.14;
+/** Länge und halbe Breite des Schnabels; die Tasche darunter ist breiter (von oben sieht man sie neben dem Schnabel) */
+const BEAK_L = 0.36;
+const BEAK_W = 0.075;
+const POUCH_W = 0.1;
+/** So dick sind die Bäckchen oben auf dem Kopf; so hoch die Augen (sie stehen oben ein wenig vor) */
+const PLATE = 0.01;
+const EYE_H = 0.07;
 
-/** Der Pelikankopf in einer Haltung: Hals, Kopf mit Augen und Bäckchen, Schnabel mit Tasche und Haken */
+/**
+ * Der Pelikankopf in einer Stufe: Hals, Kopf mit Augen und Bäckchen (an den Seiten und oben, so schauen sie auch von
+ * oben und schräg von vorn), langer breiter Schnabel, darunter die breitere Tasche, vorn ein kleiner Haken
+ */
 function pelicanParts(pose: TretPose): Part[] {
-  const { neck, head, beak } = HEADS[pose];
+  const { neck, head, beak } = headAt(pose);
   const [nf, nz, nh] = neck;
   const [hf, hz] = head;
   const [bf, bz] = beak;
-  const bl = BEAK_L[pose];
   const W = TRET_COLORS.white;
-  // langer Hals (aufrecht, halb): unten eine breite Brust, darüber schmaler und ein wenig nach vorn, so schwingt er
+  const top = hz + HEAD_H;
+  // langer Hals (aufrecht, fast): unten eine breite Brust, darüber schmaler und ein wenig nach vorn, so schwingt er
   const lo = nh * 0.4;
   const necks: Part[] =
     nh > 0.3
@@ -182,34 +209,40 @@ function pelicanParts(pose: TretPose): Part[] {
           [nf - 0.02, -0.075, nz + 0.14, 0.14, 0.15, lo - 0.14, ...W],
           [nf + 0.01, -0.065, nz + lo, 0.12, 0.13, nh - lo, ...W],
         ]
-      : [[nf, -0.07, nz, 0.12, 0.14, nh, ...W]];
+      : [[nf, -0.07, nz, 0.12, 0.14, Math.max(0.04, nh), ...W]];
   return dress(
     [
       ...necks,
       [hf, -HEAD_W, hz, HEAD_L, 2 * HEAD_W, HEAD_H, ...W],
-      // Augen an beiden Seiten (nur, wenn die Seite zur Kamera zeigt), Bäckchen darunter
-      [hf + 0.11, -HEAD_W - 0.006, hz + 0.08, 0.045, 0.006, 0.045, TRET_COLORS.eye, null, 'l'],
-      [hf + 0.11, HEAD_W, hz + 0.08, 0.045, 0.006, 0.045, TRET_COLORS.eye, null, 'r'],
-      ...both([hf + 0.13, HEAD_W, hz + 0.035, 0.05, 0.005, 0.03, TRET_COLORS.cheek]),
-      // der lange Schnabel, darunter die Tasche, vorn ein kleiner Haken nach unten
-      [bf, -0.05, bz, bl, 0.1, 0.045, ...TRET_COLORS.beak],
-      [bf + 0.02, -0.045, bz - 0.06, bl - 0.07, 0.09, 0.06, ...TRET_COLORS.pouch],
-      [bf + bl - 0.035, -0.035, bz - 0.03, 0.035, 0.07, 0.03, ...TRET_COLORS.beak],
+      // Augen: oben an beiden Seiten, ein wenig vorstehend (so sieht man sie von oben, von der Seite und auch von hinten
+      // am Rand des Kopfs), oben je ein heller Punkt; Bäckchen an den Seiten und oben vorn
+      ...both([hf + 0.15, HEAD_W - 0.055, top - 0.05, 0.07, 0.08, EYE_H, TRET_COLORS.eye, TRET_COLORS.eye]),
+      ...both([hf + 0.19, HEAD_W - 0.01, top - 0.05 + EYE_H, 0.025, 0.025, 0.004, W[1], W[1]]),
+      ...both([hf + 0.18, HEAD_W, hz + 0.03, 0.06, 0.005, 0.03, TRET_COLORS.cheek]),
+      ...both([hf + 0.235, HEAD_W - 0.05, top, 0.04, 0.05, PLATE, W[0], TRET_COLORS.cheek]),
+      // der lange Schnabel, darunter die breitere Tasche, vorn ein kleiner Haken nach unten
+      [bf, -BEAK_W, bz, BEAK_L, 2 * BEAK_W, 0.045, ...TRET_COLORS.beak],
+      [bf + 0.03, -POUCH_W, bz - 0.055, BEAK_L - 0.1, 2 * POUCH_W, 0.06, ...TRET_COLORS.pouch],
+      [bf + BEAK_L - 0.04, -0.05, bz - 0.03, 0.04, 0.1, 0.03, ...TRET_COLORS.beak],
     ],
     { [W[0]]: FELL, [W[1]]: FELL },
   );
 }
 
+/** So groß sitzt Glitzi auf dem Kopf: klein, der Kopf des Pelikans samt Schnabel ist viel größer */
+const SPARE_SCALE = 0.16;
 /**
- * Glitzi sitzt auf dem Kopf des Pelikans (`RideBody.spare`), quer, mit dem Gesicht nach rechts (so steckt er nie im
- * Gesicht des Kinds), klein; je Haltung so, dass er unter dem Bogen nichts streift (Test)
+ * Glitzi sitzt hinten auf dem Kopf des Pelikans (`RideBody.spare`), längs, mit dem Gesicht nach vorn wie der Pelikan,
+ * klein und schmal: Augen und Bäckchen an den Rändern oben und der Schnabel vorn bleiben frei, auch von hinten gesehen.
+ * Je Stufe so, dass er nie im Kind steckt und unter dem Bogen nichts streift (Test)
  */
-export const TRET_SPARE: Readonly<Record<TretPose, { f: number; r: number; z: number; scale: number; turn: number }>> =
-  {
-    up: { f: HEADS.up.head[0] + 0.1, r: 0, z: HEADS.up.head[1] + HEAD_H, scale: 0.3, turn: 1 },
-    half: { f: HEADS.half.head[0] + 0.1, r: 0, z: HEADS.half.head[1] + HEAD_H, scale: 0.28, turn: 1 },
-    duck: { f: 0.22, r: 0, z: HEADS.duck.head[1] + HEAD_H, scale: 0.26, turn: 1 },
-  };
+export const TRET_SPARE: readonly { f: number; r: number; z: number; scale: number; turn: number }[] = Array.from(
+  { length: TRET_DUCK_STEPS + 1 },
+  (_, i) => {
+    const { head } = headAt(i);
+    return { f: r3(head[0] + 0.08), r: 0, z: r3(head[1] + HEAD_H), scale: SPARE_SCALE, turn: 0 };
+  },
+);
 
 /**
  * Die Figur sitzt genau in der Mitte auf dem Sitz: ohne Beine, ihr Rumpf beginnt auf dem Sitz (`SIT_DROP` tiefer als im
@@ -226,28 +259,28 @@ const GOLD_RIM: readonly Part[] = ring(TRET_R + 0.02, 0.08, WALL + 0.03, 0.03, G
 const TRET_DRESS: Dress = Object.fromEntries([...TRET_COLORS.hull, ...TRET_COLORS.rim].map((c) => [c, LACK]));
 const FINE_HULL = dress(HULL, TRET_DRESS);
 const FINE_WHEEL = [dress(wheelParts(0), TRET_DRESS), dress(wheelParts(1), TRET_DRESS)] as const;
-const HEAD_PARTS: Readonly<Record<TretPose, readonly Part[]>> = {
-  up: pelicanParts('up'),
-  half: pelicanParts('half'),
-  duck: pelicanParts('duck'),
-};
+const HEAD_PARTS: readonly (readonly Part[])[] = Array.from({ length: TRET_DUCK_STEPS + 1 }, (_, i) => pelicanParts(i));
+/** Stufe ganz, in 0 … `TRET_DUCK_STEPS` */
+const stepOf = (pose: TretPose | undefined) => Math.min(TRET_DUCK_STEPS, Math.max(0, Math.round(pose ?? 0)));
+/** Glitzis Platz auf dem Kopf in einer Stufe */
+export const tretSpare = (pose: TretPose) => TRET_SPARE[stepOf(pose)]!;
 
 /**
- * Das Tretboot: `rider` das Kind sitzt darin, `gold` goldene Leiste bis zur ersten Fahrt, `pose` Haltung des Pelikans
+ * Das Tretboot: `rider` das Kind sitzt darin, `gold` goldene Leiste bis zur ersten Fahrt, `pose` Stufe des Duckens
  * (ohne: aufrecht), `wheel` Stellung des Schaufelrads (0 oder 1). Reihenfolge: Rumpf, Kind, Pelikan, Rad, Gold
  */
 export type TretLook = { rider?: boolean; gold?: boolean; pose?: TretPose; wheel?: 0 | 1 };
 export const tretParts = (k: TretLook): Part[] => [
   ...FINE_HULL,
   ...(k.rider ? FIGURE : []),
-  ...HEAD_PARTS[k.pose ?? 'up'],
+  ...HEAD_PARTS[stepOf(k.pose)]!,
   ...FINE_WHEEL[k.wheel ?? 0],
   ...(k.gold ? GOLD_RIM : []),
 ];
 /** Nur die Figur im Boot (für Tests: Kopf unter dem Bogen) */
 export const tretFigure = (): readonly Part[] => FIGURE;
 /** Nur der Pelikankopf in einer Haltung (für Tests) */
-export const tretHead = (pose: TretPose): readonly Part[] => HEAD_PARTS[pose];
+export const tretHead = (pose: TretPose): readonly Part[] => HEAD_PARTS[stepOf(pose)]!;
 
 /** So tief liegt eine Boje im Wasser */
 export const BUOY_DRAFT = 0.08;

@@ -2,10 +2,10 @@
 // (Haken `View2D.bodies`) – rein, ohne DOM und Three.js. Körper: das Boot mit Pelikankopf (Modell in
 // src/data/games/worlds/wasser/mitwachsen-tretboot-model.ts), solange die Figur in der Wasserwelt ist, die Bojen und
 // (R3b) die Seerosen und was an der Klippe geschieht (mitwachsen-tretboot-see-look.ts).
-// - Unter dem Bogen der Brücke duckt sich der Pelikan (`poseAt`: nah am Bogen halb, darunter ganz), so streift sein Kopf
-//   samt Glitzi nie die Stufen an den Enden des Bogens. Das Schaufelrad hinten dreht sich, solange das Boot fährt (zwei
+// - Unter dem Bogen der Brücke duckt sich der Pelikan (`poseAt`: zum Bogen hin Stufe um Stufe, darunter ganz, je Bild
+//   höchstens eine Stufe), so streift sein Kopf samt Glitzi nie die Stufen an den Enden des Bogens. Das Schaufelrad hinten dreht sich, solange das Boot fährt (zwei
 //   Stellungen im Wechsel nach der Zeit, `WHEEL_MS`), still bei reduzierter Bewegung.
-// - Glitzi sitzt auf dem Kopf des Pelikans (`spare`, `TRET_SPARE` je Haltung), wenn er mitfährt (`aboard`).
+// - Glitzi sitzt hinten auf dem Kopf des Pelikans (`spare`, `tretSpare` je Stufe), wenn er mitfährt (`aboard`).
 // - Ton (R3b): nur ein weiches „Plitsch“ beim Einsteigen und Aussteigen (`tretScore`), sonst still.
 // - Geschmeidig: Zwischen den Takten liegt das Boot nach der glatten Uhr auf dem quadratischen B-Spline durch die
 //   letzten drei Stände der Regeln (`was`, `before`, jetzt), Lage und Kurs, mit derselben Formel `spline` wie
@@ -25,14 +25,16 @@ import type { Part } from '../../../../lib/games/front';
 import {
   BUOY_DRAFT,
   TRET_DRAFT,
+  TRET_DUCK_STEPS,
   TRET_R,
-  TRET_SPARE,
   buoyParts,
   tretParts,
+  tretSpare,
   type TretPose,
 } from '../../../../data/games/worlds/wasser/mitwachsen-tretboot-model';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import { RAUSCHEN, type Scored } from '../../sfx';
+import { key } from './mitwachsen-tretboot-gebiet';
 import { cliffBodies, roseBodies } from './mitwachsen-tretboot-see-look';
 import type { CoverBox, RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { ARCH } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
@@ -107,14 +109,14 @@ export function tretBodies(state: State, world: World, at: RideAt): readonly Rid
     parts: model(k, () => tretParts({ rider, gold, pose, wheel })),
     foot: 0,
     ...(rider && { seat: true as const, carry: true as const, sits: true as const }),
-    ...(pillion && { spare: TRET_SPARE[pose] }),
+    ...(pillion && { spare: tretSpare(pose) }),
     ...coverOf(world, x, y),
   };
   return [
     ...roseBodies(state, world, at),
     boat,
     ...buoyBodies(g.buoys, at, still),
-    ...cliffBodies(p.klippe, state.tick, at),
+    ...cliffBodies(p.klippe, state.tick, at, (wx, wy) => g.cells.has(key(cellAt(wx), cellAt(wy)))),
   ];
 }
 
@@ -122,10 +124,12 @@ export function tretBodies(state: State, world: World, at: RideAt): readonly Rid
 export const WHEEL_MS = 140;
 /**
  * Unter dem Bogen duckt sich der Pelikan: ganz, wenn die Mitte des Boots näher als `DUCK` an einem Feld des Bogens ist
- * (dort reichte sein aufrechter Kopf samt Schnabel an die Stufen an seinen Enden), halb bis `HALF_DUCK`, sonst aufrecht
+ * (dort reichte sein aufrechter Kopf samt Schnabel an die Stufen an seinen Enden), weiter weg Stufe um Stufe weniger,
+ * ab `UPRIGHT` aufrecht. Die Stufen liegen weiter auseinander, als das Boot in einem Bild fährt (`V_MAX / 6`): So rückt
+ * der Kopf je Bild höchstens eine Stufe (Test), nie ein Sprung
  */
-export const DUCK = 0.95;
-export const HALF_DUCK = 1.5;
+export const DUCK = 1;
+export const UPRIGHT = 2.6;
 const ARCHES = new WeakMap<World, readonly (readonly [number, number])[]>();
 /** Die Felder unter dem Bogen der Brücke in diesem Gebiet (je Welt einmal) */
 function archesOf(world: World, g: Gebiet): readonly (readonly [number, number])[] {
@@ -137,12 +141,16 @@ function archesOf(world: World, g: Gebiet): readonly (readonly [number, number])
   ARCHES.set(world, out);
   return out;
 }
-/** Haltung des Pelikans bei der Mitte (x, y) des Boots: Abstand zum nächsten Feld unter dem Bogen (Quadrat des Felds) */
+/**
+ * Haltung des Pelikans bei der Mitte (x, y) des Boots: nach dem Abstand zum nächsten Feld unter dem Bogen (Quadrat des
+ * Felds), aufgerundet zur nächsten Stufe (lieber etwas tiefer)
+ */
 export function poseAt(world: World, g: Gebiet, x: number, y: number): TretPose {
   let d = Infinity;
   for (const [cx, cy] of archesOf(world, g))
     d = Math.min(d, Math.hypot(Math.max(0, Math.abs(x - cx) - 0.5), Math.max(0, Math.abs(y - cy) - 0.5)));
-  return d < DUCK ? 'duck' : d < HALF_DUCK ? 'half' : 'up';
+  const k = Math.min(1, Math.max(0, (UPRIGHT - d) / (UPRIGHT - DUCK)));
+  return Math.max(0, Math.ceil(k * TRET_DUCK_STEPS - 1e-9));
 }
 
 /** Das weiche „Plitsch“: ein kurzer Tropfen nach oben und ein Hauch Wasser, leise */
