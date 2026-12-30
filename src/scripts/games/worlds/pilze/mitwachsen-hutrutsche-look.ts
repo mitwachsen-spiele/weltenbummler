@@ -6,8 +6,8 @@
 // heller, mit schmalen Fugen (keine Mittellinie, keine Sprossen), zwei dunklere Ränder. Über der Rampe ist sie eine Brücke
 // (darunter Luft, die Figur geht durch), danach liegt sie auf einem Rücken aus dunklem Moos bis auf das Feld; Rinne und
 // Rücken scheinen vor Figur und Tieren durch (`see`) wie Hüte und Stiele der Pilze. Das
-// Moospolster unten (`moospolster`) ist weich und hell, ein flaches Kissen mit runden Bäuschen, zum Moos ringsum ein
-// niedriger Rand. Jedes Feld zeichnet nur sein Stück. Das Blatt (Modell in
+// Moospolster unten (`moospolster`) ist weich und hell, ein flaches Kissen mit gewölbten Bäuschen (je Feld eins bis drei,
+// verschieden groß und gestreut), zum Moos ringsum ein niedriger Rand. Jedes Feld zeichnet nur sein Stück. Das Blatt (Modell in
 // src/data/games/worlds/pilze/mitwachsen-hutrutsche-model.ts) liegt oben (bis zur ersten Fahrt mit goldenem Rand) oder
 // gleitet mit dem Kind und Glitzi vorn die Rinne hinab (`blattBodies`): Fortschritt nach der glatten Uhr (`ridePos`),
 // Höhe aus derselben Kurve wie die Rinne, bei reduzierter Bewegung in festen Bildern (alle `JUMP` Felder). Ton: ein
@@ -87,7 +87,7 @@ export function startBoxes(world: World, c: Cell, x: number, y: number): Box[] {
 /**
  * Das Moospolster unten: ein flaches, helles Kissen (`PILZE.rutsche.cushion` hoch), das zu jedem Nachbarn, der kein
  * Moospolster ist, einen niedrigeren Saum hat (es endet weich, ohne Kante; der gemeinsame Landeplatz der Rutschen wie das
- * Planschbecken, `padBoxes`), darauf zwei runde Bäusche je Feld (je Feld etwas versetzt)
+ * Planschbecken, `padBoxes`), darauf je Feld eins bis drei gewölbte Bäusche (`baeuscheOf`)
  */
 export function polsterBoxes(world: World, c: Cell, x: number, y: number): Box[] {
   const { cushion } = PILZE.rutsche;
@@ -100,10 +100,40 @@ export function polsterBoxes(world: World, c: Cell, x: number, y: number): Box[]
     fine: MOSS,
   });
   const [bs, bt] = C.bausch;
-  const shift = ((x * 7 + y * 13) & 3) * 0.06;
-  out.push([x + 0.18 + shift, y + 0.2, c.h + cushion, 0.26, 0.24, 0.05, bs, bt, undefined, MOSS]);
-  out.push([x + 0.52, y + 0.5 + shift / 2, c.h + cushion, 0.24, 0.26, 0.05, bs, bt, undefined, MOSS]);
+  for (const [u, v, d] of baeuscheOf(x, y)) {
+    // ein Bausch: unten breit, oben ein kleinerer darauf, so wölbt er sich wie ein Kissen (Review PZ14)
+    out.push([x + u - d / 2, y + v - d / 2, c.h + cushion, d, d, 0.05, bs, bt, undefined, MOSS]);
+    out.push([x + u - d / 4, y + v - d / 4, c.h + cushion + 0.05, d / 2, d / 2, 0.04, bs, bt, undefined, MOSS]);
+  }
   return out;
+}
+
+/** Bäusche je Feld des Polsters: Mitte (u, v) im Feld und Breite; die Bausch-Lagen je Feld aus dem Feld gestreut */
+const BAUSCH_LAGEN = [
+  [
+    [0.3, 0.32, 0.3],
+    [0.68, 0.62, 0.24],
+  ],
+  [
+    [0.5, 0.42, 0.36],
+    [0.24, 0.76, 0.18],
+  ],
+  [
+    [0.26, 0.26, 0.2],
+    [0.62, 0.36, 0.26],
+    [0.42, 0.7, 0.28],
+  ],
+  [[0.56, 0.58, 0.34]],
+] as const;
+
+/**
+ * Bäusche auf einem Feld des Moospolsters (Review PZ14): Vorher lagen auf jedem Feld zwei gleiche flache Quadrate fast an
+ * derselben Stelle, das Polster las sich im Bild wie ein gepflasterter Platz. Jetzt je Feld eine von vier Lagen (eins
+ * bis drei Bäusche verschiedener Größe), gewählt aus dem Feld
+ */
+export function baeuscheOf(x: number, y: number): readonly (readonly [number, number, number])[] {
+  const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0;
+  return BAUSCH_LAGEN[h % BAUSCH_LAGEN.length]!;
 }
 
 const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();

@@ -1,6 +1,6 @@
 // Bild und Ton der Orte des Pilzwalds, die antworten (#298 PZ7, Regeln in mitwachsen-pilze-orte.ts), gleich für 2D und
 // 3D – rein, ohne DOM und Three.js. Fest im Gelände (Quader je Feld, `orteBoxes`): der Stiel jedes Hüpfhuts und der
-// Krötenstein, grau mit lila Moos obenauf. Alles, was sich bewegt, ist ein Körper (`RideBody`), und zwar überall im
+// Krötenstein, grau in drei versetzten Lagen mit lila Moos obenauf (seit dem Review PZ14). Alles, was sich bewegt, ist ein Körper (`RideBody`), und zwar überall im
 // Pilzwald, nicht nur nah an der Figur: Sonst stünden in der Ferne Stiele ohne Hut (es sind nur gut 30 Körper):
 // - Hüpfhut: der flache rote Hut mit cremeweißen Tupfen auf seinem Stiel; antwortet er, federt er (drückt sich flach und
 //   breit, schwingt zweimal nach).
@@ -77,10 +77,17 @@ export function orteBoxes(c: Cell, x: number, y: number): Box[] {
     return [[x + 0.5 - s / 2, y + 0.5 - s / 2, z0, s, s, c.h - z0 - HUT_DICK, ...C.stalk]];
   }
   if (c.deco === 'kroetenstein') {
+    // drei Lagen, nach oben schmaler und gegeneinander versetzt, oben ein Moospolster, ein Moosbart hängt über die
+    // mittlere Lage (Review PZ14: als ein Quader las sich der Stein wie eine Kiste)
     const top = c.h - z0;
+    const [lo, mi] = [0.42 * top, 0.72 * top];
+    const moos = 0.08;
     return [
-      [x + 0.08, y + 0.1, z0, 0.84, 0.8, top - 0.12, ...C.orte.stein],
-      [x + 0.16, y + 0.16, z0 + top - 0.12, 0.68, 0.66, 0.12, C.orte.moos[0], C.orte.moos[1]],
+      [x + 0.06, y + 0.14, z0, 0.88, 0.76, lo, ...C.orte.stein],
+      [x + 0.1, y + 0.08, z0 + lo, 0.8, 0.8, mi - lo, ...C.orte.stein],
+      [x + 0.18, y + 0.16, z0 + mi, 0.64, 0.66, top - mi - moos, ...C.orte.stein],
+      [x + 0.22, y + 0.2, z0 + top - moos, 0.56, 0.58, moos, C.orte.moos[0], C.orte.moos[1]],
+      [x + 0.08, y + 0.3, z0 + mi - 0.1, 0.12, 0.44, 0.12, C.orte.moos[0], C.orte.moos[1]],
     ];
   }
   return [];

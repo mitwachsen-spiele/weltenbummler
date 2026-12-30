@@ -220,10 +220,11 @@ export const deckRow = (wides: readonly Pick<Wide, 'row' | 'boxes'>[], b: { y: n
 
 /**
  * Körper der Fahrzeuge je Reihe, in der 2D sie zeichnet: hoch in der Luft (`aloft`) nach allen Reihen (`last`), oben auf
- * der Krone (`deck`, die Apfelnester) in der Reihe wie die Figur dort (`deckRow`), sonst in der ihres Felds. `late`: was
+ * der Krone (`deck`, die Apfelnester) in der Reihe wie die Figur dort (`deckRow`), mit eigener Reihe (`row`, oben auf
+ * einem großen Ding wie den Hüten der Riesenpilze, #298 PZ14) in dieser, sonst in der ihres Felds. `late`: was
  * oben auf der Krone in derselben Reihe vor der Figur dort (`top`) liegt; 2D zeichnet es erst nach ihr
  */
-export function ridesByRow<R extends { x: number; y: number; z: number; aloft?: true; deck?: true }>(
+export function ridesByRow<R extends { x: number; y: number; z: number; aloft?: true; deck?: true; row?: number }>(
   rides: readonly R[],
   last: number,
   wides: readonly Pick<Wide, 'row' | 'boxes'>[],
@@ -233,7 +234,7 @@ export function ridesByRow<R extends { x: number; y: number; z: number; aloft?: 
   const late = new Set<R>();
   const at = top && deckRow(wides, top);
   for (const r of rides) {
-    const row = r.aloft ? last : r.deck ? deckRow(wides, r) : Math.ceil(r.y - EPS);
+    const row = r.aloft ? last : r.deck ? deckRow(wides, r) : (r.row ?? Math.ceil(r.y - EPS));
     rows.set(row, [...(rows.get(row) ?? []), r]);
     if (r.deck && top && row === at && r.y > top.y) late.add(r);
   }

@@ -472,6 +472,31 @@ describe('Bild der Orte', () => {
     ]);
   });
 
+  it('der Krötenstein: drei Lagen übereinander, nach oben schmaler, oben Moos auf seiner Höhe, alles im eigenen Feld (Review PZ14)', () => {
+    const w = W1();
+    const p = field(w)(...PILZE.orte.stein);
+    const c = w.cell(...p);
+    expect(c.deco).toBe('kroetenstein');
+    const boxes = orteBoxes(c, ...p);
+    const stein = boxes.filter((b) => b[6] === PILZE_COLORS.orte.stein[0]);
+    expect(stein).toHaveLength(3);
+    const area = stein.map((b) => b[3] * b[4]);
+    expect(area[0]!).toBeGreaterThan(area[2]!);
+    expect(area[1]!).toBeGreaterThan(area[2]!);
+    for (let i = 1; i < stein.length; i++) expect(stein[i]![2]).toBeCloseTo(stein[i - 1]![2] + stein[i - 1]![5], 5);
+    // die Lagen sind gegeneinander versetzt (kein gerader Klotz)
+    expect(new Set(stein.map((b) => b[1].toFixed(2))).size).toBeGreaterThan(1);
+    expect(Math.max(...boxes.map((b) => b[2] + b[5]))).toBeCloseTo(c.h, 5);
+    const top = boxes.find((b) => Math.abs(b[2] + b[5] - c.h) < 1e-6)!;
+    expect(top[6]).toBe(PILZE_COLORS.orte.moos[0]);
+    for (const [x, y, , bw, bd] of boxes) {
+      expect(x).toBeGreaterThanOrEqual(p[0]);
+      expect(y).toBeGreaterThanOrEqual(p[1]);
+      expect(x + bw).toBeLessThanOrEqual(p[0] + 1);
+      expect(y + bd).toBeLessThanOrEqual(p[1] + 1);
+    }
+  });
+
   it('antwortet ein Ort, bewegt sich sein Bild; bei reduzierter Bewegung steht es still', () => {
     const w = W1();
     const p = field(w)(...(PILZE.orte.pustepilze[2]!.slice(0, 2) as [number, number]));

@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen), PZ11 (Öffnen), PZ12 (Tag, Abend, Nacht) und PZ13 (Das Besondere) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen), PZ11 (Öffnen), PZ12 (Tag, Abend, Nacht), PZ13 (Das Besondere) und PZ14 (Review der ganzen Welt) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -44,7 +44,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ11 | Öffnen (**gebaut**, unten) | Nachtschnecke, Schnirkel am Bett, Öffnungsfahrt von allen acht Bett-Arten, Ritual am Pilztor, `GATES`, `CARRIER`, Tor-Geschichte | PZ10 |
 | PZ12 | Tag, Abend, Nacht (**gebaut**, unten) | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
 | PZ13 | Das Besondere (**gebaut**, unten) | Rückblick auf dem Weltenpilz, Fest auf der Lichtung mit Boten, Wimpelkette, Reise-Geschichte; Messung Ladezeit und Bildrate | PZ5, PZ11, PZ12 |
-| PZ14 | Review der ganzen Welt | mit Bildern (2D und 3D), Nachbesserungen | alle davor |
+| PZ14 | Review der ganzen Welt (**gebaut**, unten) | mit Bildern (2D und 3D), Nachbesserungen | alle davor |
 | PZ15 | Messen und Schalter an | Messen auf Jonas' Tablet, Spec und Doku, `PILZ_LIVE` an; nur nach dem Wort des Vaters | PZ14, `WASSER_LIVE` an |
 | X7 | Lichternetz | Geheimort, eigenes Paket, eigener Schalter: Platz in `FERNE` erweitern, Hutklappe, vier Zonen, drei Wesen, Geschichte, Moosnest, Geheimweg, Andenken, Schild am Wegweiser; in Schritten a–f wie in #255 | #255 X6, PZ5 |
 
@@ -951,3 +951,50 @@ Welt-Paket Pilze 156,9 KB von 161,4 KB (PZ12: 145,0 KB), knapp 12 KB für Rückb
 ### Tests
 
 `mitwachsen-pilze-fest.test.ts` im Kern (mehrere Pakete zusammen: Spielstand, Rückblick rein und zu Fuß in vier Seeds, Bild der Flecken und des Bogens, Töne, Fest fällig nur einmal, Morgen aus drei Betten, Plätze der Boten nah am Bett in vier Seeds (sieben, in Reihe, frei, keiner winkt beim Aufwachen), `ringPick`, alle sieben Boten im Bild, Glitzi genau einmal im Bogen und an der Kette (`aside`), Kette, Winken, Abend, Reise-Geschichte vor den Fahrzeugen und nur einmal, Schnirkel sagt danach gute Nacht und macht ihr Licht aus, Wimpel und Bild der Torplatten, Scheine, kein Gold), `mitwachsen-bedtime.test.ts` (`first`), `mitwachsen-stories.test.ts` (`reise`), `mitwachsen-dev.test.ts` (`&pilzfest=1`), angepasst `worlds/pilze/mitwachsen-pilze-tiere.test.ts` (Leitpunkt `pilze:weltenpilz`).
+
+## PZ14: Review der ganzen Welt (#298, 30.12.2026)
+
+Für das Kind ändert sich nichts: `PILZ_LIVE` bleibt aus, der Abdruck derselbe (`mitwachsen-pilz-live.test.ts`). Muster war der Review der Wüste (Hub-Seite „Wüste im Review“) und die Reviews je Lieferung der Wasserwelt: die ganze Welt im echten Spiel ansehen, in 2D und 3D, und nachbessern, was im Bild nicht stimmt.
+
+### Angesehen
+
+Seed 1, 960 × 640, `?entwickler=pilze&tor=1`, die Figur je Ort hingestellt (Bilder außerhalb des Repos neben dem Worktree, `pilz-pz14-bilder/`, der Stand vor den Nachbesserungen in `vorher/`): Aufwachen am Pilzbett, Tröge, Mündung des Gangs, Schnirkels Halt mit Glitzerspur, vor dem Weltenpilz und oben auf seiner Kuppe, Hutrutsche und Moospolster, Hüpfhutwiese, Pustepilzhain, Tanzkreis mit Karussell, Tauteich mit Krötenstein, der Pilzwall an allen vier Seiten, jede der acht Arten an ihrem Ort und alle acht nebeneinander, das Pilztor auf der Lichtung, Morgen mit Tau, Nieselregen, Abend am Weltenpilz, am Tanzkreis und an der Hüpfhutwiese, Nacht im Pilzbett. Nicht noch einmal: Fahrten mit Schnirkel, Karussell und Hutrutsche, das Ritual am Tor und das Fest (PZ8 bis PZ13, je mit eigenen Bildern).
+
+### Gefunden und nachgebessert
+
+1. **In 2D glimmten die Riesenpilze nicht** (seit PZ12): Leuchtflecken und Tau sind Körper; 2D zeichnete sie in der Reihe ihres Felds, den Hut eines Riesenpilzes aber als großes Ding erst in der Reihe seiner Vorderkante (`View2D.wide`). Der Hut malte sie zu, am Abend sah er nur blasser aus (der weiche Schein schien durch), Tau war nicht zu sehen. Nur Weltenpilz, Schirmpilz und Orte, die 2D je Feld zeichnet, glimmten. Jetzt kann ein Körper seine Reihe in 2D sagen (`RideBody.row`, Kern: `ridesByRow`), Flecken und Tau auf einem Riesenpilz nehmen die Reihe seines Huts (`rowOn`). In 3D war alles richtig (Tiefe).
+2. **Blau auf Blau, Lila auf Orange**: Der blaue Leuchtfleck (#7fb0ff, Konzept) auf der hellblauen Kuppe (#86aee8) hatte Kontrast 1,04, der lila (#e08cff) auf der orangen Kuppe (#f3a676) 1,12: Auch in 3D war am Abend kaum ein Fleck zu sehen. Jetzt hat jeder Fleck einen hellen Kern in seiner Farbe (`kernBlau` #e3eeff, `kernLila` #f7e6ff, 0,45 seiner Seite, ohne eigenen Schein); Fleck oder Kern haben auf jedem roten, blauen und orangen Hut mindestens 1,6. Die Farben des Konzepts bleiben (Fleck und Schein).
+3. **Der Krötenstein war eine Kiste**: ein grauer Quader mit Moosplatte (wie im Review der Wüste der Sandsteinfelsen „wie gestapelte Kisten“). Jetzt drei Lagen, nach oben schmaler und gegeneinander versetzt, oben das Moospolster auf seiner Höhe, an der Seite ein Moosbart.
+4. **Das Moospolster las sich wie ein Pflaster**: je Feld zwei gleiche flache Quadrate fast an derselben Stelle, im Raster der Felder (im Review der Wasserwelt las sich eine Platte je Feld ebenso als „gepflasterter Platz“). Jetzt je Feld eins bis drei gewölbte Bäusche verschiedener Größe, gestreut (eine von vier Lagen je Feld, `baeuscheOf`).
+
+### Gesehen, nicht geändert
+
+- **Ende der Hutrutsche**: Die Rinne endet eine halbe Stufe über dem Moospolster mit offener Kante; dort fällt das Kind mit dem „pluff“ hinein (PZ8, wie das Becken der Muschelrutsche). Bleibt.
+- **Pilztor in 2D**: Die Tür zeichnet der Kern in 2D für jede Welt gleich (Flügel, Torbogen), darauf die Ranken (PZ11 Review); in 3D der große blaue Pilzhut. Bleibt.
+- **Hinter dem Pilzwall** lag in einigen Bildern die wilde Pilzgegend der Oberwelt: nur, weil das Werkzeug der Bilder den Nebel um die Figur aufdeckte. Im Spiel bleibt hinter dem Wall alles verdeckt (`WALLED` in `mitwachsen-fog.ts`).
+- **Tiere**: alle acht gut zu unterscheiden, auch von oben in 3D (Bild „alle“); Kristallschnecke und Schnirkel sind beide Schnecken, aber in Farbe (lila Haus, rosa Haus mit Blattwägelchen) und Größe verschieden.
+- **Hüte über der Figur** scheinen in 2D und 3D durch, am Pilzwall auch im Süden vor der Kamera; der Schirmpilz über dem Bett ebenso.
+
+### Gemessen
+
+- Kontrast der Flecken (WCAG, `test-contrast.ts`): vorher Blau auf blauer Kuppe 1,04, Lila auf oranger Kuppe 1,12; mit Kern stechen Fleck oder Kern auf jedem Hut mit mindestens 1,6 ab (Blau auf der Kuppe 1,94, Lila auf der orangen 1,68, auf Rot 3,77 bis 4,46).
+- Im Browser (Seed 1, 2D und 3D, `&tor=1`, Abend mit 26 Minuten gespielt): am Weltenpilz und am Tanzkreis auf jedem Riesenpilz im Bild drei Flecken mit Kern, in 2D wie in 3D; am Morgen Tau auf den Hüten auch in 2D. Krötenstein und Moospolster in 2D und 3D neu aufgenommen.
+
+### Paketzeile
+
+Welt-Paket Pilze 159,8 KB von 174,9 KB (PZ13: 159,0 KB), Kern (index.html) 323,5 KB von 339,1 KB: nicht angehoben.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Reihe des Körpers statt `deck`**: Die Apfelnester auf der Krone nutzen `RideBody.deck` (Reihe des großen Dings, dessen Oberseite auf ihrer Höhe liegt). Im Pilzwald liegen viele Hüte auf denselben Höhen; `deck` nähme die Reihe des vordersten im Bild. Darum eine eigene, ausdrückliche Reihe (`row`), die nur der Pilzwald setzt; die anderen Welten ändern sich nicht.
+2. **Kern statt neuer Leuchtfarbe**: Das Konzept nennt die Farben des Leuchtens (#7fb0ff, #e08cff); sie bleiben am Fleck und am Schein, der helle Kern macht ihn auf jedem Hut lesbar.
+3. **Krötenstein und Moospolster bleiben Quader je Feld** in 2D und 3D wie alles im Pilzwald (Pakete dürfen die gerundeten Felsen der Wasserwelt nicht einbinden).
+
+### Offen
+
+- Mit Jonas schauen, ob er den Abend jetzt als Leuchten liest (Tablet, hell und dunkel; zusammen mit PZ12).
+- Bildrate auf Jonas' Gerät (PZ15).
+
+### Tests
+
+`worlds/pilze/mitwachsen-pilze-licht.test.ts` (2D: Flecken und Tau auf Riesenpilzen in der Reihe des Huts, auch beim Zeichnen über `ridesByRow`; Fleck oder Kern stechen auf jedem Hut ab; Kern in jedem Fleck), `worlds/pilze/mitwachsen-pilze-orte.test.ts` (Krötenstein in drei Lagen), `worlds/pilze/mitwachsen-hutrutsche.test.ts` (Bäusche des Moospolsters).

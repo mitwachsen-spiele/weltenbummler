@@ -8,9 +8,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REGIONS, SPECIES } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { PILZE_COLORS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import { HUETCHEN_TIEF, PILZE_FINE_MODELS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze-models';
 import type { Part } from '../../../../lib/games/front';
 import { HALO_MAX } from '../../../../lib/games/shade';
+import { ridesByRow, wideRow } from '../../mitwachsen-crowns';
 import { COVER_REACH, coverSpots, shelterPlaces } from '../../mitwachsen-meadow';
 import { cellsOf } from '../../mitwachsen-sight';
 import { addModels } from '../../mitwachsen-packs';
@@ -19,11 +21,12 @@ import { curledOf } from '../../mitwachsen-roost';
 import { initialState, step, type State } from '../../mitwachsen-state';
 import { BLOCK, FADE, kindOf, sheltering } from '../../mitwachsen-weather';
 import type { World } from '../../mitwachsen-world';
+import { contrast } from '../../test-contrast';
 import { PILZE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { GLANZ, LICHT, LEUCHT, dry, glimm, huete, pilzSky, topOf, twinkle, type Hut } from './mitwachsen-pilze-licht';
-import { FLECK, GLOW_HALOS, fleckenOf, lichtBodies } from './mitwachsen-pilze-licht-look';
+import { FLECK, GLOW_HALOS, KERN, fleckenOf, lichtBodies } from './mitwachsen-pilze-licht-look';
 import { schirmBoxes } from './mitwachsen-pilze-home-look';
-import { hutBoxes, riesenAnchors } from './mitwachsen-pilze-riesen-look';
+import { hutBoxes, riesenAnchors, riesenWide } from './mitwachsen-pilze-riesen-look';
 import { weltenpilzOf } from './mitwachsen-weltenpilz';
 import { weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 import { pack } from '.';
@@ -37,6 +40,7 @@ afterAll(() => tryLive('pilze', false));
 const SEEDS = seedsFor(seedRange(1, 12), [1, 2, 309]);
 const pilzWorld = (seed: number) => worldOf(seed, [PILZE_PACK]);
 const AT: RideAt = { now: 50_000, frac: 1, reduced: false, lit: false };
+const L = PILZE_COLORS.licht;
 const colorsOf = (parts: readonly Part[]) => parts.flatMap((p) => [p[6], p[7] ?? p[6]]);
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 /** Kühl oder weiß: Blau mindestens so stark wie Grün (kein Gold, kein Gelb, kein Rot) */
@@ -361,9 +365,53 @@ describe('Abend und Nacht: Glimmen und Leuchten', () => {
       expect(b.fixed).toBe(true);
       for (const p of b.parts) {
         expect(Math.max(p[3], p[4], p[5])).toBeLessThanOrEqual(Math.min(FLECK, HALO_MAX));
-        for (const c of colorsOf([p])) expect([LEUCHT.blau, LEUCHT.lila]).toContain(c);
+        for (const c of colorsOf([p])) expect([LEUCHT.blau, LEUCHT.lila, L.kernBlau, L.kernLila]).toContain(c);
       }
+      // mitten im Fleck ein heller Kern in seiner Farbe, kleiner als er (Review PZ14)
+      const [spot, core] = b.parts;
+      expect(core![6]).toBe(spot![6] === LEUCHT.blau ? L.kernBlau : L.kernLila);
+      expect(core![3]).toBeCloseTo(spot![3] * KERN, 5);
     }
+  });
+
+  it('auf jedem Hut sticht der Fleck oder sein heller Kern ab, auch wo der Fleck allein es nicht tat (Review PZ14)', () => {
+    const glow = { rot: LEUCHT.lila, blau: LEUCHT.blau, orange: LEUCHT.lila } as const;
+    for (const k of ['rot', 'blau', 'orange'] as const) {
+      const spot = glow[k];
+      const core = spot === LEUCHT.blau ? L.kernBlau : L.kernLila;
+      for (const top of [...PILZE_COLORS.hut[k].cap, PILZE_COLORS.hut[k].kuppe[1]])
+        expect(Math.max(contrast(spot, top), contrast(core, top)), `${k} ${top}`).toBeGreaterThanOrEqual(1.6);
+    }
+    // vorher: Blau auf der blauen Kuppe und Lila auf der orangen fast gleich hell
+    expect(contrast(LEUCHT.blau, PILZE_COLORS.hut.blau.kuppe[1])).toBeLessThan(1.2);
+    expect(contrast(LEUCHT.lila, PILZE_COLORS.hut.orange.kuppe[1])).toBeLessThan(1.2);
+  });
+
+  it('2D: Leuchtflecken und Tau auf einem Riesenpilz kommen in der Reihe der Vorderkante seines Huts, nach dem Hut (Review PZ14)', () => {
+    const w = pilzWorld(1);
+    const p = densest(w);
+    const stems = new Map(riesenAnchors(w).map(([x, y]) => [`riese:${x},${y}`, [x, y] as const]));
+    const night = lichtBodies(at(w, 200, p), w, { ...AT, night: 1 });
+    const morning = lichtBodies(at(w, 200, p), w, AT);
+    const onHats = [...byKind(night, 'glimm'), ...byKind(morning, 'tau')];
+    const bad: string[] = [];
+    let later = 0;
+    for (const b of onHats) {
+      const id = b.id.split(':').slice(2, 4).join(':');
+      const stem = stems.get(id);
+      if (!stem) {
+        if (b.row !== undefined) bad.push(`${b.id}: eigene Reihe ohne Riesenpilz`);
+        continue;
+      }
+      const hat = wideRow(stem[1], riesenWide(w, ...stem)!);
+      if (b.row !== hat) bad.push(`${b.id}: Reihe ${b.row}, Hut ${hat}`);
+      if (hat > Math.ceil(b.y - 1e-6)) later++;
+      // die Reihe gilt auch beim Zeichnen
+      if (!ridesByRow([b], 999, []).rows.get(hat)?.includes(b)) bad.push(`${b.id}: nicht in Reihe ${hat}`);
+    }
+    expect(onHats.filter((b) => b.row !== undefined).length).toBeGreaterThan(20);
+    expect(later).toBeGreaterThan(10); // vorher lagen sie in einer Reihe vor dem Hut, der sie zumalte
+    expect(bad).toEqual([]);
   });
 
   it('jeder Leuchtfleck liegt ganz auf der Lage des Huts unter ihm, auf jedem Hut (Review PZ12)', () => {

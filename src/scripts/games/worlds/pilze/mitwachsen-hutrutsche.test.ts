@@ -46,6 +46,7 @@ import {
   HUTRUTSCHE_DECOS,
   JUMP,
   PLUFF,
+  baeuscheOf,
   blattBodies,
   hutrutscheBoxes,
   hutrutscheFx,
@@ -610,6 +611,35 @@ describe('Hutrutsche: Bild', () => {
     const away = { ...a.s, player: { x: 0, y: 0, dir: 's' as Dir } };
     expect(blattBodies(away, w, AT)).toEqual([]);
     expect(view.bodies!(a.s, w, AT)).toContainEqual(first);
+  });
+
+  it('das Moospolster liest sich nicht wie ein Pflaster: je Feld eins bis drei gewölbte Bäusche verschiedener Größe, gestreut, im Feld innerhalb des Rands (Review PZ14)', () => {
+    const w = pilzWorld(1);
+    const pad: [number, number][] = [];
+    const end = HUT_RUN.cells(w).at(-1)!;
+    for (let dy = -4; dy <= 4; dy++)
+      for (let dx = -4; dx <= 4; dx++)
+        if (w.cell(end[0] + dx, end[1] + dy).deco === 'moospolster') pad.push([end[0] + dx, end[1] + dy]);
+    expect(pad.length).toBeGreaterThanOrEqual(12);
+    const lagen = new Set(pad.map((p) => JSON.stringify(baeuscheOf(...p))));
+    expect(lagen.size).toBeGreaterThanOrEqual(3);
+    const counts = new Set(pad.map((p) => baeuscheOf(...p).length));
+    expect(counts.size).toBeGreaterThanOrEqual(2);
+    for (const p of pad) {
+      const c = w.cell(...p);
+      const boxes = hutrutscheBoxes(w, c, ...p)!;
+      const tufts = boxes.filter((b) => b[6] === PILZE_COLORS.rutsche.bausch[0]);
+      expect(tufts).toHaveLength(2 * baeuscheOf(...p).length);
+      for (const [x, y, , bw, bd] of tufts) {
+        expect(x).toBeGreaterThanOrEqual(p[0] + 0.14);
+        expect(y).toBeGreaterThanOrEqual(p[1] + 0.14);
+        expect(x + bw).toBeLessThanOrEqual(p[0] + 0.86);
+        expect(y + bd).toBeLessThanOrEqual(p[1] + 0.86);
+      }
+      // gewölbt: auf jedem Bausch ein kleinerer, höher
+      const tops = new Set(tufts.map((b) => (b[2] + b[5]).toFixed(2)));
+      expect(tops.size).toBe(2);
+    }
   });
 
   it.each(seedsFor(seedRange(1, 4), [1, 16]))(

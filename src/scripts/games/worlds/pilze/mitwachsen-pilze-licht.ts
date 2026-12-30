@@ -77,6 +77,8 @@ export type Hut = {
   id: string;
   /** nur bei den Orten (Hüpfhut, Glockenpilz): Größe ihres einen Leuchtflecks, sie tragen keinen Tau */
   ort?: number;
+  /** nur bei den Riesenpilzen: Feld des Stiels, dort verankert 2D den Hut als großes Ding (`View2D.wide`, Review PZ14) */
+  stiel?: readonly [number, number];
 };
 
 /** Oberkante der Glocke eines Glockenpilzes über seinem Feld (`glockeParts` in mitwachsen-pilze-orte-bild.ts) */
@@ -127,7 +129,8 @@ export function huete(world: World): readonly Hut[] {
       LICHT.first + d * (LICHT.all - LICHT.first - LICHT.ramp - 0.06) + jitter,
     );
     const color = hutOf(c) === 'blau' ? LEUCHT.blau : LEUCHT.lila;
-    out.push({ x, y, z: c.h + hutTop(size), half: riesenMass(size).half, color, on, id: `riese:${x},${y}` });
+    const half = riesenMass(size).half;
+    out.push({ x, y, z: c.h + hutTop(size), half, color, on, id: `riese:${x},${y}`, stiel: [x, y] as const });
   }
   // die Orte, die antworten (PZ7): Hüpfhüte und die Spitzen der Glockenpilze glimmen gleich zu Beginn des Abends mit
   for (const [x, y] of cellsOf(world, 'pilze', 'pilze:huete', (c) => c.deco === 'huepfhut')) {
