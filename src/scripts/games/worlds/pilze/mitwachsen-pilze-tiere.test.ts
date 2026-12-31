@@ -4,7 +4,7 @@
 // Lieblingsorte an ihren Plätzen, Treffen und Folgen, nie ins Wasser, Leiste und Begegnung (Glitzi führt hin), Futter
 // am Pilzbett (Walderdbeeren, nie Pilze), Funken beim Einzug. Die Dopplung über alle Gegenden prüft
 // src/data/games/mitwachsen-arten.test.ts. Wie die Tests der Wasserwelt (worlds/wasser/mitwachsen-wasser-tiere.test.ts).
-// Bis PZ15 nur mit dem Schalter gebaut (`tryLive('pilze')`); ohne ihn bleibt die Welt des Kindes, wie sie ist
+// Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich gebaut (`tryLive('pilze')`); ohne ihn bleibt die Welt des Kindes, wie sie ist
 // (mitwachsen-pilz-live.test.ts). Ganze Welten: im tiefen Lauf Seeds 1–20.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {

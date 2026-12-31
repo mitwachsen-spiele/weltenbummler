@@ -8,7 +8,7 @@
 // (`schnirkel-tor`, wie `muschelboot-tor` in mitwachsen-bogen-guard-muschelboot.test.ts): über dieselben Seeds wie der
 // Guard (Stichprobe, im tiefen Lauf Seeds 1–20) und die engen Seeds des Pendels (ihre Spur hinter dem Pilztor ist
 // dieselbe), auf dem Bogen und im Bild. Eigene Datei, damit die längste Datei des Guards nicht weiter wächst (die
-// Wegsuche von acht Betten je Welt). Bis PZ15 nur mit Schalter (`tryLive('pilze')`)
+// Wegsuche von acht Betten je Welt). Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { JOURNEYS, PICTURE_SEEDS, SEEDS, picturesOf, problemsOf, worldFor } from './test-bogen-guard';

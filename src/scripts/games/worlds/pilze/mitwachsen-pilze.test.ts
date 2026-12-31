@@ -1,7 +1,7 @@
 // Der gebaute Pilzwald (#298 PZ1 „Grundriss“, Plan docs/games/pilzwelt.md) über Seeds, wie die Tests der Wasserwelt: Er
 // liegt hinter dem Pilztor, der Grundriss (`pilzPlan`, geprüft in mitwachsen-pilze-plan.test.ts) steht so in der Welt,
 // der Tauteich ist nie begehbar, der Weltenpilz nur oben (seit PZ5), alles ist vom Bett aus zu Fuß erreichbar, kein Feld
-// weiter als 80 Schritte, ein Erdpfad führt vom Gang auf den Vorplatz. Bis PZ15 nur mit dem Schalter
+// weiter als 80 Schritte, ein Erdpfad führt vom Gang auf den Vorplatz. Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich
 // (`tryLive('pilze')`). Ganze Welten: im tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“), dazu die Seeds,
 // in denen der Pilzwald die Grotte am weitesten rückt (309, 729; Messung in PZ0).
 // Muster: worlds/wasser/mitwachsen-wasser.test.ts (#235 W1).
@@ -26,7 +26,7 @@ afterAll(() => tryLive('pilze', false));
 /** Seeds 1–20 im tiefen Lauf, sonst die üblichen; dazu die Seeds, in denen die Grotte am weitesten rückt (PZ0) */
 const SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), 309, 729])];
 const key = (x: number, y: number) => `${x},${y}`;
-/** Die Welt eines Seeds mit dem Pilzwald (nur sein Paket; bis PZ15 nur mit Schalter gebaut) */
+/** Die Welt eines Seeds mit dem Pilzwald (nur sein Paket; der Schalter seit PZ15 an) */
 const pilzWorld = (seed: number) => worldOf(seed, [PILZE_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, PILZE_PACK) as ReturnType<typeof placePilze>;
 /** Felder um das Bett (das Zuhause liegt im Raster der Karte, der Grundriss lässt dort Platz) */

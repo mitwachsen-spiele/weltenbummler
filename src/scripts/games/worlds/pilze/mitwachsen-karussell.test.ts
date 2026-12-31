@@ -8,7 +8,7 @@
 // bei reduzierter Bewegung in festen Bildern, 2D und 3D gleich) und Töne (eine leise Spieluhr beim Anfahren, ein Ton
 // beim Ankommen, sonst still, Pentatonik). Glätte Bild für Bild prüft der Bogen-Guard (mitwachsen-bogen-guard.test.ts,
 // Fahrten `karussell` und `karussell-aussteigen`). Ganze Welten mit allen Paketen: Stichprobe, im tiefen Lauf Seeds 1–20.
-// Bis PZ15 nur mit Schalter (`tryLive('pilze')`).
+// Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`).
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { bendFor } from '../../../../lib/games/bend';

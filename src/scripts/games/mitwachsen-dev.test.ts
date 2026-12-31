@@ -26,6 +26,7 @@ import type { Progress } from './mitwachsen-state';
 import { PACK_IDS } from './mitwachsen-packs';
 import type { PackId } from './mitwachsen-pack-types';
 import { GATES, REGIONS, keyOf } from '../../data/games/mitwachsen';
+import { withoutLive } from '../../data/games/mitwachsen-live';
 import { full } from './mitwachsen-guide';
 import { FIRST_MOLE } from '../../data/games/mitwachsen-hoehle';
 
@@ -369,8 +370,9 @@ describe('Entwickler-Schalter', () => {
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
     // seit #217 Aufgabe 14 öffnen die Erdmännchen das Sandtor (vorher 'sand'), seit #235 W12 die Otter das Muscheltor
-    // (vorher 'wasser')
-    expect(keyOf('pilze')).toBeUndefined();
+    // (vorher 'wasser'), seit #298 PZ15 Schnirkel das Pilztor: ohne Schlüssel nur noch zurückgehalten
+    expect(keyOf('pilze')).toBe('schnirkel');
+    expect(withoutLive('pilze', () => keyOf('pilze'))).toBeUndefined();
   });
 });
 

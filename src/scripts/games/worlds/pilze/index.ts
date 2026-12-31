@@ -29,7 +29,7 @@
 // Leuchten und die Sporen in der Nacht (mitwachsen-pilze-licht*.ts), die Hütchen klappen den Hut tief (`curls`). PZ13
 // (Das Besondere): der Rückblick auf dem Weltenpilz, das Fest der Boten auf der Lichtung, die Wimpelkette über dem Bett
 // und die Reise-Geschichte am Gute-Nacht-Stein (`rules.herald`, mitwachsen-pilze-fest*.ts). Hinter dem Schalter `PILZ_LIVE`
-// (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Pilztor hat
+// (src/data/games/mitwachsen-live.ts, seit #298 PZ15 an): Solange er aus ist (oder die Welt keinen Platz hat), holt das Spiel dieses Paket nie von selbst (das Pilztor hat
 // keinen Schlüssel); mit ihm, sobald Schnirkel kommen kann (`pilzeWanted`) oder das Pilztor eine Rolle spielt; der
 // Entwickler-Schalter holt es immer (`/?entwickler=pilze`, mitwachsen-dev.ts). Nichts außerhalb
 // dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build `_astro/welt-pilze.<hash>.js`

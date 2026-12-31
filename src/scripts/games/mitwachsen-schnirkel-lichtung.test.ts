@@ -3,7 +3,7 @@
 // Traktor, Segler und Muschelboot für ihren Halt am Portalstein versuchen (`triesOf`, nach ihrer Regel), und meidet sie
 // alle samt ihrer Linie zum Tor. Hier gegen die echten Halte aus den Paketen: Der Halt jedes früheren Fahrzeugs ist einer
 // der Plätze, die Schnirkel für es nachrechnet. Im Kern, weil es die Pakete aller vier Welten braucht (wie
-// mitwachsen-muschelboot-lichtung.test.ts). Drei Seeds aus der Stichprobe. Bis PZ15 nur mit Schalter.
+// mitwachsen-muschelboot-lichtung.test.ts). Drei Seeds aus der Stichprobe. Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Point } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';

@@ -19,7 +19,7 @@ import {
   type Rect,
   type RegionId,
 } from '../../data/games/mitwachsen';
-import { LIVE_IDS, liveOn } from '../../data/games/mitwachsen-live';
+import { LIVE_IDS, liveOn, shutLive, withoutShut, type LiveId } from '../../data/games/mitwachsen-live';
 import { BED_STONE, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground, TreeKind } from './mitwachsen-cell';
 import { LICHTUNG_HOME, bedsOf, realmsOf, type Realms } from './mitwachsen-home';
@@ -485,6 +485,36 @@ function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
   return aside;
 }
 
+const shuts = new Map<string, LiveId[]>();
+/**
+ * Welten, die im Seed `seed` keinen Platz finden und darum zu bleiben (`Region.staysShut`, der Pilzwald, #298 PZ15,
+ * Möglichkeit 1 aus PZ1): Ihre Lage berührt auch mit der Rettung gerade hinter dem Gang eine frühere Welt
+ * (`Aside.touches`; gemessen in 4 von 900 Seeds: 592, 672, 700, 706). Gefragt, als fände jede Welt Platz (`withoutShut`),
+ * mit den Schaltern, wie sie gerade stehen; je Seed und Stand der Schalter einmal gerechnet
+ */
+export function shutIn(seed: number): LiveId[] {
+  return withoutShut(() => {
+    const k = `${seed}|${LIVE_IDS.filter(liveOn).join()}`;
+    let ids = shuts.get(k);
+    if (!ids) {
+      const places = layouts(seed);
+      ids = REGIONS.flatMap((r) =>
+        r.staysShut && r.live && r.behind && liveRoom(r) && asideFor(places, r.behind)?.touches ? [r.live] : [],
+      );
+      if (shuts.size > 500) shuts.clear();
+      shuts.set(k, ids);
+    }
+    return ids;
+  });
+}
+/**
+ * Die Welten ohne Platz im Seed `seed` sperren (`shutLive`): vor dem Bau jeder Welt (`build`) und im Spiel schon beim
+ * Öffnen einer Welt, bevor es nach ihren Paketen fragt (larmic-mitwachsen.ts). Das Spiel baut immer nur die Welt, die
+ * gespielt wird; so gilt die Sperre für sie. Die schnellen Helfer für Tests über viele Seeds (`kesselPlace`,
+ * `kesselBuild`, `stegPlace`) rechnen ohne Sperre: Sie zeigen, wo eine Welt mit den Schaltern läge, auch eine ohne Platz
+ */
+export const settleLive = (seed: number) => shutLive(shutIn(seed));
+
 /** Lage, mit der `fitsAfter` gerade fragt: `asideFor` liefert sie für dieses Tor, statt sie zu suchen */
 let trial: { gate: GateId; aside: Aside } | undefined;
 
@@ -850,17 +880,21 @@ function dress(seed: number, x: number, y: number, c: Cell): Cell {
  * Lage der Welt eines Pakets hinter seinem Tor (Eis-Welt: der Gletscherkessel); schnell, ohne die Welt zu bauen. Nur für
  * Pakete mit eigener Welt (`place`, `gate`)
  */
-export const kesselPlace = (seed: number, p: WorldPack) => {
-  const l = layouts(seed);
-  if (!p.place || !p.gate) throw new Error(`Paket ${p.id} hat keine eigene Welt`);
-  return p.place(seed, movedGang(l, p.gate), roomOf(l, p.gate));
-};
+export const kesselPlace = (seed: number, p: WorldPack) =>
+  withoutShut(() => {
+    const l = layouts(seed);
+    if (!p.place || !p.gate) throw new Error(`Paket ${p.id} hat keine eigene Welt`);
+    return p.place(seed, movedGang(l, p.gate), roomOf(l, p.gate));
+  });
 /**
  * Die Welt eines Pakets hinter seinem Tor allein gebaut (ohne Lichtung, Landschaft und andere Welten), samt ihrem Steg
  * vom Ende des Gangs, und der Gang dorthin (`Gang.aside`, wenn sie rückt); schnell, für Tests über viele Seeds (Weg vom
  * Gang zum Bett). Nur für Pakete mit eigener Welt (`build`, `gate`)
  */
 export function kesselBuild(seed: number, p: WorldPack) {
+  return withoutShut(() => kesselAlone(seed, p));
+}
+function kesselAlone(seed: number, p: WorldPack) {
   const l = layouts(seed);
   if (!p.build || !p.gate) throw new Error(`Paket ${p.id} hat keine eigene Welt`);
   const gate = p.gate;
@@ -879,6 +913,9 @@ export function kesselBuild(seed: number, p: WorldPack) {
  * (`Region.aside`; gerade oder mit Ecke, `stegOf`), ohne Wulst; schnell, ohne die Welt zu bauen. Leer für jede andere
  */
 export function stegPlace(seed: number, gate: GateId): Point[] {
+  return withoutShut(() => stegAlone(seed, gate));
+}
+function stegAlone(seed: number, gate: GateId): Point[] {
   const l = layouts(seed);
   const r = REGIONS.find((g) => g.behind === gate);
   const room = liveRoom(r);
@@ -922,6 +959,7 @@ function build(
   saved: Readonly<Record<string, unknown>>,
   from?: { regions: ReadonlyMap<string, Cell>; cache: ChunkCache<Cell> },
 ): { world: World; chunks: readonly string[] } {
+  settleLive(seed); // eine Welt ohne Platz in diesem Seed bleibt zu (`Region.staysShut`, #298 PZ15)
   const places = layouts(seed);
   const built = [...packs]; // gebaut mit diesen Paketen (die Liste draußen kann danach noch wachsen)
   const { map: regions, spawns, rests, spots, inner, laid, waystones } = buildStart(seed, places, built, saved);

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { GATES } from '../../data/games/mitwachsen';
+import { withoutLive } from '../../data/games/mitwachsen-live';
+import { openStory } from '../../data/games/mitwachsen-stories';
 import type { Cell } from './mitwachsen-cell';
 import { LONG_STEG, asideOf, behind, gangCoords, hullOf, stegOf, straightCentre } from './mitwachsen-behind';
 import type { Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
@@ -22,11 +25,12 @@ const fakePack = (id: WorldPack['id'], gate: WorldPack['gate']): WorldPack => {
 };
 
 describe('Was hinter dem Gang eines Tors liegt (behind)', () => {
-  // seit #217 Aufgabe 14 geht das Sandtor auf (vorher stand hier 'sand'), seit #235 W12 das Muscheltor (vorher 'wasser');
-  // das Pilztor hat keine Welt
+  // seit #217 Aufgabe 14 geht das Sandtor auf (vorher stand hier 'sand'), seit #235 W12 das Muscheltor (vorher 'wasser'),
+  // seit #298 PZ15 auch das Pilztor: Ein Tor, das nie aufgeht, gibt es nur noch zurückgehalten (`withoutLive`) oder in
+  // einer Welt, in der der Pilzwald keinen Platz findet (`Region.staysShut`, dort gilt sein Schalter als aus)
   it('ohne Paket hinter einem Tor ohne Welt, das nie aufgeht: nichts gebaut, die Karte bleibt, wie sie ist', () => {
     const map = new Map<string, Cell>();
-    const b = behind(undefined, 1, GANG, everywhere, passage, map, 'pilze');
+    const b = withoutLive('pilze', () => behind(undefined, 1, GANG, everywhere, passage, map, 'pilze'));
     expect(b.built).toBe(false);
     expect(map.size).toBe(0);
     expect(b.realm.size).toBe(0);
@@ -69,10 +73,11 @@ describe('Was hinter dem Gang eines Tors liegt (behind)', () => {
     const hoehle = behind(fakePack('hoehle', 'hoehle'), 1, GANG, everywhere, passage, new Map(), 'hoehle');
     expect(hoehle.stones).toEqual([['hoehle-offen', [2, 20]]]);
     expect(hoehle.built).toBe(true);
-    // ein Tor ohne zweite Fassung: dann kein Stein mit Geschichte (seit #217 Aufgabe 14 hat das Sandtor eine, seit #235 W11
-    // das Muscheltor; vorher stand hier 'wasser')
+    // seit #298 PZ11 hat auch das Pilztor eine zweite Fassung (`pilze-offen`) und seit PZ15 seine Welt: Ein Tor ohne
+    // zweite Fassung gibt es nicht mehr (vorher stand hier das Pilztor ohne Stein, davor 'wasser' und 'sand')
     const pilze = behind(fakePack('eis', 'pilze'), 1, GANG, everywhere, passage, new Map(), 'pilze');
-    expect(pilze.stones).toEqual([]);
+    expect(pilze.stones).toEqual([['pilze-offen', [2, 20]]]);
+    expect(GATES.filter((g) => !openStory(g.id)).map((g) => g.id)).toEqual([]);
   });
 });
 

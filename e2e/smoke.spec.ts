@@ -1571,12 +1571,15 @@ function liveArrivalOf(all: readonly LiveFrame[]) {
   return { gap, still, slow, stops, swap: frames.some((f) => f.swap), frames: moving.length };
 }
 
-// Fahrt im echten Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026): ohne Test-Uhr, Takt und Bild der Seite wie beim
-// Kind, auch Laden und Einbauen der Welt-Pakete (die Test-Uhr wartet darauf und sähe das nie). `?entwickler=bahn`
-// (Ausbau 2), fester Seed 2, nur 2D (Software-WebGL der Pipeline braucht je Bild bis 150 ms): hin in Bahnhof Fledermaus,
-// zurück in Bahnhof Bär. In Seed 2 kam mitten in der Fahrt hin das Paket der Eis-Welt an; es wurde gleich eingebaut, das
-// Bild stand 650 ms still (vierfach gedrosselt 2,9 s). Jetzt wartet es bis nach dem Aussteigen (`Packs.hold`). Dazu kroch
-// der Zug am Ende 0,9 bis 1,5 s langsamer als halb so schnell; jetzt bremst er gleichmäßig (`RideRoute.even`)
+// Fahrt im echten Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026): ohne Test-Uhr, Takt und Bild der Seite wie
+// beim Kind, auch Laden und Einbauen der Welt-Pakete (die Test-Uhr wartet darauf und sähe das nie). `?entwickler=bahn`
+// (Ausbau 2), fester Seed (36, siehe unten), nur 2D (Software-WebGL der Pipeline braucht je Bild bis 150 ms): hin in
+// Bahnhof Fledermaus, zurück in Bahnhof Bär. In Seed 2 kam mitten in der Fahrt hin das Paket der Eis-Welt an; es wurde
+// gleich eingebaut, das Bild stand 650 ms still (vierfach gedrosselt 2,9 s). Jetzt wartet es bis nach dem Aussteigen
+// (`Packs.hold`). Dazu kroch der Zug am Ende 0,9 bis 1,5 s langsamer als halb so schnell; jetzt bremst er gleichmäßig
+// (`RideRoute.even`). Seit dem Pilzwald (#298 PZ15) Seed 36: In Seed 2 rückt mit ihm die Grotte weiter hinaus, das
+// Gleis wuchs von 181 auf 260 Felder, zwei Fahrten passten nicht mehr in die Frist des Tests; Seed 36 hat mit 180
+// Feldern das Gleis, das Seed 2 vorher hatte, und der Pilzwald ändert dort nichts
 test('Spiel: Zug im echten Bild ohne Test-Uhr, ohne langes Bild und ohne Kriechen am Ende, hin und zurück', async ({
   page,
 }) => {
@@ -1588,7 +1591,7 @@ test('Spiel: Zug im echten Bild ohne Test-Uhr, ohne langes Bild und ohne Krieche
     rides: { id: string; x: number; y: number }[];
     apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
   };
-  const game = await openGame(page, { dev: 'bahn', seed: 2 });
+  const game = await openGame(page, { dev: 'bahn', seed: 36 });
   await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   for (const name of ['Bahnhof Fledermaus', 'Bahnhof Bär']) {
@@ -11688,6 +11691,96 @@ test('Spiel: Wasserwelt für das Kind – nach der Wüste kommen die Otter beim 
   expect(errors).toEqual([]);
 });
 
+// Der Pilzwald für das Kind (#298 PZ15 „Messen und Schalter an“), ohne Entwickler-Schalter, mit echtem Spielstand
+// (fester Seed 1, 2D, Test-Uhr): ein Spielstand nach der Wasserwelt (Eis-, Höhlen-, Wolken-, Lava-, Wald-, Sand- und
+// Muscheltor offen, jede Art vor dem Pilzwald getroffen, Glitzi Begleiter, Pünktchen, der Specht, die Erdmännchen und
+// die Otter zu Hause), wie ihn das Spiel vor dem Freischalten schrieb. Das Spiel holt das Paket des Pilzwalds schon vor
+// seinem Tor (Schnirkel kann kommen), das Pilztor ist zu. Schläft die Figur im Bett der Lichtung ein, wird Schnirkel
+// fällig (gespeichert samt Bett); nach dem Neuladen und Aufwachen wartet das Blattwägelchen neben dem Bett. Die Fahrt
+// danach (Pilzhut, Ranken) prüft ohne Schalter samt Speichern und Neuladen bis zum offenen Tor „Freigeschaltet: das
+// Pilztor …“ in mitwachsen-schnirkel-bote.test.ts. Muster: der Test „Spiel: Wasserwelt für das Kind …“ oben
+test('Spiel: Pilzwald für das Kind – nach der Wasserwelt kommt Schnirkel beim Einschlafen, gespeichert, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number; homes: Record<string, { bed: [number, number] }>; realm(x: number, y: number): string };
+    state: {
+      player: { x: number; y: number; dir: string };
+      sleeping: boolean;
+      wokeAt: number;
+      openGates: string[];
+      met: string[];
+      packs: Record<string, unknown>;
+    };
+    packs: { loaded: { id: string }[] };
+    rides: { id: string; key: string; x: number; y: number }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    save(): void;
+  };
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+    Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+  });
+  const game = await openGame(page, { clock: true });
+  const met = REGIONS.filter((r) => r.id !== 'pilze').flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  await game.evaluate((node, ids) => {
+    const el = node as unknown as Game;
+    const packs = {
+      ...el.state.packs,
+      fahrt: { wolken: { stage: 'offen' } },
+      wolken: { bett: 'lichtung' },
+      lava: { punkt: { stage: 'offen' } },
+      wald: { specht: { stage: 'offen' } },
+      sand: { erdmaennchen: { stage: 'offen' } },
+      wasser: { otter: { stage: 'offen' } },
+    };
+    const openGates = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'];
+    el.state = { ...el.state, openGates, met: ids, packs };
+    el.save();
+  }, met);
+  await reloadGame(page);
+  expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  const look = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const pilze = el.state.packs.pilze as { bote?: { stage?: string }; bett?: string } | undefined;
+      const cart = el.rides.find((r) => r.id === 'ride:schnirkel');
+      return {
+        loaded: el.packs.loaded.some((p) => p.id === 'pilze'),
+        open: el.state.openGates.includes('pilze'),
+        stage: pilze?.bote?.stage,
+        bett: pilze?.bett,
+        wagen: cart ? el.world.realm(cart.x, cart.y) : '',
+        sleeping: el.state.sleeping,
+      };
+    });
+  // das Paket ist schon da, Schnirkel noch nicht, kein Blattwägelchen an diesem Bett
+  await expect.poll(look).toMatchObject({ loaded: true, open: false, stage: undefined, wagen: '' });
+  // ins Bett der Lichtung: Schnirkel wird fällig
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lichtung!.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await ticks(page, 40);
+  expect(await look()).toMatchObject({ sleeping: true, stage: 'faellig', bett: 'lichtung', open: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await reloadGame(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 3);
+  await expect.poll(look).toMatchObject({ loaded: true, stage: 'faellig', wagen: 'lichtung', open: false });
+  expect(errors).toEqual([]);
+});
+
 // Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
 // Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das
 // Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er hat das Bett übernommen und liegt sofort wieder mit
@@ -15326,7 +15419,7 @@ test(
 );
 
 // Schnecke Schnirkel mit dem Blattwägelchen des Pilzwalds (#298 PZ10): das Pendel zwischen Lichtung und Vorplatz im
-// echten Spiel, `?entwickler=pilze,wolken&tor=1` (mit dem Schalter, wie vor PZ15: Das Pilztor ist offen, die
+// echten Spiel, `?entwickler=pilze,wolken&tor=1` (mit dem Schalter, seit PZ15 ohne Wirkung: Das Pilztor ist offen, die
 // Fahr-Engine kommt mit; die Wolkenwelt für Glitzi), fester Seed 1, @3d. Wie beim Muschelboot (W10b): Sobald die
 // Fahr-Engine da ist, steht Schnirkel an ihrem Halt am Portalstein mit goldenem Saum. Neben sie stellen (Glitzi als
 // Begleiter dabei) und hineinlaufen, Bild für Bild wie auf einem Tablet (60 Bilder je s, `smoothFrames`): durch das

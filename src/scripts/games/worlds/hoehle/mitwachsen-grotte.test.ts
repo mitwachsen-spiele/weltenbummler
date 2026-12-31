@@ -18,6 +18,7 @@ import { DUSK_DAY, DUSK_SKY, dayOf, nightIn, nightMix, sunLevel, type Rgb } from
 import { beyondRing, canStep, createWorld, kesselPlace, type World } from '../../mitwachsen-world';
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import {
+  DEEP,
   HOEHLE_PACK,
   PACKS,
   REGRESSION_SEEDS,
@@ -51,11 +52,28 @@ const TWO_CORNERS = [221];
  * Seeds aus `GROTTE_MOVES` in mitwachsen-wald-lage.test.ts, vom Vater angenommen): 94 mit 150 (vorher 71), 571 mit 146
  * (57), 861 mit 147 (81); dabei 146 mit 105, 418 mit 120. Seit der Wüste (Freischaltung, Aufgabe 14 von #217, die Grotte
  * rückt in den 11 Seeds aus Aufgabe 0, vom Vater angenommen): 96 mit 162 (vorher 92), außerhalb der Seeds 1–300 dieses
- * Tests 596 mit 131 (55); 367 und 640 liegen gerade hinter dem Gang, über 600 Felder draußen. Offen in docs/todo.md
+ * Tests 596 mit 131 (55); 367 und 640 liegen gerade hinter dem Gang, über 600 Felder draußen. Seit dem Pilzwald
+ * (Freischaltung, #298 PZ15, die Grotte rückt in den 21 Seeds aus PZ0): 2 mit 132 (vorher 53), 9 mit 125 (52), 155 mit
+ * 136 (55), außerhalb der Seeds 1–300 dieses Tests 309 mit 168 (4), 676 mit 129 (3), 729 mit 160 (5). Offen in
+ * docs/todo.md
  */
-const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861, 96];
+const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861, 96, 2, 9, 155];
 /** Höchstens so lang ist der Weg bis an die Klippen in `FAR_OUT` (Seed 80 gemessen 223, die übrigen unter 220) */
 const FAR_MAX: ReadonlyMap<number, number> = new Map([[80, 224]]);
+/**
+ * Die Grotten-Liste aus PZ0 von #298 (docs/games/pilzwelt.md): In diesen 21 Seeds rückt die Grotte mit dem Pilzwald
+ * (Freischaltung, PZ15) hinaus, in 1–300 sind es 2, 9, 11, 29, 61, 114, 133, 155, 176, 230 und 284. Der Anteil kurzer
+ * Wege unten zählt sie nicht mit (wie die weiten Seeds): Der Pilzwald soll nur sie ändern, die übrigen Seeds nicht
+ */
+const GROTTE_PILZE = [2, 9, 11, 29, 61, 114, 133, 155, 176, 230, 284, 309, 336, 354, 407, 422, 676, 729, 795, 805, 892];
+/**
+ * Fernstes Feld der Grotte vom Bett aus, wo es über der Grenze (160, um zwei Ecken 200) liegt: gemessen, plus eins.
+ * Seeds 2 und 9 seit dem Pilzwald (#298 PZ15, die Grotte rückt hinaus) mit 165 und 160 (der tiefe Lauf baut 1–20)
+ */
+const FAR_FLOOR: ReadonlyMap<number, number> = new Map([
+  [2, 166],
+  [9, 161],
+]);
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
 const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, ...TURNED]);
 
@@ -564,8 +582,15 @@ describe('Kristallgrotte: Lage', () => {
     expect(Math.max(...lengths)).toBeLessThan(100);
     // ganz kurz (gerade dahinter): seit der Lava-Welt weniger oft, gemessen bei Seeds 1–60 28 von 60, 1–300 161 von
     // 299, 1–900 514 von 899 (vorher 37, 206 und 638); darum mindestens 45 % statt mehr als die Hälfte. Seit der
-    // Wald-Welt (Aufgabe 12 von #147) 509 von 900, ohne sie 514 (die Grotte rückt in fünf kurzen Seeds zur Seite)
-    expect(lengths.filter((l) => l <= 10).length).toBeGreaterThanOrEqual(lengths.length * 0.45);
+    // Wald-Welt (Aufgabe 12 von #147) 509 von 900, ohne sie 514 (die Grotte rückt in fünf kurzen Seeds zur Seite). Seit
+    // dem Pilzwald (#298 PZ15) zählen die Seeds der Grotten-Liste (`GROTTE_PILZE`) nicht mit: Die übrigen ändert er
+    // nicht (mit und ohne ihn gleich lang). Ohne sie hat die Stichprobe (1–60 samt REGRESSION_SEEDS) 26 von 58 kurz,
+    // 44,8 %: Zwei der herausgenommenen (11, 29) waren kurz, darum mindestens 44 % statt 45 % (Lockerung um einen Seed,
+    // offen beim Vater mit der Grotten-Liste in docs/todo.md). Über 1–300 sind es 148 von 283 (52 %), im tiefen Lauf
+    // geprüft: mehr als die Hälfte
+    const kept = PLACES.filter((seed) => !long.includes(seed) && !GROTTE_PILZE.includes(seed)).map(floorLength);
+    const short = kept.filter((l) => l <= 10).length;
+    expect(short).toBeGreaterThanOrEqual(kept.length * (DEEP ? 0.5 : 0.44));
   });
 
   // je Seed ein Test, seit die Wüste an ist (#217 Aufgabe 14): Die weit draußen brauchen am längsten (Seed 96)
@@ -642,7 +667,8 @@ describe('Kristallgrotte: Gelände', () => {
       expect(mouthOf(site, home.bed)).toEqual([0, GROTTE.bed]);
       const far = Math.max(...floor.map((k) => steps.get(k)!));
       expect(far).toBeGreaterThan(110);
-      expect(far).toBeLessThan(TWO_CORNERS.includes(seed) ? 200 : 160); // um zwei Ecken: der lange Gang gehört dazu
+      // um zwei Ecken: der lange Gang gehört dazu; Seeds 2 und 9 seit #298 PZ15 gemessen (`FAR_FLOOR`)
+      expect(far).toBeLessThan(FAR_FLOOR.get(seed) ?? (TWO_CORNERS.includes(seed) ? 200 : 160));
       const portal = w.portals.get('hoehlensee')!;
       expect(portal.later).toBe(FIRST_MOLE);
       expect(portal.bed).toEqual(home.bed);

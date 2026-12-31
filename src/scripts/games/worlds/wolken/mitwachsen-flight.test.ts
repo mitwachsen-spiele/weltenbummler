@@ -84,6 +84,15 @@ const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
   [861, 342], // D6: 34,1 s (vorher 418 Felder in 31,7 s)
   // seit #175 Aufgabe D6 knapp über 30 s (vorher knapp darunter)
   [715, 316], // 31,5 s
+  // seit dem Pilzwald (Freischaltung, #298 PZ15): Die Grotte rückt in den 21 Seeds aus PZ0 (docs/games/pilzwelt.md) weiter
+  // hinaus, wie bei der Wasserwelt so gelassen; über 30 s in diesen sieben (die übrigen 14 bleiben darunter)
+  [2, 305], // 30,4 s
+  [9, 331], // 33,0 s
+  [61, 321], // 32,0 s
+  [155, 343], // 34,2 s (der erste Flug aus der Grotte 30,4 s)
+  [309, 387], // 38,6 s (der erste Flug aus der Grotte 33,9 s)
+  [676, 313], // 31,2 s
+  [729, 375], // 37,4 s (der erste Flug aus der Grotte 33,3 s)
 ]);
 /**
  * Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) und

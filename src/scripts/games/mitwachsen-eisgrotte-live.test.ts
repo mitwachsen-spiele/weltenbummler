@@ -67,9 +67,11 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
   // dieselben Abdrücke wie in mitwachsen-garten-live.test.ts, hier dazu mit dem Paket der Eisgrotte
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
-    [1, '5d07e200'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 5d07e200)
+    [1, '457d093d'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
-    [42, 'f2833ed9'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher f2833ed9)
+    [42, '581ab78a'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Eisgrotte', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, EISGROTTE_PACK])))).toBe(print);
   });
@@ -79,13 +81,16 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4af8a0dc)
-    [7, '1a5d9840'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 1a5d9840)
+    [7, '982be5fd'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d02bdf4e)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 1d28f091)
-    [861, 'c5fa0768'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher c5fa0768)
+    [861, 'c18e35b8'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher f5f79232)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher dc3f66af)
-    [367, '733749a3'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 733749a3)
+    [367, '37387645'],
   ])('Seed %i mit allen Paketen samt Wüste, Pyramide, Garten und Eisgrotte, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
@@ -96,13 +101,16 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 5e8a9f2a)
-    [7, '8e5e9242'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 8e5e9242)
+    [7, '66665ae9'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 38ea1070)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher cf798f88)
-    [861, '370f149d'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 370f149d)
+    [861, 'cb4ad62d'],
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher b0b08978)
-    [367, '044cb470'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 044cb470)
+    [367, '4f13030e'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Eisgrotte, ohne Pyramide', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, EISGROTTE_PACK], BUILT)))).toBe(print);
   });

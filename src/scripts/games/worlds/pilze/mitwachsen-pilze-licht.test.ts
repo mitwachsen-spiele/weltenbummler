@@ -4,7 +4,7 @@
 // Bild in 2D und 3D (Dunst und Tau am Morgen, Tau nach dem Regen, Tropfen nie unter einem Hut, Glimmen am Abend einer
 // nach dem anderen vom Weltenpilz aus, Leuchten in der Nacht blau und lila, Sporen nur nachts und höchstens 30; bei
 // reduzierter Bewegung keine Tropfen und Sporen, das Leuchten bleibt), die Hütchen mit tief geklapptem Hut, alles stumm,
-// kein Gold, kein Rot. Bis PZ15 nur mit Schalter (`tryLive('pilze')`).
+// kein Gold, kein Rot. Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REGIONS, SPECIES } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';

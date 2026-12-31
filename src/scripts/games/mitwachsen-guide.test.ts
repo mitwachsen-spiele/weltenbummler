@@ -1,5 +1,6 @@
 // Der verlaufene Pinguin holt die Figur ab und öffnet das Eistor (`opens: { key: 'pinguin' }`), gegen die echten Daten.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { withoutLive } from '../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../lib/games/front';
 import {
   GATES,
@@ -1250,7 +1251,7 @@ describe('Invarianten bei wildem Drücken bis durchs offene Eistor', () => {
 describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
   const lichtung = () => regionAnimalList(REGIONS[0]).map(({ id, species }) => ({ id, species }));
 
-  it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok, Wolkentor, Lavator, Spechtbaum, Sandtor und Muscheltor mit Glitzi, Pünktchen, dem alten Specht, den Erdmännchen und den Ottern', () => {
+  it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok, Wolkentor, Lavator, Spechtbaum, Sandtor, Muscheltor und Pilztor mit Glitzi, Pünktchen, dem alten Specht, den Erdmännchen, den Ottern und Schnirkel', () => {
     expect(
       GATES.filter((g) => keyOf(g.id))
         .map((g) => [g.id, keyOf(g.id)])
@@ -1259,6 +1260,7 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
       ['eis', 'pinguin'],
       ['hoehle', 'tok'],
       ['lava', 'salamander'], // seit der Freischaltung der Lava-Welt (Aufgabe 12 von #96)
+      ['pilze', 'schnirkel'], // seit der Freischaltung des Pilzwalds (PZ15 von #298)
       ['sand', 'erdmaennchen'], // seit der Freischaltung der Wüste (Aufgabe 14 von #217)
       ['wald', 'specht'], // seit der Freischaltung der Wald-Welt (Aufgabe 12 von #147)
       ['wasser', 'otter'], // seit der Freischaltung der Wasserwelt (W12 von #235)
@@ -1267,7 +1269,10 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
     expect(GUIDE_GATE).toBe(gateOfKey('pinguin'));
     expect(keyAnimal('eis')).toBe(GUIDE); // der Bote als Tier: das erste Tier seiner Art hinter dem Tor
     expect(keyAnimal('hoehle')).toBe(animalId('hoehle', 'tok'));
-    expect(keyAnimal('pilze')).toBeUndefined(); // ohne Schlüssel und ohne Gegend dahinter (bis #217 Aufgabe 14 'sand', bis #235 W12 'wasser')
+    expect(keyAnimal('pilze')).toBe(animalId('pilze', 'schnirkel')); // seit der Freischaltung des Pilzwalds (PZ15 von #298)
+    // ohne Schlüssel und ohne Gegend dahinter (bis #217 Aufgabe 14 'sand', bis #235 W12 'wasser', bis #298 PZ15 'pilze'):
+    // seitdem nur zurückgehalten oder in einer Welt, in der der Pilzwald keinen Platz findet (`Region.staysShut`)
+    expect(withoutLive('pilze', () => keyAnimal('pilze'))).toBeUndefined();
   });
 
   it('der Bote des Höhlentors kommt erst nach der Eis-Welt (`after`, `keyInPlay`), der des Eistors immer', () => {
@@ -1284,7 +1289,8 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
       true,
       false,
     ]);
-    expect(keyed([], 'pilze')).toBe(false); // ein Tor ohne Schlüssel (bis #217 Aufgabe 14 'sand', bis #235 W12 'wasser')
+    // ein Tor ohne Schlüssel (bis #217 Aufgabe 14 'sand', bis #235 W12 'wasser', seit #298 PZ15 nur zurückgehalten)
+    expect(withoutLive('pilze', () => keyed([], 'pilze'))).toBe(false);
     expect(keyed([])).toBe(true); // ohne Angabe das Tor des Pinguins
     expect(lost(GUIDE, ['hoehle'])).toBe(true); // ein anderes offenes Tor ändert nichts
     expect(lost(animalId('hoehle', 'pinguin'), [])).toBe(false);
@@ -1293,7 +1299,8 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
   it('wanted, pending und missing je Tor: ein Tor ohne Schlüssel ruft keinen Boten; Tok bringt sein Paket, nicht `pending`', () => {
     const s = { openGates: [], garden: lichtung() };
     expect([wanted(s), wanted(s, 'eis'), wanted(s, 'eis', REGIONS[0])]).toEqual([true, true, true]);
-    expect(wanted(s, 'pilze')).toBe(false); // bis #217 Aufgabe 14 'sand', bis #235 W12 'wasser'
+    // bis #217 Aufgabe 14 'sand', bis #235 W12 'wasser', seit #298 PZ15 das Pilztor nur zurückgehalten
+    expect(withoutLive('pilze', () => wanted(s, 'pilze'))).toBe(false);
     expect(wanted(s, 'eis', REGIONS[1])).toBe(false); // die Leiste der Eis-Welt ist leer
     // das Höhlentor zu: kein verlaufener Bote (Tok kommt aus dem Paket der Bahn); offen: Tok wohnt nie auf einer Wiese,
     // die Grotte bleibt also nötig (wie ohnehin mit offenem Tor)

@@ -25,7 +25,7 @@ const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [96]), 100);
 
 describe(`ohne Wüste kommt keine Welt der Stelle weit weg näher als ${FAR_CLEAR} Felder`, () => {
   it.each(CHUNKS)('Seeds $label: Gletschertal, Wolkenwelt, Lava-Welt, Wald-Welt und Grotte', ({ seeds }) => {
-    // die Welt vor der Wüste: Wüste und Wasserwelt zurückgehalten, dazu der Pilzwald (#298, aus bis PZ15)
+    // die Welt vor der Wüste: Wüste und Wasserwelt zurückgehalten, dazu der Pilzwald (#298, seit PZ15 an)
     expect(
       withoutLive('pilze', () =>
         withoutLive('wasser', () =>

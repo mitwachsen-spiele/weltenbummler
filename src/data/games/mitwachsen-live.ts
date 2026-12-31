@@ -7,8 +7,9 @@
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
 // `SAND_LIVE`, seit Aufgabe 14 („Messung und Freischalten“, 25.12.2026) an; er bleibt wie die anderen. Die Wasserwelt
 // (Plan docs/games/wasserwelt.md, Tracking #235): `WASSER_LIVE`, seit W12 („Messen und Schalter an“, 28.12.2026) an; er
-// bleibt wie die anderen. Der Pilzwald (Plan docs/games/pilzwelt.md, Tracking #298): `PILZ_LIVE`, aus bis PZ15
-// („Schalter an“, nur nach dem Wort des Vaters). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
+// bleibt wie die anderen. Der Pilzwald (Plan docs/games/pilzwelt.md, Tracking #298): `PILZ_LIVE`, seit PZ15
+// („Messen und Schalter an“, 31.12.2026) an; er bleibt wie die anderen. In einer Welt ohne Platz für ihn bleibt das Pilztor zu
+// (`shutLive`). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
 // P11 („Freischalten“, 26.12.2026) an, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
 // Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
 // hinter `WEGWEISER_LIVE`, aus. Seit #327 (Entscheidung des Vaters vom 28.12.2026: „Ich würde gerne alle Tore sehen. Die
@@ -64,12 +65,13 @@ export const SAND_LIVE: boolean = true;
  */
 export const WASSER_LIVE: boolean = true;
 /**
- * Freigabe des Pilzwalds (#298, die achte und letzte Welt), aus bis PZ15 („Schalter an“, nur nach dem Wort des Vaters):
- * Ihre Gegend hat dann keinen Platz (`roomOf`), das Pilztor geht nie auf, und die Welt des Kindes bleibt Feld für Feld,
- * wie sie ist (Abdruck-Test `mitwachsen-pilz-live.test.ts`). Nur der Entwickler-Schalter (`?entwickler=pilze`) schaltet
- * ihn für eine Seite an
+ * Freigabe des Pilzwalds (#298, die achte und letzte Welt), seit PZ15 an („Messen und Schalter an“, live seit 31.12.2026,
+ * Wort des Vaters vom 29.12.2026: „bau die pilzwelt bitte fertig. wenn diese fertig ist, dann öffnen“): Der Pilzwald
+ * findet seinen Platz hinter dem Pilztor, Schnirkel kommt nach der Wasserwelt über Schlaf ans Bett (Abdruck-Test
+ * `mitwachsen-pilz-live.test.ts`). Aus (oder zurückgehalten, `withoutLive`) hat seine Gegend keinen Platz (`roomOf`),
+ * das Pilztor geht nie auf; ebenso in den Welten ohne Platz für ihn (`shutLive`, 4 von 900 Seeds)
  */
-export const PILZ_LIVE: boolean = false;
+export const PILZ_LIVE: boolean = true;
 const LIVE: Readonly<Record<LiveId, boolean>> = {
   wolken: WOLKEN_LIVE,
   lava: LAVA_LIVE,
@@ -80,12 +82,14 @@ const LIVE: Readonly<Record<LiveId, boolean>> = {
 };
 const tried = new Set<LiveId>(); // Blick hinein: diese Welten nur für diese Seite an (Entwickler-Schalter)
 const held = new Set<LiveId>(); // nur Tests: diese Welten zum Vergleich aus, auch wenn freigeschaltet (`withoutLive`)
+let shut: readonly LiveId[] = []; // Welten ohne Platz in der Welt, die zuletzt gebaut oder geöffnet wurde (`shutLive`)
 
 /**
  * Ist die Welt `id` an? Freigeschaltet (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`, `SAND_LIVE`, `WASSER_LIVE`, `PILZ_LIVE`) oder im Blick hinein (`tryLive`, nur der
- * Entwickler-Schalter `?entwickler=<welt>`, nichts wird gespeichert); nie, während ein Test sie zurückhält (`withoutLive`)
+ * Entwickler-Schalter `?entwickler=<welt>`, nichts wird gespeichert); nie, während ein Test sie zurückhält (`withoutLive`),
+ * und nie in einer Welt, in der sie keinen Platz findet (`shutLive`)
  */
-export const liveOn = (id: LiveId): boolean => !held.has(id) && (LIVE[id] || tried.has(id));
+export const liveOn = (id: LiveId): boolean => !held.has(id) && !shut.includes(id) && (LIVE[id] || tried.has(id));
 /** Welt `id` für diese Seite an- oder ausschalten (Entwickler-Schalter, Tests); nur im Arbeitsspeicher */
 export const tryLive = (id: LiveId, on = true) => void (on ? tried.add(id) : tried.delete(id));
 /**
@@ -99,6 +103,25 @@ export function withoutLive<T>(id: LiveId, run: () => T): T {
     return run();
   } finally {
     held.delete(id);
+  }
+}
+
+/**
+ * Welten, die in der Welt, die gerade gebaut oder geöffnet wird, keinen Platz finden (#298 PZ15, Möglichkeit 1 aus PZ1:
+ * der Pilzwald in 4 von 900 Seeds, `Region.staysShut`): Für sie gilt der Schalter dort als aus. Ihr Tor geht nie auf,
+ * ihr Bote kommt nie, ihr Paket wird nie geholt, und die Welt ist Feld für Feld die ohne sie; so bleibt jede frühere
+ * Welt, wie das Kind sie kennt. Gesetzt vor dem Bau jeder Welt und beim Öffnen einer Welt im Spiel (`settleLive` in
+ * mitwachsen-world.ts); nur im Arbeitsspeicher, gespeichert wird nichts
+ */
+export const shutLive = (ids: readonly LiveId[]) => void (shut = ids);
+/** Nur für `shutIn` (mitwachsen-world.ts): `run` so ausführen, als fände jede Welt Platz; danach gilt wieder das Alte */
+export function withoutShut<T>(run: () => T): T {
+  const was = shut;
+  shut = [];
+  try {
+    return run();
+  } finally {
+    shut = was;
   }
 }
 

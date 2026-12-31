@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DIRS as DIRECTIONS, type Dir } from '../../lib/games/front';
 import { GATES, REGIONS, animalId, keyOf, type RegionId } from '../../data/games/mitwachsen';
+import { withoutLive } from '../../data/games/mitwachsen-live';
 import {
   SLEEP_LOCK,
   REGROW,
@@ -949,8 +950,11 @@ describe('Wiese ums Bett', () => {
 describe('Große Tore', () => {
   const never = GATES.filter((g) => !keyOf(g.id)).map((g) => g.id);
 
-  it('ein Tor öffnet nie (`never`); das Eistor öffnet nur der Pinguin, das Höhlentor nur Tok, das Wolkentor nur Glitzi, das Lavator nur Pünktchen, das Tor im Spechtbaum nur der alte Specht, das Sandtor nur die Erdmännchen, das Muscheltor nur die Otter, kein anderes Tier', () => {
-    expect(never).toEqual(['pilze']);
+  it('kein Tor öffnet nie (`never`); das Eistor öffnet nur der Pinguin, das Höhlentor nur Tok, das Wolkentor nur Glitzi, das Lavator nur Pünktchen, das Tor im Spechtbaum nur der alte Specht, das Sandtor nur die Erdmännchen, das Muscheltor nur die Otter, das Pilztor nur Schnirkel, kein anderes Tier', () => {
+    expect(never).toEqual([]);
+    expect(never).not.toContain('pilze'); // seit der Freischaltung des Pilzwalds (PZ15 von #298)
+    // zurückgehalten, und in einer Welt, in der der Pilzwald keinen Platz findet (`Region.staysShut`), geht es nie auf
+    expect(withoutLive('pilze', () => GATES.filter((g) => !keyOf(g.id)).map((g) => g.id))).toEqual(['pilze']);
     expect(never).not.toContain('hoehle');
     expect(never).not.toContain('eis');
     expect(never).not.toContain('wolken'); // seit der Freischaltung der Wolkenwelt (Lieferung 4)
@@ -983,8 +987,10 @@ describe('Große Tore', () => {
   });
 
   it('Tore mit opens „never“ öffnen nie, auch nicht aus einem alten Spielstand', () => {
-    const s = initialState(worldOf(1), { openGates: never });
-    expect(s.openGates.filter((id) => never.includes(id))).toEqual([]);
+    // seit #298 PZ15 hat jedes Tor seinen Boten: das Pilztor zurückgehalten, wie in einer Welt ohne seinen Platz
+    const world = worldOf(1);
+    const s = withoutLive('pilze', () => initialState(world, { openGates: ['pilze'] }));
+    expect(s.openGates).toEqual([]);
   });
 
   it('ohne die nachgeladenen Regeln des Pinguins taucht er nicht auf, und kein Tor geht auf', () => {

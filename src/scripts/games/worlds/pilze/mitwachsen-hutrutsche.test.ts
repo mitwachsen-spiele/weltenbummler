@@ -6,7 +6,7 @@
 // Blatt, rund 4 bis 5 Sekunden hinab, im Moospolster aussteigen, auch bei Druck; von der Rampe unter dem Startplatz kein
 // Einsteigen, nur die Kante), Glitzi (vorn im Blatt, landet nie auf dem Startplatz), Bild für Bild geschmeidig, Bild in 2D
 // und 3D (dieselben Quader, Platten im Wechsel, über der Rampe ohne Rücken, kein Gold außer am Rand des Blatts bis zur
-// ersten Fahrt, kein Rot) und Töne (nur das „pluff“ am Ende jeder Fahrt). Bis PZ15 nur mit Schalter (`tryLive('pilze')`).
+// ersten Fahrt, kein Rot) und Töne (nur das „pluff“ am Ende jeder Fahrt). Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`).
 // Ganze Welten: Seeds 1–20 im tiefen Lauf (alle Lagen des Tors), sonst 1, 2, 3, 16; dazu 309 und 729 (dort rückt der
 // Pilzwald die Grotte am weitesten, PZ0). Muster: worlds/wasser/mitwachsen-wasser-rutsche.test.ts (#235 W7).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
