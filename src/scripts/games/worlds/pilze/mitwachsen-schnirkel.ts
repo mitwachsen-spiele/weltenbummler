@@ -15,6 +15,7 @@
 // PZ11 (Nachtschnecke, Schnirkel am Bett, Ritual am Pilztor).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“, Schnirkel)
 
+import { SLOW_WIDTH } from '../../../../lib/games/bend';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { PILZE } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
@@ -31,8 +32,17 @@ export const SCHNIRKEL: RideId = 'schnirkel';
 export const SCHNIRKEL_SPEC = RIDES.find((r) => r.id === SCHNIRKEL)!;
 /** Über so viele Felder gleitet sie sanft an und hält sanft (`RideRoute.ease`; gleichmäßig gebremst, `RideRoute.even`) */
 export const EASE = 8;
-/** Über so viele Felder vor und nach einer engen Stelle wird sie weich langsamer (wie Segler und Muschelboot) */
-export const SOFT_WIDTH = 8;
+/**
+ * Über so viele Felder vor und nach einer engen Stelle wird sie weich langsamer: wie Zug und Schlitten (`SLOW_WIDTH`;
+ * bis #352 F1 wie Segler und Muschelboot 8, dann kroch sie in Gang und Kurven zu lange)
+ */
+export const SOFT_WIDTH = SLOW_WIDTH;
+/**
+ * Erst Bögen enger als so viele Felder (Halbmesser) fahren mit dem weichen Langsamer, weitere hält das Tempo je Feld
+ * unter der Drehung je Bild: wie der Schlitten (`SLED_WIDE` 2,4; #352 F1, bis dahin `WIDE` 4 wie Segler und
+ * Muschelboot, so fuhr sie durch jeden weiten Bogen im Gang und auf dem Vorplatz mit 40 % des Tempos)
+ */
+export const SHARP = 2.4;
 /** So weit (Halbmesser, Felder) sollen ihre Kurven mindestens sein (wie Segler und Muschelboot, „in weiten Bögen“) */
 export const WIDE_BEND = 3;
 /** Ihr Platz im Grundriss: der Kreis `halt` rechts vom Hauptweg auf dem Vorplatz (PZ1, Skizze 5 Nr. 2) */
@@ -112,6 +122,7 @@ const PENDEL = pendelOf({
   ring: RING,
   homes: haltSpots,
   busy,
+  sharp: SHARP,
   // ohne `widen` (Mess- und Nachbesserungsrunde, docs/games/pilzwelt.md „PZ10“): Über Seeds 1–100 fand das Versuchen
   // weiterer Plätze am Portalstein in keinem Seed weitere Kurven (die engen Stellen liegen gleich hinter dem Pilztor),
   // kostete aber bis 9,8 s Bau statt 2,0 s

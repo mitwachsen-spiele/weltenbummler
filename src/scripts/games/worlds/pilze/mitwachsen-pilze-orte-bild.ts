@@ -13,6 +13,8 @@
 // - Tauteich: Schöpft das Kind, laufen zwei Ringe aus hellblauen Tropfen auf dem Wasser auseinander.
 // - Schnirkels Glitzerspur: auf jedem ihrer Felder ein paar flache Glanzpunkte in Silber und Rosa; antwortet sie, steigen
 //   dort Funken auf und vergehen (kein Gold).
+// - Glitzerpilze am Aufstieg auf den Weltenpilz (#352 F3): kleine Pilze in Silber und Rosa vom Antritt die Rampe hinauf
+//   bis zum Hut, still, nur Bild.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (Hüte federn nicht, keine Sporen, Funken und
 // Ringe; die Seerosen-Pilze öffnen sich trotzdem, ohne Bewegung), der Ton bleibt.
 // Ton (Konzept „Alle Töne der Pilzwelt“: „Wenige, sanfte Töne, nur als Antwort“): Hüpfhut ein weiches „boing“, je
@@ -184,6 +186,24 @@ function spurParts(v: number): Part[] {
 
 const dot = (z: Tone, s: number): Part[] => [mid(0, 0, 0, s, s, s, z)];
 
+/**
+ * Ein Glitzerpilz am Aufstieg auf den Weltenpilz (#352 F3): schlanker heller Stiel, ein runder Hut in Silber oder Rosa
+ * (`v` 0 oder 1, im Wechsel) in drei Stufen mit hellen Glanzpunkten obenauf, knapp eine halbe Figur hoch, damit man ihn über das Moos und
+ * die Kante der Rampe hinweg sieht. Still, kein Gold
+ */
+export function glitzerParts(v: number): Part[] {
+  const [hut, glanz] = v ? [C.orte.rosa, C.orte.silber] : [C.orte.silber, C.orte.rosa];
+  return [
+    mid(0, 0, 0, 0.12, 0.12, 0.5, C.stalk),
+    mid(0, 0, 0.48, 0.48, 0.48, 0.08, hut),
+    mid(0, 0, 0.56, 0.36, 0.36, 0.07, hut),
+    mid(0, 0, 0.63, 0.2, 0.2, 0.05, hut),
+    mid(0.1, -0.08, 0.63, 0.08, 0.08, 0.02, glanz),
+    mid(-0.1, 0.07, 0.63, 0.07, 0.07, 0.02, glanz),
+    mid(0, 0, 0.68, 0.06, 0.06, 0.02, glanz),
+  ];
+}
+
 /** Ein Körper, fest an einem Feld (macht Laub nicht durchsichtig) */
 const fixedBody = (id: string, k: string, x: number, y: number, z: number, parts: readonly Part[]): RideBody => ({
   id,
@@ -275,7 +295,7 @@ function sporeBodies(x: number, y: number, z: number, a: Answer): RideBody[] {
   }).filter((b) => b.parts.length);
 }
 
-/** Seerosen-Pilze, Ringe des Tauteichs, Glitzerspur und ihre Funken */
+/** Seerosen-Pilze, Ringe des Tauteichs, Glitzerpilze am Aufstieg (#352 F3), Glitzerspur und ihre Funken */
 function shoreBodies(world: World, at: RideAt, answers: readonly Answer[]) {
   const o = orteOf(world);
   if (!o) return [];
@@ -313,6 +333,18 @@ function shoreBodies(world: World, at: RideAt, answers: readonly Answer[]) {
         foot: 0,
       });
     }
+  o.aufstieg.forEach(([x, y], i) => {
+    out.push(
+      fixedBody(
+        `pilze:glitzer:${x},${y}`,
+        `pilze:glitzer:${i % 2}`,
+        x,
+        y,
+        world.cell(x, y).h,
+        model(`glitzer:${i % 2}`, () => glitzerParts(i % 2)),
+      ),
+    );
+  });
   o.spur.forEach(([x, y], i) => {
     out.push(
       fixedBody(

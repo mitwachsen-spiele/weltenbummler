@@ -111,6 +111,12 @@ export type TorSpec = {
    * Stück, mit dem es nicht mehr kriecht; sonst das, mit dem es am wenigsten kriecht). Ohne: wie bisher
    */
   readonly back?: number;
+  /**
+   * Erst Bögen enger als so viele Felder (Halbmesser) fahren mit dem weichen Langsamer (`sharpAt`); weitere hält das
+   * Tempo je Feld (`paced`) unter der Drehung je Bild. Ohne: `WIDE` (Segler und Muschelboot, wie bisher). Schnirkel
+   * (#352 F1): wie ihr Pendel
+   */
+  readonly sharp?: number;
 };
 
 /** Die Fahrt der Öffnung eines Fahrzeugs (`torOf`): alles je Welt und Bett gemerkt */
@@ -491,7 +497,7 @@ function viaStub(
   const hold = on(bend);
   if (!bend || hold < 0 || world.cell(...holdCell).plate) return null;
   const { curve, path, arcs } = bend;
-  const slow = sharpAt(curve, arcs);
+  const slow = sharpAt(curve, arcs, m.sharp);
   const seen = paced(curve, arcs, slow, m.ease);
   const r: RideRoute = {
     path,

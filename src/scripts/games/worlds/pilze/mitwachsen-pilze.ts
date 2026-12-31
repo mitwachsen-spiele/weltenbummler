@@ -107,6 +107,9 @@ export const ringAt = (u: number, v: number) =>
 /** Liegt [quer, nach Norden] auf dem Hauptweg von der Mündung bis an den Fuß des Weltenpilzes? */
 export const wayAt = (u: number, v: number) => u >= PILZE.way.x0 && u <= PILZE.way.x1 && v <= PILZE.way.y1;
 
+/** Liegt [quer, nach Norden] auf dem Antritt, dem Erdpfad vom Hauptweg um die Hutklappe an die Rampe (#352 F3)? */
+export const antrittAt = (u: number, v: number) => PILZE.weltenpilz.antritt.some(([au, av]) => au === u && av === v);
+
 /** Winkel von [quer, nach Norden] um die Mitte des Weltenpilzes in Grad gegen den Uhrzeiger (Osten 0°, Norden 90°), ab `from` */
 function angleAt(u: number, v: number, from: number): number {
   const [cu, cv] = PILZE.stem.at;
@@ -131,6 +134,31 @@ export function weltenpilzAt(u: number, v: number): { kind: 'hut' | 'rampe'; h: 
   return { kind: 'rampe', h: rampe.levels[Math.min(piece, rampe.levels.length - 1)]! };
 }
 
+/**
+ * Die Glitzerpilze am Aufstieg auf den Weltenpilz [quer, nach Norden] (#352 F3, `PILZE.weltenpilz.glitzer`): zuerst die
+ * beiden am Antritt, dann auf dem äußeren Rand der Rampe alle `every` Grad von unten nach oben, je auf dem Feld der Rampe
+ * am nächsten am Halbmesser `r`, nicht unter der Hutrutsche (ihre Brücke über der Rampe)
+ */
+export function aufstiegSpots(): Spot[] {
+  const { rampe, glitzer } = PILZE.weltenpilz;
+  const [cu, cv] = PILZE.stem.at;
+  const band = rutscheBand();
+  const out: Spot[] = [...glitzer.an];
+  for (let a = glitzer.from; a < rampe.to; a += glitzer.every) {
+    const t = (a * Math.PI) / 180;
+    const want = [cu + Math.cos(t) * glitzer.r, cv + Math.sin(t) * glitzer.r] as const;
+    const near: Spot[] = [];
+    for (let v = Math.floor(want[1]) - 1; v <= Math.ceil(want[1]) + 1; v++)
+      for (let u = Math.floor(want[0]) - 1; u <= Math.ceil(want[0]) + 1; u++)
+        if (weltenpilzAt(u, v)?.kind === 'rampe' && !band.has(key(u, v))) near.push([u, v]);
+    const best = near.sort(
+      (p, q) => Math.hypot(p[0] - want[0], p[1] - want[1]) - Math.hypot(q[0] - want[0], q[1] - want[1]),
+    )[0];
+    if (best && !out.some(([u, v]) => u === best[0] && v === best[1])) out.push(best);
+  }
+  return out;
+}
+
 /** Platz an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
 export function placeAt(u: number, v: number): PilzPlace | undefined {
   return (Object.entries(PILZE.places) as [PilzPlace, Round][]).find(([, p]) => inRound(p, u, v))?.[0];
@@ -153,7 +181,7 @@ function baseCell(u: number, v: number): PlanCell {
   const pilz = weltenpilzAt(u, v);
   if (pilz) return { ...at, ...pilz, zone: 'mitte' };
   if (ringAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'ring' };
-  if (wayAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'weg' };
+  if (wayAt(u, v) || antrittAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'weg' };
   return { ...at, kind: 'floor', h: floor, zone: zoneAt(u, v) };
 }
 

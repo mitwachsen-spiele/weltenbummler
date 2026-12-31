@@ -63,7 +63,7 @@ import { BOTE_RULES } from './mitwachsen-schnirkel-bote';
 import { RITUAL } from './mitwachsen-pilz-ritual';
 import { dawnPilze } from '../../mitwachsen-schnirkel-save';
 import { SCHNIRKEL_UP } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
-import { karussell } from './mitwachsen-karussell';
+import { einstiegSight, karussell } from './mitwachsen-karussell';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { FEST_RULES, RUECKBLICK_SIGHT } from './mitwachsen-pilze-fest';
 
@@ -92,7 +92,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     more: [hutrutsche, karussell],
   },
   // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), zu den Orten, die antworten (PZ7), zum Blatt
-  // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Sitz am Halt des Karussells (PZ9), je bis zur ersten Fahrt;
+  // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Einstieg des Karussells
+  // (PZ9, seit #352 F2 auf den Trittpilz vor dem Sitz am Halt), je bis zur ersten Fahrt;
   // während der Öffnung zuerst zu Schnirkel am Bett (PZ11); an den Fuß der Rampe des Weltenpilzes bis zum Rückblick (PZ13)
   sights: [
     torSight(schnirkel),
@@ -100,7 +101,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     ...ORTE_SIGHTS,
     haltSight(hutrutsche),
     notDuringTor(haltSight(schnirkel)),
-    haltSight(karussell),
+    einstiegSight,
     RUECKBLICK_SIGHT,
   ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),

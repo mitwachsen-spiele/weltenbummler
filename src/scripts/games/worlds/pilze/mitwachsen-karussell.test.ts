@@ -1,5 +1,7 @@
 // Das Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9, Konzept „Die Rundfahrt: das Pilzkarussell“): Eintrag in
-// `RIDES` (Rundfahrt, vom ersten Besuch an, Glitzi oben auf der Spitze, eine Runde in etwa 20 s, eigenes Signal), die
+// `RIDES` (Rundfahrt, vom ersten Besuch an, Glitzi oben auf der Spitze, seit #352 F2 eine Runde in gut 12 s statt 20 s,
+// eigenes Signal), der Einstieg (#352 F2: eine Lücke der Glockenpilze gerade vor dem Halt, davor der Trittpilz, ein
+// Schritt vom Ringweg her steigt ein, Antippen auch), die
 // Fahrart „drehen am Ort“ (mitwachsen-ride-spin.ts: genau ein Kreis um den Stiel, die Felder ringsum, Drehung gleichmäßig
 // und ohne Sprung), Bau (mitten im Kreis der Glockenpilze, nur auf freiem Moos, der Grundriss bleibt), Fahren über `step`
 // (einsteigen am Halt und gleich daneben auf den Sitz am Halt, von den anderen Seiten fest, eine Runde, vor dem Halt absteigen, die erste Fahrt
@@ -24,6 +26,7 @@ import {
   hutStrip,
 } from '../../../../data/games/worlds/pilze/mitwachsen-karussell-model';
 import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
+import { tapCmd } from '../../mitwachsen-ride-view';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked, stopsOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -53,7 +56,14 @@ import {
 } from '../../test-worlds';
 import { pilzField } from './mitwachsen-pilze-feld';
 import { karussellSpots } from './mitwachsen-karussell-place';
-import { KARUSSELL, KARUSSELL_SPEC, karussell, karussellExit, karussellRoute } from './mitwachsen-karussell';
+import {
+  KARUSSELL,
+  KARUSSELL_SPEC,
+  einstiegSight,
+  karussell,
+  karussellExit,
+  karussellRoute,
+} from './mitwachsen-karussell';
 import {
   ANKUNFT,
   JUMP,
@@ -141,16 +151,17 @@ function beforeHalt(w: World): { at: Point; dir: Dir } {
 }
 
 describe('Pilzkarussell: Eintrag', () => {
-  it('eine Rundfahrt des Pilzwalds, vom ersten Besuch an da, Glitzi auf der Spitze, eine Runde in etwa 20 s, eigenes Signal', () => {
+  it('eine Rundfahrt des Pilzwalds, vom ersten Besuch an da, Glitzi auf der Spitze, eine Runde in gut 12 s, eigenes Signal', () => {
     expect(KARUSSELL_SPEC).toMatchObject({ id: 'karussell', gate: 'pilze', loop: true, always: true, perch: true });
     expect(
       KARUSSELL_SPEC.out ?? KARUSSELL_SPEC.slide ?? KARUSSELL_SPEC.ferry ?? KARUSSELL_SPEC.pennant,
     ).toBeUndefined();
-    // Konzept: „Mit einer Runde in etwa 20 Sekunden ist es sehr ruhig“ (gemessen unten, „fahren“): ohne An- und Ankommen
-    // käme der Sitz in 15 bis 20 s herum; `ticks` halten nur Ausreißer
+    // Konzept: „Mit einer Runde in etwa 20 Sekunden ist es sehr ruhig“; Rückmeldung 31.12.2026 (#352 F2): „Das Karussell
+    // ist langsam“, also schneller, aber ruhig (gemessen unten, „fahren“): ohne An- und Ankommen käme der Sitz in 8 bis
+    // 11 s herum (vorher 15 bis 20); `ticks` halten nur Ausreißer
     const bare = (2 * Math.PI * PILZE.karussell.r) / KARUSSELL_SPEC.pace! / TPS;
-    expect(bare).toBeGreaterThan(14);
-    expect(bare).toBeLessThan(20);
+    expect(bare).toBeGreaterThan(8);
+    expect(bare).toBeLessThan(11);
     expect(KARUSSELL_SPEC.ticks[0]).toBeLessThan(bare * TPS);
     expect(KARUSSELL_SPEC.ticks[1]).toBeGreaterThan(bare * TPS * 1.5);
     expect(KARUSSELL_SPEC.signal.every(penta)).toBe(true);
@@ -258,7 +269,7 @@ describe('Pilzkarussell: fahren', () => {
   afterEach(() => forgetWorlds(1));
 
   it.each(SEEDS)(
-    'Seed %i: hineinlaufen, eine Runde in etwa 20 s, vor dem Halt absteigen, die erste Fahrt gemerkt',
+    'Seed %i: hineinlaufen, eine Runde in gut 12 s, vor dem Halt absteigen, die erste Fahrt gemerkt',
     (seed) => {
       const w = worldFor(seed);
       const r = karussellRoute(w)!;
@@ -271,8 +282,8 @@ describe('Pilzkarussell: fahren', () => {
       const done = ride(b.s, w);
       s = done.s;
       expect(s.ride).toBeUndefined();
-      expect(done.ticks / TPS).toBeGreaterThan(18);
-      expect(done.ticks / TPS).toBeLessThan(23);
+      expect(done.ticks / TPS).toBeGreaterThan(10);
+      expect(done.ticks / TPS).toBeLessThan(14);
       expect(karussellExit(w).map(key)).toContain(key([s.player.x, s.player.y]));
       expect(ridden(s.packs, KARUSSELL)).toBe(true);
       const whats = own(done.events).map((e) => e.what);
@@ -321,7 +332,8 @@ describe('Pilzkarussell: fahren', () => {
       const { at, dir } = beforeHalt(w);
       const bad: string[] = [];
       let tapped = 0;
-      for (const after of [15, 30, 40, 60, 80, 100, 120, 140, 160]) {
+      // über die ganze Runde verteilt (seit #352 F2 gut 12 s statt 20 s, vorher 15 … 160 Takte)
+      for (const after of [10, 18, 25, 35, 48, 60, 72, 84, 96]) {
         let cur = play(standing(w, at, dir, {}), w, [{ type: 'move', dir, fresh: true }]);
         cur = play(
           cur.s,
@@ -351,10 +363,77 @@ describe('Pilzkarussell: fahren', () => {
   );
 });
 
+describe('Pilzkarussell: Einstieg (#352 F2)', () => {
+  afterEach(() => forgetWorlds(1));
+
+  it.each(SEEDS)(
+    'Seed %i: gerade vom Ringweg zum Einstieg: Lücke zwischen zwei Glockenpilzen, davor der Trittpilz, ein Schritt mehr steigt ein',
+    (seed) => {
+      const w = worldFor(seed);
+      const r = karussellRoute(w)!;
+      const { at, dir } = beforeHalt(w);
+      const [dx, dy] = DIRS[dir];
+      // der Einstieg ist das erste Feld zum Absteigen (dort liegt der Trittpilz), frei und begehbar
+      expect(karussellExit(w)[0]).toEqual(at);
+      // davor die Lücke: frei, links und rechts davon je ein Glockenpilz (die Pforte)
+      const gap: Point = [at[0] - dx, at[1] - dy];
+      expect(w.cell(...gap).deco, key(gap)).toBeNull();
+      expect(standHeight(w, OPEN, ...gap)).not.toBeNull();
+      const sides: Point[] = [
+        [gap[0] + dy, gap[1] + dx],
+        [gap[0] - dy, gap[1] - dx],
+      ];
+      expect(sides.map((p) => w.cell(...p).deco)).toEqual(['glockenpilz', 'glockenpilz']);
+      // vom Ringweg (zwei Felder vor der Lücke) gerade hinein: drei Schritte bis auf den Trittpilz, der vierte steigt ein
+      const start: Point = [gap[0] - 2 * dx, gap[1] - 2 * dy];
+      expect(w.cell(...start).ground).toBe('path');
+      let cur = standing(w, start, dir);
+      for (let i = 0; i < 3; i++) {
+        cur = play(cur, w, [{ type: 'move', dir, fresh: true }, TICK, TICK, TICK]).s;
+        expect(cur.ride, `Schritt ${i + 1}`).toBeUndefined();
+      }
+      expect([cur.player.x, cur.player.y]).toEqual(at);
+      const b = play(cur, w, [{ type: 'move', dir, fresh: true }]);
+      expect(b.s.ride?.id).toBe(KARUSSELL);
+      expect(own(b.events).map((e) => e.what)).toContain('board');
+      expect(parked(KARUSSELL_SPEC, r, cur, w)?.seat).toEqual(r.stops.home);
+    },
+  );
+
+  it('der Trittpilz: ein flacher Körper des Karussells auf dem Einstieg, immer da, Antippen steigt ein wie am Hut', () => {
+    const w = worldFor(1);
+    const { at, dir } = beforeHalt(w);
+    const [dx, dy] = DIRS[dir];
+    const s = standing(w, [at[0] - dx, at[1] - dy], dir);
+    const tritt = karussellBodies(s, w, AT).find((b) => b.id === `${KARUSSELL_ID}:tritt`)!;
+    expect([tritt.x, tritt.y, tritt.z, tritt.flat]).toEqual([at[0], at[1], w.cell(...at).h, true]);
+    // nach der ersten Fahrt bleibt er (ohne Gold)
+    const after = { ...s, packs: { fahrt: { karussell: { stage: 'bereit', gefahren: true } } } } as State;
+    expect(karussellBodies(after, w, AT).some((b) => b.id === `${KARUSSELL_ID}:tritt`)).toBe(true);
+    // Antippen des Trittpilzes von der Lücke aus: steigt ein
+    const tap = tapCmd(tritt, s.player);
+    expect(tap.ride).toBe(KARUSSELL);
+    expect(play(s, w, [tap]).s.ride?.id).toBe(KARUSSELL);
+  });
+  it('Glitzi führt zum Einstieg: auf den Trittpilz vor dem Halt, bis zur ersten Fahrt; dieselbe Kennung wie jeder Halt', () => {
+    const w = worldFor(1);
+    const { at, dir } = beforeHalt(w);
+    const [dx, dy] = DIRS[dir];
+    const s = standing(w, [at[0] - 2 * dx, at[1] - 2 * dy], dir);
+    expect(pack.sights).toContain(einstiegSight);
+    expect(einstiegSight.id).toBe(`halt:${KARUSSELL}`);
+    expect(einstiegSight.cells(w, s)).toEqual([at]);
+    expect(standHeight(w, OPEN, ...at)).not.toBeNull();
+    const after = { ...s, packs: { fahrt: { karussell: { stage: 'bereit', gefahren: true } } } } as State;
+    expect(einstiegSight.done?.(after)).toBe(true);
+  });
+});
+
 describe('Pilzkarussell: Bild', () => {
   afterEach(() => forgetWorlds(1));
 
-  const turning = (bodies: readonly RideBody[]) => bodies.filter((b) => !b.id.includes(':hut:'));
+  const turning = (bodies: readonly RideBody[]) =>
+    bodies.filter((b) => !b.id.includes(':hut:') && !b.id.endsWith(':tritt'));
   const angleOf = (b: RideBody, [cx, cy]: Point) => Math.atan2(b.y - cy, b.x - cx);
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -424,13 +503,13 @@ describe('Pilzkarussell: Bild', () => {
     expect(b.filter((x) => x.id.includes(':sitz:')).length).toBe(SEATS);
   });
 
-  it('Gold nur am Sitz am Halt bis zur ersten Fahrt; Glitzi oben auf der Spitze, solange er mitfährt', () => {
+  it('Gold nur am Sitz am Halt und am Trittpilz davor bis zur ersten Fahrt; Glitzi oben auf der Spitze, solange er mitfährt', () => {
     const w = worldFor(1);
     const { at, dir } = beforeHalt(w);
     const gold = (bodies: readonly RideBody[]) =>
       bodies.flatMap((b) => (b.parts.some((p) => p[6] === GOLD.side || p[7] === GOLD.top) ? [b.id] : []));
     const s = standing(w, at, dir);
-    expect(gold(karussellBodies(s, w, AT))).toEqual([`${KARUSSELL_ID}:sitz:0`]);
+    expect(gold(karussellBodies(s, w, AT)).sort()).toEqual([`${KARUSSELL_ID}:sitz:0`, `${KARUSSELL_ID}:tritt`]);
     const after = {
       ...s,
       packs: { ...s.packs, ...ride(play(s, w, [{ type: 'move', dir, fresh: true }]).s, w).s.packs },
@@ -475,7 +554,7 @@ describe('Pilzkarussell: Bild', () => {
     const ids = v2.bodies!(s, w, AT)
       .filter((b) => b.id.startsWith(KARUSSELL_ID))
       .map((b) => b.id);
-    expect(ids.length).toBe(3 + 8 + 1 + SEATS);
+    expect(ids.length).toBe(3 + 8 + 1 + SEATS + 1); // samt Trittpilz
   });
 });
 

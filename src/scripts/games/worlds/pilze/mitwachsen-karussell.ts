@@ -3,7 +3,10 @@
 // `WorldRules.more`). Vom ersten Besuch an da: mitten im Kreis der Glockenpilze ein großer, flacher Pilz, dessen Hut sich
 // langsam dreht, darauf kleine Pilzsitze. Wer am Halt (im Süden, zum Ringweg hin) oder gleich daneben auf den Hut läuft
 // oder ihn antippt, setzt sich auf den Sitz am Halt, Glitzi oben auf die Spitze (`RideSpec.perch`), und der Hut dreht sich einmal ganz
-// herum, eine Runde in etwa 20 s, danach steigt das Kind vor dem Halt ab. Aussteigen per Antippen geht unterwegs wie bei
+// herum, eine Runde in gut 12 s (seit #352 F2, vorher 20 s), danach steigt das Kind vor dem Halt ab. Der Einstieg ist
+// deutlich (#352 F2): Gerade vom Ringweg her liegt eine Lücke zwischen zwei Glockenpilzen, dahinter auf dem Feld vor dem
+// Halt der Trittpilz; ein Schritt von dort oder Antippen steigt ein, und Glitzi führt bis zur ersten Fahrt genau dorthin
+// (`einstiegSight`). Aussteigen per Antippen geht unterwegs wie bei
 // jeder Rundfahrt: Der Hut dreht sanft aus, das Kind steigt neben dem Sitz ab, der Hut dreht leer zurück an den Halt.
 // Keine Strecke, keine Spur, kein neuer Weg: Neu ist nur die Fahrart „drehen am Ort“ (mitwachsen-ride-spin.ts), mit dem
 // Glätte-Test wie alle Fahrten (der Guard „Alle Fahrzeuge so natürlich wie der Traktor“ fährt sie samt Aussteigen).
@@ -12,9 +15,11 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { PILZE } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
+import { haltSight } from '../../mitwachsen-ride-kit';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import { spinRoute } from '../../mitwachsen-ride-spin';
 import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { pilzField } from './mitwachsen-pilze-feld';
 
@@ -73,3 +78,16 @@ export const karussell: Vehicle = {
     s.packs = withRiddenAlways(s.packs, KARUSSELL);
   },
 };
+
+/**
+ * Glitzi führt zum Einstieg (#352 F2: „Man sieht sofort, wo man einsteigt … Glitzi zeigt hin“): wie jeder Halt bis zur
+ * ersten Fahrt (`haltSight`, dieselbe Kennung, derselbe Ruf), aber auf das Feld des Trittpilzes vor dem Sitz am Halt
+ * (`karussellExit`, das erste) statt auf den Sitz mitten im Hut: Dort steht man richtig, ein Schritt steigt ein
+ */
+export const einstiegSight: Sight = (() => {
+  const halt = haltSight(karussell);
+  return {
+    ...halt,
+    cells: (world, s) => (halt.cells(world, s).length ? karussellExit(world).slice(0, 1) : []),
+  };
+})();

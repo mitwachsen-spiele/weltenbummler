@@ -46,8 +46,9 @@ function roomy(plan: ReadonlyMap<string, FillCell>, u: number, v: number): boole
 /**
  * Die Riesenpilze im Grundriss `plan` (Moos, Wege, Plätze schon gelegt): je Block von `PILZE.riesen.every` × `every`
  * Feldern höchstens einer, auf dem ersten Feld des Blocks in fester Reihenfolge (gewürfelt je Feld), das frei genug ist:
- * ringsum freies Moos (`roomy`), mehr als `bed` Felder vom Pilzbett und mindestens `apart` Felder (auch schräg) von
- * jedem anderen Stiel. Größe je Stelle fest, Hutfarbe nach Gegend wie der Pilzwall
+ * ringsum freies Moos (`roomy`), mehr als `bed` Felder vom Pilzbett, mehr als `PILZE.weltenpilz.frei` von der Mitte des
+ * Weltenpilzes (#352 F3: kein Hut verdeckt seine Rampe) und mindestens `apart` Felder (auch schräg) von jedem anderen
+ * Stiel. Größe je Stelle fest, Hutfarbe nach Gegend wie der Pilzwall
  */
 export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
   const { every, apart, sizes, bed } = PILZE.riesen;
@@ -65,6 +66,7 @@ export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
       const spot = block.find(
         ([u, v]) =>
           Math.hypot(u - PILZE.bed[0], v - PILZE.bed[1]) > bed &&
+          Math.hypot(u - PILZE.stem.at[0], v - PILZE.stem.at[1]) > PILZE.weltenpilz.frei &&
           roomy(plan, u, v) &&
           out.every((r) => Math.max(Math.abs(r.u - u), Math.abs(r.v - v)) >= apart),
       );

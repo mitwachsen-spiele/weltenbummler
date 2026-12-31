@@ -132,6 +132,27 @@ export function seatParts(k: SeatLook): Part[] {
   return out;
 }
 
+/**
+ * Der Einstieg vor dem Halt (#352 F2: „deutlicher Einstieg, ein Feld davor“): ein flacher, runder Trittpilz auf dem
+ * Feld vor dem Sitz am Halt (`PILZE.karussell.exit[0]`), hellorange wie die Kuppe mit drei cremeweißen Tupfen, so groß,
+ * dass man ihn von weitem sieht; bis zur ersten Fahrt mit goldenem Ring (Aktion, wie der Sitz am Halt). Unten bei 0
+ */
+export const TRITT = { r: 0.4, h: 0.07, ring: 0.06 } as const;
+export const trittKey = (gold: boolean) => `karussell:tritt:${+gold}`;
+export function trittParts(gold: boolean): Part[] {
+  const out: Part[] = [
+    ...round(TRITT.r, 0, TRITT.h * 0.5, C.rand),
+    ...round(TRITT.r - 0.05, TRITT.h * 0.5, TRITT.h * 0.5, C.kuppe),
+    ...[
+      [0.14, 0],
+      [-0.08, 0.13],
+      [-0.08, -0.13],
+    ].map(([f, r]): Part => [f! - 0.05, r! - 0.05, TRITT.h, 0.1, 0.1, 0.012, ...C.tupfen]),
+  ];
+  if (gold) out.push(...round(TRITT.r + TRITT.ring, 0, 0.03, [GOLD.side, GOLD.top]));
+  return dress(out, KARUSSELL_DRESS);
+}
+
 /** Ein cremeweißer Tupfen flach auf dem Hut (unten bei 0), Größe `s` (Felder) */
 export const tupfenParts = (s: number): Part[] => round(s / 2, 0, 0.018, C.tupfen);
 

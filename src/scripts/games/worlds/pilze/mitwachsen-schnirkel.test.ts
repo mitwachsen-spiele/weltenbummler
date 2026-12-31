@@ -203,13 +203,17 @@ describe('Schnirkel: Eintrag', () => {
     expect(SCHNIRKEL_SPEC).toMatchObject({
       id: 'schnirkel',
       gate: 'pilze',
-      pace: 0.8,
+      pace: 0.9,
       out: 'bereit',
       pennant: 'pilz',
       always: true,
       perch: true,
     });
-    expect(SCHNIRKEL_SPEC.pace).toBe(RIDES.find((r) => r.id === 'hoehle')!.pace);
+    // #352 F1: Im Gang und hinter dem Pilztor biegt sie enger als Zug und Schlitten und fuhr mit `pace` 0,8 im Mittel
+    // langsamer (Seed 1: 5,7 Felder je s, der Segler 6,7); 0,9 hebt ihr Mittel auf das der anderen, auf geraden Stücken
+    // bleibt sie unter dem schnellsten Schlitten (9 Felder je s)
+    expect(SCHNIRKEL_SPEC.pace).toBeGreaterThan(RIDES.find((r) => r.id === 'hoehle')!.pace!);
+    expect(SCHNIRKEL_SPEC.pace).toBeLessThanOrEqual(0.9);
     expect(SCHNIRKEL_SPEC.ticks[0]).toBeLessThan(30); // keine feste Dauer, die das Tempo erzwingt (nicht die 20 s aus „Reisewege“)
     expect(
       SCHNIRKEL_SPEC.loop ?? SCHNIRKEL_SPEC.slide ?? SCHNIRKEL_SPEC.ferry ?? SCHNIRKEL_SPEC.tunnel,
@@ -438,9 +442,10 @@ describe('Schnirkel: fahren', () => {
     expect(whats).toContain('go');
     expect(whats.at(-1)).toBe('alight');
     expect(there.events.some((e) => e.type === 'realm' && e.to === 'lichtung')).toBe(true);
-    // 8 Felder je s längs des Bogens wie Schlitten und Zug, sanft an- und abfahren, keine feste Dauer (Seed 1: 142 Felder)
-    expect(r.path.length / (there.ticks / 10)).toBeGreaterThan(5);
-    expect(there.ticks / 10).toBeLessThan(40);
+    // im Mittel so schnell wie Segler und Muschelboot, sanft an- und abfahren, keine feste Dauer (Seed 1: 142 Felder; #352
+    // F1: vorher 20,8 s, jetzt knapp 19 s)
+    expect(r.path.length / (there.ticks / 10)).toBeGreaterThan(7);
+    expect(there.ticks / 10).toBeLessThan(20);
     // seitlich neben dem Blattwägelchen ausgestiegen, wo frei ist: die erste Wahl von `besideOf`, sonst nah daneben
     const wish = besideOf(there.s, w, 'out');
     expect(wish.length).toBeGreaterThanOrEqual(3);

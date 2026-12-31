@@ -23,6 +23,8 @@ import {
   hutStrip,
   seatKey,
   seatParts,
+  trittKey,
+  trittParts,
   tupfenParts,
   type SeatLook,
 } from '../../../../data/games/worlds/pilze/mitwachsen-karussell-model';
@@ -39,7 +41,7 @@ import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { KARUSSELL, KARUSSELL_SPEC, karussellRoute } from './mitwachsen-karussell';
+import { KARUSSELL, KARUSSELL_SPEC, karussellExit, karussellRoute } from './mitwachsen-karussell';
 
 /** Kennung der Körper des Karussells (`ride:` trifft das Antippen: jeder Teil steigt ein oder aus) */
 export const KARUSSELL_ID = `ride:${KARUSSELL}`;
@@ -133,7 +135,31 @@ export function karussellBodies(state: State, world: World, at: RideAt): readonl
     };
   });
   const turning = [...tupfen, mast, ...seats].sort((a, b) => a.y - b.y);
-  return [...strips, ...turning];
+  return [...trittOf(world, gold), ...strips, ...turning];
+}
+
+/**
+ * Der Einstieg (#352 F2): der Trittpilz auf dem Feld vor dem Sitz am Halt (`karussellExit`, das erste), immer zu sehen,
+ * in 2D und 3D derselbe Körper; bis zur ersten Fahrt mit goldenem Ring. Er gehört zum Karussell (`ride:`): Antippen
+ * steigt ein wie am Hut
+ */
+function trittOf(world: World, gold: boolean): RideBody[] {
+  const at = karussellExit(world)[0];
+  if (!at) return [];
+  const key = trittKey(gold);
+  return [
+    {
+      id: `${KARUSSELL_ID}:tritt`,
+      key,
+      x: at[0],
+      y: at[1],
+      z: world.cell(...at).h,
+      dir: 'e',
+      parts: model(key, () => trittParts(gold)),
+      foot: 0,
+      flat: true,
+    },
+  ];
 }
 
 // ---------- Ton ----------

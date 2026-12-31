@@ -21,7 +21,10 @@ import { seeCut } from '../../mitwachsen-crowns';
 import type { Box } from '../../mitwachsen-view';
 import { canWalk, kante, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { PILZE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { cellOf, pilzPlan, placePilze, walkable, weltenpilzAt, type PlanCell } from './mitwachsen-pilze';
+import { aufstiegSpots, cellOf, pilzPlan, placePilze, walkable, weltenpilzAt, type PlanCell } from './mitwachsen-pilze';
+import { rutscheBand } from './mitwachsen-hutrutsche-place';
+import { orteBodies } from './mitwachsen-pilze-orte-bild';
+import { orteOf } from './mitwachsen-pilze-orte';
 import { kanteBump, weltenpilzOf } from './mitwachsen-weltenpilz';
 import { WELTENPILZ_LOOK, disc, fleckTone, weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 import { pack } from '.';
@@ -664,4 +667,63 @@ describe('Weltenpilz im Bild', () => {
     expect(area).toBeLessThan(1);
     expect(edge.length).toBeLessThanOrEqual(WELTENPILZ_LOOK.grid);
   });
+});
+
+describe('Aufstieg auf den Weltenpilz sichtbar (#352 F3)', () => {
+  // Rückmeldung 31.12.2026: „Auf den Pilz mit der Rutsche kommen ist nicht einfach. Man sieht den Weg nicht.“
+  it('kein Riesenpilz näher als `frei` am Weltenpilz: kein Hut verdeckt Rampe und Antritt vom Ringweg und von der Lichtung aus', () => {
+    const riesen = cells.filter((c) => c.kind === 'riese');
+    expect(riesen.length).toBeGreaterThan(20);
+    expect(riesen.filter((c) => dist(c.u, c.v) <= W.frei)).toEqual([]);
+    // der breiteste Hut reicht nicht bis an den äußeren Rand der Rampe und lässt den Ringweg davor frei
+    const half = Math.max(...PILZE.riesen.sizes.map((z) => z.half));
+    expect(W.frei - half).toBeGreaterThan(W.rampe.outer + 2);
+  });
+
+  it('Glitzerpilze: zwei am Antritt, dann auf dem äußeren Rand der Rampe von unten bis hinauf, nie unter der Hutrutsche', () => {
+    const spots = aufstiegSpots();
+    expect(spots.slice(0, 2)).toEqual([...W.glitzer.an]);
+    for (const [u, v] of W.glitzer.an) expect(at(u, v)?.kind).toBe('floor');
+    const up = spots.slice(2);
+    expect(up.length).toBeGreaterThanOrEqual(8);
+    const band = rutscheBand();
+    for (const [u, v] of up) {
+      expect(weltenpilzAt(u, v)?.kind, key(u, v)).toBe('rampe');
+      expect(dist(u, v)).toBeGreaterThan(W.rampe.inner + 0.5); // außen, wo man sie sieht
+      expect(band.has(key(u, v))).toBe(false);
+    }
+    // der Reihe nach hinauf: Winkel steigt, Höhe fällt nie, alle drei Stücke, der letzte oben am Hut
+    const angles = up.map(([u, v]) => angle(u, v));
+    expect(angles).toEqual([...angles].sort((a, b) => a - b));
+    const hs = up.map(([u, v]) => weltenpilzAt(u, v)!.h);
+    expect(hs).toEqual([...hs].sort((a, b) => a - b));
+    expect(new Set(hs)).toEqual(new Set(W.rampe.levels));
+    expect(W.rampe.to - angles.at(-1)!).toBeLessThan(W.glitzer.every);
+    // die beiden am Antritt neben dem untersten Stück, keiner weiter als `every` Grad vom nächsten (eine Spur)
+    for (let i = 1; i < angles.length; i++)
+      expect(angles[i]! - angles[i - 1]!).toBeLessThanOrEqual(W.glitzer.every + 20);
+  });
+
+  it.each([1, 309])(
+    'Seed %i: die Glitzerpilze stehen als stille Körper auf ihren Feldern, in Silber und Rosa, nie golden',
+    (seed) => {
+      const w = pilzWorld(seed);
+      const o = orteOf(w)!;
+      expect(o.aufstieg.length).toBe(aufstiegSpots().length);
+      const s = initialState(w);
+      const bodies = orteBodies(s, w, { now: 0, frac: 0, reduced: false, lit: false }).filter((b) =>
+        b.id.startsWith('pilze:glitzer:'),
+      );
+      expect(bodies.map((b) => [b.x, b.y])).toEqual(o.aufstieg.map((p) => [...p]));
+      for (const b of bodies) {
+        expect(b.z).toBe(w.cell(b.x, b.y).h); // auf der Rampe, auf ihrer Stufe
+        expect(b.parts.some((p) => p[6] === GOLD.side || p[7] === GOLD.top || p[7] === ACTION_GOLD)).toBe(false);
+        expect(b.parts.some((p) => p[7] === PILZE_COLORS.orte.silber[1] || p[7] === PILZE_COLORS.orte.rosa[1])).toBe(
+          true,
+        );
+      }
+      // man geht über sie hinweg: jedes Feld bleibt begehbar
+      for (const [x, y] of o.aufstieg) expect(standHeight(w, [], x, y)).not.toBeNull();
+    },
+  );
 });
