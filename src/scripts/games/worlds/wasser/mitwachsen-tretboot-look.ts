@@ -3,8 +3,9 @@
 // src/data/games/worlds/wasser/mitwachsen-tretboot-model.ts), solange die Figur in der Wasserwelt ist, die Bojen und
 // (R3b) die Seerosen und was an der Klippe geschieht (mitwachsen-tretboot-see-look.ts).
 // - Unter dem Bogen der Brücke duckt sich der Pelikan (`poseAt`: zum Bogen hin Stufe um Stufe, darunter ganz, je Bild
-//   höchstens eine Stufe), so streift sein Kopf samt Glitzi nie die Stufen an den Enden des Bogens. Das Schaufelrad hinten dreht sich, solange das Boot fährt (zwei
-//   Stellungen im Wechsel nach der Zeit, `WHEEL_MS`), still bei reduzierter Bewegung.
+//   höchstens eine Stufe), so streift sein Kopf samt Glitzi nie die Stufen an den Enden des Bogens. Das Schaufelrad hinten dreht sich, solange das Boot fährt (acht
+//   Stellungen der Reihe nach, je `WHEEL_MS`, wie beim Vorwärtspaddeln: oben nach vorn, unten nach hinten, #353), still
+//   bei reduzierter Bewegung.
 // - Glitzi sitzt hinten auf dem Kopf des Pelikans (`spare`, `tretSpare` je Stufe), wenn er mitfährt (`aboard`).
 // - Ton (R3b): nur ein weiches „Plitsch“ beim Einsteigen und Aussteigen (`tretScore`), sonst still.
 // - Geschmeidig: Zwischen den Takten liegt das Boot nach der glatten Uhr auf dem quadratischen B-Spline durch die
@@ -27,6 +28,7 @@ import {
   TRET_DRAFT,
   TRET_DUCK_STEPS,
   TRET_R,
+  TRET_WHEEL_STEPS,
   buoyParts,
   tretParts,
   tretSpare,
@@ -90,7 +92,7 @@ export function tretBodies(state: State, world: World, at: RideAt): readonly Rid
   const rider = !!p.rider && !state.sleeping;
   const gold = !rider && !tretRidden(state.packs);
   const pose = poseAt(world, g, x, y);
-  const wheel: 0 | 1 = !still && p.v > 0.02 && Math.floor(at.now / WHEEL_MS) % 2 ? 1 : 0;
+  const wheel = !still && p.v > 0.02 ? tretWheelAt(at.now) : 0;
   const k = `${TRET_ID}:${+rider}${+gold}${pose}${wheel}`;
   const pillion = rider && state.animals.some((a) => a.aboard); // Glitzi sitzt auf dem Kopf des Pelikans
   // sacht auf und ab nach der Zeit; nach dem Anstoßen schaukelt es kurz quer (nur Bild)
@@ -122,6 +124,9 @@ export function tretBodies(state: State, world: World, at: RideAt): readonly Rid
 
 /** So lange (ms) steht das Schaufelrad in einer Stellung, solange das Boot fährt */
 export const WHEEL_MS = 140;
+/** Stellung des Schaufelrads zur Zeit `now` (ms), solange das Boot fährt: der Reihe nach vorwärts (#353) */
+export const tretWheelAt = (now: number): number =>
+  ((Math.floor(now / WHEEL_MS) % TRET_WHEEL_STEPS) + TRET_WHEEL_STEPS) % TRET_WHEEL_STEPS;
 /**
  * Unter dem Bogen duckt sich der Pelikan: ganz, wenn die Mitte des Boots näher als `DUCK` an einem Feld des Bogens ist
  * (dort reichte sein aufrechter Kopf samt Schnabel an die Stufen an seinen Enden), weiter weg Stufe um Stufe weniger,

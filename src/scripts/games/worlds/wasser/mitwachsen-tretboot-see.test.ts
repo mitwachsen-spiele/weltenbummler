@@ -15,6 +15,7 @@ import {
   TRET_COLORS,
   TRET_DRAFT,
   TRET_DUCK_STEPS,
+  TRET_WHEEL_STEPS,
   leafParts,
   seeroseParts,
   tretFigure,
@@ -307,7 +308,7 @@ describe('Tretboot R3b: das Pelikan-Boot', () => {
         ),
       );
     expect(keys(afloat(w, x, y)).size).toBe(1);
-    expect(keys(afloat(w, x, y, { v: 0.5 })).size).toBe(2);
+    expect(keys(afloat(w, x, y, { v: 0.5 })).size).toBe(TRET_WHEEL_STEPS); // alle Stellungen, der Reihe nach (#353)
     expect(keys(afloat(w, x, y, { v: 0.5 }), true).size).toBe(1);
   });
 });
