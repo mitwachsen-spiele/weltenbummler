@@ -48,8 +48,8 @@ export default defineConfig(
   // fällt, verliert seine Zeile.
   {
     files: ['src/data/games/mitwachsen.ts'],
-    // gemessen 737 (#255 X5b: Gegend `wolkenschloss`, über der Grenze von 736), darum auf gemessen + 5 % angehoben
-    rules: { 'max-lines': ['error', { max: 774, skipBlankLines: true, skipComments: true }] },
+    // gemessen 782 (#255 X7b: Gegend `lichternetz`, über der Grenze von 774), darum auf gemessen + 5 % angehoben
+    rules: { 'max-lines': ['error', { max: 821, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/scripts/games/larmic-mitwachsen.ts'],

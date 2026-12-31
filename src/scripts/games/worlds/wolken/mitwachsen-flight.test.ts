@@ -229,6 +229,7 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     glutkueche: 'wolken', // Geheimort der Lava-Welt (#255 X4b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
     wolkenschloss: 'wolken', // Geheimort der Wolkenwelt (#255 X5b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
     biberbau: 'wolken', // Geheimort der Wald-Welt (#255 X6b): ohne Schalter ohne Felder, sein Bett ist das der Lichtung
+    lichternetz: 'wolken', // Geheimort des Pilzwalds (#255 X7b): ohne Schalter ohne Felder, sein Bett ist das der Lichtung
     wasser: 'wolken', // Wasserwelt (#235 W0): ohne Schalter ohne Platz, ihr Bett ist das der Lichtung
     pilze: 'wolken', // Pilzwald (#298 PZ0): ohne Schalter ohne Platz, ihr Bett ist das der Lichtung
   };

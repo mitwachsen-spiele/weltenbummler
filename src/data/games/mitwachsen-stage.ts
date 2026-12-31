@@ -4,7 +4,7 @@
 // herunterstellen frei. Das Spiel stellt die Stufe nie selbst um. Unter der Stufe schläft die Tür eines Orts (kein Rot,
 // kein Schloss); nach dem Hochstellen wacht sie erst über Schlaf auf (src/scripts/games/mitwachsen-stage-door.ts).
 // Stufe 4 öffnet die Geheimorte (#255, entschieden am 24.12.2026: alle Stufe 4): zuerst die Pyramide von innen, danach
-// Garten oben, Riff, Eisgrotte, Glutküche, Wolkenschloss und Biberbau, jeder hinter seinem eigenen Schalter (aus). Seit
+// Garten oben, Riff, Eisgrotte, Glutküche, Wolkenschloss, Biberbau und (seit #255 X7b) Lichternetz, jeder hinter seinem eigenen Schalter (aus). Seit
 // #255 K1 stehen alle in der Liste des Menüs, mit „(noch im Bau)“, solange ihr Schalter aus ist; ein Ort braucht keinen
 // Welt-Schalter mehr (Grotte und Eis haben keinen).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Spielstufe (#234 P2)“ und „Baukasten für alle (#255 K1)“)
@@ -67,7 +67,7 @@ export type StagePlace = {
 
 /**
  * Orte je Stufe (Liste im Menü für Eltern), in der Reihe der Tür-Kette (#255: Pyramide, Garten oben, Riff, Eisgrotte,
- * Glutküche, Wolkenschloss, Biberbau); im Bild des Kindes ist nichts davon als Stufe zu erkennen. Was draußen vor der Tür
+ * Glutküche, Wolkenschloss, Biberbau, Lichternetz); im Bild des Kindes ist nichts davon als Stufe zu erkennen. Was draußen vor der Tür
  * eines Geheimorts geschafft sein muss (`ready`), bringt seine Lieferung mit (X1 bis X6); das Riff hat den Schalter
  * seiner Welt (`world: 'wasser'`, `WASSER_LIVE`) seit #235 W0 (Test „ohne `world` …“)
  */
@@ -155,6 +155,17 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     text: 'Das Zuhause der Biberfamilie im Wald, warm und dämmrig: tragen und stopfen. Der Eingang wacht, wenn Ihr Kind draußen am Biberteich den Damm mit Stöcken geschlossen hat.',
     wakes:
       'Ab Stufe 4 kann Ihr Kind den Biberbau betreten. Der Eingang an der Biberburg wacht nach dem nächsten Schlafen auf, wenn der Damm am Biberteich zu ist.',
+  },
+  {
+    // das Lichternetz (#255 X7b), der Geheimort des Pilzwalds und der achte und letzte Ort der Kette (Hub-Seite „Pilzwelt
+    // öffnen“, Frage 15); was draußen vor der Hutklappe geschafft sein muss, kommt mit dem Feinschliff (Schritt e)
+    id: 'lichternetz',
+    minAge: 4,
+    world: 'pilze',
+    gate: 'pilze',
+    name: 'Das Lichternetz',
+    text: 'Unter dem Pilzwald folgt Ihr Kind einem kleinen Licht durch Gänge voller feiner Fäden und weckt das Netz, durch das sich die Pilze Gute Nacht sagen. Dämmrig, nie dunkel.',
+    wakes: 'Ab Stufe 4 kann Ihr Kind das Lichternetz betreten. Die Hutklappe wacht nach dem nächsten Schlafen auf.',
   },
 ];
 

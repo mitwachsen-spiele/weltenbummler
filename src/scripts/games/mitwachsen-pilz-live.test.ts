@@ -34,6 +34,7 @@ import {
   shutLive,
   tryLive,
   withoutLive,
+  withoutTueren,
 } from '../../data/games/mitwachsen-live';
 import { PILZE_ROOM } from '../../data/games/worlds/pilze/mitwachsen-pilze';
 import { OPENING, allMet } from './mitwachsen-guide';
@@ -140,10 +141,22 @@ const CHILD_LIVE: readonly (readonly [number, string])[] = [
 ];
 /** Dieselbe Welt samt dem Paket des Pilzwalds (seine ganze Welt): 1, 309 (die Grotte rückt) und 672 (bleibt zu) */
 const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
-  [1, 'a4729a89'],
-  [309, '104bf926'],
+  // #255 X7: die Hutklappe zum Lichternetz steht von Anfang an, verschlossen (#327, Vater 28.12.2026; vorher a4729a89)
+  [1, '6459b0c7'],
+  // #255 X7: die Hutklappe zum Lichternetz steht von Anfang an, verschlossen (#327, Vater 28.12.2026; vorher 104bf926)
+  [309, '78643ff4'],
   // kein Platz, das Pilztor bleibt zu: auch mit dem Paket derselbe Abdruck wie ohne Schalter
   [672, '8d686cde'],
+];
+/**
+ * Dieselbe Welt ohne die Türen (`withoutTueren`: Türen wie vor #327 nur mit dem Schalter ihres Orts, so auch ohne die
+ * Hutklappe von #255 X7b): gemessen vor der Klappe (feat/255-lichternetz-a, a6109be2) und mit ihr gleich. So bleibt
+ * geprüft, dass die Klappe sonst nichts ändert; was sie ändert, prüft mitwachsen-lichternetz-live.test.ts
+ */
+const PILZ_OHNE_TUEREN: readonly (readonly [number, string])[] = [
+  [1, 'f64e2b3f'],
+  [309, '8bfd567d'],
+  [672, '16db29b1'],
 ];
 /**
  * Seeds für den Platz mit Schalter (Messung in PZ0): 1 neben dem Gang, ohne dass etwas rückt; 2, 309 und 729 mit
@@ -243,6 +256,13 @@ describe('mit PILZ_LIVE (Freischaltung, PZ15): die Welt des Kindes, bewusst neu 
   it.each(PILZ_LIVE_PRINTS)('Seed %i mit allen Paketen samt dem des Pilzwalds', (seed, print) => {
     expect(printOf(createWorld(seed, WITH_PILZE, BUILT))).toBe(print);
   });
+
+  it.each(PILZ_OHNE_TUEREN)(
+    'Seed %i samt dem Paket des Pilzwalds, wie vor #255 X7b (`withoutTueren`)',
+    (seed, print) => {
+      expect(withoutTueren(() => printOf(createWorld(seed, WITH_PILZE, BUILT)))).toBe(print);
+    },
+  );
 });
 
 describe('ohne PILZ_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor der Freischaltung, Feld für Feld', () => {

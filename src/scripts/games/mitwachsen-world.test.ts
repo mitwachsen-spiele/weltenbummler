@@ -333,6 +333,7 @@ describe('Zuhause je Gegend', () => {
           glutkueche: ['trough', 'watertrough', 'bed'], // Glutküche (#255 X4b, kein Paket in `PACKS`)
           wolkenschloss: ['trough', 'watertrough', 'bed'], // Wolkenschloss (#255 X5b, kein Paket in `PACKS`)
           biberbau: ['trough', 'watertrough', 'bed'], // Biberbau (#255 X6b, kein Paket in `PACKS`)
+          lichternetz: ['trough', 'watertrough', 'bed'], // Lichternetz (#255 X7b, kein Paket in `PACKS`)
           wasser: ['trough', 'watertrough', 'bed'], // Pfahlhaus der Wasserwelt erst mit W4 von #235 (kein Paket in `PACKS`)
           pilze: ['trough', 'watertrough', 'bed'], // Pilzbett des Pilzwalds erst mit PZ3 von #298 (kein Paket in `PACKS`)
         }[r.id];

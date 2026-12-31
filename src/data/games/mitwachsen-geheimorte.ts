@@ -12,19 +12,28 @@
 
 /**
  * Die Geheimorte an der Stelle weit weg, in der Reihe der Tür-Kette nach der Pyramide (Entscheidung vom 24.12.2026):
- * Garten oben (Grotte), Riff (Wasserwelt), Eisgrotte (Eis), Glutküche (Lava), Wolkenschloss (Wolken), Biberbau (Wald).
+ * Garten oben (Grotte), Riff (Wasserwelt), Eisgrotte (Eis), Glutküche (Lava), Wolkenschloss (Wolken), Biberbau (Wald),
+ * seit #255 X7b als achter und letzter Ort das Lichternetz (Pilzwald; Hub-Seite „Pilzwelt öffnen“, Frage 15).
  * Im Code heißen sie wie im Plan, für Jonas und Eltern „Geheimorte“. Die Pyramide bleibt in der Wüste (gratis, P3)
  */
-export const GEHEIMORT_IDS = ['garten', 'riff', 'eisgrotte', 'glutkueche', 'wolkenschloss', 'biberbau'] as const;
+export const GEHEIMORT_IDS = [
+  'garten',
+  'riff',
+  'eisgrotte',
+  'glutkueche',
+  'wolkenschloss',
+  'biberbau',
+  'lichternetz',
+] as const;
 export type GeheimortId = (typeof GEHEIMORT_IDS)[number];
 
 /**
- * Alle Plätze an der Stelle weit weg: die Geheimorte der Tür-Kette und seit #255 X7a der Platz des Lichternetzes
- * (`lichternetz`, Geheimort des Pilzwalds, X7, Pläne in worlds/lichternetz/); in die Tür-Kette
- * (`GEHEIMORT_IDS`, `INSIDE_IDS`, `STAGE_PLACES`) kommt er mit seiner Tür und seinem Schalter in Schritt b, als achter und
- * letzter Ort (Hub-Seite „Pilzwelt öffnen“, Frage 15)
+ * Alle Plätze an der Stelle weit weg, je Geheimort einer in der Reihe der Tür-Kette. Seit #255 X7a hat das Lichternetz
+ * (Geheimort des Pilzwalds, X7, Pläne in worlds/lichternetz/) hier seinen Platz; seit X7b steht es mit seiner Tür und
+ * seinem Schalter auch in der Tür-Kette (`GEHEIMORT_IDS`, `INSIDE_IDS`, `STAGE_PLACES`), als achter und letzter Ort, darum
+ * sind es dieselben. Der achte Platz (`areaOf(7)`) bleibt frei
  */
-export const FAR_IDS = [...GEHEIMORT_IDS, 'lichternetz'] as const;
+export const FAR_IDS = GEHEIMORT_IDS;
 export type FarId = (typeof FAR_IDS)[number];
 
 /** Rechteck in Feldern der Karte, Grenzen eingeschlossen (wie `Rect` in mitwachsen.ts) */

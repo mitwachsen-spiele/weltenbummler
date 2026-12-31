@@ -51,8 +51,8 @@ import {
 
 type Packs = Readonly<Record<string, unknown>>;
 
-/** Alle Tore, auch das der Wasserwelt (für das Riff) */
-const ALL: readonly GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'];
+/** Alle Tore, auch das der Wasserwelt (für das Riff) und seit #255 X7b das des Pilzwalds (für das Lichternetz) */
+const ALL: readonly GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze'];
 /** Alle sechs Feuerschalen der Wüste brennen (#217 Aufgabe 11): erst dann ist die Pyramide dran */
 /**
  * Draußen geschafft: alle sechs Feuerschalen der Wüste (die Pyramide) und seit #255 X6e der Damm am Biberteich (alle vier
@@ -68,6 +68,7 @@ const CHAIN: readonly InsideId[] = [
   'glutkueche',
   'wolkenschloss',
   'biberbau',
+  'lichternetz', // seit #255 X7b der achte und letzte Ort
 ];
 
 /** Diese Orte an (nur im Arbeitsspeicher), die Wüste und die Wasserwelt dazu (das Riff hängt seit #235 W0 an ihr) */

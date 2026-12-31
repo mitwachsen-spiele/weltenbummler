@@ -11,7 +11,7 @@
 // („Messen und Schalter an“, 31.12.2026) an; er bleibt wie die anderen. In einer Welt ohne Platz für ihn bleibt das Pilztor zu
 // (`shutLive`). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, seit
 // P11 („Freischalten“, 26.12.2026) an, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Die Geheimorte (#255, K1): je Ort ein eigener
-// Schalter (`GARTEN_LIVE` bis `BIBERBAU_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
+// Schalter (`GARTEN_LIVE` bis `LICHTERNETZ_LIVE`), alle aus, bis der Vater entscheidet; die Wegweiser zu ihnen (#255 K3)
 // hinter `WEGWEISER_LIVE`, aus. Seit #327 (Entscheidung des Vaters vom 28.12.2026: „Ich würde gerne alle Tore sehen. Die
 // sollten für jeden von Anfang an sichtbar sein. Aber die sind halt noch verschlossen. Also mit Feld davor und die
 // Kamera schwenkt entsprechend um.“) gilt die Regel „mit allen Schaltern aus ändert sich an Jonas' Welt nichts“ für die
@@ -143,6 +143,7 @@ export const INSIDE_IDS = [
   'glutkueche',
   'wolkenschloss',
   'biberbau',
+  'lichternetz',
 ] as const;
 export type InsideId = (typeof INSIDE_IDS)[number];
 /**
@@ -154,7 +155,7 @@ export type InsideId = (typeof INSIDE_IDS)[number];
  */
 export const PYRAMIDE_LIVE: boolean = true;
 /**
- * Freigabe der Geheimorte (#255, je Ort eine Lieferung X1 bis X6), alle aus, bis der Vater entscheidet: Aus baut die Welt
+ * Freigabe der Geheimorte (#255, je Ort eine Lieferung X1 bis X7), alle aus, bis der Vater entscheidet: Aus baut die Welt
  * den Ort nicht (`buildWithin` in mitwachsen-ferne.ts), seine Tür schläft immer, und an der Welt des Kindes ändert sich
  * kein Feld. Im Menü für Eltern steht der Ort bis dahin mit „(noch im Bau)“
  */
@@ -169,6 +170,13 @@ export const GLUTKUECHE_LIVE: boolean = false;
 export const WOLKENSCHLOSS_LIVE: boolean = false;
 /** Freigabe des Biberbaus (#255 X6), aus */
 export const BIBERBAU_LIVE: boolean = false;
+/**
+ * Freigabe des Lichternetzes (#255 X7, der Geheimort des Pilzwalds), aus. Seine Tür, die Hutklappe am Fuß des
+ * Weltenpilzes, steht seit X7b wie jede Tür von Anfang an verschlossen in ihrer Welt (`tuerShown`, Regel des Vaters vom
+ * 31.12.2026: „alle Geheimorte sollen von außen sichtbar sein, noch nicht betretbar, aber sichtbar“); das Innere, sein
+ * Paket und der Platz weit weg nur mit diesem Schalter
+ */
+export const LICHTERNETZ_LIVE: boolean = false;
 const INSIDE: Readonly<Record<InsideId, boolean>> = {
   pyramide: PYRAMIDE_LIVE,
   garten: GARTEN_LIVE,
@@ -177,6 +185,7 @@ const INSIDE: Readonly<Record<InsideId, boolean>> = {
   glutkueche: GLUTKUECHE_LIVE,
   wolkenschloss: WOLKENSCHLOSS_LIVE,
   biberbau: BIBERBAU_LIVE,
+  lichternetz: LICHTERNETZ_LIVE,
 };
 const triedInside = new Set<InsideId>(); // Blick hinein und Tests: Innenraum für diese Seite an
 const heldInside = new Set<InsideId>(); // nur Tests: Innenraum zum Vergleich aus, auch wenn freigeschaltet (`withoutInside`)

@@ -202,6 +202,7 @@ describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
       'glutkueche',
       'wolkenschloss',
       'biberbau',
+      'lichternetz', // seit #255 X7b
       'wasser',
       'pilze', // seit #298 PZ0
       'hoehle',

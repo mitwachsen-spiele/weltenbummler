@@ -13,7 +13,7 @@ import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
 import { glimpse } from '../../mitwachsen-dev';
 import { kesselPlace, standHeight, stegPlace } from '../../mitwachsen-world';
 import { PACK_IDS } from '../../mitwachsen-packs';
-import { PILZE_PACK, reachable, seedRange, seedsFor, walkSteps, worldOf } from '../../test-worlds';
+import { doorAt, PILZE_PACK, reachable, seedRange, seedsFor, walkSteps, worldOf } from '../../test-worlds';
 import { PILZWALL, cellOf, pilzPlan, placePilze, walkable } from './mitwachsen-pilze';
 import { orteCells } from './mitwachsen-pilze-orte-place';
 import { karussellSpots } from './mitwachsen-karussell-place';
@@ -58,6 +58,7 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
       // Orte: mitwachsen-pilze-orte.test.ts; Hutrutsche: mitwachsen-hutrutsche.test.ts; Karussell: mitwachsen-karussell.test.ts
       const own = ORTE.has(key(c.u, c.v)) || KARUSSELL.has(key(c.u, c.v));
       if (nearBed(bed, ...p) || way.has(key(...p)) || own || rutsche.has(key(...p))) continue;
+      if (doorAt(w, ...p)) continue; // #255 X7b: die Hutklappe zum Lichternetz steht von Anfang an (#327, Vater 28.12.2026)
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
       const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid'; // Hut und Rampe des Weltenpilzes: begehbar
@@ -83,7 +84,8 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
         const n = dist.get(key(...p));
         const fest = rutsche.has(key(...p)) && w.cell(...p).solid; // der Moosrücken der Hutrutsche (PZ8)
         const own = ORTE.has(key(c.u, c.v)) || KARUSSELL.has(key(c.u, c.v)); // Orte (PZ7) und Karussell (PZ9)
-        if (walkable(c) && !nearBed(bed, ...p) && !own && !fest && n === undefined)
+        const tuer = doorAt(w, ...p); // #255 X7b: die Hutklappe zum Lichternetz (fest, #327)
+        if (walkable(c) && !nearBed(bed, ...p) && !own && !fest && !tuer && n === undefined)
           bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (n !== undefined) far = Math.max(far, n);
         if (c.kind === 'water' && standHeight(w, ['pilze'], ...p) !== null)

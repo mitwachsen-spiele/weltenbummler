@@ -49,7 +49,8 @@ const WOOD = '#9a6a40';
 const WOOD_DARK = '#6e4a2c';
 /**
  * Die Bilder der Schilder (Hub-Seite, Skizze 2b): Pyramide, Blume (Garten oben), Muschel (Riff), Eiskristall (Eisgrotte),
- * Kochtopf (Glutküche), Turm (Wolkenschloss), Biber (Biberbau); dazu das Bett für den Weg zurück drinnen, dasselbe wie
+ * Kochtopf (Glutküche), Turm (Wolkenschloss), Biber (Biberbau), seit #255 X7b ein Pilz über einem leuchtenden Knoten aus
+ * Fäden (Lichternetz); dazu das Bett für den Weg zurück drinnen, dasselbe wie
  * auf dem Wegweiser der Bettkammer in der Pyramide (P8). Einfach, freundlich, keine Schrift, kein Gold, kein Rot
  */
 export const WEGWEISER_BILDER: Readonly<Record<Sign['id'], readonly Stroke[]>> = {
@@ -110,6 +111,15 @@ export const WEGWEISER_BILDER: Readonly<Record<Sign['id'], readonly Stroke[]>> =
     [0.62, 0.69, 0.62, 0.7, '#8e5c37'],
     [0.72, 0.77, 0.52, 0.57, '#3a2a1d'],
     [0.77, 0.82, 0.38, 0.44, '#f6efdc'],
+  ],
+  lichternetz: [
+    [0.44, 0.56, 0.42, 0.62, '#f3efe6'],
+    [0.2, 0.8, 0.62, 0.74, '#4f7fd6'],
+    [0.3, 0.7, 0.74, 0.84, '#4f7fd6'],
+    [0.38, 0.62, 0.14, 0.32, '#e08cff'],
+    [0.46, 0.54, 0.32, 0.42, '#b9a3ff'],
+    [0.12, 0.38, 0.2, 0.24, '#b9a3ff'],
+    [0.62, 0.88, 0.2, 0.24, '#b9a3ff'],
   ],
   bett: [
     [0.16, 0.22, 0.16, 0.6, WOOD],

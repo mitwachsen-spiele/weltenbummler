@@ -22,6 +22,7 @@ const SPREAD: Record<RegionId, { gaps: readonly number[]; bed: number; salt: num
   glutkueche: { gaps: [9, 5, 1], bed: 6, salt: 88 }, // Glutküche (#255 X4b): keine Tiere der Leiste
   wolkenschloss: { gaps: [9, 5, 1], bed: 6, salt: 89 }, // Wolkenschloss (#255 X5b): keine Tiere der Leiste
   biberbau: { gaps: [9, 5, 1], bed: 6, salt: 90 }, // Biberbau (#255 X6b): keine Tiere der Leiste
+  lichternetz: { gaps: [9, 5, 1], bed: 6, salt: 91 }, // Lichternetz (#255 X7b): keine Tiere der Leiste
   wasser: { gaps: [9, 5, 1], bed: 6, salt: 86 }, // Wasserwelt: etwa 72 × 84 samt See, die Tiere kommen mit W5 (#235)
   pilze: { gaps: [9, 5, 1], bed: 6, salt: 91 }, // Pilzwald: etwa 74 × 84 samt Pilzwall, die Tiere kommen mit PZ6 (#298)
   hoehle: { gaps: [9, 5, 1], bed: 6, salt: 79 }, // Grotte: etwa 9.000 Felder, kleiner als das Tal

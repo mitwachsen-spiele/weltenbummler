@@ -22,7 +22,9 @@
 // der großen Hüte am Abend, ihr Leuchten und die Sporen in der Nacht (`bodies`, mitwachsen-pilze-licht-look.ts). PZ13
 // (Das Besondere): die leuchtenden Flecken des Rückblicks mit Glitzis Bogen, die Boten auf der Lichtung, die
 // Wimpelkette über dem Bett (`bodies`), ihre Töne (`score`, mitwachsen-pilze-fest-look.ts) und die Reise-Geschichte
-// (`goodNight`, mitwachsen-pilze-reise-look.ts).
+// (`goodNight`, mitwachsen-pilze-reise-look.ts). #255 X7b: die Hutklappe zum Lichternetz am Fuß des Weltenpilzes
+// (`bodies`, gleich in 2D und 3D, mitwachsen-lichternetz-tuer-look.ts), seit der Regel des Vaters (#327) immer,
+// verschlossen ohne `LICHTERNETZ_LIVE`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -50,6 +52,7 @@ import { PILZHUT_PLATE } from '../../mitwachsen-plate';
 import { lichtBodies } from './mitwachsen-pilze-licht-look';
 import { festAside, festBodies, festScore } from './mitwachsen-pilze-fest-look';
 import { festGoodNight } from './mitwachsen-pilze-reise-look';
+import { hutklappeBodies } from './mitwachsen-lichternetz-tuer-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -98,6 +101,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
     ...lichtBodies(state, world, at), // Dunst und Tau am Morgen, Nieselregen, Glimmen am Abend, Leuchten und Sporen (PZ12)
     ...festBodies(state, world, at), // Flecken des Rückblicks, Boten am Tag des Festes, die Wimpelkette (PZ13)
+    ...hutklappeBodies(state, world, at), // die Hutklappe zum Lichternetz (#255 X7b), verschlossen ohne `LICHTERNETZ_LIVE`
     ...(probe ? probeBodies(probe, world, state.player.x, state.player.y) : []),
   ],
   // Glitzi fliegt im Bogen um den Weltenpilz und hängt die Wimpelkette auf: der Begleiter so lange nicht daneben (PZ13)

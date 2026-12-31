@@ -25,8 +25,8 @@ import { PILZE_BEINGS, PILZE_REGION, type PilzeBeingId } from './mitwachsen-pilz
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
  * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`),
  * die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt dort, die Glutküche (#255 X4b), der Geheimort der Lava-Welt
- * dort, das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort, und der Biberbau (#255 X6b), der Geheimort der
- * Wald-Welt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
+ * dort, das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort, der Biberbau (#255 X6b), der Geheimort der
+ * Wald-Welt dort, und das Lichternetz (#255 X7b), der Geheimort des Pilzwalds dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
  * Grotte: zwischen Wüste und Höhle, wie das Konzept es
  * will, und Pyramide und Garten bleiben ohne eigenen Platz davor. Der Pilzwald (#298 PZ0), die letzte Welt, steht
  * hinter der Wasserwelt und vor der Grotte.
@@ -44,6 +44,7 @@ export const REGION_IDS = [
   'glutkueche',
   'wolkenschloss',
   'biberbau',
+  'lichternetz',
   'wasser',
   'pilze',
   'hoehle',
@@ -388,6 +389,22 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     within: 'wald',
     inside: 'biberbau',
     far: 'biberbau',
+  },
+  {
+    id: 'lichternetz',
+    name: 'Lichternetz',
+    // Das Lichternetz (#255 X7, Plan docs/games/lichternetz.md): der Geheimort des Pilzwalds, ein Netz aus feinen Fäden
+    // unter dem Wald, eine Gegend in einer Gegend (`within`) an der Stelle weit weg (`far`, sein Platz
+    // `FAR_SLOTS.lichternetz`), ohne Tor, ohne Platz; sein Bett steht drinnen (das Moosnest gleich hinter der Hutklappe).
+    // Der Pilzwald meldet seine Tür (`Kessel.doors`, die Hutklappe am Fuß des Weltenpilzes, seit X7b immer, verschlossen
+    // wie jede Tür seit #327), gebaut wird es nur mit dem Schalter `LICHTERNETZ_LIVE` (aus) und seinem Paket
+    // (worlds/lichternetz/). Keine Tiere der Leiste: Seine Wesen (Glimmer, später die Knollos und die Schleierdame)
+    // bringt das Paket
+    animals: [],
+    herd: 0,
+    within: 'pilze',
+    inside: 'lichternetz',
+    far: 'lichternetz',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), `WASSER_LIVE` seit W12 an
   PILZE_REGION, // Pilzwald hinter dem Pilztor (#298, mitwachsen-pilze.ts), `PILZ_LIVE` seit PZ15 an

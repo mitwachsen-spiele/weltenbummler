@@ -40,6 +40,7 @@ import { spawnsOf } from './mitwachsen-pilze-tiere';
 import { placeOrte } from './mitwachsen-pilze-orte-place';
 import { placeHutrutsche, rutscheBand } from './mitwachsen-hutrutsche-place';
 import { placeKarussell } from './mitwachsen-karussell-place';
+import { hutklappeDoors } from './mitwachsen-lichternetz-tuer';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -338,7 +339,11 @@ export function buildPilze(
   });
   const spawns = spawnsOf(seed, at, bed, spots); // die acht Arten (PZ6): Lieblingsorte, die anderen verteilt
   adornPilze(map, at, put);
-  return { bed, realm, spots, spawns, stone: at(...PILZE.gateStone) };
+  // die Hutklappe zum Lichternetz am Fuß des Weltenpilzes (#255 X7b), seit der Regel des Vaters (#327) immer,
+  // verschlossen ohne `LICHTERNETZ_LIVE`; ganz zuletzt, so ändert sich sonst kein Feld und nichts, was gewürfelt ist; nur
+  // Klappe und die Felder davor sind dann keine Wohnplätze
+  const door = hutklappeDoors(at, map, spots);
+  return { bed, realm, spawns, stone: at(...PILZE.gateStone), ...door };
 }
 
 /**
