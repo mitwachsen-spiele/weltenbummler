@@ -154,8 +154,8 @@ export const ERDBEER_EATERS: ReadonlySet<string> = new Set<PilzeSpeciesId>([
 
 /**
  * Die Gegend des Pilzwalds hinter dem Pilztor, die achte und letzte Welt: in der Liste hinter der Wasserwelt und vor der
- * Grotte (die Gegend mit `bend` bleibt die letzte). Hinter dem Schalter `PILZ_LIVE` (aus bis PZ15): bis dahin ohne Platz
- * (`roomOf`), das Pilztor geht nie auf. Seit PZ6 mit ihren acht Arten zu je vier, alle an Land. Ohne Import von `Region` (mitwachsen.ts importiert diese Datei, `npm run arch`
+ * Grotte (die Gegend mit `bend` bleibt die letzte). Hinter dem Schalter `PILZ_LIVE`, seit PZ15 an (bis dahin ohne Platz,
+ * `roomOf`, das Pilztor ging nie auf). Seit PZ6 mit ihren acht Arten zu je vier, alle an Land. Ohne Import von `Region` (mitwachsen.ts importiert diese Datei, `npm run arch`
  * verbietet Kreise); geprüft wird sie dort in `REGIONS`
  */
 export const PILZE_REGION = {
@@ -172,5 +172,7 @@ export const PILZE_REGION = {
   yields: true, // frühere Welten rücken ihretwegen nicht, sie weicht Wald, Wüste und Wasserwelt aus
   wayClear: true, // ihr Weg samt Abstand bleibt fern der früheren Welten, auch gerade hinter dem Gang (wie Wüste und Wasserwelt)
   rescues: true, // findet sie so keine Lage, rückt sie trotzdem, und die Grotte rückt (wie die Wasserwelt seit #235 W1)
+  // findet sie auch so keine (`Aside.touches`, 4 von 900 Seeds), bleibt das Pilztor in dieser Welt zu (PZ15, Möglichkeit 1)
+  staysShut: true,
   ledges: true, // vom Hut und von der Rampe des Weltenpilzes geht niemand mehr als eine Stufe hinab, auch kein Tier (PZ5)
 } as const;

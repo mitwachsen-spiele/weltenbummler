@@ -72,19 +72,24 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
   // dieselben Abdrücke wie in mitwachsen-wolkenschloss-live.test.ts (seit #235 W12 mit der Wasserwelt), hier dazu mit
   // dem Paket des Biberbaus
   it.each([
-    [1, '5d07e200'],
-    [42, 'f2833ed9'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 5d07e200)
+    [1, '457d093d'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher f2833ed9)
+    [42, '581ab78a'],
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket des Biberbaus', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, [...PACKS, BIBERBAU_PACK])))).toBe(print);
   });
 
   it.each([
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4af8a0dc)
-    [7, '1a5d9840'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 1a5d9840)
+    [7, '982be5fd'],
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 1d28f091)
-    [861, 'c5fa0768'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher c5fa0768)
+    [861, 'c18e35b8'],
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher dc3f66af)
-    [367, '733749a3'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 733749a3)
+    [367, '37387645'],
   ])('Seed %i mit allen Paketen samt Geheimorten und Biberbau, ganz gebautem Gleis', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, ALL, BUILT)))).toBe(print);
   });
@@ -93,11 +98,14 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
   const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
   it.each([
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 5e8a9f2a)
-    [7, '8e5e9242'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 8e5e9242)
+    [7, '66665ae9'],
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher cf798f88)
-    [861, '370f149d'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 370f149d)
+    [861, 'cb4ad62d'],
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher b0b08978)
-    [367, '044cb470'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 044cb470)
+    [367, '4f13030e'],
   ])('Seed %i wie beim Kind auf Stufe 3: alle Pakete samt Wüste und Biberbau, ohne Pyramide', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, SAND_PACK, BIBERBAU_PACK], BUILT)))).toBe(print);
   });

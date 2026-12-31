@@ -4,7 +4,7 @@
 // Nachbarn), im Norden höher als im Süden, die Figur vorn nie verdeckt (Pilze vor ihr niedrig und durchscheinend, die
 // Moosbank fest), Hutfarben nach Gegend gruppiert, der Kontrast 3 : 1 zu Moos und Erdpfad an der Moosbank, so wie 2D und
 // 3D sie zeichnen, alles im eigenen Feld, 2D und 3D dieselben Quader, kein Gold, Rot nur auf Hüten, kein Weg hinaus
-// (`WALLED`, nichts Fremdes aufgedeckt) und die Antwort beim Dagegenlaufen. Bis PZ15 nur mit Schalter
+// (`WALLED`, nichts Fremdes aufgedeckt) und die Antwort beim Dagegenlaufen. Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich
 // (`tryLive('pilze')`).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { litColor, type Normal } from '../../../../lib/games/light';

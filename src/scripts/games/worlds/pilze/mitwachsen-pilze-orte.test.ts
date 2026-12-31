@@ -4,7 +4,7 @@
 // Betreten, Vorbeigehen, Dagegenlaufen oder Schöpfen), einmal je Mal und höchstens einmal in 2 s, die Tiere zeigen ihren
 // Trick, nicht im Schlaf und nicht außerhalb, Pustepilze wachsen nach, Pilze sprießen jeden Morgen, Hinführen, Töne
 // (sanft, C-Pentatonik, nichts über A5 außer dem Rauschen), 10 Minuten Stille, Bild (Körper in 2D und 3D dieselben,
-// still bei reduzierter Bewegung, kein Gold, Rot nur auf Hüten). Bis PZ15 nur mit Schalter (`tryLive('pilze')`).
+// still bei reduzierter Bewegung, kein Gold, Rot nur auf Hüten). Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, animalId, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';

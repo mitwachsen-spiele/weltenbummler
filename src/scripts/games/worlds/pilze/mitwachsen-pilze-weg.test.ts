@@ -63,7 +63,8 @@ const LONG_STRAIGHT: Readonly<Record<number, number>> = {
  * Die Fälle ohne Platz aus PZ0 (Seed → Schritte, docs/games/pilzwelt.md „Fälle ohne Platz“): Der Pilzwald liegt gerade
  * hinter dem Gang weit draußen, sein Land berührt eine frühere Welt (`Aside.touches`). In PZ1 nachgemessen: Neben dem
  * Gang führt kein Weg mit einer Ecke ins Freie, ohne die Eis-Welt oder die Hülle der Wasserwelt zu kreuzen (die Lücke
- * zwischen beiden ist schmaler als ein Weg samt Rand). Offen für den Vater, vor dem Freischalten (PZ15)
+ * zwischen beiden ist schmaler als ein Weg samt Rand). Seit PZ15 bleibt das Pilztor dort zu
+ * (`Region.staysShut`, Möglichkeit 1 aus PZ1, mitwachsen-pilz-live.test.ts)
  */
 const NO_ROOM: Readonly<Record<number, number>> = { 592: 181, 672: 164, 700: 165, 706: 183 };
 /**

@@ -34,7 +34,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
-    [1, '598611f1'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 598611f1)
+    [1, 'dcb1b6b0'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 36e24cc0)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 7705c023)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 0dd57b3c)
@@ -45,7 +46,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
-    [42, '878068a0'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 878068a0)
+    [42, '10117023'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -67,7 +69,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 2d5bb6e3)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu, die Grotte rückt (vorher 1e92a242)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7619a48d)
-    [48, '247d4aa7'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 247d4aa7)
+    [48, 'f4a3f285'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 810d2cca)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 8e8f90b8)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher fa57bc06)
@@ -78,7 +81,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher a82d5615)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher fd578614)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0becff5)
-    [123, '3ccd0cf5'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 3ccd0cf5)
+    [123, 'dbb43e1e'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -105,7 +109,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 8516068e)
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 303f0be9)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 3545a5bc)
-  it.each([[1, '7b2affcb']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 7b2affcb)
+  it.each([[1, '43a23260']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher bb2f78aa)
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
@@ -114,7 +119,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher d27dd4a4)
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 69cfb8cb)
-  it.each([[7, 'dba50ee7']])('Seed %i ohne Pakete', (seed, print) => {
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher dba50ee7)
+  it.each([[7, '58c552e3']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 });

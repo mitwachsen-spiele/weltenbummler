@@ -142,6 +142,13 @@ export type Region = {
    */
   rescues?: true;
   /**
+   * Bleibt ihr Tor in einer Welt zu, in der sie auch mit der Rettung keinen Platz findet (`Aside.touches`: ihr Land
+   * berührte gerade hinter dem Gang eine frühere Welt)? Dann gilt ihr Schalter dort als aus (`shutLive` in
+   * mitwachsen-live.ts, `shutIn` in mitwachsen-world.ts), und keine frühere Welt ändert sich. Der Pilzwald (#298 PZ15,
+   * Möglichkeit 1 aus PZ1: Seeds 592, 672, 700 und 706 von 900)
+   */
+  staysShut?: true;
+  /**
    * Gegend in einer Gegend (#234 P3, Bau-Notiz in docs/games/pyramide-innen.md): Sie liegt in der freien Stelle im Raum
    * der Gegend `within` (die Pyramide von innen in der Wüste), hat kein eigenes Tor (`behind`), keinen eigenen Platz
    * (`room`) und rückt nie; so verschiebt sie keine Welt. Gebaut wird sie nur, wenn ihr Schalter an ist (`inside`,
@@ -383,7 +390,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     far: 'biberbau',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), `WASSER_LIVE` seit W12 an
-  PILZE_REGION, // Pilzwald hinter dem Pilztor (#298, mitwachsen-pilze.ts), hinter `PILZ_LIVE` (aus bis PZ15)
+  PILZE_REGION, // Pilzwald hinter dem Pilztor (#298, mitwachsen-pilze.ts), `PILZ_LIVE` seit PZ15 an
   {
     id: 'hoehle',
     name: 'Höhlenwelt',
@@ -485,7 +492,7 @@ export const GATES: readonly Gate[] = [
     // Der Pilzwald (Plan docs/games/pilzwelt.md, #298 PZ11): Schnirkel kommt nach der Wasserwelt mit dem Blattwägelchen
     // ans Bett, am Pilztor tritt das Kind auf den blauen Pilzhut, und sie rollt mit den Fühlern die Ranken auf
     // (worlds/pilze/mitwachsen-schnirkel-bote.ts, mitwachsen-pilz-ritual.ts), nur mit dem Schalter (`liveOn('pilze')`,
-    // aus bis PZ15); aus bleibt es zu
+    // seit PZ15 an); aus oder in einer Welt ohne Platz für ihn (`shutLive`) bleibt es zu
     get opens() {
       return liveOn('pilze') ? { key: 'schnirkel' as const, after: 'wasser' as const } : ('never' as const);
     },

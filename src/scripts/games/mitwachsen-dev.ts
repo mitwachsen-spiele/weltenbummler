@@ -66,7 +66,7 @@
 // `wald`, `sand`, sonst die Lichtung), daneben wartet am Morgen das Muschelboot mit den drei Ottern (am Wolkenbett am
 // Fuß der Treppe, Glitzi fliegt hin); mit `&abend=1` kamen sie schlafend. Mit `&probe=see` oder `glanz` zeichnet ihr
 // Paket die See-Probe rund um die Figur (worlds/wasser/mitwachsen-wasser-probe.ts). Der Pilzwald (`pilze`, hinter
-// `PILZ_LIVE`, #298, aus bis PZ15): schaltet seinen Schalter an (`livesIn`, `tryLive`), holt sein Paket und speichert
+// `PILZ_LIVE`, #298, seit PZ15 an): schaltet seinen Schalter an (`livesIn`, `tryLive`), holt sein Paket und speichert
 // nichts; seit PZ1 (Grundriss) wacht die Figur im Pilzbett am Vorplatz auf (bis PZ3 Bett, Moos und zwei Tröge), das
 // Pilztor bleibt zu (Schlüssel erst mit PZ11); mit `&tor=1` (#298 PZ10) ist es offen (`devGates`), und die Fahr-Engine
 // kommt mit: Schnecke Schnirkel mit dem Blattwägelchen pendelt zwischen Vorplatz und Lichtung. Mit `&schnecke=1` (#298

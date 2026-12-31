@@ -108,44 +108,61 @@ const MOVED_SEEDS = [1, 2, 48, 660, 209, 745, 851] as const;
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f7581b5c)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 61fc013b)
-  [1, 'd37646ab'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher d37646ab)
+  [1, '192f3224'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7c50889a)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher c734a5fa)
-  [2, '21c0bd60'],
+  // #298 PZ15: Pilzwald freigeschaltet, dazu rückt die Grotte samt Gleis (vorher 21c0bd60)
+  [2, 'a6209d6b'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4647774e)
-  [7, '36638d40'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 36638d40)
+  [7, 'd691084b'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cf798f88)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher d67a417d)
-  [861, '8b90b4d4'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 8b90b4d4)
+  [861, '891a0a68'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 35ef7571)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e5afd39b)
-  [48, '2a9006a8'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 2a9006a8)
+  [48, 'eb96fd3e'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher eeecdfaf)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher f1cc992f)
-  [660, 'b224a880'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher b224a880)
+  [660, '02334366'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 36f58f17)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 843f4b04)
-  [874, '1ad3ffa8'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 1ad3ffa8)
+  [874, '9a7d7734'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2c14d15d)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 0a01a5f4)
-  [209, 'e335d2f2'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e335d2f2)
+  [209, '1b1acdc9'],
 ];
 /** Dieselbe Welt samt dem Paket der Wasserwelt (ihre Welt mit See, Insel, Pfahlhaus und Riff): 1, 660 und 209 (gerettet) */
 const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 976416e5)
-  [1, 'e814fef6'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e814fef6)
+  [1, '0c112801'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ae93ad73)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e314d703)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 12e70c78)
-  [660, 'e4b85c66'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e4b85c66)
+  [660, 'f79ea8d0'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 089814e5)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 9524593a)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 12f2cbf4)
-  [209, 'e583eb76'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e583eb76)
+  [209, 'f79c329f'],
 ];
+
+/**
+ * Die Welt von vor der Freischaltung der Wasserwelt: sie und der spätere Pilzwald (#298 PZ15) zurückgehalten; der
+ * Pilzwald auch im Vergleich Feld für Feld, so zählt nur, was die Wasserwelt ändert
+ */
+const before = <T>(run: () => T): T => withoutLive('pilze', () => withoutLive('wasser', run));
 
 describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
   it('ist an, wie die Schalter der Welten davor; der Blick hinein ändert daran nichts', () => {
@@ -249,14 +266,14 @@ describe('mit WASSER_LIVE (Freischaltung, W12): die Welt des Kindes, bewusst neu
 describe('ohne WASSER_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor der Freischaltung, Feld für Feld', () => {
   // die Abdrücke bis W11, auf origin/main gemessen; zurückgehalten ist die Wasserwelt wieder ganz weg
   it.each(CHILD_PRINTS)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
-    expect(withoutLive('wasser', () => printOf(createWorld(seed, CHILD, BUILT)))).toBe(print);
+    expect(before(() => printOf(createWorld(seed, CHILD, BUILT)))).toBe(print);
   });
 
   // das Paket der Wasserwelt ändert ohne Schalter nichts: Es baut nur, wenn die Gegend Platz hat (W1)
   it.each(CHILD_PRINTS.filter(([seed]) => [1, 660, 209].includes(seed)))(
     'Seed %i mit allen Paketen samt dem der Wasserwelt: derselbe Abdruck',
     (seed, print) => {
-      expect(withoutLive('wasser', () => printOf(createWorld(seed, WITH_WASSER, BUILT)))).toBe(print);
+      expect(before(() => printOf(createWorld(seed, WITH_WASSER, BUILT)))).toBe(print);
     },
   );
 
@@ -269,8 +286,8 @@ describe('ohne WASSER_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor 
     [7, 27],
     [48, 1128],
   ])('Seed %i: Felder ändern sich nur im Land der Wasserwelt (%i) und, wo sie rückt, in der Grotte', (seed, inLand) => {
-    const off = withoutLive('wasser', () => createWorld(seed, CHILD, BUILT));
-    const on = createWorld(seed, CHILD, BUILT);
+    const off = before(() => createWorld(seed, CHILD, BUILT));
+    const on = withoutLive('pilze', () => createWorld(seed, CHILD, BUILT));
     const land = on.gates.get('wasser')!.land!;
     let mine = 0;
     const other: string[] = [];
@@ -289,8 +306,8 @@ describe('ohne WASSER_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor 
   });
 
   it('die Freischaltung ändert die früheren Welten nicht, nur hinter dem Muscheltor liegt ihr Platz', () => {
-    const bare = withoutLive('wasser', () => createWorld(1, CHILD, BUILT));
-    const on = createWorld(1, CHILD, BUILT);
+    const bare = before(() => createWorld(1, CHILD, BUILT));
+    const on = withoutLive('pilze', () => createWorld(1, CHILD, BUILT));
     for (const r of [...EARLIER, 'hoehle'] as const) expect(on.homes[r].bed, r).toEqual(bare.homes[r].bed);
     expect(on.gates.get('wasser')?.land).toBeDefined();
     expect(bare.gates.get('wasser')?.land).toBeUndefined();

@@ -68,7 +68,7 @@ import {
   rausLater,
   rausShown,
 } from './mitwachsen-raus-ui';
-import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
+import { createWorld, gatePlaces, settleLive, standHeight, type World } from './mitwachsen-world';
 import { unstick } from './mitwachsen-free';
 import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
 import { PACK_IDS, Packs, dawnOf, riding, type LoadedPack } from './mitwachsen-packs';
@@ -458,6 +458,9 @@ class LarmicMitwachsen extends HTMLElement {
    */
   private async openWorld(id: string | null) {
     const saved = savedOrNew(this.store, id);
+    // Eine Welt, die in diesem Seed keinen Platz findet, bleibt zu (`Region.staysShut`, #298 PZ15): schon für die Frage
+    // nach den Paketen, ihrem Boten und ihrem Tor, nicht erst beim Bau
+    settleLive(saved.seed);
     const p = progressFrom(saved);
     this.opening = saved.id;
     // Mit dem Entwickler-Schalter ohne Frist: Er spielt vor, was nur mit den Paketen geht (`&bett=eis`: Aufwachen am

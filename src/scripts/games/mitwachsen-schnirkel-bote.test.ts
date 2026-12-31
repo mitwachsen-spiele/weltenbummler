@@ -12,7 +12,7 @@
 // Pakete importieren einander nicht). Muster: mitwachsen-otter.test.ts.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../../data/games/mitwachsen';
-import { PILZ_LIVE, liveOn, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
+import { PILZ_LIVE, liveOn, shutLive, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
 import { PILZE_MELODY } from '../../data/games/mitwachsen-stories';
 import { PILZE_BEINGS } from '../../data/games/mitwachsen-pilze';
@@ -37,7 +37,7 @@ import { waitsAtFoot } from './mitwachsen-foot';
 import { plateMid } from './mitwachsen-plate';
 import { migrate, newWorld, progressFrom, withProgress, type SavedWorld } from './mitwachsen-save';
 import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
-import { canStep, standHeight, type World } from './mitwachsen-world';
+import { canStep, settleLive, standHeight, type World } from './mitwachsen-world';
 import { plateTones } from './sfx';
 import {
   BAHN_PACK,
@@ -242,14 +242,14 @@ function flyToFoot(s: State, w: World): Run {
 }
 
 describe('Schnirkel als Bote: Schlüssel und Auslöser', () => {
-  it('sie ist der Schlüssel des Pilztors nach der Wasserwelt, nur mit dem Schalter (aus bis PZ15)', () => {
+  it('sie ist der Schlüssel des Pilztors nach der Wasserwelt, nur mit dem Schalter (seit PZ15 an)', () => {
     const opens = () => GATES.find((g) => g.id === 'pilze')!.opens;
-    expect(PILZ_LIVE).toBe(false);
+    expect(PILZ_LIVE).toBe(true);
     withoutLive('pilze', () => {
       expect(opens()).toBe('never');
       expect(keyOf('pilze')).toBeUndefined();
     });
-    expect(liveOn('pilze')).toBe(true); // in diesen Tests mit dem Blick hinein
+    expect(liveOn('pilze')).toBe(true);
     expect(opens()).toEqual({ key: 'schnirkel', after: 'wasser' });
     expect(keyOf('pilze')).toBe('schnirkel');
     expect(CARRIER.pilze).toBe('schnirkel'); // der Platzhalter-Träger Igel ist ersetzt
@@ -654,5 +654,82 @@ describe('Mit dem Schalter aus bleibt alles beim Alten', () => {
       expect(lacks(night.s, 'pilze')).toBeUndefined();
       expect(keyOf('pilze')).toBeUndefined();
     });
+  });
+});
+
+/**
+ * Freigeschaltet (PZ15): Ein Spielstand, wie ihn das Spiel vor dem Freischalten schrieb (Jonas' Stand nach der
+ * Wasserwelt: Eis-, Höhlen-, Wolken-, Lava-, Wald-, Sand- und Muscheltor offen, jede Art vor dem Pilzwald getroffen,
+ * Glitzi Begleiterin, Pünktchen, der Specht, die Erdmännchen und die Otter zu Hause, nichts vom Pilzwald gespeichert),
+ * öffnet den Pilzwald ohne Blick hinein (`liveOn('pilze')` nur aus `PILZ_LIVE`) über Schlaf: keine Migration, kein neues
+ * Format. Muster: „Freigeschaltet: das Muscheltor …“ in mitwachsen-otter.test.ts (#235 W12)
+ */
+describe('Freigeschaltet: das Pilztor geht für das Kind auf, über Schlaf, und bleibt gespeichert', () => {
+  afterEach(() => {
+    tryLive('pilze');
+    shutLive([]);
+    forgetWorlds(1);
+  });
+
+  const file = (st: State) =>
+    JSON.parse(JSON.stringify(withProgress(newWorld('a', 7, 'Welt'), progressOf(st)))) as SavedWorld;
+
+  it('ohne Blick hinein: alter Spielstand, fällig beim Einschlafen, Schnirkel am Bett, Pilzhut, offen; neu geladen weiter offen', () => {
+    tryLive('pilze', false);
+    expect(PILZ_LIVE).toBe(true);
+    expect(liveOn('pilze')).toBe(true);
+    const w = worldFor(7);
+    settleLive(7); // wie beim Öffnen der Welt im Spiel: Seed 7 hat Platz, der Schalter bleibt an
+    expect(liveOn('pilze')).toBe(true);
+    // der Spielstand von vorher: nichts vom Pilzwald darin, geladen wie immer (durch JSON, `migrate` ändert nichts)
+    const before = file(awake(w, 'lichtung'));
+    expect(migrate(before)).toEqual(before);
+    expect(before.openGates).toEqual([...OPEN_GATES]);
+    expect(boteOf(progressFrom(before).packs)).toBeUndefined();
+    const loaded = run(initialState(w, progressFrom(before)), w, [TICK]).s;
+    expect(pilzeWanted(loaded)).toBe(true); // das Paket des Pilzwalds kommt schon vor dem Tor
+    expect(boteOf(loaded.packs)).toBeUndefined(); // tagsüber kommt niemand
+    // eingeschlafen im Bett der Lichtung: Schnirkel wird fällig, die kleine Schnecke sitzt auf der Decke, das Tor ist zu
+    const night = sleepThere(awake(w, 'lichtung'), w);
+    expect(boteOf(night.s.packs)).toEqual({ stage: 'faellig' });
+    expect(boteBett(night.s.packs)).toBe('lichtung');
+    expect(night.s.openGates).not.toContain('pilze');
+    // gespeichert in der Nacht und neu geladen: morgens wartet Schnirkel mit dem Blattwägelchen am Bett
+    const asleep = progressFrom(file(night.s));
+    const morning = wake(run(initialState(w, asleep), w, [TICK]).s, w).s;
+    expect(boteOf(morning.packs)?.stage).toBe('faellig');
+    const seat = snailAt(morning, w)!;
+    expect(seat).toBeDefined();
+    expect(key(seat)).toBe(key(seatAt(w, 'lichtung')!));
+    // mitfahren bis ans Pilzbett: ein Tritt auf den Pilzhut (von selbst), die Ranken rollen sich auf, das Tor geht auf
+    const done = ride(morning, w, seat);
+    expect(done.events.some((e) => e.type === 'gate' && e.id === 'pilze')).toBe(true);
+    expect(done.s.openGates).toContain('pilze');
+    expect(boteOf(done.s.packs)?.stage).toBe('offen');
+    expect(w.realm(done.s.player.x, done.s.player.y)).toBe('pilze');
+    // gespeichert wie immer und neu geladen: weiter offen, Schnirkel pendelt
+    const saved = file(done.s);
+    expect(migrate(saved)).toEqual(saved);
+    const again = run(initialState(w, progressFrom(saved)), w, [TICK]).s;
+    expect(again.openGates).toContain('pilze');
+    expect(schnirkel.route(w, again)).toBe(schnirkelRoute(w));
+    expect(liveOn('pilze')).toBe(true); // niemand hat den Blick hinein eingeschaltet
+  });
+
+  // Möglichkeit 1 aus PZ1 (`Region.staysShut`): In einer Welt, in der der Pilzwald keinen Platz findet (Seed 672), gilt
+  // sein Schalter als aus; derselbe Spielstand ruft niemanden, das Paket kommt nie, das Pilztor bleibt zu
+  it('in einer Welt ohne Platz für den Pilzwald (Seed 672): niemand wird fällig, das Pilztor bleibt zu', () => {
+    tryLive('pilze', false);
+    settleLive(672); // wie beim Öffnen dieser Welt im Spiel
+    expect(liveOn('pilze')).toBe(false);
+    const w = worldFor(672);
+    expect(w.worlds).not.toContain('pilze');
+    const s = awake(w, 'lichtung');
+    expect(pilzeWanted(s)).toBe(false);
+    const night = sleepThere(s, w);
+    expect(boteOf(night.s.packs)).toBeUndefined();
+    expect(night.s.packs.pilze).toBeUndefined();
+    expect(keyOf('pilze')).toBeUndefined();
+    expect(lacks(night.s, 'pilze')).toBeUndefined();
   });
 });

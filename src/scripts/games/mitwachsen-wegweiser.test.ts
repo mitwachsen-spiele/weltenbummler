@@ -100,10 +100,12 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
   it.each([
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
-    [1, '598611f1'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 598611f1)
+    [1, 'dcb1b6b0'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
-    [42, '878068a0'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 878068a0)
+    [42, '10117023'], // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
   ])('Seed %i mit Eis-Welt, Grotte und dem Paket der Pyramide', (seed, print) => {
     expect(printOf(createWorld(seed, [...PACKS, PYRAMIDE_PACK]))).toBe(print);
   });
@@ -115,7 +117,8 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4647774e)
-    expect(withoutInside('pyramide', () => printOf(createWorld(7, ALL, BUILT)))).toBe('36638d40');
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 36638d40)
+    expect(withoutInside('pyramide', () => printOf(createWorld(7, ALL, BUILT)))).toBe('d691084b');
   });
 
   it('die Pyramide an (#234 P11), `WEGWEISER_LIVE` aus: kein Wegweiser, die Lichtung bleibt (alle Pakete, Seed 7)', () => {
@@ -125,7 +128,8 @@ describe('ohne Schalter: der Abdruck der Lichtung bleibt, wie er ist', () => {
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 17e37781)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4af8a0dc)
     // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 9a2b7b10)
-    expect(printOf(world)).toBe('209bd02a');
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 209bd02a)
+    expect(printOf(world)).toBe('652ff78b');
     expect(world.cell(...POST).deco).not.toBe('wegweiser');
     expect(wegweiserBodies({ packs: { innen: { wach: ['pyramide'] } }, age: 4 }, world)).toEqual([]);
   });

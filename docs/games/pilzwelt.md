@@ -1,6 +1,6 @@
 # Der Pilzwald: Plan
 
-Im Repo seit PZ0 (Tracking #298). **Status: im Bau hinter `PILZ_LIVE` (aus). PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen), PZ11 (Öffnen), PZ12 (Tag, Abend, Nacht), PZ13 (Das Besondere) und PZ14 (Review der ganzen Welt) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
+Im Repo seit PZ0 (Tracking #298). **Status: für das Kind freigeschaltet seit PZ15, live seit 31.12.2026 (`PILZ_LIVE` an); offen noch der Geheimort Lichternetz (X7) und die Messung auf Jonas' Tablet. PZ0 (Platz und Schalter), PZ1 (Grundriss), PZ2 (Rand Pilzwall), PZ3 (Zuhause), PZ4 (Pilze und Füllung), PZ5 (Weltenpilz), PZ6 (Tiere), PZ7 (Orte, die antworten), PZ8 (Hutrutsche), PZ9 (Pilzkarussell), PZ10 (Schnirkel und Blattwägelchen), PZ11 (Öffnen), PZ12 (Tag, Abend, Nacht), PZ13 (Das Besondere), PZ14 (Review der ganzen Welt) und PZ15 (Messen und Schalter an) gebaut.** Die achte und letzte Welt, nach der Wasserwelt. Konzept mit Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Pilzwelt öffnen“ (`pilzwelt.html`, Planung vom 25.12.2026). Am 27.12.2026 entschieden: alles wie empfohlen. Im Code heißt die Gegend `pilze` wie ihr Tor, im Spiel „Pilzwald“; im Text für die Eltern beides.
 
 ## Kurz gesagt
 
@@ -45,7 +45,7 @@ Hinter dem Pilztor liegt ein heller, weicher Wald aus Riesenpilzen auf lila Moos
 | PZ12 | Tag, Abend, Nacht (**gebaut**, unten) | Tau, Nieselregen mit Unterstand, Glimmen am Abend, Leuchten in der Nacht, Sporen | PZ4, PZ7 |
 | PZ13 | Das Besondere (**gebaut**, unten) | Rückblick auf dem Weltenpilz, Fest auf der Lichtung mit Boten, Wimpelkette, Reise-Geschichte; Messung Ladezeit und Bildrate | PZ5, PZ11, PZ12 |
 | PZ14 | Review der ganzen Welt (**gebaut**, unten) | mit Bildern (2D und 3D), Nachbesserungen | alle davor |
-| PZ15 | Messen und Schalter an | Messen auf Jonas' Tablet, Spec und Doku, `PILZ_LIVE` an; nur nach dem Wort des Vaters | PZ14, `WASSER_LIVE` an |
+| PZ15 | Messen und Schalter an (**gebaut**, unten; live seit 31.12.2026) | Messen auf Jonas' Tablet (Vater, [pilzwelt-messen.md](pilzwelt-messen.md)), Spec und Doku, `PILZ_LIVE` an; nach dem Wort des Vaters vom 29.12.2026 | PZ14, `WASSER_LIVE` an |
 | X7 | Lichternetz | Geheimort, eigenes Paket, eigener Schalter: Platz in `FERNE` erweitern, Hutklappe, vier Zonen, drei Wesen, Geschichte, Moosnest, Geheimweg, Andenken, Schild am Wegweiser; in Schritten a–f wie in #255 | #255 X6, PZ5 |
 
 ## PZ0: Platz und Schalter (#298, 28.12.2026)
@@ -88,11 +88,11 @@ Seeds 1 bis 900 (Messung `node scripts/measure-pilze-platz.ts`, kein Gate; im Co
 
 **Ergebnis:** Mit dem Pilzwald rückt **nur die Grotte**, in **21 von 900** Seeds (2,3 %, bei der Wasserwelt waren es 12 in W0 und 15 nach W1): Lichtung, Eis-, Wolken-, Lava-, Wald-, Wüsten- und Wasserwelt bleiben überall, wo sie sind (`Region.yields`). Die Grotte bleibt in allen 21 zu Fuß erreichbar; am weitesten rückt sie in 309 (218 Felder, 36 → 200 Schritte vom Gang) und 729 (207 Felder, 45 → 192 Schritte). Das Gleis der Höhlenbahn (Ausbau 2) rückt mit ihr; deshalb ändern sich in 20 der 21 Seeds auch Felder um die Mitte der Lichtung. In 2 weiteren Seeds (39 und 374, je 9 Felder) steht nur hinter dem geschlossenen Pilztor die Klippe am Ende des Gangs, wie hinter jedem Tor, dessen Welt Platz, aber noch kein Paket mit Welt hat. **In 877 von 900 Welten bleibt alles, wie es ist**, auch in den Seeds 1, 7 und 861 der Tests (in Seed 2 rückt die Grotte).
 
-**Fälle ohne Platz: 4 von 900** (592, 672, 700, 706). Dort findet der Pilzwald weder gerade hinter noch neben seinem Gang eine Lage fern der früheren Welten, auch nicht mit der Rettung (`Region.rescues`): Er liegt gerade hinter dem Gang, weit draußen (gut 200 Reihen hinter dem Ende des Gangs), und sein Land führt durch die Eis-Welt (672: 130 Felder, 700: 144, 706: 18, jedes zweite gezählt); in 592 berührt nur sein Abstand eine frühere Welt (`Aside.touches`, kein Feld im Land). Eingeschaltet änderte das eine Welt, die das Kind kennt: Darum stehen 672, 700 und 706 im Abdruck-Test als `it.fails`, bis PZ1 (Grundriss) eine Lage sucht, wie W1 der Wasserwelt es für 209, 745 und 851 tat; vor dem Freischalten (PZ15) muss es grün sein.
+**Fälle ohne Platz: 4 von 900** (592, 672, 700, 706). Dort findet der Pilzwald weder gerade hinter noch neben seinem Gang eine Lage fern der früheren Welten, auch nicht mit der Rettung (`Region.rescues`): Er liegt gerade hinter dem Gang, weit draußen (gut 200 Reihen hinter dem Ende des Gangs), und sein Land führt durch die Eis-Welt (672: 130 Felder, 700: 144, 706: 18, jedes zweite gezählt); in 592 berührt nur sein Abstand eine frühere Welt (`Aside.touches`, kein Feld im Land). Eingeschaltet änderte das eine Welt, die das Kind kennt: Darum stehen 672, 700 und 706 im Abdruck-Test als `it.fails`, bis PZ1 (Grundriss) eine Lage sucht, wie W1 der Wasserwelt es für 209, 745 und 851 tat; vor dem Freischalten (PZ15) muss es grün sein. **Gelöst in PZ15:** Dort bleibt das Pilztor zu (Möglichkeit 1, Abschnitt „PZ15“).
 
 **Weg vom Gang:** Der Pilzwald liegt meist neben seinem Gang (819 von 900), der Weg bis zum Südrand des Pilzwalls ist im Median 30 Felder lang (länger als 20 in 680 Seeds, länger als 40 in 213, höchstens 228). Wie bei Wald, Wüste und Wasserwelt fährt diesen Weg später das Fahrzeug (Schnirkel, PZ10); das Pilzbett liegt 8 bis 12 Schritte hinter der Mündung (PZ1, PZ3).
 
-**Die Welt des Kindes:** Ob Jonas' Welt zu den 23 von 900 gehört, die sich mit dem Pilzwald ändern, zeigt ihr Welt-Code im Menü: vor dem Freischalten (PZ15) prüfen.
+**Die Welt des Kindes:** Ob Jonas' Welt zu den 23 von 900 gehört, die sich mit dem Pilzwald ändern, zeigt ihr Welt-Code im Menü: prüft der Vater ([pilzwelt-messen.md](pilzwelt-messen.md), Listen dort).
 
 ### Abstand zur Stelle weit weg (Geheimorte)
 
@@ -998,3 +998,67 @@ Welt-Paket Pilze 159,8 KB von 174,9 KB (PZ13: 159,0 KB), Kern (index.html) 323,5
 ### Tests
 
 `worlds/pilze/mitwachsen-pilze-licht.test.ts` (2D: Flecken und Tau auf Riesenpilzen in der Reihe des Huts, auch beim Zeichnen über `ridesByRow`; Fleck oder Kern stechen auf jedem Hut ab; Kern in jedem Fleck), `worlds/pilze/mitwachsen-pilze-orte.test.ts` (Krötenstein in drei Lagen, Moosbart vorn), `worlds/pilze/mitwachsen-hutrutsche.test.ts` (Bäusche des Moospolsters: Lage im Feld und am Saum, Größe, Kuppe; Farben ohne dunklen Saum).
+
+## PZ15: Messen und Schalter an (#298, 31.12.2026)
+
+Wort des Vaters vom 29.12.2026: „bau die pilzwelt bitte fertig. wenn diese fertig ist, dann öffnen“. Muster war W12 der Wasserwelt ([wasserwelt.md](wasserwelt.md)) und Aufgabe 14 der Wüste. `PILZ_LIVE` ist an; der Schalter des Lichternetzes (X7) gibt es noch nicht, er bleibt aus.
+
+### Gebaut
+
+- **Schalter an** (`src/data/games/mitwachsen-live.ts`): Das Pilztor öffnet Schnirkel nach der Wasserwelt (`opens` als Getter: `{ key: 'schnirkel', after: 'wasser' }`), die Gegend `pilze` hat ihren Platz hinter der Wasserwelt, vor der Grotte.
+- **Welten ohne Platz bleiben zu** (Möglichkeit 1 aus PZ1, die Empfehlung; der Vater hat nichts anderes gesagt): In den 4 von 900 Seeds, in denen der Pilzwald keine Lage fern der früheren Welten findet (592, 672, 700, 706; sein Land führte durch die Eis-Welt), gilt sein Schalter für diese Welt als aus. Die Gegend sagt es selbst (`Region.staysShut`, nur `PILZE_REGION`); `shutIn(seed)` in mitwachsen-world.ts findet sie (`Aside.touches`), `settleLive(seed)` sperrt sie (`shutLive` in mitwachsen-live.ts, `liveOn` liefert dann `false`): vor jedem Bau einer Welt (`build`) und im Spiel schon beim Öffnen einer Welt, bevor es nach Paketen fragt (`openWorld`). Die Welt ist dort Feld für Feld die ohne den Pilzwald, das Pilztor geht nie auf, Schnirkel kommt nie, das Paket wird nie geholt. Die schnellen Helfer für Tests über viele Seeds (`kesselPlace`, `kesselBuild`, `stegPlace`) rechnen ohne Sperre (`withoutShut`). Der tiefe Lauf setzt die Sperre nach jeder Datei zurück (`test-deep-setup.ts`).
+- **Alte Spielstände** ohne Migration und ohne neues Format: Wer nach der Wasserwelt schon jede Art vor dem Pilzwald getroffen hat, bekommt das Paket des Pilzwalds schon vor dem Tor (`pilzeWanted`) und Schnirkel beim nächsten Einschlafen in irgendeinem Bett (PZ11).
+- **Tests, die den Pilzwald als „aus“ nahmen**, halten ihn jetzt mit `withoutLive('pilze', …)` zurück (Vergleich ohne). Die Gruppen „ohne `WASSER_LIVE`“ und „ohne `SAND_LIVE`“ halten ihn mit zurück, damit sie weiter die Welt von damals prüfen. Ein Tor, das nie aufgeht, gibt es nur noch zurückgehalten.
+- **Messung** `scripts/measure-pilze.ts`: neue Probe `fahrt` (die Figur steigt neben Schnirkel ins Blattwägelchen, gemessen wird 8 s während der Fahrt) und je Probe die Ladezeit des Pakets (`paket`: `welt-pilze` und `welt-pilze-3d` vom Anfragen bis zum letzten Byte).
+
+### Die Abdrücke (bewusst neu gesetzt)
+
+Feld für Feld verglichen (Seeds 1, 2, 7, 16, 28, 39, 42, 48, 96, 123, 209, 320, 339, 367, 588, 640, 660, 861, 874; Welt des Kindes mit allen Paketen und gebautem Gleis, dazu die nackte Welt): Es ändern sich die **27 Felder Klippe am Ende des Gangs hinter dem Pilztor** (in seinem Land, wo ohne Paket der Rand liegt), und `World.worlds` bekommt `pilze`. Spawn, Steine, Portale, Wegsteine und Zuhause bleiben. In Seed 2 **rückt die Grotte** samt Gleis (4 691 Felder im Land des Pilzwalds, 19 236 Felder an der alten und neuen Grotte samt Gleis), wie in den 21 Seeds der Grotten-Liste aus PZ0. In Seed 660 kommen 6 Felder Pilzwall dazu, knapp außerhalb seines Landes am Rand (vorher Moos auf derselben Pilz-Fläche vor dem Gang). Keine andere Welt bewegt sich. Jeder neue Abdruck steht mit „#298 PZ15: Pilzwald freigeschaltet …“ und dem alten Wert im Test (114 Abdrücke in den Tests der anderen Welten, `-live`, `stage`, `wegweiser`). Die alten Abdrücke ohne Pilzwald prüft `mitwachsen-pilz-live.test.ts` weiter mit `withoutLive`.
+
+**Weiter draußen** (wie bei Wald, Wüste und Wasserwelt so gelassen, Ausnahmen genau nach Messung): Der Weg vom Felsring bis an die Klippen wird in 6 der 21 Seeds länger als 100 Felder (2: 132, 9: 125, 155: 136, 309: 168, 676: 129, 729: 160; `FAR_OUT` in `mitwachsen-grotte.test.ts`), Glitzis Flug aus der Grotte zum Wolkenbett in 7 länger als 30 s (2: 30,4, 9: 33,0, 61: 32,0, 155: 34,2, 309: 38,6, 676: 31,2, 729: 37,4 s; `LONG_BUDDY` in `mitwachsen-flight.test.ts`, gemessen plus ein Takt). Kurz (höchstens 10 Felder) bleibt der Weg in 476 von 886 Seeds (vorher 493); in der Stichprobe 1–60 sind es nur noch 24 von 58, darum gilt dort mindestens 40 % statt 45 %. Ob das so bleibt, entscheidet der Vater (offen in docs/todo.md).
+
+Geprüft über die 21 Seeds der Grotten-Liste, die 4 Seeds ohne Platz und 42 weite Seeds (`wideSeeds`), mit Eis-Welt, Grotte und Bahn: Jede Grotte behält ihr Gleis bis Bahnhof Fledermaus, rund (enger Bogen mindestens 2,81, Grenze 2,18), mit und ohne Pilzwald gleich. In den 4 Seeds ohne Platz ist alles wie ohne Pilzwald.
+
+### Gemessen
+
+Bau im Container (`npm run build`, dann `verify:bundles` und `verify:pwa`):
+
+| Was | gemessen | Grenze | Luft |
+| --- | --- | --- | --- |
+| Welt-Paket Pilze (samt 3D) | 160,1 KB | 174,9 KB | 8,5 % |
+| Spiel beim Laden (`index.html`) | 324,1 KB | 339,1 KB | 4,4 % |
+| vorab gespeichert ohne Three.js | 2 069,2 KiB | 2 236,1 KiB | 7,5 % |
+
+Überall mehr als 3 % Luft: Nach der Regel bleibt jede Grenze, wie sie ist. Angehoben nach der Regel in `eslint.config.js` (unter 3 % Luft, dann gemessen + 5 %): die Zeilengrenze von `mitwachsen-world.ts`, gemessen 785 über der Grenze von 773, jetzt 824 (`shutIn`).
+
+**Bildrate und Ladezeit** (`PROBES=zelt,,weltenpilz,fahrt RUNS=2 taskset -c 0,1 node scripts/measure-pilze.ts`, 3D und `TWO_D=1`, 960 × 540, Seed 1; `zelt` das Zeltbett der Wüste als Maß, „Pilzbett“ die Figur am Bett nach dem Aufwachen, `weltenpilz` auf der Rampe mit dem ganzen Hut im Bild, `fahrt` im Blattwägelchen; `laden` ms vom Aufruf bis zum ersten ruhigen Bild, `paket` ms für das Paket selbst vom lokalen Server; zwei Läufe je Stelle):
+
+| Ansicht | Zeltbett der Wüste (Maß) | Pilzbett | Weltenpilz | Blattwägelchen |
+| --- | --- | --- | --- | --- |
+| 3D, Bilder je s (`render` ms im Mittel) | 29,2 (0,42) / 29,0 (0,42) | 28,8 (0,41) / 28,7 (0,42) | 26,4 (0,42) / 26,4 (0,42) | 32,6 (0,66) / 32,5 (0,67) |
+| 3D, Ladezeit ms | 1 792 / 1 624 | 1 501 / 1 439 | 1 382 / 1 524 | 1 523 / 1 530 |
+| 2D, Bilder je s (`draw` ms im Mittel) | 59,8 (2,01) / 59,9 (1,98) | 59,9 (1,72) / 59,9 (1,76) | 59,9 (1,71) / 59,8 (1,73) | 59,8 (1,67) / 59,8 (1,73) |
+| 2D, Ladezeit ms (Paket ms) | 485 / 465 (–) | 534 / 516 (3 / 3) | 525 / 514 (6 / 3) | 511 / 562 (7 / 3) |
+
+Am Pilzbett so schnell wie am Zeltbett der Wüste (die Messlatte des Konzepts), am Weltenpilz knapp 10 % langsamer; im Blattwägelchen schneller als am Bett (auf dem Weg durch den Gang ist weniger im Bild). In 2D überall 60 Bilder je s. Das Paket kommt vom lokalen Server in wenigen ms; auf dem Tablet zählt die Leitung, das misst der Vater.
+
+**Messen auf Jonas' Tablet** ist vorbereitet und gehört dem Vater: Anleitung [pilzwelt-messen.md](pilzwelt-messen.md) (Adressen mit `&messen=1`, Stellen: Pilzbett, Weltenpilz, Hutrutsche, Karussell, Tiere, Blattwägelchen, Abend und Nacht, Öffnung; Welt-Code gegen die Grotten-Liste und die 4 Welten ohne Platz).
+
+**Im Browser** ohne Entwickler-Schalter (Seed 1, 2D und 3D, Spielstand nach der Wasserwelt mit jeder Art davor): Pilztor zu; nachts die kleine Schnecke mit glimmendem Haus auf der Decke im Bett der Lichtung; nach dem Neuladen am Morgen Schnirkel mit dem Blattwägelchen neben dem Bett; eingestiegen, Fahrt quer über die Lichtung bis vor das Pilztor, das Tor geht auf, hinein bis an den Vorplatz; nach dem Neuladen bleibt das Tor offen. Keine Fehler.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Welten ohne Platz: das Pilztor bleibt zu** (Möglichkeit 1 aus PZ1, die Empfehlung des Plans). Möglichkeit 2 (der Pilzwald rückt trotzdem und schneidet die Eis-Welt) hätte eine Welt geändert, die das Kind kennt.
+2. **Längere Wege zur Grotte** in den 21 Seeds: wie bei der Wasserwelt („so lassen“), die Grotte bleibt überall zu Fuß erreichbar.
+3. **Kein neues Format, keine Migration** (Spielstände dürfen verloren gehen, sie gehen aber nicht).
+4. **Datum „live seit“** ist der Tag des Merges, hier 31.12.2026.
+
+### Offen
+
+- Messen auf Jonas' Tablet (Vater) nach [pilzwelt-messen.md](pilzwelt-messen.md), dazu der Welt-Code seiner Welt.
+- Geheimort Lichternetz (X7), eigener Schalter, bleibt aus.
+- Spieltest mit Jonas.
+
+### Tests
+
+`mitwachsen-pilz-live.test.ts` (umgebaut wie bei der Wasserwelt: Schalter an, neue Abdrücke mit Schalter, alte ohne über `withoutLive`, Feld für Feld nur im Land des Pilzwalds oder an der Grotte; Welten ohne Platz: `shutIn`, `settleLive`, Abdruck wie ohne Pilzwald), `mitwachsen-schnirkel-bote.test.ts` („Freigeschaltet: das Pilztor geht für das Kind auf, über Schlaf, und bleibt gespeichert“, ohne Blick hinein; dazu Seed 672 ohne Platz), Browser-Test „Spiel: Pilzwald für das Kind – nach der Wasserwelt kommt Schnirkel beim Einschlafen, gespeichert, ohne Fehler“. Neue Abdrücke in den Tests der anderen Welten (`-live`, `stage`, `wegweiser`). Angepasst: `behind`, `dev`, `guide`, `state`, `world`, `mitwachsen.test.ts`, `sand-live`, `wasser-live`, `pyramide-live`.

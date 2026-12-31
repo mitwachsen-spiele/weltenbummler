@@ -83,43 +83,57 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher febd4bc7)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2062beea)
-  [7, 'e234719e'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e234719e)
+  [7, '7303c499'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher ae8dc099)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ad926912)
-  [861, '1ff31777'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 1ff31777)
+  [861, 'e4aa395b'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d4141121)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 331a31da)
-  [28, '4eb23a12'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 4eb23a12)
+  [28, 'c2d6f5d4'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 9fe5a4eb)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher e779aa39)
-  [96, 'a4ccfbf1'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher a4ccfbf1)
+  [96, 'a45fd819'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 1f79feeb)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ede7747b)
-  [320, 'ab60f072'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher ab60f072)
+  [320, '8930e02b'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 815e8d9e)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0427b09b)
-  [367, 'f3f065fa'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher f3f065fa)
+  [367, '26be1144'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 76123f51)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7c785ca9)
-  [640, 'ba79d192'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher ba79d192)
+  [640, '45b9044e'],
 ];
 /** Dieselbe Welt samt dem Paket der Wüste (ihre Welt mit Oase, Pyramide und Sandbergen): 7, 320 (schmaler Steg) und 367 */
 const SAND_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 2c4f399f)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5e8a9f2a)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4647774e)
-  [7, '36638d40'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 36638d40)
+  [7, 'd691084b'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 4fccbce4)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 2199e3b8)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 6b736cdc)
-  [320, '27ab1a58'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 27ab1a58)
+  [320, '14213b91'],
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 279235b3)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0b08978)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 2479a087)
-  [367, '0b20a1bb'],
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 0b20a1bb)
+  [367, 'ba3de501'],
 ];
-/** Die Welt von vor der Freischaltung der Wüste: Wüste und die spätere Wasserwelt (#235 W12) zurückgehalten */
-const before = <T>(run: () => T): T => withoutLive('wasser', () => withoutLive('sand', run));
+/**
+ * Die Welt von vor der Freischaltung der Wüste: Wüste und die späteren Welten zurückgehalten, die Wasserwelt (#235 W12)
+ * und der Pilzwald (#298 PZ15)
+ */
+const before = <T>(run: () => T): T =>
+  withoutLive('pilze', () => withoutLive('wasser', () => withoutLive('sand', run)));
 /** Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 28 und 367 mit gerückter Grotte */
 const MOVED_SEEDS = [1, 2, 28, 367] as const;
 
@@ -203,33 +217,39 @@ describe('mit SAND_LIVE (Freischaltung, Aufgabe 14): die Welt des Kindes, bewuss
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
-    [1, '598611f1'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 598611f1)
+    [1, 'dcb1b6b0'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
-    [42, '878068a0'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 878068a0)
+    [42, '10117023'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 2d5bb6e3)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu, die Grotte rückt (vorher 1e92a242)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7619a48d)
-    [48, '247d4aa7'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 247d4aa7)
+    [48, 'f4a3f285'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher a82d5615)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher fd578614)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher b0becff5)
-    [123, '3ccd0cf5'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 3ccd0cf5)
+    [123, 'dbb43e1e'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 69cfb8cb)
-  it.each([[7, 'dba50ee7']])('Seed %i ohne Pakete', (seed, print) => {
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher dba50ee7)
+  it.each([[7, '58c552e3']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
   // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 61bfe28d)
   // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher d22f3a3e)
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 92514a11)
-  it.each([[1, '444578d4']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 444578d4)
+  it.each([[1, 'fbdf46c9']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 

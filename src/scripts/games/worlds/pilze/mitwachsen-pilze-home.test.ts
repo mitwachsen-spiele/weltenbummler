@@ -8,7 +8,7 @@
 // Oase und Wasserwelt; 3D baut das Stück neu), Schlafen im Pilzbett, das Bild in 2D und 3D (dieselben Quader, der Hut
 // über dem ganzen Unterstand und dem Bett, drei gestufte Lagen, durchscheinend; Schuppen sichtbar; Busch voll und
 // gepflückt; Tröge; Pilzbett; Rot nur als Erdbeerrot, nie Fliegenpilzrot; kein Gold), Korb der Figur, Funken.
-// Bis PZ15 nur mit Schalter (`tryLive('pilze')`); die Welt des Kindes prüft mitwachsen-pilz-live.test.ts.
+// Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`); die Welt des Kindes prüft mitwachsen-pilz-live.test.ts.
 // Muster: worlds/wasser/mitwachsen-wasser-home.test.ts (#235 W4).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, BASKET_PARTS, BUCKET_PARTS, type Point } from '../../../../data/games/mitwachsen';

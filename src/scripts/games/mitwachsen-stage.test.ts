@@ -302,11 +302,13 @@ describe('mit Stufe 3 ändert sich nichts', () => {
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher a3cf57cb)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 5d07e200)
-    [1, '598611f1'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 598611f1)
+    [1, 'dcb1b6b0'],
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher b4c8fa1e)
     // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f2833ed9)
-    [42, '878068a0'],
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 878068a0)
+    [42, '10117023'],
   ])('Seed %i mit Eis-Welt und Grotte: derselbe Abdruck', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -314,7 +316,8 @@ describe('mit Stufe 3 ändert sich nichts', () => {
   it('Seed 7 ohne Pakete: derselbe Abdruck', () => {
     // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
     // #235 W12: Wasserwelt freigeschaltet, ihr Gang und Platz hinter dem Muscheltor kommen dazu (vorher 69cfb8cb)
-    expect(printOf(bareOf(7))).toBe('dba50ee7');
+    // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher dba50ee7)
+    expect(printOf(bareOf(7))).toBe('58c552e3');
   });
 
   it.each([1, 42])(

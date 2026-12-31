@@ -12,7 +12,7 @@
 // still, Pentatonik, leise). Glätte Bild für Bild prüft der Bogen-Guard (mitwachsen-bogen-guard.test.ts, Fahrt
 // `schnirkel`); die Fahrt der Öffnung von jedem Bett kommt mit PZ11.
 // Ganze Welten mit allen Paketen: Stichprobe und die Seeds der Mess- und Nachbesserungsrunde (docs/games/pilzwelt.md,
-// „PZ10“), im tiefen Lauf Seeds 1–20. Bis PZ15 nur mit Schalter (`tryLive('pilze')`).
+// „PZ10“), im tiefen Lauf Seeds 1–20. Seit PZ15 ist der Schalter an; die Tests schalten ihn trotzdem ausdrücklich (`tryLive('pilze')`).
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { bendFor, tightest } from '../../../../lib/games/bend';

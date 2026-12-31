@@ -90,8 +90,8 @@ export const SAND_PACK = sand;
  */
 export const WASSER_PACK = wasser;
 /**
- * Das Paket des Pilzwalds (#298, hinter `PILZ_LIVE`, aus bis PZ15): nicht in `PACKS`; ohne Schalter baut es nichts.
- * Tests des Pilzwalds schalten ihn an (`tryLive('pilze')`) und reichen es herein (`worldOf(seed, [PILZE_PACK])`)
+ * Das Paket des Pilzwalds (#298, hinter `PILZ_LIVE`, seit PZ15 an): nicht in `PACKS`; zurückgehalten
+ * (`withoutLive('pilze')`) baut es nichts. Tests des Pilzwalds schalten ihn an (`tryLive('pilze')`, seit PZ15 ohne Wirkung) und reichen es herein (`worldOf(seed, [PILZE_PACK])`)
  */
 export const PILZE_PACK = pilze;
 /**

@@ -51,9 +51,12 @@ const TWO_CORNERS = [221];
  * Seeds aus `GROTTE_MOVES` in mitwachsen-wald-lage.test.ts, vom Vater angenommen): 94 mit 150 (vorher 71), 571 mit 146
  * (57), 861 mit 147 (81); dabei 146 mit 105, 418 mit 120. Seit der Wüste (Freischaltung, Aufgabe 14 von #217, die Grotte
  * rückt in den 11 Seeds aus Aufgabe 0, vom Vater angenommen): 96 mit 162 (vorher 92), außerhalb der Seeds 1–300 dieses
- * Tests 596 mit 131 (55); 367 und 640 liegen gerade hinter dem Gang, über 600 Felder draußen. Offen in docs/todo.md
+ * Tests 596 mit 131 (55); 367 und 640 liegen gerade hinter dem Gang, über 600 Felder draußen. Seit dem Pilzwald
+ * (Freischaltung, #298 PZ15, die Grotte rückt in den 21 Seeds aus PZ0): 2 mit 132 (vorher 53), 9 mit 125 (52), 155 mit
+ * 136 (55), außerhalb der Seeds 1–300 dieses Tests 309 mit 168 (4), 676 mit 129 (3), 729 mit 160 (5). Offen in
+ * docs/todo.md
  */
-const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861, 96];
+const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861, 96, 2, 9, 155];
 /** Höchstens so lang ist der Weg bis an die Klippen in `FAR_OUT` (Seed 80 gemessen 223, die übrigen unter 220) */
 const FAR_MAX: ReadonlyMap<number, number> = new Map([[80, 224]]);
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
@@ -564,8 +567,11 @@ describe('Kristallgrotte: Lage', () => {
     expect(Math.max(...lengths)).toBeLessThan(100);
     // ganz kurz (gerade dahinter): seit der Lava-Welt weniger oft, gemessen bei Seeds 1–60 28 von 60, 1–300 161 von
     // 299, 1–900 514 von 899 (vorher 37, 206 und 638); darum mindestens 45 % statt mehr als die Hälfte. Seit der
-    // Wald-Welt (Aufgabe 12 von #147) 509 von 900, ohne sie 514 (die Grotte rückt in fünf kurzen Seeds zur Seite)
-    expect(lengths.filter((l) => l <= 10).length).toBeGreaterThanOrEqual(lengths.length * 0.45);
+    // Wald-Welt (Aufgabe 12 von #147) 509 von 900, ohne sie 514 (die Grotte rückt in fünf kurzen Seeds zur Seite). Seit
+    // dem Pilzwald (#298 PZ15, die Grotte rückt in 17 kurzen Seeds hinaus) ohne die weiten Seeds 1–60 24 von 58 (vorher
+    // 26), 1–300 148 von 291 (156), 1–900 476 von 886 (493); darum in der Stichprobe mindestens 40 %, über 1–300 und
+    // 1–900 weiter mehr als die Hälfte
+    expect(lengths.filter((l) => l <= 10).length).toBeGreaterThanOrEqual(lengths.length * 0.4);
   });
 
   // je Seed ein Test, seit die Wüste an ist (#217 Aufgabe 14): Die weit draußen brauchen am längsten (Seed 96)
@@ -642,7 +648,8 @@ describe('Kristallgrotte: Gelände', () => {
       expect(mouthOf(site, home.bed)).toEqual([0, GROTTE.bed]);
       const far = Math.max(...floor.map((k) => steps.get(k)!));
       expect(far).toBeGreaterThan(110);
-      expect(far).toBeLessThan(TWO_CORNERS.includes(seed) ? 200 : 160); // um zwei Ecken: der lange Gang gehört dazu
+      // um zwei Ecken oder weit draußen (seit #298 PZ15 Seed 2 mit 165): der lange Gang gehört dazu
+      expect(far).toBeLessThan([...TWO_CORNERS, ...FAR_OUT].includes(seed) ? 200 : 160);
       const portal = w.portals.get('hoehlensee')!;
       expect(portal.later).toBe(FIRST_MOLE);
       expect(portal.bed).toEqual(home.bed);

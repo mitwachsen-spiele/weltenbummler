@@ -3,6 +3,7 @@
 // (`isolate` aus), die Welten nur so weit: Alle füllten den Speicher. Die Dateien laufen nach Ordnern sortiert
 // (`ByFolder` in vitest.config.ts), so findet etwa jede Datei der Grotte die Welten der Seeds 1 bis 20 schon gebaut.
 import { afterAll } from 'vitest';
+import { shutLive } from '../../data/games/mitwachsen-live';
 import { forgetWorlds } from './test-worlds';
 
 /**
@@ -13,4 +14,8 @@ const KEEP = 24;
 /** Heap, unter dem der Worker Welten behält (`keepHeap` in vitest.config.ts; 0: Speicher reicht nicht, alle vergessen) */
 const HEAP = Number(process.env.MITWACHSEN_KEEP_HEAP) || 0;
 
-afterAll(() => forgetWorlds(process.memoryUsage().heapUsed < HEAP ? KEEP : 0));
+afterAll(() => {
+  forgetWorlds(process.memoryUsage().heapUsed < HEAP ? KEEP : 0);
+  // die Sperre einer Welt ohne Platz (#298 PZ15) gilt für die zuletzt gebaute Welt, nie über das Ende einer Datei
+  shutLive([]);
+});

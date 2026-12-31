@@ -52,7 +52,7 @@ describe('Gegenden und Tore', () => {
     expect(realmOfAnimal('hoehle:hase')).toBe('hoehle');
   });
 
-  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, das Lavator Pünktchen, das Tor im Spechtbaum der alte Specht, das Sandtor die Erdmännchen, das Muscheltor die Otter, alle anderen gehen nie auf', () => {
+  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, das Lavator Pünktchen, das Tor im Spechtbaum der alte Specht, das Sandtor die Erdmännchen, das Muscheltor die Otter, das Pilztor Schnirkel: jedes Tor geht auf', () => {
     expect(keyOf('eis')).toBe('pinguin');
     expect(gateOfKey('pinguin')).toBe('eis');
     expect(keyOf('hoehle')).toBe('tok');
@@ -66,8 +66,10 @@ describe('Gegenden und Tore', () => {
     expect(gateOfKey('erdmaennchen')).toBe('sand');
     expect(keyOf('wasser')).toBe('otter'); // seit der Freischaltung der Wasserwelt (W12 von #235): die Otter
     expect(gateOfKey('otter')).toBe('wasser');
-    for (const g of GATES.filter((t) => !['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'].includes(t.id)))
-      expect(keyOf(g.id), g.id).toBeUndefined();
+    expect(keyOf('pilze')).toBe('schnirkel'); // seit der Freischaltung des Pilzwalds (PZ15 von #298): Schnirkel
+    expect(gateOfKey('schnirkel')).toBe('pilze');
+    // seitdem hat jedes Tor seinen Boten (vorher gingen alle anderen nie auf, zuletzt das Pilztor)
+    expect(GATES.filter((g) => !keyOf(g.id)).map((g) => g.id)).toEqual([]);
   });
 });
 

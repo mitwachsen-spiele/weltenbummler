@@ -99,7 +99,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-world.ts'],
     rules: {
       complexity: ['error', 68],
-      'max-lines': ['error', { max: 773, skipBlankLines: true, skipComments: true }], // gemessen 736 (#217 Aufgabe 14, `laterClear`)
+      'max-lines': ['error', { max: 824, skipBlankLines: true, skipComments: true }], // gemessen 785 (#298 PZ15, `shutIn`: Welten ohne Platz)
       'max-lines-per-function': ['error', { max: 142, skipBlankLines: true, skipComments: true }], // gemessen 135 (`buildStart`, Issue 17)
     },
   },

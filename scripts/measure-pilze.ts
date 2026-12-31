@@ -15,7 +15,9 @@
 // `PROBES=zelt,,abend,nacht` ist die Messung aus PZ12. Seit PZ13 `fest`: der Morgen des Festes auf der Lichtung
 // (`&pilzfest=1`, die Boten auf ihren Plätzen, Glitzi hängt die Wimpelkette auf), dazu je Probe die Ladezeit bis zum
 // ersten ruhigen Bild (`laden`, ms); zum Vergleich `alle`: dieselben Pakete aller Welten am Lichtungsbett ohne Fest
-// (`&schnecke=1`); `PROBES=zelt,alle,fest` ist die Messung aus PZ13.
+// (`&schnecke=1`); `PROBES=zelt,alle,fest` ist die Messung aus PZ13. Seit PZ15 (Schalter an) `fahrt`: die Figur steigt
+// neben Schnirkel ins Blattwägelchen (`&tor=1`), gemessen wird während der Fahrt (`RIDE_MS`, die Fahrt dauert länger);
+// `PROBES=,weltenpilz,fahrt` ist die Messung aus PZ15 (Pilzbett, Weltenpilz, Blattwägelchen).
 // Ergebnis als Tabelle; die Zahlen stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die See-Probe der
 // Wasserwelt (scripts/measure-wasser.ts, #235 W0).
 import { chromium, type Page } from '@playwright/test';
@@ -32,6 +34,8 @@ const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled
  */
 const PROBES = (process.env.PROBES ?? 'zelt,,pilze,dicht').split(',');
 const STILL_MS = 12_000;
+/** Messzeit während der Fahrt im Blattwägelchen (`fahrt`, PZ15): kürzer als jede Fahrt vom Vorplatz auf die Lichtung */
+const RIDE_MS = 8_000;
 
 /** Stellen in der Fläche des Pilzwalds (PZ4, `weltenpilz` PZ5): Dort steht die Figur beim Messen statt am Bett */
 const SPOTS = ['dicht-echt', 'unter', 'weltenpilz', 'abend', 'nacht'];
@@ -44,7 +48,9 @@ const urlOf = (probe: string) =>
       ? `${BASE}/?entwickler=pilze&pilzfest=1`
       : probe === 'alle'
         ? `${BASE}/?entwickler=pilze&schnecke=1`
-        : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
+        : probe === 'fahrt'
+          ? `${BASE}/?entwickler=pilze&tor=1`
+          : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
 
 type Game = {
   world: {
@@ -143,12 +149,63 @@ async function sleepInBed(page: Page) {
   });
 }
 
+/**
+ * Neben Schnirkel stellen und einsteigen (PZ15, wie der Browser-Test „Schnirkel gleitet vom Vorplatz auf die Lichtung“):
+ * wartet, bis die Fahr-Engine da ist; liefert die Fahrt (`state.ride`) oder `null`
+ */
+async function board(page: Page) {
+  const game = page.locator('larmic-mitwachsen');
+  type El = Game & {
+    state: Record<string, unknown> & { ride?: unknown };
+    rides?: { id: string; x: number; y: number; key: string }[];
+    apply(c: { type: 'move'; dir: string; fresh?: boolean }): void;
+  };
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('larmic-mitwachsen') as unknown as El | null;
+      return !!el?.rides?.find((r) => r.id === 'ride:schnirkel' && /1$/.test(r.key));
+    },
+    undefined,
+    { timeout: 60_000, polling: 250 },
+  );
+  await page.waitForTimeout(3000); // was nachlädt, baut die Welt vor der Fahrt ein
+  return game.evaluate((node) => {
+    const el = node as unknown as El;
+    const b = el.rides!.find((r) => r.id === 'ride:schnirkel')!;
+    const [x, y] = [Math.round(b.x), Math.round(b.y)];
+    const w = el.world;
+    for (const [dir, dx, dy] of [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ] as const) {
+      const c = w.cell(x - dx, y - dy);
+      if (c.solid || (c.deco && !['flower', 'fern', 'mushroom', 'pilzchen'].includes(c.deco))) continue;
+      if (w.realm(x - dx, y - dy) !== w.realm(x, y)) continue;
+      el.state = { ...el.state, animals: [], followers: [], player: { x: x - dx, y: y - dy, dir } };
+      el.lift?.();
+      el.apply({ type: 'move', dir, fresh: true });
+      return el.state.ride ?? null;
+    }
+    return null;
+  });
+}
+
 /** Ein Lauf im Stand am Bett, mit oder ohne Probe */
 async function run(page: Page, probe: string) {
   const start = Date.now();
   await page.goto(urlOf(probe));
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const laden = Date.now() - start; // Ladezeit bis zum ersten ruhigen Bild (PZ13)
+  // Ladezeit des Pakets selbst (PZ15): `welt-pilze` und `welt-pilze-3d` vom Anfragen bis zum letzten Byte, in ms
+  const paket = await page.evaluate(() => {
+    const got = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) =>
+      /\/welt-pilze[.-]/.test(e.name),
+    );
+    if (!got.length) return null; // ohne den Pilzwald (`zelt`)
+    return Math.round(Math.max(...got.map((e) => e.responseEnd)) - Math.min(...got.map((e) => e.startTime)));
+  });
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible()) await ok.click();
   await page
@@ -160,7 +217,11 @@ async function run(page: Page, probe: string) {
     console.log(probe, await standAt(page, probe));
     await page.waitForTimeout(TWO_D ? 2500 : 6000); // die Ansicht kommt an der neuen Stelle an
   }
-  return { laden, ...(await still(page, STILL_MS)) };
+  if (probe === 'fahrt') {
+    console.log(probe, JSON.stringify(await board(page)));
+    return { laden, paket, ...(await still(page, RIDE_MS)) };
+  }
+  return { laden, paket, ...(await still(page, STILL_MS)) };
 }
 
 const stop = await serve(PORT);

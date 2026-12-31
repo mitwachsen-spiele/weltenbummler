@@ -160,7 +160,7 @@ describe('Start auf der Lichtung', () => {
         // das Lavator Pünktchen (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96), das Tor im Spechtbaum der
         // alte Specht (seit der Freischaltung der Wald-Welt, Aufgabe 12 von #147), das Sandtor die Erdmännchen (seit der
         // Freischaltung der Wüste, Aufgabe 14 von #217), das Muscheltor die Otter (seit der Freischaltung der Wasserwelt,
-        // W12 von #235)
+        // W12 von #235), das Pilztor Schnirkel (seit der Freischaltung des Pilzwalds, PZ15 von #298)
         const opens = {
           eis: { key: 'pinguin' },
           hoehle: { key: 'tok', after: 'eis' },
@@ -169,6 +169,7 @@ describe('Start auf der Lichtung', () => {
           wald: { key: 'specht', after: 'lava' },
           sand: { key: 'erdmaennchen', after: 'wald' },
           wasser: { key: 'otter', after: 'sand' },
+          pilze: { key: 'schnirkel', after: 'wasser' },
         } as Record<string, unknown>;
         expect(g.opens).toEqual(opens[g.id] ?? 'never');
       }
@@ -491,11 +492,11 @@ describe('Welt-Pakete', () => {
     });
 
     it(`Seed ${seed}: Hinter dem Höhlentor steht ohne Paket eine Felswand, mit Paket die Grotte`, () => {
-      // gebaut hinter den vier Toren mit Welt: Eisklippe, Wolkenklippe (seit der Freischaltung), Klippe der Lava-Welt
+      // gebaut hinter den Toren mit Welt: Eisklippe, Wolkenklippe (seit der Freischaltung), Klippe der Lava-Welt
       // (seit ihrer Freischaltung, Aufgabe 12 von #96), Klippe der Wald-Welt (seit ihrer Freischaltung, Aufgabe 12 von #147),
       // Klippe der Wüste (seit ihrer Freischaltung, Aufgabe 14 von #217), Klippe der Wasserwelt (seit ihrer Freischaltung,
-      // W12 von #235) und Felswand
-      expect(bare.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'hoehle']);
+      // W12 von #235), Klippe des Pilzwalds (seit seiner Freischaltung, PZ15 von #298) und Felswand
+      expect(bare.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze', 'hoehle']);
       expect(bare.spotsOf('hoehle')).toEqual([]);
       expect(crossings(bare).map((c) => c.gate.id)).toEqual([
         'eis',
@@ -504,6 +505,7 @@ describe('Welt-Pakete', () => {
         'wald',
         'sand',
         'wasser',
+        'pilze',
         'hoehle',
       ]);
       expect(bare.homes.hoehle.realm).toBe('hoehle'); // ein Zuhause hat sie trotzdem (TypeScript verlangt es)

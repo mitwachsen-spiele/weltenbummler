@@ -7,8 +7,8 @@
 // drei gestufte Lagen, Tupfen als Muster statt Quader“). Mit `dicht` doppelt so viele Riesenpilze und dazu kleine Pilze
 // (der schwere Fall: Riesenpilze, Füllung und Hüpfhüte zugleich im Bild). Um die Figur bleiben zwei Felder frei; auf
 // festen Feldern (Bett, Bäume, Fels) steht kein Pilz. Nichts bewegt sich, kein Ton. Nur mit dem Entwickler-Schalter
-// `?entwickler=pilze&probe=pilze|dicht` (`probeOf`): Das Paket des Pilzwalds holt das Spiel für das Kind nie
-// (`PILZ_LIVE` aus, das Pilztor hat keinen Schlüssel), und ohne `probe` liefert es nichts. Gemessen mit `node
+// `?entwickler=pilze&probe=pilze|dicht` (`probeOf`): Ohne `probe` liefert es nichts (vor
+// PZ15 holte das Spiel das Paket für das Kind nie; seit `PILZ_LIVE` an ist, bleibt die Probe trotzdem aus). Gemessen mit `node
 // scripts/measure-pilze.ts` (nach dem Build). Farben aus dem Konzept (Teil G „Farben“); PZ4 ersetzt die Probe durch die
 // echten Pilze als feine Dinge im Gelände (dann misst PZ4 wieder).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
