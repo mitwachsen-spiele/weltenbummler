@@ -424,11 +424,23 @@ export function stegOf(gang: Pick<Gang, 'end' | 'half'>, { side, turn }: Aside, 
 
 /** Lage (u, t) eines Felds im Raster des Gangs (umgekehrt zu `gang.at`) */
 export function gangCoords(gang: Pick<Gang, 'at'>, [x, y]: Point): Point {
+  return coordsOf(gang)(x, y);
+}
+
+/**
+ * `gangCoords` für viele Felder desselben Gangs: die Achsen des Rasters einmal gefragt statt je Feld (`hullOf` und
+ * `movedLand` werden je Lage der Welten tausendfach gefragt, #351)
+ */
+function coordsOf(gang: Pick<Gang, 'at'>): (x: number, y: number) => Point {
   const [ox, oy] = gang.at(0, 0);
   const [ax, ay] = gang.at(1, 0);
   const [tx, ty] = gang.at(0, 1);
-  return [(x - ox) * (ax - ox) + (y - oy) * (ay - oy), (x - ox) * (tx - ox) + (y - oy) * (ty - oy)];
+  const [aX, aY, tX, tY] = [ax - ox, ay - oy, tx - ox, ty - oy];
+  return (x, y) => [(x - ox) * aX + (y - oy) * aY, (x - ox) * tX + (y - oy) * tY];
 }
+
+/** Schlüssel eines Felds (u, t) als Zahl statt Text: schneller (wie `remember`; Lagen liegen weit unter ±32768) */
+const cellKey = (u: number, t: number) => (u + 32768) * 65536 + (t + 32768);
 
 /**
  * Hülle einer Welt, die gerade hinter ihrem Gang liegt (`straightCentre`, Mitte bei t = `centre`): ihre Ellipse samt
@@ -436,8 +448,9 @@ export function gangCoords(gang: Pick<Gang, 'at'>, [x, y]: Point): Point {
  */
 export function hullOf(gang: Gang, centre: number, { rx, ry, gap }: Room): Beyond {
   const [A, B, side] = [rx + gap, ry + gap, gang.half + gang.wall + gap];
+  const coords = coordsOf(gang);
   return (x, y) => {
-    const [u, t] = gangCoords(gang, [x, y]);
+    const [u, t] = coords(x, y);
     return (u / A) ** 2 + ((t - centre) / B) ** 2 < 1 || (Math.abs(u) <= side && t > gang.end && t < centre);
   };
 }
@@ -476,13 +489,14 @@ function movedLand(gang: Gang, aside: Aside | undefined, room: Room, mouth: numb
   if (!aside?.side) return null;
   const { side, centre } = aside;
   const [A, B, near] = [room.rx + room.gap, room.ry + room.gap, 1 + (aside.narrow ? 0 : room.gap)];
-  const steg = new Set<string>();
+  const steg = new Set<number>();
   for (const [u, t] of stegOf(gang, aside, centre - room.ry + mouth))
     for (let du = -near; du <= near; du++)
-      for (let dt = -near; dt <= near; dt++) if (t + dt > gang.end) steg.add(`${u + du},${t + dt}`);
+      for (let dt = -near; dt <= near; dt++) if (t + dt > gang.end) steg.add(cellKey(u + du, t + dt));
+  const coords = coordsOf(gang);
   return (x, y) => {
-    const [u, t] = gangCoords(gang, [x, y]);
-    return inHull(u, t, side, centre, A, B) || steg.has(`${u},${t}`);
+    const [u, t] = coords(x, y);
+    return inHull(u, t, side, centre, A, B) || steg.has(cellKey(u, t));
   };
 }
 
@@ -497,8 +511,26 @@ export function roomBehind(
   gangs: readonly (Pick<Gang, 'at' | 'end'> & { id: GateId })[],
   own: GateId,
 ): Beyond {
+  // je Ausgang sein Rahmen samt Abstand: Ein Feld außerhalb liegt weit genug von jedem seiner Felder, ohne sie zu fragen
+  // (dieselbe Antwort, nur schneller; die Lage der Welten fragt tausendfach, #351)
   const exits = gangs
     .filter((g) => g.id !== own)
-    .flatMap((g) => Array.from({ length: 2 * span + 1 }, (_, k) => g.at(k - span, g.end)));
-  return (x, y) => beyond(x, y) && exits.every(([ex, ey]) => (x - ex) ** 2 + (y - ey) ** 2 >= EXIT_GAP ** 2);
+    .map((g) => {
+      const cells = Array.from({ length: 2 * span + 1 }, (_, k) => g.at(k - span, g.end));
+      const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)];
+      const box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(
+        (v, i) => v + (i % 2 ? EXIT_GAP : -EXIT_GAP),
+      ) as [number, number, number, number];
+      return { cells, box };
+    });
+  const far = (x: number, y: number) =>
+    exits.every(
+      ({ cells, box: [x0, x1, y0, y1] }) =>
+        x < x0 ||
+        x > x1 ||
+        y < y0 ||
+        y > y1 ||
+        cells.every(([ex, ey]) => (x - ex) ** 2 + (y - ey) ** 2 >= EXIT_GAP ** 2),
+    );
+  return (x, y) => beyond(x, y) && far(x, y);
 }
