@@ -3,7 +3,7 @@
 // über die Seeds 1–900 jedes Feld der Tore, der Welten und ihrer Stege. Mit der Wüste rückt die Grotte in Seed 367 bis
 // x 852 und in 640 bis 837 (148 Felder Luft). Ohne beide, die Welt vor #217: mitwachsen-welten-ferne.test.ts. Geprüft ohne die Welten zu bauen
 // (`kesselPlace`, `stegPlace`, wie mitwachsen-welten-lage.test.ts). Der Name stellt die Datei im tiefen Lauf in den ersten,
-// kürzesten Teil (vor `mitwachsen-bogen-guard-segler` in `DEEP_CUTS`, vitest.config.ts; im Container gut 130 s); seit
+// kürzesten Teil (vor `mitwachsen-bogen-guard-segler` in `DEEP_CUTS`, vitest.config.ts); seit
 // #298 PZ0 beginnt sie Teil 2, der Pilzwald steht in mitwachsen-abstand-ferne-pilze.test.ts am Ende von Teil 1.
 // #351: Mit Pilzwald und Lichternetz riss „Seeds 1 … 100“ auf dem Runner die Frist von 60 s (63 s, die anderen je gut
 // 33 s). Seitdem rechnet der Kern die Lage der Welten schneller (Achsen des Gangs je Gang einmal, Felder des Stegs als
