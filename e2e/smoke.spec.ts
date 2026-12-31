@@ -14540,7 +14540,10 @@ function hookAudio() {
   Object.defineProperty(window, 'AudioContext', { value: RecordingAudio, configurable: true, writable: true });
 }
 
-/** Länger klingt kein Knoten (#354): der längste Ton des Spiels ist der Glockenton (1,1 s und Nachklang) */
+/**
+ * Länger klingt beim Stehen, Gehen und Fahren kein Knoten (#354; der Glockenton am Gang hat 1,1 s und Nachklang). Töne auf
+ * eine Handlung dürfen länger sein (der Abzug in der Wüste, 2,6 s), enden aber geplant
+ */
 const LONGEST_S = 1.2;
 
 /** Knoten, die der Haken (`hookAudio`) gesehen hat: wie viele, und die, die länger als `LONGEST_S` klingen */
@@ -14703,6 +14706,53 @@ for (const world of BED_WORLDS)
     expect((await heardNodes(page)).long).toEqual([]);
     const walked = await soundsFor(game, TEN_MINUTES, true);
     expect(walked).toMatchObject({ realm: world, awake: true });
+    expect(walked.dir).not.toBe('');
+    const heard = await heardNodes(page);
+    expect(heard.count).toBeGreaterThan(0); // Schritte klingen: Der Haken hört mit
+    expect(heard.long).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+/**
+ * Innenräume für den Ruhe-Test (#354): Entwickler-Schalter (`&innen=1`, wie die Tests der Innenräume), mit dem die Figur
+ * drinnen im Bett aufwacht; der Garten hat kein Bett drinnen, die Figur geht von der Wurzeltreppe hinein (`porch`).
+ * Dazu die Grubenbahn (`grube`): Funkel wartet an seinem Halt in der Grotte, die Figur wacht im Höhlenbett auf
+ */
+const INSIDE_WORLDS = [
+  { dev: 'eis&innen=1', realm: 'eisgrotte' },
+  { dev: 'sand&innen=1', realm: 'pyramide' },
+  { dev: 'wald&innen=1', realm: 'biberbau' },
+  { dev: 'lava&innen=1', realm: 'glutkueche' },
+  { dev: 'wolken&innen=1', realm: 'wolkenschloss' },
+  { dev: 'pilze&innen=1', realm: 'lichternetz' },
+  { dev: 'hoehle&innen=1', realm: 'garten', porch: 'n' },
+  { dev: 'grube', realm: 'hoehle' },
+] as const;
+
+for (const { dev, realm, ...way } of INSIDE_WORLDS)
+  test(`Spiel: kein Dauerton (#354): zehn Minuten drinnen (${realm}, ${dev}), stehend und gehend – kein Knoten klingt länger als 1,2 s`, async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.addInitScript(hookAudio);
+    const game = await openGame(page, { clock: true, dev });
+    if ('porch' in way)
+      await game.evaluate(
+        (node, [id, dir]) => {
+          type El = QuietGame & { world: { insides: Map<string, { porch: [number, number][] }> } };
+          const el = node as unknown as El;
+          if (el.state.sleeping) el.apply({ type: 'move', dir: 's' }); // aufwachen
+          const [px, py] = el.world.insides.get(id)!.porch[0]!;
+          el.state = { ...el.state, player: { ...el.state.player, x: px, y: py } };
+          el.apply({ type: 'move', dir }); // gegen die wache Tür: hinein
+        },
+        [realm, way.porch] as const,
+      );
+    const still = await soundsFor(game, TEN_MINUTES);
+    expect(still.realm).toBe(realm);
+    expect((await heardNodes(page)).long).toEqual([]);
+    const walked = await soundsFor(game, TEN_MINUTES, true);
+    expect(walked).toMatchObject({ realm, awake: true });
     expect(walked.dir).not.toBe('');
     const heard = await heardNodes(page);
     expect(heard.count).toBeGreaterThan(0); // Schritte klingen: Der Haken hört mit

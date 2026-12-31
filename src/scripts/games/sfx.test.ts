@@ -128,6 +128,77 @@ describe('Töne der Torplatte', () => {
   });
 });
 
+/** Ein Knoten, den die Klangmaschine angelegt hat: Oszillator oder Puffer-Quelle */
+type Recorded = {
+  kind: 'osc' | 'src';
+  /** Frequenz (`setValueAtTime`), Welle und Ziel des Gleitens; nur bei Oszillatoren */
+  hz?: number;
+  wave: string;
+  to?: number;
+  /** Beginn und `stop` (s, geplant); Schleife und Puffer, wie sie beim Start standen */
+  start: number;
+  stop?: number;
+  loop: boolean;
+  buffer?: { duration: number };
+};
+
+/** Ein aufzeichnendes WebAudio (das einzige in dieser Datei): spielt `play` und gibt jeden angelegten Knoten zurück */
+function recordAudio(play: (sfx: Sfx) => void): Recorded[] {
+  const out: Recorded[] = [];
+  const param = () => ({ value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const node = () => ({ connect: <T>(d: T) => d, disconnect() {} });
+  const source = (kind: Recorded['kind']) => {
+    const rec: Recorded = { kind, wave: '', start: NaN, loop: false };
+    out.push(rec);
+    return {
+      ...node(),
+      type: '',
+      loop: false,
+      buffer: undefined as { duration: number } | undefined,
+      onended: null,
+      frequency: {
+        ...param(),
+        setValueAtTime: (hz: number) => void (rec.hz ??= hz),
+        exponentialRampToValueAtTime: (to: number) => void (rec.to = to),
+      },
+      start(t = 0) {
+        Object.assign(rec, { start: t, wave: this.type, loop: this.loop, buffer: this.buffer });
+      },
+      stop(t = 0) {
+        rec.stop = t;
+      },
+    };
+  };
+  class RecordingAudio {
+    currentTime = 0;
+    sampleRate = 8000;
+    state = 'running';
+    destination = {};
+    createDynamicsCompressor = node;
+    createGain = () => ({ ...node(), gain: param() });
+    createBiquadFilter = () => ({ ...node(), type: '', frequency: param(), Q: param() });
+    createOscillator = () => source('osc');
+    createBufferSource = () => source('src');
+    createBuffer = (_: number, length: number, rate: number) => ({
+      duration: length / rate,
+      getChannelData: () => new Float32Array(length),
+    });
+    resume() {}
+    suspend() {}
+    close() {}
+  }
+  vi.stubGlobal('AudioContext', RecordingAudio);
+  vi.stubGlobal('Audio', class {});
+  try {
+    const sfx = new Sfx();
+    sfx.unlock();
+    play(sfx);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  return out;
+}
+
 describe('„Noch nicht“ am Tor', () => {
   const TAIL = 0.03;
   /** Halbtöne zwischen zwei Tönen, ohne Oktaven (0 … 11) */
@@ -172,38 +243,10 @@ describe('„Noch nicht“ am Tor', () => {
   });
 
   /** Was die echte Klangmaschine spielt (gegen ein aufzeichnendes WebAudio): je Ton Frequenz, Welle und Ziel des Gleitens */
-  function heard(play: (sfx: Sfx) => void) {
-    const notes: { hz: number; wave: string; to?: number }[] = [];
-    const node = () => ({ connect: <T>(d: T) => d });
-    const param = () => ({ value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
-    class FakeAudio {
-      currentTime = 0;
-      state = 'running';
-      destination = {};
-      createDynamicsCompressor = node;
-      createGain = () => ({ ...node(), gain: param() });
-      createOscillator() {
-        const osc = {
-          ...node(),
-          type: '',
-          onended: null,
-          start() {},
-          stop() {},
-          frequency: {
-            setValueAtTime: (hz: number) => void notes.push({ hz, wave: osc.type }),
-            exponentialRampToValueAtTime: (to: number) => void (notes.at(-1)!.to = to),
-          },
-        };
-        return osc;
-      }
-    }
-    vi.stubGlobal('AudioContext', FakeAudio);
-    const sfx = new Sfx();
-    sfx.unlock();
-    play(sfx);
-    vi.unstubAllGlobals();
-    return notes;
-  }
+  const heard = (play: (sfx: Sfx) => void) =>
+    recordAudio(play).flatMap(({ kind, hz, wave, to }) =>
+      kind === 'osc' && hz !== undefined ? [{ hz, wave, to }] : [],
+    );
 
   it('klingt anders als der Ton beim Anstoßen (Fehler-Familie): nicht seine Töne, nichts gleitet hinab', () => {
     const bump = heard((s) => s.bump());
@@ -225,77 +268,21 @@ describe('„Noch nicht“ am Tor', () => {
 
 describe('Kein Dauerton (#354)', () => {
   // Rückmeldung vom 31.12.2026: „Ich höre in der Eiswelt einen dauerhaften Ton.“ Es war das Rauschen des Pustewinds, ein
-  // Rauschen in Schleife, das nie endete und den ganzen Abschnitt mit Wind überall in der Eis-Welt klang. Seitdem endet
-  // jeder Knoten der Klangmaschine von selbst; der längste eigene Ton ist der Glockenton (1,1 s und Nachklang)
+  // Rauschen in Schleife, das nie endete und den ganzen Abschnitt mit Wind überall in der Eis-Welt klang. Seitdem hat
+  // jeder Knoten der Klangmaschine ein geplantes Ende. Die Klangarten unten bleiben unter 1,2 s; eingeplante Töne auf
+  // eine Handlung (`score`, etwa der Abzug in der Wüste mit 2,6 s) dürfen länger sein, enden aber geplant
   const LONGEST = 1.2;
 
   /** Ein Knoten, wie das aufzeichnende WebAudio ihn sah: Beginn und Ende (s, geplant), unendlich ohne Ende */
-  type Node = { kind: 'osc' | 'src'; start: number; end: number };
+  type Node = { kind: Recorded['kind']; start: number; end: number };
 
-  /** Was die echte Klangmaschine anlegt (gegen ein aufzeichnendes WebAudio): je Knoten Beginn und geplantes Ende */
-  function nodes(play: (sfx: Sfx) => void): Node[] {
-    const out: { kind: Node['kind']; start: number; stop?: number; loop: boolean; buffer?: { duration: number } }[] =
-      [];
-    const param = () => ({
-      value: 1,
-      setValueAtTime() {},
-      exponentialRampToValueAtTime() {},
-      setTargetAtTime() {},
-    });
-    const node = () => ({ connect: <T>(d: T) => d, disconnect() {} });
-    const source = (kind: Node['kind']) => {
-      const rec: (typeof out)[number] = { kind, start: NaN, loop: false };
-      out.push(rec);
-      return {
-        ...node(),
-        type: '',
-        loop: false,
-        buffer: undefined as { duration: number } | undefined,
-        onended: null,
-        frequency: param(),
-        start(t = 0) {
-          rec.start = t;
-          rec.loop = this.loop;
-          rec.buffer = this.buffer;
-        },
-        stop(t = 0) {
-          rec.stop = t;
-        },
-      };
-    };
-    class RecordingAudio {
-      currentTime = 0;
-      sampleRate = 8000;
-      state = 'running';
-      destination = {};
-      createDynamicsCompressor = node;
-      createGain = () => ({ ...node(), gain: param() });
-      createBiquadFilter = () => ({ ...node(), type: '', frequency: param(), Q: param() });
-      createOscillator = () => source('osc');
-      createBufferSource = () => source('src');
-      createBuffer = (_: number, length: number, rate: number) => ({
-        duration: length / rate,
-        getChannelData: () => new Float32Array(length),
-      });
-      resume() {}
-      suspend() {}
-      close() {}
-    }
-    vi.stubGlobal('AudioContext', RecordingAudio);
-    vi.stubGlobal('Audio', class {});
-    try {
-      const sfx = new Sfx();
-      sfx.unlock();
-      play(sfx);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-    return out.map(({ kind, start, stop, loop, buffer }) => {
+  /** Was die echte Klangmaschine anlegt: je Knoten Beginn und geplantes Ende */
+  const nodes = (play: (sfx: Sfx) => void): Node[] =>
+    recordAudio(play).map(({ kind, start, stop, loop, buffer }) => {
       // ein Puffer ohne Schleife endet mit seinem Ende, eine Schleife und ein Oszillator nur mit `stop`
       const own = buffer && !loop ? start + buffer.duration : Infinity;
       return { kind, start, end: Math.min(stop ?? Infinity, own) };
     });
-  }
 
   /** Jede Klangart mit einem Aufruf wie im Spiel; was nicht klingt, steht in `SILENT` */
   const SOUNDS: Record<string, (s: Sfx) => void> = {
@@ -349,6 +336,28 @@ describe('Kein Dauerton (#354)', () => {
     for (const [id, { melody }] of Object.entries(STORIES))
       for (const n of nodes((s) => void s.melody(melody))) if (!(n.end - n.start <= LONGEST)) long.push(id);
     expect(long).toEqual([]);
+  });
+
+  it('score: lange eingeplante Töne (wie der Abzug, 2,6 s Sinus, Akkord 1,4 s, Rauschen) enden geplant, ungekürzt', () => {
+    const long: Scored[] = [
+      [196, 2.6, 'sine', 0.05, 1, 0],
+      [261.63, 1.4, 'sine', 0.035, 1, 0.5],
+      [2800, 2.6, RAUSCHEN, 0.03, 1, 0.2],
+    ];
+    const made = nodes((s) => s.score(long));
+    expect(made.map((n) => n.kind)).toEqual(['osc', 'osc', 'src']);
+    for (const n of made) expect(n.end, `${n.kind} ab ${n.start} s`).toBeLessThan(Infinity);
+    // score kürzt nichts: der lange Ton klingt so lange, wie er geplant ist
+    expect(made[0]!.end - made[0]!.start).toBeGreaterThanOrEqual(2.6);
+  });
+
+  it('score: Torplatten und „noch nicht“ aller Welten enden geplant (Knoten je Ton)', () => {
+    for (const { id } of GATES)
+      for (const notes of [...[0, 1, 2, 3, 4, 5].map((n) => plateTones(id, n)), notYet(id), notYet(id, true)]) {
+        const made = nodes((s) => s.score(notes));
+        expect(made.length, id).toBe(notes.length);
+        for (const n of made) expect(n.end, `${id}: ${n.kind} ab ${n.start} s`).toBeLessThan(Infinity);
+      }
   });
 
   it('der Pustewind rauscht nicht mehr mit: kein Knoten, der mit dem Wind läuft', () => {

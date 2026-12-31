@@ -1,6 +1,7 @@
 // Töne der Kinderspiele, per WebAudio erzeugt: keine Audiodateien, keine externen Ressourcen.
 // Kurz, warm und leise. Höchstens MAX_VOICES Töne gleichzeitig, damit Dauerdrücken nicht laut wird.
-// Jeder Ton endet von selbst (#354): kein Knoten in Schleife, keiner ohne Ende; nichts klingt dauernd (sfx.test.ts).
+// Kein Dauerton (#354): Jeder Knoten hat ein geplantes Ende (stop oder Puffer ohne Schleife), keiner läuft in Schleife.
+// Beim Stehen, Gehen und Fahren klingt keiner länger als 1,2 s; gewollte lange Töne auf eine Handlung (Abzug, 2,6 s) enden geplant.
 // Der Browser erlaubt Ton erst nach einer Geste: `unlock()` aus einem Tasten- oder Klick-Handler aufrufen.
 
 import { pick } from '../../lib/games/rng';
