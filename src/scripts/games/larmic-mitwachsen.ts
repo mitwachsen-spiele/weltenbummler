@@ -261,7 +261,7 @@ class LarmicMitwachsen extends HTMLElement {
   private warmUntil = 0; // bis dahin wärmt die Figur am Rand der Lava die Hände (ms)
   private sfx = new Sfx();
   private story = new StoryPlayer(this.sfx); // Klangsteine
-  private air = new Air(this.sfx); // Wetter, wo die Figur ist: Rauschen und Windspiel des Pustewinds
+  private air = new Air(this.sfx); // Wetter, wo die Figur ist: Windspiel des Pustewinds
   private listening = false; // die Figur sitzt am Klangstein und hört zu, bis sie losgeht
   private globals: AbortController | null = null;
   private timer: number | undefined;

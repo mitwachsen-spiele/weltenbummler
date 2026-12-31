@@ -1,5 +1,7 @@
 // Töne der Kinderspiele, per WebAudio erzeugt: keine Audiodateien, keine externen Ressourcen.
 // Kurz, warm und leise. Höchstens MAX_VOICES Töne gleichzeitig, damit Dauerdrücken nicht laut wird.
+// Kein Dauerton (#354): Jeder Knoten hat ein geplantes Ende (stop oder Puffer ohne Schleife), keiner läuft in Schleife.
+// Beim Stehen, Gehen und Fahren klingt keiner länger als 1,2 s; gewollte lange Töne auf eine Handlung (Abzug, 2,6 s) enden geplant.
 // Der Browser erlaubt Ton erst nach einer Geste: `unlock()` aus einem Tasten- oder Klick-Handler aufrufen.
 
 import { pick } from '../../lib/games/rng';
@@ -13,7 +15,6 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private voices = 0;
-  private wind: GainNode | null = null; // Rauschen des Pustewinds, läuft, solange es weht
   muted = false;
 
   /** Im Handler einer Nutzergeste aufrufen: legt den AudioContext an bzw. weckt ihn */
@@ -40,7 +41,6 @@ export class Sfx {
   close() {
     void this.ctx?.close();
     this.ctx = null;
-    this.wind = null;
   }
 
   private note(freq: number, len: number, wave: OscillatorType, gain: number, slide = 1, delay = 0, dest?: AudioNode) {
@@ -243,29 +243,6 @@ export class Sfx {
     src.start(t);
     this.note(climb > 0 ? 260 : climb < 0 ? 160 : 190, 0.04, 'sine', 0.03);
   }
-  /**
-   * Rauschen des Pustewinds („fuuu“): weiches, tief gefiltertes Rauschen, das Wind und Böe folgt (`level` 0 … 1, 0 =
-   * still). Leiser als die Spieltöne (höchstens 0,04), es heult und pfeift nie.
-   */
-  windLoop(level: number) {
-    const ctx = this.ctx;
-    if (!ctx || !this.out || ctx.state === 'closed') return;
-    if (!this.wind && (level <= 0 || this.muted)) return;
-    if (!this.wind) {
-      const src = ctx.createBufferSource();
-      src.buffer = noise(ctx, 2);
-      src.loop = true;
-      const low = ctx.createBiquadFilter();
-      low.type = 'lowpass';
-      low.frequency.value = 500;
-      this.wind = ctx.createGain();
-      this.wind.gain.value = 0;
-      src.connect(low).connect(this.wind).connect(this.out);
-      src.start();
-    }
-    const gain = this.muted ? 0 : Math.max(0, Math.min(1, level)) * 0.04;
-    this.wind.gain.setTargetAtTime(gain, ctx.currentTime, 0.4);
-  }
   /** Windspiel aus Eiszapfen am Iglu an der Spitze einer Böe: zwei bis drei helle, fröhliche Töne */
   chime(soft = false) {
     const n = 2 + Math.floor(Math.random() * 2);
@@ -380,7 +357,7 @@ export const plateTones = (id: GateId, n: number, clink?: readonly Scored[]): Sc
 /** Von der Torplatte gegangen: ein leises Plopp in der Tonart der Welt */
 export const plopp = (id: GateId): Scored[] => [[plateHz(id, -5), 0.09, 'sine', 0.07, 1.8, 0]];
 
-/** Weißes Rauschen der Länge `seconds` (für Knirschen und Wind) */
+/** Weißes Rauschen der Länge `seconds` (für Knirschen, Rieseln und eingeplantes Rauschen) */
 function noise(ctx: AudioContext, seconds: number): AudioBuffer {
   const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
   const data = buf.getChannelData(0);
