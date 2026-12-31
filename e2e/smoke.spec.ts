@@ -1571,12 +1571,15 @@ function liveArrivalOf(all: readonly LiveFrame[]) {
   return { gap, still, slow, stops, swap: frames.some((f) => f.swap), frames: moving.length };
 }
 
-// Fahrt im echten Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026): ohne Test-Uhr, Takt und Bild der Seite wie beim
-// Kind, auch Laden und Einbauen der Welt-Pakete (die Test-Uhr wartet darauf und sähe das nie). `?entwickler=bahn`
-// (Ausbau 2), fester Seed 2, nur 2D (Software-WebGL der Pipeline braucht je Bild bis 150 ms): hin in Bahnhof Fledermaus,
-// zurück in Bahnhof Bär. In Seed 2 kam mitten in der Fahrt hin das Paket der Eis-Welt an; es wurde gleich eingebaut, das
-// Bild stand 650 ms still (vierfach gedrosselt 2,9 s). Jetzt wartet es bis nach dem Aussteigen (`Packs.hold`). Dazu kroch
-// der Zug am Ende 0,9 bis 1,5 s langsamer als halb so schnell; jetzt bremst er gleichmäßig (`RideRoute.even`)
+// Fahrt im echten Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026): ohne Test-Uhr, Takt und Bild der Seite wie
+// beim Kind, auch Laden und Einbauen der Welt-Pakete (die Test-Uhr wartet darauf und sähe das nie). `?entwickler=bahn`
+// (Ausbau 2), fester Seed (36, siehe unten), nur 2D (Software-WebGL der Pipeline braucht je Bild bis 150 ms): hin in
+// Bahnhof Fledermaus, zurück in Bahnhof Bär. In Seed 2 kam mitten in der Fahrt hin das Paket der Eis-Welt an; es wurde
+// gleich eingebaut, das Bild stand 650 ms still (vierfach gedrosselt 2,9 s). Jetzt wartet es bis nach dem Aussteigen
+// (`Packs.hold`). Dazu kroch der Zug am Ende 0,9 bis 1,5 s langsamer als halb so schnell; jetzt bremst er gleichmäßig
+// (`RideRoute.even`). Seit dem Pilzwald (#298 PZ15) Seed 36: In Seed 2 rückt mit ihm die Grotte weiter hinaus, das
+// Gleis wuchs von 181 auf 260 Felder, zwei Fahrten passten nicht mehr in die Frist des Tests; Seed 36 hat mit 180
+// Feldern das Gleis, das Seed 2 vorher hatte, und der Pilzwald ändert dort nichts
 test('Spiel: Zug im echten Bild ohne Test-Uhr, ohne langes Bild und ohne Kriechen am Ende, hin und zurück', async ({
   page,
 }) => {
@@ -1588,7 +1591,7 @@ test('Spiel: Zug im echten Bild ohne Test-Uhr, ohne langes Bild und ohne Krieche
     rides: { id: string; x: number; y: number }[];
     apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
   };
-  const game = await openGame(page, { dev: 'bahn', seed: 2 });
+  const game = await openGame(page, { dev: 'bahn', seed: 36 });
   await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   for (const name of ['Bahnhof Fledermaus', 'Bahnhof Bär']) {

@@ -102,6 +102,11 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * Test 241 s am Stück). Mit dem Pilzkarussell (`pilze/mitwachsen-karussell`, 203 s am Stück auf dem Runner: Aussteigen
  * per Antippen an neun Stellen je Seed) riss er seine 8 min. Geschnitten vor `pilze/mitwachsen-schnirkel`: Pilzwald bis
  * vor Schnirkel samt Karussell (die zwei langen Dateien in verschiedenen Teilen), dann Schnirkel, Weltenpilz und Pyramide.
+ * Seit 31.12.2026 (#298 PZ15) zweiunddreißig: Mit dem Pilzwald in jeder Welt riss der Teil ab `mitwachsen-lava` (bis vor
+ * `mitwachsen-segler-traktor`) seine 8 min (476 s, auf main 351 s); `mitwachsen-pilz-live` allein 270 s am Stück,
+ * `mitwachsen-sand-live` 149 s, `mitwachsen-lava-weg` 138 s. Geschnitten vor `mitwachsen-pyramide-live`: Lava bis
+ * Pilzwald (gut 650 s Testzeit über die Worker), dann Pyramide bis vor den Segler (gut 560 s), die drei langen Dateien
+ * verteilt.
  */
 const DEEP_CUTS = [
   'src/scripts/games/mitwachsen-abstand-ferne.test',
@@ -109,6 +114,7 @@ const DEEP_CUTS = [
   'src/scripts/games/mitwachsen-bogen-guard-segler',
   'src/scripts/games/mitwachsen-bogen-guard.test',
   'src/scripts/games/mitwachsen-lava',
+  'src/scripts/games/mitwachsen-pyramide-live',
   'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-specht',
   'src/scripts/games/mitwachsen-specht-strecke-3',
@@ -248,7 +254,7 @@ class ByFolder extends BaseSequencer {
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
    * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
-   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann dreiundzwanzig, seit 25.12.2026 vierundzwanzig, dann fünfundzwanzig, seit 27.12.2026 achtundzwanzig, seit 28.12.2026 neunundzwanzig, dann dreißig, seit 29.12.2026 einunddreißig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann dreiundzwanzig, seit 25.12.2026 vierundzwanzig, dann fünfundzwanzig, seit 27.12.2026 achtundzwanzig, seit 28.12.2026 neunundzwanzig, dann dreißig, seit 29.12.2026 einunddreißig, seit 31.12.2026 zweiunddreißig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
    * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {

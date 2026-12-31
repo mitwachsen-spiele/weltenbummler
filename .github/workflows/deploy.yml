@@ -64,7 +64,7 @@ jobs:
   # jeden Deploy auf. Eigener Job seit 27.11.2026 (#11): Im Job static stieß der Lauf an dessen 5 Minuten (gates:ci 139
   # bis 152 s von erlaubten 150 s). Er liegt neben build und den Browser-Tests, nicht auf dem längsten Weg
   deep:
-    # in dreißig Teilen (seit 28.11.2026 zwei, #23: test:deep lag in gates:ci bei 229 s von 220 s; seit 29.11.2026 drei,
+    # in zweiunddreißig Teilen (seit 28.11.2026 zwei, #23: test:deep lag in gates:ci bei 229 s von 220 s; seit 29.11.2026 drei,
     # #25: Teil 2 lag bei 223 s; seit 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; seit 01.12.2026 sechs, #90:
     # im parallelen gates:ci 235 und 237 s; seit 11.12.2026 acht, #147: Lage der Grotte und Weg zum Waldbett über alle
     # 900 Seeds, zwei eigene Teile ab `mitwachsen-wald`; seit 13.12.2026 zehn: Teil 1 riss zweimal seine 8 min, weil
@@ -88,9 +88,11 @@ jobs:
     # am Stück, Teil 1 riss seine 8 min, der Pilzwald in eigener Datei, geschnitten vor `mitwachsen-abstand-ferne.test`;
     # dreißig, #298 PZ1: die Welt-Tests des Pilzwalds, 168 s im Container, eigener Teil ab `worlds/pilze`;
     # einunddreißig, #298 PZ9: mit dem Pilzkarussell (203 s am Stück) riss der Teil des Pilzwalds seine 8 min (auf main
-    # 404 s mit Schnirkel 241 s), geschnitten vor `pilze/mitwachsen-schnirkel`),
+    # 404 s mit Schnirkel 241 s), geschnitten vor `pilze/mitwachsen-schnirkel`; zweiunddreißig, #298 PZ15: mit dem
+    # Pilzwald in jeder Welt riss der Teil ab `mitwachsen-lava` seine 8 min (476 s, `mitwachsen-pilz-live` allein 270 s),
+    # geschnitten vor `mitwachsen-pyramide-live`),
     # jeder mit seiner Frist; Guard-Gates wartet auf alle (`needs: deep`)
-    name: Unit-Tests über alle Seeds (Teil ${{ matrix.part }}/31)
+    name: Unit-Tests über alle Seeds (Teil ${{ matrix.part }}/32)
     runs-on: ubuntu-latest
     # je Teil höchstens 220 s in gates:ci × 2,5 + 1 min Einrichten
     timeout-minutes: 8
@@ -130,6 +132,7 @@ jobs:
             29,
             30,
             31,
+            32,
           ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
