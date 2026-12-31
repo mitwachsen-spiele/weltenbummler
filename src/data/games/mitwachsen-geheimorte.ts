@@ -5,7 +5,10 @@
 // Stelle bleiben dann noch 148 (Seed 367). Ein Geheimort ist eine Gegend in einer Gegend (`Region.within` mit `Region.far`) wie
 // die Pyramide, nur liegt er hier statt in einer freien Stelle seiner Welt: Er hat kein Tor und keinen Platz (`room`),
 // die Hüllenrechnung kennt ihn nicht, also rückt keine Welt und kein Tal wird kürzer. Die Tür bleibt in seiner Welt
-// draußen (`Kessel.doors`). Eigene Datei ohne Importe wie mitwachsen-live.ts, weil die Gegenden (mitwachsen.ts) sie kennen.
+// draußen (`Kessel.doors`). Seit #255 X7a wächst die Stelle um eine Spalte nach Osten (Hub-Seite „Pilzwelt öffnen“,
+// Teil H): Dort liegt der siebte Platz, der des Lichternetzes unter dem Pilzwald, und ein achter bleibt frei; nach Westen
+// rückt nichts, die sechs Plätze liegen, wo sie lagen. Eigene Datei ohne Importe wie mitwachsen-live.ts, weil die
+// Gegenden (mitwachsen.ts) sie kennen.
 
 /**
  * Die Geheimorte an der Stelle weit weg, in der Reihe der Tür-Kette nach der Pyramide (Entscheidung vom 24.12.2026):
@@ -15,15 +18,26 @@
 export const GEHEIMORT_IDS = ['garten', 'riff', 'eisgrotte', 'glutkueche', 'wolkenschloss', 'biberbau'] as const;
 export type GeheimortId = (typeof GEHEIMORT_IDS)[number];
 
+/**
+ * Alle Plätze an der Stelle weit weg: die Geheimorte der Tür-Kette und seit #255 X7a der Platz des Lichternetzes
+ * (`lichternetz`, Geheimort des Pilzwalds, X7, Pläne in worlds/lichternetz/); in die Tür-Kette
+ * (`GEHEIMORT_IDS`, `INSIDE_IDS`, `STAGE_PLACES`) kommt er mit seiner Tür und seinem Schalter in Schritt b, als achter und
+ * letzter Ort (Hub-Seite „Pilzwelt öffnen“, Frage 15)
+ */
+export const FAR_IDS = [...GEHEIMORT_IDS, 'lichternetz'] as const;
+export type FarId = (typeof FAR_IDS)[number];
+
 /** Rechteck in Feldern der Karte, Grenzen eingeschlossen (wie `Rect` in mitwachsen.ts) */
 export type FarRect = { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number };
 
 /**
- * Die Stelle weit weg: x 1000 bis 1379, y −110 bis 109 (380 × 220 Felder), östlich der Lichtung, wie in K0 Teil 1
+ * Die Stelle weit weg: x 1000 bis 1509, y −110 bis 109 (510 × 220 Felder), östlich der Lichtung, wie in K0 Teil 1
  * gemessen und in K0 Teil 2 nachgemessen. Nicht näher als x 1000: Mit der Wüste reicht die Grotte in Seed 367 bis
- * x 852 (in 640 bis 837), dann bleiben bis zur Stelle 148 Felder Luft; dazu kommt noch die Wasserwelt (#235)
+ * x 852 (in 640 bis 837), dann bleiben bis zur Stelle 148 Felder Luft; dazu kommt noch die Wasserwelt (#235). Bis
+ * #255 X7a endete sie bei x 1379 (drei Spalten); die vierte Spalte x 1390 bis 1509 trägt das Lichternetz und einen
+ * freien achten Platz. Nach Osten liegt keine Welt (gemessen über die Seeds 1–900: keine Welt rückt, Luft unverändert)
  */
-export const FERNE: FarRect = { x0: 1000, y0: -110, x1: 1379, y1: 109 };
+export const FERNE: FarRect = { x0: 1000, y0: -110, x1: 1509, y1: 109 };
 
 /** Ein Platz je Ort: 120 × 100 Felder samt Mauern (bis 12 000 Felder, das 4- bis 6-Fache der geplanten 2 000 bis 3 000 begehbaren) */
 export const FAR_SIZE = { w: 120, h: 100 } as const;
@@ -75,36 +89,42 @@ export const GEHEIMORT_FADE: Readonly<Partial<Record<GeheimortId, GeheimortFade>
 };
 
 /** Tor der Welt, hinter der ein Geheimort seine Tür hat (eine `GateId`, Test; ohne Import, siehe oben) */
-export type FarHost = 'hoehle' | 'wasser' | 'eis' | 'lava' | 'wolken' | 'wald';
+export type FarHost = 'hoehle' | 'wasser' | 'eis' | 'lava' | 'wolken' | 'wald' | 'pilze';
 
 /** Ein Platz an der Stelle weit weg: Welt mit der Tür (`host`), Name für Eltern und das Rechteck (`area`) */
 export type FarSlot = { readonly host: FarHost; readonly name: string; readonly area: FarRect };
 
-/** Platz Nummer `i` (0 bis 5): drei nebeneinander, zwei Reihen, mit `FAR_GAP` dazwischen, quer in der Mitte der Stelle */
-function areaOf(i: number): FarRect {
-  const [col, row] = [i % 3, Math.floor(i / 3)];
+/**
+ * Platz Nummer `i` (0 bis 7): die ersten sechs drei nebeneinander in zwei Reihen (seit K0), ab dem siebten (#255 X7a) die
+ * vierte Spalte östlich davon, oben und unten; mit `FAR_GAP` dazwischen, quer in der Mitte der Stelle. So bleiben die
+ * sechs Plätze von K0, wo sie sind
+ */
+export function areaOf(i: number): FarRect {
+  const [col, row] = i < 6 ? [i % 3, Math.floor(i / 3)] : [3, i - 6];
   const top = FERNE.y0 + Math.floor((FERNE.y1 - FERNE.y0 + 1 - 2 * FAR_SIZE.h - FAR_GAP) / 2);
   const x0 = FERNE.x0 + col * (FAR_SIZE.w + FAR_GAP);
   const y0 = top + row * (FAR_SIZE.h + FAR_GAP);
   return { x0, y0, x1: x0 + FAR_SIZE.w - 1, y1: y0 + FAR_SIZE.h - 1 };
 }
 
-const HOSTS: Readonly<Record<GeheimortId, readonly [FarHost, string]>> = {
+const HOSTS: Readonly<Record<FarId, readonly [FarHost, string]>> = {
   garten: ['hoehle', 'Garten oben'],
   riff: ['wasser', 'Riff'],
   eisgrotte: ['eis', 'Eisgrotte'],
   glutkueche: ['lava', 'Glutküche'],
   wolkenschloss: ['wolken', 'Wolkenschloss'],
   biberbau: ['wald', 'Biberbau'],
+  lichternetz: ['pilze', 'Lichternetz'],
 };
 
 /**
  * Der Platz je Geheimort, reserviert (#255 K0): Solange kein Ort gebaut ist, liegt dort nur die Landschaft, die
- * niemand betritt; gebaut wird ein Ort erst mit seiner Gegend, seinem Schalter und seinem Paket (X1 bis X6)
+ * niemand betritt; gebaut wird ein Ort erst mit seiner Gegend, seinem Schalter und seinem Paket (X1 bis X7). Der achte
+ * Platz (`areaOf(7)`) bleibt frei
  */
-export const FAR_SLOTS: Readonly<Record<GeheimortId, FarSlot>> = Object.fromEntries(
-  GEHEIMORT_IDS.map((id, i) => [id, { host: HOSTS[id][0], name: HOSTS[id][1], area: areaOf(i) }]),
-) as Record<GeheimortId, FarSlot>;
+export const FAR_SLOTS: Readonly<Record<FarId, FarSlot>> = Object.fromEntries(
+  FAR_IDS.map((id, i) => [id, { host: HOSTS[id][0], name: HOSTS[id][1], area: areaOf(i) }]),
+) as Record<FarId, FarSlot>;
 
 /** Liegt das Feld in der Stelle weit weg? */
 export const inFerne = (x: number, y: number): boolean =>

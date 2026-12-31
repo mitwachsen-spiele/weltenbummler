@@ -4,7 +4,7 @@
 // der Pyramide in der Wüste wie eines Geheimorts weit weg.
 // Spezifikation: docs/specs/mitwachsen.md, Abschnitt „Die Stelle weit weg (#255 K0)“
 
-import { FAR_SLOTS, type GeheimortId } from '../../data/games/mitwachsen-geheimorte';
+import { FAR_SLOTS, type FarId, type GeheimortId } from '../../data/games/mitwachsen-geheimorte';
 import { REGIONS, type Region, type RegionId } from '../../data/games/mitwachsen';
 import { insideOn } from '../../data/games/mitwachsen-live';
 import type { Behind } from './mitwachsen-behind';
@@ -12,11 +12,11 @@ import type { Cell } from './mitwachsen-cell';
 import type { InsideDoor, InsideSlot, WorldPack } from './mitwachsen-pack-types';
 
 /**
- * Freie Stelle des Geheimorts `id` mit der Tür `door` draußen: das Rechteck seines Platzes in eigenen Lagen [quer, nach
+ * Freie Stelle des Geheimorts `id` (seit #255 X7a jeder Platz, auch der des Lichternetzes) mit der Tür `door` draußen: das Rechteck seines Platzes in eigenen Lagen [quer, nach
  * Norden] ab (0, 0), quer nach Osten, nach Norden zu kleineren y (wie eine Etage gezeichnet ist: oben fern der Tür). So
  * baut ein Paket seine Etagen dort wie die Pyramide in der Stelle der Wüste (`buildInside`), ohne die Lage zu kennen
  */
-export function farSlot(id: GeheimortId, door: InsideDoor): InsideSlot {
+export function farSlot(id: FarId, door: InsideDoor): InsideSlot {
   const a = FAR_SLOTS[id].area;
   return {
     ...door,
