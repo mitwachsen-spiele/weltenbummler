@@ -414,7 +414,9 @@ describe('mit dem Schalter: die Grotte bleibt erreichbar (gelöst in W1)', () =>
 /**
  * Die Rettung fragt die Grotte mit einer Lage zur Probe (`trial` in mitwachsen-world.ts); was der Kern sich dabei merkt
  * (`asides`), darf keine Welt verschieben, die danach gebaut wird. Jede Reihenfolge ergibt dieselbe Welt: in frisch
- * geladenen Modulen (`vi.resetModules`, ohne Gedächtnis) 660 allein, 660 nach 209 und 209 nach 660
+ * geladenen Modulen (`vi.resetModules`, ohne Gedächtnis) 660 allein, 660 nach 209 und 209 nach 660. Jede Reihenfolge
+ * ist ein eigener Test mit eigener Frist (#351: alle drei in einem Test brauchten mit Abdeckung 45 bis 65 s von 60 s);
+ * jede wird nur einmal gebaut und von den Tests danach geteilt (`printsOf`), auch einzeln gestartet prüft jeder alles
  */
 describe('mit dem Schalter: die Rettung hängt nicht an der Reihenfolge (#235 W1 Review)', () => {
   /** Abdrücke der Seeds `seeds` in dieser Reihenfolge, in frisch geladenen Modulen */
@@ -427,12 +429,24 @@ describe('mit dem Schalter: die Rettung hängt nicht an der Reihenfolge (#235 W1
     expect(live.liveOn('wasser')).toBe(true); // seit W12 an, frisch geladen ohne Blick hinein
     return new Map(seeds.map((seed) => [seed, tw.printOf(build(seed, packs, tw.BUILT))]));
   }
+  /** Je Reihenfolge einmal gebaut (`printsInOrder`), geteilt von den Tests dieser Gruppe */
+  const orders = new Map<string, Map<number, string>>();
+  async function printsOf(seeds: readonly number[]): Promise<Map<number, string>> {
+    const k = seeds.join();
+    const got = orders.get(k) ?? (await printsInOrder(seeds));
+    orders.set(k, got);
+    return got;
+  }
 
-  it('Seed 660 allein, nach 209 und vor 209: derselbe Abdruck, ebenso 209', async () => {
-    const alone = await printsInOrder([660]);
-    const after = await printsInOrder([209, 660]);
-    const before = await printsInOrder([660, 209]);
+  it('Seed 660 allein: ein Abdruck', async () => {
+    expect((await printsOf([660])).get(660)).toBeDefined();
+  });
+  it('Seed 660 nach 209: derselbe Abdruck wie allein', async () => {
+    const [alone, after] = [await printsOf([660]), await printsOf([209, 660])];
     expect(after.get(660)).toBe(alone.get(660));
+  });
+  it('Seed 660 vor 209: derselbe Abdruck wie allein, ebenso 209 wie nach 660', async () => {
+    const [alone, after, before] = [await printsOf([660]), await printsOf([209, 660]), await printsOf([660, 209])];
     expect(before.get(660)).toBe(alone.get(660));
     expect(before.get(209)).toBe(after.get(209));
   });

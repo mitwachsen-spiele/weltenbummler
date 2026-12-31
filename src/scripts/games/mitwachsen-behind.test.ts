@@ -3,7 +3,17 @@ import { GATES } from '../../data/games/mitwachsen';
 import { withoutLive } from '../../data/games/mitwachsen-live';
 import { openStory } from '../../data/games/mitwachsen-stories';
 import type { Cell } from './mitwachsen-cell';
-import { LONG_STEG, asideOf, behind, gangCoords, hullOf, stegOf, straightCentre } from './mitwachsen-behind';
+import {
+  EXIT_GAP,
+  LONG_STEG,
+  asideOf,
+  behind,
+  gangCoords,
+  hullOf,
+  roomBehind,
+  stegOf,
+  straightCentre,
+} from './mitwachsen-behind';
 import type { Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
 
 /** Gang entlang der y-Achse: u = x, t = y; Torreihe bei 0, Mündung bei 5, Boden u −2 … 2, daneben je 2 Felder Wand */
@@ -96,6 +106,28 @@ describe('Platz einer Welt hinter ihrem Gang', () => {
     const turned: Gang = { ...GANG, at: (u, t) => [t, 3 - u] };
     expect(gangCoords(turned, turned.at(4, 9))).toEqual([4, 9]);
     expect(gangCoords(GANG, [-2, 7])).toEqual([-2, 7]);
+  });
+
+  it('Abstand zu den Ausgängen der anderen Gänge (`roomBehind`): mit Rahmen je Ausgang dieselbe Antwort wie Feld für Feld', () => {
+    const turned: Gang = { ...GANG, at: (u, t) => [t + 7, 3 - u] };
+    const gangs = [
+      { ...GANG, id: 'eis' as const },
+      { ...turned, id: 'hoehle' as const },
+      { ...GANG, at: (u: number, t: number): [number, number] => [-u - 30, -t], id: 'wolken' as const },
+    ];
+    const beyond = (x: number, y: number) => (x + y) % 7 !== 0;
+    const free = roomBehind(beyond, 3, gangs, 'eis');
+    const exits = gangs
+      .filter((g) => g.id !== 'eis')
+      .flatMap((g) => [-3, -2, -1, 0, 1, 2, 3].map((u) => g.at(u, g.end)));
+    const plain = (x: number, y: number) =>
+      beyond(x, y) && exits.every(([ex, ey]) => (x - ex) ** 2 + (y - ey) ** 2 >= EXIT_GAP ** 2);
+    const differ: string[] = [];
+    for (let y = -60; y <= 60; y++)
+      for (let x = -70; x <= 50; x++) if (free(x, y) !== plain(x, y)) differ.push(`${x},${y}`);
+    expect(differ).toEqual([]);
+    expect(free(12, 3)).toBe(false); // gleich am Ausgang des gedrehten Gangs
+    expect([free(12, 6 + EXIT_GAP), free(12, 5 + EXIT_GAP)]).toEqual([true, false]); // genau im Abstand frei, davor nicht
   });
 
   it('Hülle: Ellipse samt Abstand und die Verlängerung des Gangs bis dorthin (`hullOf`)', () => {
