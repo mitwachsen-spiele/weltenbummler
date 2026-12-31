@@ -61,6 +61,7 @@ const goal = (ch: string) => GOALS.has(ch);
 const KNOWN = new Set([...WALK, '#', ...FIXED]);
 const {
   cellsOf,
+  cellsWhere,
   walkables,
   shortestWay,
   widthAt,
@@ -91,6 +92,21 @@ const perZone = (ch: string) => LICHTERNETZ_PLANS.map((f) => cellsOf(f, ch).leng
 /** Das Merkfeld eines Raums (genau eins je Raum) */
 const mark = (f: InsideFloor, ch: string) => cellsOf(f, ch)[0]!;
 const ROOMS = [...'123456789'];
+/**
+ * Der Eingang eines Nebenraums, Feld für Feld: die begehbaren Felder draußen (das Bett mitgezählt), an die ein Feld des
+ * Nebenraums grenzt; nur über sie hängt er am Rest der Zone
+ */
+const mouthOf = (f: InsideFloor, cells: readonly string[]): FloorCell[] => {
+  const own = new Set(cells);
+  const ok = new Set(cellsWhere(f, walkBed).map((k) => k.join(',')));
+  const out = new Map<string, FloorCell>();
+  for (const [c, r] of cells.map(parse))
+    for (const [dc, dr] of NEAR) {
+      const n = `${c + dc},${r + dr}`;
+      if (ok.has(n) && !own.has(n)) out.set(n, [c + dc, r + dr]);
+    }
+  return [...out.values()];
+};
 /** Wie breit es in einer Reihe quer durch ein Feld begehbar ist (0, wenn das Feld selbst nicht begehbar ist) */
 const across = (f: InsideFloor, c: number, r: number) => {
   if (!walk(planAt(f, c, r))) return 0;
@@ -126,7 +142,7 @@ describe('Lichternetz: vier Zonen (#255 X7a)', () => {
     const total = sizes.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(PLAN_LIMITS.size[0]);
     expect(total).toBeLessThanOrEqual(PLAN_LIMITS.size[1]);
-    expect(sizes).toEqual([323, 558, 658, 575]); // gemessen; ändert sich ein Plan, hier mitziehen
+    expect(sizes).toEqual([323, 556, 658, 575]); // gemessen; ändert sich ein Plan, hier mitziehen
     for (const n of sizes) expect(n).toBeGreaterThanOrEqual(250);
   });
 
@@ -158,6 +174,43 @@ describe('Lichternetz: vier Zonen (#255 X7a)', () => {
           expect(cellsOf(f, ch)).toHaveLength(1);
           expect(pockets(f, walkBed, goal).some((p) => p.cells.includes(`${c},${r}`))).toBe(true);
         }
+  });
+
+  it('kein Durchschlupf: je zwei begehbare Nachbarn liegen in einem gemeinsamen Quadrat 2 × 2 aus Boden (das Bett fest), auch schräg versetzt', () => {
+    // narrowSpots prüft nur, ob jedes Feld in irgendeinem Quadrat liegt; zwei Felder in verschiedenen Quadraten, die sich
+    // nur an einer Kante berühren, wären ein Gang 1 breit, den die Figur Feld für Feld doch geht
+    for (const f of LICHTERNETZ_PLANS) {
+      const ok = new Set(walkables(f).map((k) => k.join(',')));
+      const square = (c: number, r: number) =>
+        [
+          [c, r],
+          [c + 1, r],
+          [c, r + 1],
+          [c + 1, r + 1],
+        ].every((k) => ok.has(k.join(',')));
+      const pinches: string[] = [];
+      for (const [c, r] of walkables(f))
+        for (const [dc, dr] of [
+          [1, 0],
+          [0, 1],
+        ] as const) {
+          if (!ok.has(`${c + dc},${r + dr}`)) continue;
+          // die Quadrate, die beide Felder enthalten: bei einem Paar nebeneinander das obere und das untere, untereinander
+          // das linke und das rechte
+          const shared = dc ? [square(c, r - 1), square(c, r)] : [square(c - 1, r), square(c, r)];
+          if (!shared.some(Boolean)) pinches.push(`${c},${r}→${c + dc},${r + dr}`);
+        }
+      expect([f.id, pinches]).toEqual([f.id, []]);
+    }
+  });
+
+  it('jeder Nebenraum ist auch Feld für Feld eine Sackgasse: genau ein Eingang, 2 Felder breit (die Figur geht Feld für Feld, nicht in Quadraten)', () => {
+    for (const f of LICHTERNETZ_PLANS)
+      for (const p of pockets(f, walkBed, goal).filter((q) => q.cells.some((k) => planAt(f, ...parse(k)) in FINDS))) {
+        const mouth = mouthOf(f, p.cells);
+        const name = p.cells.map((k) => planAt(f, ...parse(k))).find((ch) => ch in FINDS);
+        expect([f.id, name, groups(mouth).length, mouth.length]).toEqual([f.id, name, 1, 2]);
+      }
   });
 
   it('höchstens eine Abzweigung je Raum: jeder Nebenraum zählt für den nächsten Raum 1 bis 9', () => {
