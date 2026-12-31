@@ -9,7 +9,7 @@
 // Begründung.
 // Muster: mitwachsen-wasser-live.test.ts (#235 W0 und W12), mit denselben Helfern (`roomFrame`, `roomFields`, `stepsNear`).
 // Plan: docs/games/pilzwelt.md (PZ0, PZ1, PZ15)
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   GATES,
   REGIONS,
@@ -262,30 +262,42 @@ describe('ohne PILZ_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor de
   /** Gehört das Feld zur Grotte: ihr Land oder das Gleis der Höhlenbahn, das ihr folgt? */
   const grotte = (w: World, x: number, y: number) => w.realm(x, y) === 'hoehle' || w.cell(x, y).ride === 'hoehle';
   // Feld für Feld (so weit, wie `printOf` schaut): Was sich ändert, liegt im Land des Pilzwalds (in einer typischen Welt
-  // die 27 Felder Klippe am Ende seines Gangs; in 309 dazu, wo vorher die Grotte lag) oder gehört zur Grotte, die in 309
-  // samt Gleis rückt (Grotten-Liste aus PZ0)
+  // die 27 Felder Klippe am Ende seines Gangs; in 2 und 309 dazu, wo vorher die Grotte lag) oder gehört zur Grotte, die
+  // in 2 und 309 samt Gleis rückt (Grotten-Liste aus PZ0). Einzige gemessene Ausnahme (19 Seeds verglichen, PZ15): In 660
+  // liegen 6 der 27 Felder Klippe knapp außerhalb seines Landes, wo vorher Moos der Pilz-Gegend der Lichtung lag
+  const OUTSIDE_660 = ['-63,71', '-55,71', '-63,72', '-55,72', '-63,73', '-55,73'];
   it.each([
-    [7, 27],
-    [309, 5012],
-  ])('Seed %i: Felder ändern sich nur im Land des Pilzwalds (%i) und, wo sie rückt, in der Grotte', (seed, inLand) => {
-    const off = withoutLive('pilze', () => createWorld(seed, CHILD, BUILT));
-    const on = createWorld(seed, CHILD, BUILT);
-    const land = on.gates.get('pilze')!.land!;
-    let mine = 0;
-    const other: string[] = [];
-    for (let y = -320; y <= 320; y++)
-      for (let x = -320; x <= 320; x++) {
-        if (JSON.stringify(on.cell(x, y)) === JSON.stringify(off.cell(x, y))) continue;
-        if (land(x, y)) mine++;
-        else if (!grotte(on, x, y) && !grotte(off, x, y))
-          other.push(`${x},${y} ${off.realm(x, y)} → ${on.realm(x, y)}`);
+    [7, 27, []],
+    [309, 5012, []],
+    [2, 4691, []],
+    [660, 21, OUTSIDE_660],
+  ])(
+    'Seed %i: Felder ändern sich nur im Land des Pilzwalds (%i) und, wo sie rückt, in der Grotte',
+    (seed, inLand, outside) => {
+      const off = withoutLive('pilze', () => createWorld(seed, CHILD, BUILT));
+      const on = createWorld(seed, CHILD, BUILT);
+      const land = on.gates.get('pilze')!.land!;
+      let mine = 0;
+      const other: string[] = [];
+      for (let y = -320; y <= 320; y++)
+        for (let x = -320; x <= 320; x++) {
+          if (JSON.stringify(on.cell(x, y)) === JSON.stringify(off.cell(x, y))) continue;
+          if (land(x, y)) mine++;
+          else if (!grotte(on, x, y) && !grotte(off, x, y)) other.push(`${x},${y}`);
+        }
+      expect(mine).toBe(inLand);
+      expect(other).toEqual(outside);
+      // die Felder außerhalb sind Klippe (Rand), wo vorher begehbares Moos lag
+      for (const xy of outside) {
+        const [x, y] = xy.split(',').map(Number) as [number, number];
+        expect(on.cell(x, y), xy).toMatchObject({ region: 'border', solid: true });
+        expect(off.cell(x, y), xy).toMatchObject({ ground: 'moss', region: 'wild' });
       }
-    expect(mine).toBe(inLand);
-    expect(other).toEqual([]);
-    expect(on.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze', 'hoehle']);
-    expect(off.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'hoehle']);
-    for (const r of EARLIER) expect(on.homes[r], r).toEqual(off.homes[r]);
-  });
+      expect(on.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze', 'hoehle']);
+      expect(off.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'hoehle']);
+      for (const r of EARLIER) expect(on.homes[r], r).toEqual(off.homes[r]);
+    },
+  );
 
   it('die Freischaltung ändert die früheren Welten nicht, nur hinter dem Pilztor liegt sein Platz', () => {
     const bare = withoutLive('pilze', () => createWorld(1, CHILD, BUILT));
@@ -346,6 +358,9 @@ describe('mit dem Schalter: Platz des Pilzwalds', () => {
  * Pilzwald; keine frühere Welt ändert sich
  */
 describe('mit dem Schalter: Fälle ohne Platz (seit PZ15: das Pilztor bleibt zu)', () => {
+  // die Sperre eines Seeds ohne Platz gilt nur für dessen Welt, nie für den nächsten Test
+  afterEach(() => shutLive([]));
+
   it.each(NO_ROOM)('Seed %i: die Lage meldet es (`Aside.touches`), das Land läge gerade hinter dem Gang', (seed) => {
     expect(roomFrame(seed, 'pilze', PILZE_ROOM).gang.aside).toMatchObject({ side: 0, touches: true });
     expect(shutIn(seed)).toEqual(['pilze']);

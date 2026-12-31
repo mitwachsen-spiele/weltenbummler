@@ -27,7 +27,7 @@ import { pack as biberbau } from './worlds/biberbau';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
-import { canStep, createWorld, gatePlaces, kesselPlace, stegPlace, type World } from './mitwachsen-world';
+import { canStep, createWorld, gatePlaces, kesselPlace, settleLive, stegPlace, type World } from './mitwachsen-world';
 import { addModels } from './mitwachsen-packs';
 import { addThings } from '../../data/games/mitwachsen-dinge';
 import type { Beyond, Gang, PackId, WorldPack } from './mitwachsen-pack-types';
@@ -139,10 +139,14 @@ const worlds = new Map<string, World>();
 
 /**
  * Die Welt unter `key` aus `cache`, sonst gebaut; zuletzt gebraucht ans Ende gestellt (die Reihenfolge der Map), damit
- * `forgetWorlds` die am längsten nicht gebrauchten zuerst vergisst
+ * `forgetWorlds` die am längsten nicht gebrauchten zuerst vergisst. Auch eine Welt aus dem Speicher setzt die Sperre der
+ * Welten ohne Platz (`settleLive`, #298 PZ15) wie ein Bau: Sonst gälte nach einem Seed ohne Platz (592, 672, 700, 706)
+ * dessen Sperre noch für die nächste Welt aus dem Speicher, und Tests hingen von ihrer Reihenfolge ab
  */
 function recent<K>(cache: Map<K, World>, key: K, make: () => World): World {
-  const w = cache.get(key) ?? make();
+  const kept = cache.get(key);
+  const w = kept ?? make();
+  if (kept) settleLive(w.seed);
   cache.delete(key);
   cache.set(key, w);
   return w;
