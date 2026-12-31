@@ -24,6 +24,7 @@ import { pack as eisgrotte } from './worlds/eisgrotte';
 import { pack as glutkueche } from './worlds/glutkueche';
 import { pack as wolkenschloss } from './worlds/wolkenschloss';
 import { pack as biberbau } from './worlds/biberbau';
+import { pack as lichternetz } from './worlds/lichternetz';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -130,6 +131,12 @@ export const WOLKENSCHLOSS_PACK = wolkenschloss;
  * Schalter ändert es nichts
  */
 export const BIBERBAU_PACK = biberbau;
+/**
+ * Das Paket des Lichternetzes (#255 X7b, der Geheimort der Pilzwelt an der Stelle weit weg): baut nur mit
+ * `tryInside('lichternetz')` und dem Paket der Pilzwelt (`createWorld(seed, [PILZE_PACK, LICHTERNETZ_PACK])`); ohne den
+ * Schalter ändert es nichts
+ */
+export const LICHTERNETZ_PACK = lichternetz;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

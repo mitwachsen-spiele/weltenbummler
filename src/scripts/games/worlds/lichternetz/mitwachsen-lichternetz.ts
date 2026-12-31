@@ -16,7 +16,7 @@
 // Hintertür des Biberbaus).
 // Schritt a sind die Daten hier und der Platz weit weg (`FAR_SLOTS.lichternetz`, die vierte Spalte der Stelle weit weg).
 // Keine Gegend, keine Hutklappe am Weltenpilz, kein Schalter, nichts zu sehen: Mit Schritt b kommen die Hutklappe
-// (verschlossen sichtbar wie jede Tür seit #330), der eigene Schalter `LICHTERNETZ_LIVE` (aus), Gegend, Paket und Zone 1.
+// (verschlossen sichtbar wie jede Tür seit #327), der eigene Schalter `LICHTERNETZ_LIVE` (aus), Gegend, Paket und Zone 1.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Pläne und Platz (#255 X7a)“)
 
 import type { InsideFloor, InsideStair } from '../../mitwachsen-inside';

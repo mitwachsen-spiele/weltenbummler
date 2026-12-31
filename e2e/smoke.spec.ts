@@ -4522,6 +4522,148 @@ test(
   },
 );
 
+// Lichternetz (#255 X7b, Plan docs/games/lichternetz.md), hinter `LICHTERNETZ_LIVE`; der Test geht über den
+// Entwickler-Schalter `?entwickler=pilze&innen=1`: Pakete von Pilzwald und Lichternetz (`welt-lichternetz`) kommen, die
+// Figur wacht im Moosnest in der Nische hinter der Hutklappe auf (das Bett steht drinnen), die Klappe am Fuß des
+// Weltenpilzes ist wach. Drinnen zeichnen die Fadengänge in 2D und 3D ohne Fehler; Glimmer wartet am Raum an der
+// Klappe und hüpft voraus, wenn Jonas den Hauptweg hinaufgeht; der goldene Raus-Knopf bringt die Figur mit einem Tippen
+// vor die Klappe in den Pilzwald, und von dort geht es wieder hinein; gespeichert wird nichts
+test(
+  'Spiel: Lichternetz, im Moosnest aufwachen, Glimmer geht voraus, Raus und durch die Hutklappe wieder hinein, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Way = { porch: [number, number][]; inner: [number, number][]; landing: [number, number][]; outward: string };
+    type Game = {
+      world: {
+        worlds: string[];
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): { solid: boolean; ground: string; h: number };
+        homes: Record<string, { bed: [number, number] }>;
+        insides: Map<string, Way>;
+      };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown> };
+      apply(cmd: { type: string; dir?: string }): void;
+      rides: { id: string; key: string; x: number; y: number }[];
+      r3d: unknown;
+      gl3d: { within: unknown } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'pilze&innen=1' });
+    const webgl = await expectView(page);
+    const where = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const [bx, by] = el.world.homes.lichternetz!.bed;
+      const way = el.world.insides.get('lichternetz')!;
+      return {
+        worlds: el.world.worlds.includes('lichternetz'),
+        realm: el.world.realm(x, y),
+        bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
+        weg: way.porch.every(([px, py]) => {
+          const c = el.world.cell(px, py);
+          return !c.solid && el.world.realm(px, py) === 'pilze';
+        }),
+      };
+    });
+    expect(where).toEqual({ worlds: true, realm: 'lichternetz', bed: true, weg: true });
+    const raus = page.getByRole('button', { name: 'Raus' });
+    await expect(raus).toBeHidden(); // die Figur schläft im Moosnest
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await expect(raus).toBeVisible();
+    await ticks(page, 10);
+    const drawn = async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    };
+    await expect.poll(drawn).toBe(true);
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // Glimmer steht im Bild an seinem ersten Halt (Plan 11, 25; die Tür drinnen liegt im Plan bei 11, 30)
+    const halt = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('lichternetz')!.inner[0]!;
+      const g = el.rides.find((r) => r.id === 'innen:glimmer-fadengaenge');
+      return g ? [g.x - ix, g.y - iy] : null;
+    });
+    expect(halt).toEqual([0, -5]);
+    // den Hauptweg hinauf bis drei Felder vor den Halt (Plan 11, 28): Glimmer hüpft zum nächsten Raum voraus
+    const led = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('lichternetz')!.inner[0]!;
+      el.state = { ...el.state, player: { x: ix, y: iy - 2, dir: 'n' } };
+      el.apply({ type: 'tick' });
+      el.apply({ type: 'tick' });
+      const own = el.state.packs.lichternetz as { wesen?: { roll?: Record<string, { i: number }> } } | undefined;
+      return own?.wesen?.roll?.['glimmer-fadengaenge']?.i ?? 0;
+    });
+    expect(led).toBe(1);
+    await ticks(page, 30);
+    await expect.poll(drawn).toBe(true);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const [ix, iy] = el.world.insides.get('lichternetz')!.inner[0]!;
+          const g = el.rides.find((r) => r.id === 'innen:glimmer-fadengaenge');
+          return g ? [g.x - ix, g.y - iy] : null;
+        });
+      })
+      .toEqual([0, -14]); // am zweiten Halt (Plan 11, 16)
+    await raus.dispatchEvent('pointerdown');
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('lichternetz')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(out).toEqual({ realm: 'pilze', porch: true });
+    // draußen: die Hutklappe steht im Bild, wach mit Trittstein und Stern
+    await ticks(page, 10);
+    await render(page);
+    const klappe = await game.evaluate((node) =>
+      (node as unknown as Game).rides.filter((r) => r.id.startsWith('pilze:hutklappe')).map((r) => r.id),
+    );
+    expect(klappe).toEqual(['pilze:hutklappe', 'pilze:hutklappe-tritt', 'pilze:hutklappe-stern']);
+    expect(errors).toEqual([]);
+    // vor der Klappe wieder hinein (sie ist wach): erst ist das Abblenden vorbei (die Test-Uhr geht 1 s vor); in 3D
+    // blinzelt die Ansicht draußen zurück zur Front (der Schritt kommt dann nach 300 ms), darum wird gewartet
+    await ticks(page, 10);
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('lichternetz')!;
+      const [px, py] = way.porch[0]!;
+      const into = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward as 'n' | 's' | 'e' | 'w'];
+      el.state = { ...el.state, player: { x: px, y: py, dir: into } };
+      el.apply({ type: 'move', dir: into }); // draußen gelten die Himmelsrichtungen, auch in 3D
+    });
+    await expect
+      .poll(() =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const { x, y } = el.state.player;
+          const way = el.world.insides.get('lichternetz')!;
+          return { realm: el.world.realm(x, y), landing: way.landing.some(([a, b]) => a === x && b === y) };
+        }),
+      )
+      .toEqual({ realm: 'lichternetz', landing: true });
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach

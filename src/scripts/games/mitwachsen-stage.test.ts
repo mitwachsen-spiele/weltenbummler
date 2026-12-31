@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   BIBERBAU_LIVE,
+  LICHTERNETZ_LIVE,
   EISGROTTE_LIVE,
   GARTEN_LIVE,
   GLUTKUECHE_LIVE,
@@ -117,6 +118,7 @@ describe('Stufen und Orte', () => {
       ['glutkueche', 4, 'lava', 'lava'],
       ['wolkenschloss', 4, 'wolken', 'wolken'],
       ['biberbau', 4, 'wald', 'wald'],
+      ['lichternetz', 4, 'pilze', 'pilze'], // seit #255 X7b
     ]);
     // dieselbe Reihe wie die Plätze an der Stelle weit weg, jeder hinter dem Tor der Welt seines Platzes
     expect(STAGE_PLACES.slice(1).map((p) => p.id)).toEqual([...GEHEIMORT_IDS]);
@@ -133,14 +135,15 @@ describe('Stufen und Orte', () => {
   });
 
   it('alle Geheimorte sind aus (#255 K1), nur die Pyramide ist an (#234 P11): eigener Schalter, ohne Welt-Schalter freigeschaltet nur mit ihm', () => {
-    expect([GARTEN_LIVE, RIFF_LIVE, EISGROTTE_LIVE, GLUTKUECHE_LIVE, WOLKENSCHLOSS_LIVE, BIBERBAU_LIVE]).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect([
+      GARTEN_LIVE,
+      RIFF_LIVE,
+      EISGROTTE_LIVE,
+      GLUTKUECHE_LIVE,
+      WOLKENSCHLOSS_LIVE,
+      BIBERBAU_LIVE,
+      LICHTERNETZ_LIVE, // seit #255 X7b
+    ]).toEqual([false, false, false, false, false, false, false]);
     for (const p of STAGE_PLACES) expect(placeLive(p), p.id).toBe(p.id === 'pyramide');
     const garten = STAGE_PLACES.find((p) => p.id === 'garten')!;
     tryInside('garten');

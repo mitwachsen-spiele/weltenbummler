@@ -19,8 +19,16 @@ import {
 const gapOf = (a: FarRect, b: FarRect) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1) - 1; // Felder zwischen zwei Rechtecken
 
 describe('Plätze an der Stelle weit weg', () => {
-  it('sechs Plätze in der Reihe der Tür-Kette: Garten oben, Riff, Eisgrotte, Glutküche, Wolkenschloss, Biberbau', () => {
-    expect(GEHEIMORT_IDS).toEqual(['garten', 'riff', 'eisgrotte', 'glutkueche', 'wolkenschloss', 'biberbau']);
+  it('sieben Plätze in der Reihe der Tür-Kette: Garten oben, Riff, Eisgrotte, Glutküche, Wolkenschloss, Biberbau, Lichternetz', () => {
+    expect(GEHEIMORT_IDS).toEqual([
+      'garten',
+      'riff',
+      'eisgrotte',
+      'glutkueche',
+      'wolkenschloss',
+      'biberbau',
+      'lichternetz', // #255 X7b: der achte und letzte Ort der Kette (vorher nur in `FAR_IDS`)
+    ]);
     expect(GEHEIMORT_IDS.map((id) => FAR_SLOTS[id].name)).toEqual([
       'Garten oben',
       'Riff',
@@ -28,6 +36,7 @@ describe('Plätze an der Stelle weit weg', () => {
       'Glutküche',
       'Wolkenschloss',
       'Biberbau',
+      'Lichternetz',
     ]);
     expect(GEHEIMORT_IDS.map((id) => FAR_SLOTS[id].host)).toEqual([
       'hoehle',
@@ -36,6 +45,7 @@ describe('Plätze an der Stelle weit weg', () => {
       'lava',
       'wolken',
       'wald',
+      'pilze',
     ]);
     const gates: readonly GateId[] = GATES.map((g) => g.id);
     for (const id of FAR_IDS) expect(gates).toContain(FAR_SLOTS[id].host); // je Ort eine Welt mit Tor (das Lichternetz: Pilztor)
@@ -75,8 +85,9 @@ describe('Plätze an der Stelle weit weg', () => {
       [1000, 5],
       [1130, 5],
       [1260, 5],
+      [1390, -105], // #255 X7b: das Lichternetz in der Tür-Kette, sein Platz aus X7a
     ]);
-    expect(FAR_IDS).toEqual([...GEHEIMORT_IDS, 'lichternetz']);
+    expect(FAR_IDS).toEqual(GEHEIMORT_IDS); // #255 X7b: alle Plätze sind Orte der Kette (vorher `[...GEHEIMORT_IDS, 'lichternetz']`)
     expect(FAR_SLOTS.lichternetz).toEqual({
       host: 'pilze',
       name: 'Lichternetz',

@@ -69,6 +69,7 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
       'glutkueche',
       'wolkenschloss',
       'biberbau',
+      'lichternetz', // seit #255 X7b
       'wasser',
       'pilze', // seit #298 PZ0
       'hoehle',

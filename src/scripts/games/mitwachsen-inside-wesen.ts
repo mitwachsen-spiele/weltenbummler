@@ -53,6 +53,14 @@ export type BeingKind = {
    * wie jedes Wesen (nie näher, nie dahinter, nie, solange die Figur nah ist), also nie unter sie
    */
   readonly steppedOn?: true;
+  /**
+   * #255 X7b: Das Wesen geht voraus (Lichternetz, Glimmer: „hüpft auf den Fäden voraus und wartet. Jonas folgt ihm, nie
+   * umgekehrt“). Es wartet auf einem Halt seiner Bahn (`BeingPlan.lane`, die Halte der Reihe nach); kommt die Figur zu
+   * Fuß auf `near` Schritte an sein Feld heran, springt es zum nächsten Halt, nie zurück, nie näher an die Figur, nie auf
+   * ihre Rückseite, nicht, während es antwortet. Am letzten Halt wartet es. Verlässt die Figur den Ort, beginnt es beim
+   * nächsten Besuch wieder am ersten Halt (wie `near`, je Besuch). Mit `steppedOn` hält es kein Feld (es schwebt)
+   */
+  readonly lead?: { readonly near: number };
 };
 
 /** Die Wesen eines Innenraums aus seinem Paket */
@@ -312,6 +320,39 @@ function rolled(
 }
 
 /**
+ * #255 X7b: Springt ein Wesen, das vorausgeht (`BeingKind.lead`), jetzt zum nächsten Halt? Nur, wenn die Figur zu Fuß
+ * nah an seinem Feld ist (`walk`: Felder in `lead.near` Schritten), es nicht antwortet, es einen nächsten Halt gibt und
+ * der weiter von der Figur weg und nicht hinter ihr liegt. Der neue Stand, sonst undefined
+ */
+function led(
+  being: BeingPlan,
+  kind: BeingKind,
+  s: State,
+  st: BeingsState,
+  walk: ReadonlySet<string>,
+): Roll | undefined {
+  const lane = being.lane;
+  if (!kind.lead || !lane) return undefined;
+  const r = st.roll[being.id] ?? { i: 0, p: 0, d: 1, at: 0 };
+  const [from, to] = [lane[r.i], lane[r.i + 1]];
+  if (!from || !to) return undefined;
+  if (s.tick - (st.said[being.id] ?? -Infinity) < kind.answer) return undefined;
+  if (!walk.has(`${from[0]},${from[1]}`)) return undefined;
+  const me: Point = [s.player.x, s.player.y];
+  if (dist(to, me) <= dist(from, me) || behind(to, s.player)) return undefined;
+  return { i: r.i + 1, p: r.i, d: 1, at: s.tick };
+}
+
+/** Wesen, die vorausgehen (`BeingKind.lead`): Nach einem Besuch beginnen sie wieder am ersten Halt */
+function leadsReset(b: Beings, world: World, roll: Readonly<Record<string, Roll>>): Readonly<Record<string, Roll>> {
+  const leads = b.of(world).filter((x) => b.kinds[x.kind]?.lead && roll[x.id]);
+  if (!leads.length) return roll;
+  const out = { ...roll };
+  for (const x of leads) delete out[x.id];
+  return out;
+}
+
+/**
  * #255 X3c: Wer unter oder über der Figur ist (`steppedOn`), antwortet, sobald sie auf sein Feld tritt, einmal (dann
  * still in `quiet`, das hier ergänzt wird). Die Zeiten der Antworten danach
  */
@@ -344,8 +385,9 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
   const raw = beingsOf(s.packs, b.pack);
   const st = freshened(raw, s.tick);
   if (!inside(b, s, world)) {
-    if (st !== raw || st.quiet.length || Object.keys(st.near).length)
-      written(s, b.pack, { ...st, quiet: [], near: {} });
+    const roll = leadsReset(b, world, st.roll); // wer vorausgeht, wartet beim nächsten Besuch wieder am ersten Halt
+    if (st !== raw || st.quiet.length || Object.keys(st.near).length || roll !== st.roll)
+      written(s, b.pack, { ...st, quiet: [], near: {}, roll });
     return;
   }
   if (s.sleeping) return;
@@ -360,20 +402,25 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
   const near = { ...st.near };
   const roll = { ...st.roll };
   const walks = new Map<number, Set<string>>(); // Felder in Reichweite zu Fuß, je Weite einmal
+  const walkOf = (far: number) => {
+    let walk = walks.get(far);
+    if (!walk) walks.set(far, (walk = reach(world, b.realm, me, far)));
+    return walk;
+  };
   for (const being of all) {
     const kind = b.kinds[being.kind];
     if (!kind) continue;
     if (kind.near !== undefined && near[being.id] === undefined) {
-      const far = kind.near;
-      const walk = walks.get(far) ?? reach(world, b.realm, me, far);
-      walks.set(far, walk);
+      const walk = walkOf(kind.near);
       const cells = cellsNow(being, st);
       if (cells.some(([x, y]) => Object.values(DIRS).some(([dx, dy]) => walk.has(`${x + dx},${y + dy}`)))) {
         near[being.id] = s.tick;
         events.push({ type: 'innenwesen', x: cells[0]![0], y: cells[0]![1], who: being.kind, act: 'nah' });
       }
     }
-    const next = rolled(being, kind, s, { ...st, said }, all, roll);
+    const next = kind.lead
+      ? led(being, kind, s, { ...st, said, roll }, walkOf(kind.lead.near)) // geht voraus (#255 X7b)
+      : rolled(being, kind, s, { ...st, said }, all, roll);
     if (next) roll[being.id] = next;
   }
   const changed =

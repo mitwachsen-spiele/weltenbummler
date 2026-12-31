@@ -71,6 +71,7 @@ export const SPARKS = {
   glutkueche: ['#ffd9b0', '#ffffff', '#f2a27a'], // … in der Glutküche (#255 X4b; kein Tier der Leiste): Honig, Weiß und Terrakotta, kein Gold
   wolkenschloss: ['#ffffff', '#cfe6ff', '#f7d3e6'], // … im Wolkenschloss (#255 X5b; kein Tier der Leiste): Wolkenweiß, Himmelblau und Rosa, kein Gold
   biberbau: ['#c9a27a', '#ffffff', '#9cc27a'], // … im Biberbau (#255 X6b; kein Tier der Leiste): Holz, Weiß und Moosgrün, kein Gold
+  lichternetz: ['#e08cff', '#fff4c8', '#b9a3ff'], // … im Lichternetz (#255 X7b; kein Tier der Leiste): Fadenlila, Glimmers Licht und Flieder, kein Gold
   wasser: ['#a6dcfb', '#ffffff', '#f6c0c8'], // … am Pfahlhaus der Wasserwelt (#235): Glanz, Weiß und Muschelrosa wie das Muscheltor
   // … am Pilzbett des Pilzwalds (#298 PZ6): helles Moos-Lila, Weiß und Stielcreme, kein Gold. Eigener Schlüssel, weil
   // `pilze` das Futter der Grotte ist (die Pilzschale); `homeSparks` wählt ihn für die Gegend `pilze`

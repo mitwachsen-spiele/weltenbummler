@@ -363,6 +363,7 @@ describe('Entwickler-Schalter', () => {
       'glutkueche',
       'wolkenschloss',
       'biberbau',
+      'lichternetz', // seit #255 X7b
       'wasser',
       'pilze',
     ]); // seit #235 W0 die Wasserwelt, seit #298 PZ0 der Pilzwald
@@ -727,6 +728,23 @@ describe('Biberbau ansehen (#255 X6b, `?entwickler=wald&innen=1`)', () => {
     expect(insidesIn('?entwickler=wald')).toEqual([]);
     expect(awakeIn('?entwickler=wald')).toEqual([]);
     expect(glimpse('?entwickler=wald', PACK_IDS)).toMatchObject({ packs: ['wald'], home: 'wald' });
+  });
+});
+
+describe('Lichternetz ansehen (#255 X7b, `?entwickler=pilze&innen=1`)', () => {
+  it('holt Pilzwald und Lichternetz, die Figur wacht im Moosnest hinter der Hutklappe auf, die Klappe ist wach', () => {
+    expect(insidesIn('?entwickler=pilze&innen=1')).toEqual(['lichternetz']);
+    expect(awakeIn('?entwickler=pilze&innen=1')).toEqual(['lichternetz']);
+    expect(glimpse('?entwickler=pilze&innen=1', PACK_IDS)).toMatchObject({
+      packs: ['pilze', 'lichternetz'],
+      home: 'lichternetz',
+    });
+  });
+
+  it('ohne `&innen=1` nichts davon', () => {
+    expect(insidesIn('?entwickler=pilze')).toEqual([]);
+    expect(awakeIn('?entwickler=pilze')).toEqual([]);
+    expect(glimpse('?entwickler=pilze', PACK_IDS)).toMatchObject({ packs: ['pilze'], home: 'pilze' });
   });
 });
 

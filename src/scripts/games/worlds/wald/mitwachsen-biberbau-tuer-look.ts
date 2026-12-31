@@ -20,11 +20,10 @@
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { BIBERBAU_LICHTER } from '../../../../data/games/mitwachsen-geheimorte';
-import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import type { Fine, Part } from '../../../../lib/games/front';
-import { BACK, STEP } from '../../mitwachsen-inside-turn';
+import { BACK } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
-import { starStep, sternParts } from '../../mitwachsen-inside-stern';
+import { trittParts, wachBodies } from '../../mitwachsen-inside-tuer-look';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import type { State } from '../../mitwachsen-state';
@@ -172,11 +171,11 @@ export function andenkenParts(): Part[] {
   return out;
 }
 
-/** Der goldene Trittstein vor dem wachen Eingang: flach auf den zwei Feldern davor (Gold ist Aktion: hier hinein) */
-export function trittsteinParts(): Part[] {
-  const T = TRITTSTEIN;
-  return [bx(0, 0, 0, T.deep, T.wide, T.high, GOLD.side, GOLD.top)];
-}
+/**
+ * Der goldene Trittstein vor dem wachen Eingang: flach auf den zwei Feldern davor (Gold ist Aktion: hier hinein; neutral
+ * `trittParts` in mitwachsen-inside-tuer-look.ts, seit #255 X7b für jede Tür)
+ */
+export const trittsteinParts = (): Part[] => trittParts(TRITTSTEIN);
 
 /**
  * Der Eingang einer Welt, wie sie ihn gemeldet hat: die Tür des Biberbaus (`World.insides`), Blick hinein gegen
@@ -210,32 +209,8 @@ export function eingangBodies(state: State, world: World, at: RideAt): RideBody[
     landmark: true,
   };
   if (!wach) return [kuppel];
-  const [fx, fy] = STEP[face];
-  const still = at.reduced || !!at.calm;
-  const step = starStep(at.now, still, 600);
-  const star: RideBody = {
-    id: 'wald:biberbau-stern',
-    key: `wald:biberbau-stern:${step}`,
-    x: mid[0] + fx * STERN_AT.out,
-    y: mid[1] + fy * STERN_AT.out,
-    z: z + STERN_AT.z,
-    dir: face,
-    parts: sternParts(step),
-    foot: 0,
-    fixed: true,
-    landmark: true,
-  };
-  const tritt: RideBody = {
-    id: 'wald:biberbau-tritt',
-    key: 'wald:biberbau-tritt',
-    x: mid[0] + fx * TRITTSTEIN.out,
-    y: mid[1] + fy * TRITTSTEIN.out,
-    z: world.cell(g0[0] + fx, g0[1] + fy).h,
-    dir: face,
-    parts: trittsteinParts(),
-    foot: 0,
-    fixed: true,
-    landmark: true,
-  };
-  return [kuppel, tritt, star];
+  // Trittstein und Wach-Stern wie an jeder wachen Tür (neutral seit #255 X7b)
+  const [p0] = e.porch as [Point];
+  const front = world.cell(...p0).h;
+  return [kuppel, ...wachBodies('wald:biberbau', mid, face, z, front, { tritt: TRITTSTEIN, stern: STERN_AT }, at)];
 }

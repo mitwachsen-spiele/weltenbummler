@@ -27,8 +27,12 @@ import {
   GARTEN_PACK,
   GLUTKUECHE_PACK,
   LAVA_PACK,
+  LICHTERNETZ_PACK,
   PACKS,
+  PILZE_PACK,
+  SAND_PACK,
   WALD_PACK,
+  WASSER_PACK,
   WOLKENSCHLOSS_PACK,
   WOLKEN_PACK,
   walkSteps,
@@ -38,8 +42,11 @@ afterEach(() => {
   for (const id of INSIDE_IDS) tryInside(id, false);
 });
 
-/** Die Welt des Kindes mit allen Welten, in denen heute eine Tür gebaut ist */
-const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
+/**
+ * Die Welt des Kindes mit allen Welten, in denen heute eine Tür gebaut ist; seit #255 X7b samt Wüste, Wasserwelt und
+ * Pilzwald (die Hutklappe zum Lichternetz)
+ */
+const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK, PILZE_PACK] as const;
 /** Dazu die Pakete der Orte: ohne Schalter bauen sie nichts */
 const WITH_PLACES = [
   ...CHILD,
@@ -48,6 +55,7 @@ const WITH_PLACES = [
   GLUTKUECHE_PACK,
   WOLKENSCHLOSS_PACK,
   BIBERBAU_PACK,
+  LICHTERNETZ_PACK, // seit #255 X7b
 ] as const;
 /** Gebaute Tür je Ort und die Welt, in der sie steht */
 const HOSTS: Readonly<Record<string, RegionId>> = {
@@ -56,6 +64,7 @@ const HOSTS: Readonly<Record<string, RegionId>> = {
   glutkueche: 'lava',
   wolkenschloss: 'wolken',
   biberbau: 'wald',
+  lichternetz: 'pilze', // seit #255 X7b: die Hutklappe am Fuß des Weltenpilzes
 };
 const SEEDS = [1, 7, 42, 2026, 11] as const;
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;

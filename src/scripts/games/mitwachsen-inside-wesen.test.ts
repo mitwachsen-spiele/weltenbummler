@@ -387,3 +387,53 @@ describe('Wesen drinnen, über die die Figur hinweggeht (`steppedOn`, #255 X3c)'
     expect(BEINGS.kinds.schlaefer?.steppedOn).toBeUndefined();
   });
 });
+
+describe('Wesen drinnen, die vorausgehen (`lead`, #255 X7b)', () => {
+  // Halte auf einer Geraden nach Norden (y kleiner), je 6 Felder auseinander; die Figur kommt von Süden
+  const HALTE: Point[] = [
+    [10, 16],
+    [10, 10],
+    [10, 4],
+  ];
+  const LEAD: Beings = {
+    pack: 'test',
+    realm: 'raum' as never,
+    kinds: { licht: { answer: 10, steppedOn: true, lead: { near: 3 } } },
+    of: () => [{ id: 'licht', kind: 'licht', cells: [HALTE[0]!], dir: 'n', lane: HALTE }],
+  };
+  const at = (s: State) => beingsOf(s.packs, 'test').roll['licht']?.i ?? 0;
+  const run = (s: State) => {
+    s.tick++;
+    beingsTick(LEAD, s, world, []);
+    return at(s);
+  };
+
+  it('wartet, bis die Figur auf `near` Schritte da ist; dann zum nächsten Halt, am letzten bleibt es', () => {
+    const s = state(10, 20, 'n');
+    expect(run(s)).toBe(0); // vier Schritte weg: es wartet
+    s.player = { ...s.player, y: 19 };
+    expect(run(s)).toBe(1); // drei Schritte: es geht voraus
+    expect(run(s)).toBe(1); // und wartet am neuen Halt
+    s.player = { ...s.player, y: 12 };
+    expect(run(s)).toBe(2);
+    s.player = { ...s.player, y: 5 };
+    expect(run(s)).toBe(2); // am letzten Halt wartet es
+  });
+
+  it('nie zurück, nie zur Figur hin: Steht sie jenseits des nächsten Halts, wartet es', () => {
+    const s = state(10, 8, 's'); // die Figur steht schon oben und schaut zurück
+    for (let i = 0; i < 5; i++) expect(run(s)).toBe(0);
+    const t = state(10, 14, 'n');
+    expect(run(t)).toBe(1);
+    t.player = { ...t.player, y: 17, dir: 's' };
+    for (let i = 0; i < 5; i++) expect(run(t)).toBe(1); // nie zurück
+  });
+
+  it('verlässt die Figur den Ort, wartet es beim nächsten Besuch wieder am ersten Halt', () => {
+    const s = state(10, 15, 'n');
+    expect(run(s)).toBe(1);
+    s.player = { ...s.player, x: -3 };
+    expect(run(s)).toBe(0);
+    expect(beingsOf(s.packs, 'test').roll).toEqual({});
+  });
+});

@@ -2,7 +2,7 @@
 
 Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“ (aus #298 dorthin umgezogen), der achte und letzte Ort der Kette. Konzept mit Skizzen: Hub-Seite „Pilzwelt öffnen“ (`pilzwelt.html` im Artefakt „larmic.de und Mitwachsen“), Teil H „Das Lichternetz“ (Skizzen 8 und 9). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Die Welt darüber: [pilzwelt.md](pilzwelt.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und die gebauten Orte, zuletzt der Biberbau ([biberbau.md](biberbau.md), X6).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg). Keine Gegend, keine Hutklappe, kein Schalter, nichts zu sehen: Für Jonas ändert sich nichts. Es folgt b (Hutklappe am Weltenpilz, von außen sichtbar und verschlossen wie jede Tür seit #330, der eigene Schalter `LICHTERNETZ_LIVE` aus, Gegend, Paket, Zone 1 mit erster Messung), dann c bis f wie bei allen Orten.
+**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgen c bis f wie bei allen Orten.
 
 ## Aus der Hub-Seite
 
@@ -18,6 +18,50 @@ Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder k
 - Andenken draußen: Ist das Herz wach, liegt ein Ring aus leuchtenden Fäden im Moos um den Fuß des Weltenpilzes; er glimmt jede Nacht. Kein Gold.
 - Platz: `FERNE` wächst nach Osten um eine Spalte (x 1390 bis 1509), dann ist auch ein achter Platz frei. Nach Westen rückt nichts, kein Tal wird kürzer.
 - Größe: XL, vier Zonen, zusammen etwa 1 800 bis 2 400 begehbare Felder, neun Räume am Hauptweg, vier Nebenräume; etwa 55 bis 90 KB im eigenen Paket.
+
+## Schritt b: Tür und Zone 1 (#255 X7b)
+
+Gebaut am 31.12.2026. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“.
+
+- **Draußen:** die Hutklappe am Fuß des Weltenpilzes (`worlds/pilze/mitwachsen-lichternetz-tuer.ts`, Bild in `-tuer-look.ts`): zwei Felder auf dem Platz `hutklappe` des Grundrisses, gleich hinter dem Ende des Hauptwegs, davor die zwei letzten Felder des Wegs. Ein flacher, runder Pilzhut in warmem Braun mit hellen Tupfen in einem Kranz aus dunklerem Moos, unter dem Rand matte Fäden. Ohne Schalter verschlossen (Regel des Vaters, #327): flach, kein Gold, kein Licht, kein Ton, davor der Stein, die Kamera dreht in 3D zur Klappe. Wach hebt sie sich vorn, darunter leuchtet das Netz lila, davor der goldene Trittstein, darüber der Wach-Stern. Von oben in 2D bleibt die wache Klappe flach liegen (gehoben stünde sie dort als hoher Zapfen im Bild); wach zeigt sie dort ein lila Ring rund um den Hut, mit leuchtenden Fäden, Trittstein und Stern. Der Körper der Klappe ist je Welt und Bild-Art gemerkt, je Bild entstehen nur Trittstein und Wach-Stern neu.
+- **Gegend, Schalter, Kette:** Gegend `lichternetz` (in `pilze`, weit weg), `LICHTERNETZ_LIVE` aus, achter Ort in `GEHEIMORT_IDS`, `INSIDE_IDS` und `STAGE_PLACES` (Stufe 4; im Menü für Eltern „noch im Bau“), Schild am Wegweiser (Pilz mit Knoten und Fäden).
+- **Paket** `worlds/lichternetz/` (`index.ts`, `view-3d.ts`, `-bau.ts`, `-look.ts`, `-wesen.ts`, `-wesen-look.ts`): die Fadengänge mit Moosnest, Klappe von innen, dem Loch hinab (zu, ein Netz aus Fäden darüber), dem Ende der Fadenröhre, der Wurzelkammer mit dem Schneckenhaus und dem ersten schlafenden Knoten. Wände aus warmer Erde mit Wurzeln (Skizze 9), am Fuß ein Band aus dunklen Fäden, Knäuel aus Fäden glimmen lila als Lichtinseln; dämmrig, nie dunkel um Jonas.
+- **Glimmer:** wartet am Raum an der Klappe (1). Kommt Jonas auf 3 Schritte heran, hüpft er in vier kleinen Bögen zum nächsten Raum am Hauptweg (2, dann 3) und wartet; nie zurück, nie auf Jonas zu. Läuft Jonas zu ihm, blinzelt er und macht „pling“. Nach dem Besuch wartet er wieder an der Klappe. Neu und neutral dafür: `BeingKind.lead` (mitwachsen-inside-wesen.ts).
+- **Blick hinein:** `?entwickler=pilze&innen=1`.
+
+### Wo der Plan offen war, nächstliegend gewählt (Schritt b)
+
+- **Die Klappe auf ihrem Platz am Weltenpilz, nicht 15 Schritte vom Bett:** Der Grundriss hält seit PZ1 den Platz `hutklappe` am Fuß des Weltenpilzes frei (30 Schritte vom Bett, [pilzwelt.md](pilzwelt.md)). „Am Fuß des Weltenpilzes“ wiegt schwerer als die Schrittzahl; den Weg dorthin nimmt Jonas die Tür-Kette ab (Glitzi bringt ihn morgens nah an die wache Tür).
+- **Braun statt Lila:** Ein Hut in Pflaume verschwand auf dem lila Moos (Bild geprüft); warmes Braun wie die Erde darunter hebt sich ab und passt zu „Unter dem Wald“.
+- **Glimmer hüpft erst bei 3 Schritten:** Bei 4 spränge er schon, wenn Jonas durch die Klappe kommt; so sieht Jonas ihn zuerst warten.
+- **Abdrücke ohne Türen neu gemessen:** `withoutTueren` nimmt alle Türen weg, nicht nur die Klappe; die Abdrücke dafür sind auf feat/255-lichternetz-a gemessen und mit der Klappe gleich.
+
+### Alle Töne im Lichternetz
+
+| Ton | Wann | Klang |
+| --- | --- | --- |
+| Glimmer „pling“ | Jonas läuft zu ihm (Antwort) | G5 kurz, gleich darauf leiser C6, Sinus, zusammen unter 0,3 s |
+
+Das Hüpfen zum nächsten Halt ist stumm. Nichts im Takt. Die Klappe selbst ist stumm; was beim Hineingehen klingt, spielt der Kern wie an jeder Tür.
+
+### Messung Schritt b
+
+Kein Gate. Chromium mit Software-WebGL wie in der Pipeline, Seed 1, 1024 × 768, `taskset -c 0,1` (2 CPUs wie gates:ci), im caige-Container am 31.12.2026. Die echten Zahlen kommen vom Tablet.
+
+`ORT=lichternetz node scripts/measure-inside.ts` (3D über der Schulter, feine Wände; je 10 s im Stand und im Gehen):
+
+| Stelle | fps Stand | fps Gehen | Aufrufe je Bild |
+| --- | --- | --- | --- |
+| Raum an der Klappe | 14,0 | 9,1 | 48 (höchstens 55) |
+| Nische mit Moosnest | 8,3 | 10,3 | 34 (49) |
+| langer Gang | 7,8 | 10,8 | 39 (39) |
+| Raum mit dem Knoten | 16,0 | 12,4 | 24 (79) |
+
+Zum Vergleich gleich danach im selben Container der Biberbau (Zone 1): Raum am Eingang 12,6 / 9,7, Tunnel 7,1 / 7,7 fps. Das Lichternetz liegt also gleichauf. In 2D (`TWO_D=1`) überall 59,8 bis 59,9 fps, 1,1 bis 1,4 ms je Bild.
+
+Der Pilzwald am Weltenpilz mit der Klappe (`PROBES=weltenpilz RUNS=2 node scripts/measure-pilze.ts`, 3D): vorher (feat/255-lichternetz-a) 26,4 und 26,4 fps, nachher 25,9 und 25,9 fps, p95 jeweils 50 ms; im Rauschen.
+
+Bundle: „Welt-Paket Lichternetz“ 71,4 KB (Grenze gemessen + 10 %: 78,5 KB); der Pilzwald mit der Klappe 164,7 KB von 174,9 KB.
 
 ## Schritt a: Pläne mit Prüfungen und der Platz weit weg
 
@@ -105,4 +149,4 @@ Weitere Daten für die späteren Schritte: `KNOTEN_RAUM` (in welchem Raum jeder 
 - **Die Schleierdame hinter dem Knoten:** „mit dem großen Fadenknoten und der alten Schleierdame“, „bleibt immer an ihrem Platz“: frei im Raum gleich nördlich hinter dem Knoten, vom Gang aus hinter ihm zu sehen.
 - **Der Fadenvorhang in der geraden Westwand:** Ein Stück in der Wand braucht eine gerade Wand mit Boden davor; die Westwand des Herzens ist dafür ein Stück gerade. Die Röhre endet „zurück zur Hutklappe“ wörtlich gleich links neben der Klappe.
 - **Das Lichtfenster als Fund:** Im Plan ist es das Ende eines kurzen Gangs; dass man durch es den Tauteich von unten sieht, ist Bild (Schritt c).
-- **Die Hutklappe draußen:** Wo sie am Weltenpilz liegt, entscheidet Schritt b. Der Grundriss des Pilzwalds hat dafür schon einen Platz (`hutklappe`, 30 Schritte vom Bett, siehe [pilzwelt.md](pilzwelt.md), „Hutklappe weiter vom Bett als in der Skizze“).
+- **Die Hutklappe draußen:** Wo sie am Weltenpilz liegt, entscheidet Schritt b (entschieden: auf dem Platz `hutklappe`, siehe oben). Der Grundriss des Pilzwalds hat dafür schon einen Platz (`hutklappe`, 30 Schritte vom Bett, siehe [pilzwelt.md](pilzwelt.md), „Hutklappe weiter vom Bett als in der Skizze“).

@@ -38,6 +38,7 @@ import { view3d } from './view-3d';
 import { hutrutscheBodies } from './mitwachsen-hutrutsche-look';
 import { karussellBodies } from './mitwachsen-karussell-look';
 import { lichtBodies } from './mitwachsen-pilze-licht-look';
+import { hutklappeBodies } from './mitwachsen-lichternetz-tuer-look';
 import { pack } from '.';
 
 const view = pack.view!;
@@ -463,12 +464,14 @@ describe('Bild der Orte', () => {
     ];
     for (const c of reds) expect(hats, c).toContain(c);
     // dazu das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), das Karussell (PZ9, mitwachsen-karussell.test.ts)
-    // und Tau und Dunst des Morgens (PZ12, mitwachsen-pilze-licht.test.ts)
+    // und Tau und Dunst des Morgens (PZ12, mitwachsen-pilze-licht.test.ts); seit #255 X7b die Hutklappe zum Lichternetz
+    // (#327: von Anfang an, verschlossen; mitwachsen-lichternetz-tuer.test.ts)
     expect(view.bodies!(s, w, AT)).toEqual([
       ...bodies,
       ...hutrutscheBodies(s, w, AT),
       ...karussellBodies(s, w, AT),
       ...lichtBodies(s, w, AT),
+      ...hutklappeBodies(s, w, AT),
     ]);
   });
 

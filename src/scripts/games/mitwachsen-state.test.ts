@@ -69,6 +69,7 @@ function fakeWorld(cells: Record<string, Partial<Cell>> = {}, home: Partial<Home
       glutkueche: { ...SAND_HOME, realm: 'glutkueche' }, // Geheimort der Lava-Welt (#255 X4b): in dieser Testwelt ohne Felder
       wolkenschloss: { ...SAND_HOME, realm: 'wolkenschloss' }, // Geheimort der Wolkenwelt (#255 X5b): ohne Felder
       biberbau: { ...SAND_HOME, realm: 'biberbau' }, // Geheimort der Wald-Welt (#255 X6b): ohne Felder
+      lichternetz: { ...SAND_HOME, realm: 'lichternetz' }, // Geheimort des Pilzwalds (#255 X7b): ohne Felder
       wasser: { ...SAND_HOME, realm: 'wasser' }, // Wasserwelt (#235 W0): hinter ihrem Schalter in dieser Testwelt ohne Felder
       pilze: { ...SAND_HOME, realm: 'pilze' }, // Pilzwald (#298 PZ0): hinter seinem Schalter in dieser Testwelt ohne Felder
     },

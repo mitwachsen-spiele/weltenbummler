@@ -198,6 +198,20 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // das Blätterdach der Nische über dem Kopfende
     shelterStem: [0, -2],
   },
+  lichternetz: {
+    // Das Moosnest des Lichternetzes (#255 X7b, Hub-Seite „Bett und Rast“: „Gleich hinter dem Eingang ein Moosnest (A)“):
+    // in der Nische gleich rechts hinter der Hutklappe. Keine Tiere der Leiste wohnen drinnen (sie warten draußen an der
+    // Klappe): Wiese, Trog und Unterstand sind nur die Nische selbst, das Paket (worlds/lichternetz/) legt dort weder
+    // Futter noch Wasser (wie die Bettkammer der Pyramide)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0, // kein Portal drinnen: Hinein und hinaus geht es durch die Hutklappe
+    meadow: 2, // der Boden der Nische ums Nest
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // die Wurzeln über dem Kopfende
+    shelterStem: [0, -2],
+  },
   // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
   // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
   // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)
