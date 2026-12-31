@@ -1,4 +1,4 @@
-// Wetter dort, wo die Figur ist, und was die Ansicht beim Pustewind daraus macht: Rauschen und Windspiel, kurzes
+// Wetter dort, wo die Figur ist, und was die Ansicht beim Pustewind daraus macht: Windspiel und Lachen, kurzes
 // Kopfdrehen der Figur bei einer Böe, Haltungen der Tiere im Iglu und die Schneeeule oben auf dem Iglu, wenn nachts im
 // Schneebett das Polarlicht leuchtet. Nur Bild und Ton; die Regeln (mitwachsen-state.ts) fragen das Wetter selbst.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wetter und Unterstand“)
@@ -71,15 +71,16 @@ export const stepSound = (world: World, x: number, y: number): 'crunch' | 'step'
   realmsOfBed(world.realm(x, y)).includes('eis') && /^(snow|ice)$/.test(world.cell(x, y).ground) ? 'crunch' : 'step';
 
 /**
- * Töne des Pustewinds (sfx.ts): Rauschen, das Wind und Böe folgt, das Windspiel an der Spitze jeder Böe und das leise
- * Lachen der Figur, wenn sie den Kopf in die Böe dreht
+ * Töne des Pustewinds (sfx.ts): das Windspiel an der Spitze jeder Böe und das leise Lachen der Figur, wenn sie den Kopf
+ * in die Böe dreht. Kein Rauschen, das mit dem Wind läuft: Es klang den ganzen Abschnitt lang überall in der Eis-Welt als
+ * Dauerton (#354, Rückmeldung vom 31.12.2026); jeder Ton des Winds ist kurz und endet von selbst
  */
-export type WindSound = { windLoop(level: number): void; chime(soft: boolean): void; giggle(soft: boolean): void };
+export type WindSound = { chime(soft: boolean): void; giggle(soft: boolean): void };
 
 /**
  * Wetter dort, wo die Figur steht, einmal je Bild: Auf der Lichtung das der Lichtung, im Kessel (und im Schneebett) das
- * der Eis-Welt. Dazu Rauschen und Windspiel – still bei Pause, Menü, Schlaf und auf der Lichtung, bei reduzierter
- * Bewegung leise –, ob die Figur gerade den Kopf in die Böe dreht und ob nachts das Polarlicht leuchtet (im Schneebett).
+ * der Eis-Welt. Dazu das Windspiel – still bei Pause, Menü, Schlaf und auf der Lichtung, bei reduzierter Bewegung leise
+ * –, ob die Figur gerade den Kopf in die Böe dreht und ob nachts das Polarlicht leuchtet (im Schneebett).
  */
 export class Air {
   private peakAt = -1; // Takt der Böe, deren Windspiel schon geklungen hat
@@ -98,9 +99,6 @@ export class Air {
     const t = state.tick - state.dayStart;
     const weather = weatherLook(seed, state.day, t, realm, windOk(state));
     const blowing = realm === 'eis' && !state.sleeping && weather.wind > 0;
-    this.sound.windLoop(
-      blowing && !quiet ? Math.min(1, weather.wind * 0.6 + weather.gust * 0.4) * (reduced ? 0.5 : 1) : 0,
-    );
     const { start, len } = gustOf(seed, state.day, t);
     const strong = blowing && !quiet && weather.wind > 0.5;
     const turn = blowing && weather.wind > 0.5 && t - start >= GLANCE[0] && t - start < GLANCE[1];

@@ -1,8 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STORIES } from '../../data/games/mitwachsen-stories';
 import { gateScore } from './mitwachsen-guest-look';
-import { GATES, type GateId } from '../../data/games/mitwachsen';
-import { PENTA, PLATE_SOUND, PLATE_TUNE, Sfx, plateHz, plateNote, plateTones, plopp, type Scored } from './sfx';
+import { GATES, SPECIES, type GateId } from '../../data/games/mitwachsen';
+import {
+  PENTA,
+  PLATE_SOUND,
+  PLATE_TUNE,
+  RAUSCHEN,
+  Sfx,
+  plateHz,
+  plateNote,
+  plateTones,
+  plopp,
+  type Scored,
+} from './sfx';
 import { notYet } from './mitwachsen-hint-look';
 import { view } from './worlds/eis/view-2d';
 
@@ -209,5 +220,138 @@ describe('„Noch nicht“ am Tor', () => {
       for (let i = 0; i + bump.length <= hm.length; i++)
         expect(sig(hm.slice(i, i + bump.length)), id).not.toBe(sig(bump));
     }
+  });
+});
+
+describe('Kein Dauerton (#354)', () => {
+  // Rückmeldung vom 31.12.2026: „Ich höre in der Eiswelt einen dauerhaften Ton.“ Es war das Rauschen des Pustewinds, ein
+  // Rauschen in Schleife, das nie endete und den ganzen Abschnitt mit Wind überall in der Eis-Welt klang. Seitdem endet
+  // jeder Knoten der Klangmaschine von selbst; der längste eigene Ton ist der Glockenton (1,1 s und Nachklang)
+  const LONGEST = 1.2;
+
+  /** Ein Knoten, wie das aufzeichnende WebAudio ihn sah: Beginn und Ende (s, geplant), unendlich ohne Ende */
+  type Node = { kind: 'osc' | 'src'; start: number; end: number };
+
+  /** Was die echte Klangmaschine anlegt (gegen ein aufzeichnendes WebAudio): je Knoten Beginn und geplantes Ende */
+  function nodes(play: (sfx: Sfx) => void): Node[] {
+    const out: { kind: Node['kind']; start: number; stop?: number; loop: boolean; buffer?: { duration: number } }[] =
+      [];
+    const param = () => ({
+      value: 1,
+      setValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+      setTargetAtTime() {},
+    });
+    const node = () => ({ connect: <T>(d: T) => d, disconnect() {} });
+    const source = (kind: Node['kind']) => {
+      const rec: (typeof out)[number] = { kind, start: NaN, loop: false };
+      out.push(rec);
+      return {
+        ...node(),
+        type: '',
+        loop: false,
+        buffer: undefined as { duration: number } | undefined,
+        onended: null,
+        frequency: param(),
+        start(t = 0) {
+          rec.start = t;
+          rec.loop = this.loop;
+          rec.buffer = this.buffer;
+        },
+        stop(t = 0) {
+          rec.stop = t;
+        },
+      };
+    };
+    class RecordingAudio {
+      currentTime = 0;
+      sampleRate = 8000;
+      state = 'running';
+      destination = {};
+      createDynamicsCompressor = node;
+      createGain = () => ({ ...node(), gain: param() });
+      createBiquadFilter = () => ({ ...node(), type: '', frequency: param(), Q: param() });
+      createOscillator = () => source('osc');
+      createBufferSource = () => source('src');
+      createBuffer = (_: number, length: number, rate: number) => ({
+        duration: length / rate,
+        getChannelData: () => new Float32Array(length),
+      });
+      resume() {}
+      suspend() {}
+      close() {}
+    }
+    vi.stubGlobal('AudioContext', RecordingAudio);
+    vi.stubGlobal('Audio', class {});
+    try {
+      const sfx = new Sfx();
+      sfx.unlock();
+      play(sfx);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    return out.map(({ kind, start, stop, loop, buffer }) => {
+      // ein Puffer ohne Schleife endet mit seinem Ende, eine Schleife und ein Oszillator nur mit `stop`
+      const own = buffer && !loop ? start + buffer.duration : Infinity;
+      return { kind, start, end: Math.min(stop ?? Infinity, own) };
+    });
+  }
+
+  /** Jede Klangart mit einem Aufruf wie im Spiel; was nicht klingt, steht in `SILENT` */
+  const SOUNDS: Record<string, (s: Sfx) => void> = {
+    play: (s) => s.play(SPECIES.hase.tone),
+    step: (s) => (s.step(), s.step(1), s.step(-1)),
+    bump: (s) => s.bump(),
+    edge: (s) => (s.edge(false), s.edge(true)),
+    blubb: (s) => s.blubb(),
+    rieseln: (s) => s.rieseln(),
+    boing: (s) => s.boing(),
+    call: (s) => s.call(),
+    friend: (s) => s.friend(),
+    home: (s) => s.home(),
+    gate: (s) => s.gate(),
+    portal: (s) => s.portal(),
+    pling: (s) => s.pling(),
+    pick: (s) => s.pick(),
+    catch: (s) => s.catch(),
+    gather: (s) => s.gather(),
+    feed: (s) => s.feed(),
+    fill: (s) => s.fill(),
+    pour: (s) => s.pour(),
+    yawn: (s) => s.yawn(),
+    wake: (s) => s.wake(),
+    melody: (s) => void s.melody(STORIES.eis.melody),
+    crunch: (s) => (s.crunch(), s.crunch(1)),
+    chime: (s) => (s.chime(), s.chime(true)),
+    giggle: (s) => (s.giggle(), s.giggle(true)),
+    bell: (s) => (s.bell(true), s.bell(false)),
+    score: (s) => s.score([...plateTones('eis', 0), [2800, 0.6, RAUSCHEN, 0.03, 1, 0.2]]),
+    lullaby: (s) => s.lullaby(),
+  };
+  /** Ohne eigenen Knoten: Ton an und aus, eine eingesprochene Aufnahme (HTMLAudioElement), intern */
+  const SILENT = ['constructor', 'unlock', 'suspend', 'close', 'say', 'note', 'hush'];
+
+  it('jede Klangart steht in der Liste: Wer eine neue baut, prüft sie hier mit', () => {
+    const all = Object.getOwnPropertyNames(Sfx.prototype).filter((m) => !SILENT.includes(m));
+    expect(all.sort()).toEqual(Object.keys(SOUNDS).sort());
+  });
+
+  it.each(Object.entries(SOUNDS))('%s: jeder Knoten endet von selbst, keiner klingt länger als 1,2 s', (_, call) => {
+    const made = nodes(call);
+    expect(made.length).toBeGreaterThan(0);
+    for (const n of made) expect(n.end - n.start, `${n.kind} ab ${n.start} s`).toBeLessThanOrEqual(LONGEST);
+  });
+
+  it('auch die Rufe aller Tiere und die Melodien aller Klangsteine enden von selbst (Knoten je Ton)', () => {
+    const long: string[] = [];
+    for (const [id, { tone }] of Object.entries(SPECIES))
+      for (const n of nodes((s) => s.play(tone))) if (!(n.end - n.start <= LONGEST)) long.push(id);
+    for (const [id, { melody }] of Object.entries(STORIES))
+      for (const n of nodes((s) => void s.melody(melody))) if (!(n.end - n.start <= LONGEST)) long.push(id);
+    expect(long).toEqual([]);
+  });
+
+  it('der Pustewind rauscht nicht mehr mit: kein Knoten, der mit dem Wind läuft', () => {
+    expect('windLoop' in Sfx.prototype).toBe(false);
   });
 });

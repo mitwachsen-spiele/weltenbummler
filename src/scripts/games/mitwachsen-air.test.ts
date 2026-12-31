@@ -98,13 +98,12 @@ describe('Haltungen beim Pustewind', () => {
   });
 });
 
-describe('Wetter, wo die Figur ist: Rauschen, Windspiel, Kopfdrehen, Polarlicht', () => {
+describe('Wetter, wo die Figur ist: Windspiel, Kopfdrehen, Polarlicht', () => {
   const fake = () => {
-    const calls = { loop: [] as number[], chimes: [] as boolean[], giggles: [] as boolean[] };
+    const calls = { chimes: [] as boolean[], giggles: [] as boolean[] };
     return {
       calls,
       sound: {
-        windLoop: (l: number) => calls.loop.push(l),
         chime: (s: boolean) => calls.chimes.push(s),
         giggle: (s: boolean) => calls.giggles.push(s),
       },
@@ -112,7 +111,7 @@ describe('Wetter, wo die Figur ist: Rauschen, Windspiel, Kopfdrehen, Polarlicht'
   };
   const wind = block(true) * BLOCK;
 
-  it('im Kessel rauscht der Pustewind; an der Spitze jeder Böe klingt einmal das Windspiel', () => {
+  it('im Kessel klingt an der Spitze jeder Böe einmal das Windspiel, sonst ist der Pustewind still (kein Rauschen, #354)', () => {
     const { calls, sound } = fake();
     const air = new Air(sound);
     let glances = 0;
@@ -122,8 +121,8 @@ describe('Wetter, wo die Figur ist: Rauschen, Windspiel, Kopfdrehen, Polarlicht'
       expect(r.aurora).toBe(0);
       if (r.glance) glances++;
     }
-    expect(Math.min(...calls.loop)).toBeGreaterThan(0.5);
-    expect(Math.max(...calls.loop)).toBeLessThanOrEqual(1);
+    // nur das Windspiel und das Lachen, beides kurz (sfx.test.ts, „Kein Dauerton“): Der Wind selbst rauscht nicht mit
+    expect(Object.keys(sound)).toEqual(['chime', 'giggle']);
     const peaks = new Set<number>();
     for (let t = wind + 300; t < wind + 1500; t++) {
       const { start, len } = gustOf(world.seed, 0, t);
@@ -146,18 +145,11 @@ describe('Wetter, wo die Figur ist: Rauschen, Windspiel, Kopfdrehen, Polarlicht'
       const { calls, sound } = fake();
       const air = new Air(sound);
       for (let t = 0; t < 900; t++) air.frame(world, { ...s, tick: s.tick + t }, quiet, false);
-      expect(calls.loop.every((l) => l === 0)).toBe(true);
       expect([calls.chimes, calls.giggles]).toEqual([[], []]);
     }
     const { calls, sound } = fake();
     const air = new Air(sound);
-    const loud = fake();
-    const air2 = new Air(loud.sound);
-    for (let t = wind + 300; t < wind + 900; t++) {
-      expect(air.frame(world, at(t), false, true).glance).toBe(false);
-      air2.frame(world, at(t), false, false);
-    }
-    calls.loop.forEach((l, i) => expect(l).toBeCloseTo(loud.calls.loop[i]! / 2));
+    for (let t = wind + 300; t < wind + 900; t++) expect(air.frame(world, at(t), false, true).glance).toBe(false);
     expect(calls.chimes.length).toBeGreaterThan(0);
     expect(calls.chimes.every((soft) => soft)).toBe(true);
     expect(calls.giggles).toEqual(calls.chimes); // das Lachen bleibt, leise

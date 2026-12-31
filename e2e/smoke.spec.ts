@@ -14460,6 +14460,256 @@ test('Spiel: Schlitten – ein gehaltener Pfeil stößt nur an, ein neuer Druck 
   expect(errors).toEqual([]);
 });
 
+/**
+ * Aufzeichnendes WebAudio (#354), vor dem ersten Skript der Seite: Das Spiel spielt gegen einen AudioContext, der jeden
+ * Knoten aufzeichnet (Oszillator und Puffer-Quelle), mit Beginn und geplantem Ende in Sekunden und dem Ort im Code, der
+ * ihn anlegte. Ohne `stop` endet ein Oszillator oder eine Schleife nie (unendlich), ein Puffer ohne Schleife mit seinem
+ * Ende. Seine Uhr ist die Test-Uhr (`performance.now`), und ein Knoten meldet sein Ende (`onended`), sobald sie es
+ * erreicht (`__MW_AUDIO()`): So zählt die Klangmaschine ihre Stimmen wie im Spiel, auch wenn der Test zehn Minuten in
+ * einer Sekunde abspielt (ein echter AudioContext liefe in echter Zeit, und nach sechs Tönen bliebe das Spiel stumm)
+ */
+function hookAudio() {
+  type Rec = { start: number; end: number; by: string; ended?: boolean; node: { onended: null | (() => void) } };
+  const made: Rec[] = [];
+  const now = () => performance.now() / 1000;
+  /** Knoten, deren Ende die Uhr erreicht hat, melden es */
+  const settle = () => {
+    for (const r of made)
+      if (!r.ended && r.end <= now()) {
+        r.ended = true;
+        r.node.onended?.();
+      }
+  };
+  const w = window as unknown as { __MW_NODES: Rec[]; __MW_AUDIO: () => void };
+  w.__MW_NODES = made;
+  w.__MW_AUDIO = settle;
+  const param = () => ({
+    value: 1,
+    setValueAtTime: () => undefined,
+    linearRampToValueAtTime: () => undefined,
+    exponentialRampToValueAtTime: () => undefined,
+    setTargetAtTime: () => undefined,
+    cancelScheduledValues: () => undefined,
+  });
+  const plain = () => ({ connect: <T>(d: T) => d, disconnect: () => undefined });
+  class RecordingAudio {
+    state = 'running';
+    sampleRate = 8000;
+    destination = plain();
+    get currentTime() {
+      return now();
+    }
+    source(stack: string) {
+      const rec: Rec = { start: NaN, end: Infinity, by: stack.split('\n')[3]?.trim() ?? '', node: { onended: null } };
+      const node = {
+        ...plain(),
+        type: 'sine',
+        loop: false,
+        buffer: null as { duration: number } | null,
+        onended: null as null | (() => void),
+        frequency: param(),
+        detune: param(),
+        start: (when = 0) => {
+          rec.start = Math.max(when, now());
+          if (node.buffer && !node.loop) rec.end = Math.min(rec.end, rec.start + node.buffer.duration);
+          made.push(rec);
+        },
+        stop: (when = 0) => void (rec.end = Math.min(rec.end, Math.max(when, now()))),
+        addEventListener: () => undefined,
+      };
+      rec.node = node;
+      return node;
+    }
+    createOscillator() {
+      return this.source(new Error().stack ?? '');
+    }
+    createBufferSource() {
+      return this.source(new Error().stack ?? '');
+    }
+    createGain = () => ({ ...plain(), gain: param() });
+    createBiquadFilter = () => ({ ...plain(), type: 'lowpass', frequency: param(), Q: param(), gain: param() });
+    createDynamicsCompressor = () => ({ ...plain(), threshold: param(), ratio: param() });
+    createBuffer = (_: number, length: number, rate: number) => ({
+      duration: length / rate,
+      getChannelData: () => new Float32Array(length),
+    });
+    resume = () => ((this.state = 'running'), Promise.resolve());
+    suspend = () => ((this.state = 'suspended'), Promise.resolve());
+    close = () => ((this.state = 'closed'), Promise.resolve());
+  }
+  Object.defineProperty(window, 'AudioContext', { value: RecordingAudio, configurable: true, writable: true });
+}
+
+/** Länger klingt kein Knoten (#354): der längste Ton des Spiels ist der Glockenton (1,1 s und Nachklang) */
+const LONGEST_S = 1.2;
+
+/** Knoten, die der Haken (`hookAudio`) gesehen hat: wie viele, und die, die länger als `LONGEST_S` klingen */
+const heardNodes = (page: Page) =>
+  page.evaluate((longest) => {
+    const made = (window as unknown as { __MW_NODES: { start: number; end: number; by: string }[] }).__MW_NODES;
+    const long = made.filter((n) => !(n.end - n.start <= longest));
+    return { count: made.length, long: long.map((n) => `${(n.end - n.start).toFixed(1)} s: ${n.by}`) };
+  }, LONGEST_S);
+
+/** Was der Ruhe-Test an der Komponente nutzt: Takt, Töne je Bild (`sounds`) und Wetter-Töne (`air`) */
+type QuietGame = {
+  state: { player: { x: number; y: number }; sleeping: boolean; tick: number; ride?: unknown };
+  world: { realm(x: number, y: number): string };
+  pace: { held(): unknown };
+  sfx: { unlock(): void };
+  apply(cmd: { type: 'tick'; held: unknown } | { type: 'move'; dir: string }): void;
+  frame(t: number): void;
+  sounds(t: number): void;
+  paused(): boolean;
+  air: { frame(world: unknown, state: unknown, quiet: boolean, reduced: boolean): { weather: { wind: number } } };
+};
+
+/**
+ * Test-Uhr: `ms` Spielzeit mit allen Tönen wie die Seite (#354): je Takt (0,1 s) die Regeln samt ihren Tönen (`apply`),
+ * je Bild (0,05 s) die Töne der Umgebung, der Nacht und des Wetters (`sounds`, `air.frame`), so wie `frame` sie spielt.
+ * Gezeichnet wird nur alle 10 s ein ganzes Bild: Zehn Minuten Bild für Bild kosteten in der Pipeline Minuten, und das
+ * Zeichnen spielt keinen Ton. `walk`: alle 2 s ein Schritt, hin und her zwischen zwei Feldern (in eine Richtung, in
+ * der die Figur zwei Felder weit kommt). Wartet wie `ticks` auf Welt-Pakete, die noch laden
+ */
+const soundsFor = (game: Locator, ms: number, walk = false) =>
+  game.evaluate(
+    async (node, [total, frame, tick, pace, walking]) => {
+      const el = node as unknown as QuietGame;
+      const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
+        .__MW_TEST;
+      el.sfx.unlock(); // der AudioContext entsteht wie nach der ersten Geste
+      const move = (dir: string) => el.apply({ type: 'move', dir });
+      const back: Record<string, string> = { n: 's', s: 'n', e: 'w', w: 'e' };
+      if (el.state.sleeping) move('s'); // aufwachen (ein Druck), wie das Kind am Morgen
+      let dir = '';
+      if (walking) {
+        const { x, y } = el.state.player;
+        for (const d of ['s', 'e', 'w', 'n']) {
+          move(d);
+          move(d);
+          const moved = Math.abs(el.state.player.x - x) + Math.abs(el.state.player.y - y);
+          if (moved === 2 && !el.state.sleeping) {
+            dir = d;
+            break;
+          }
+          move(back[d]!);
+          move(back[d]!);
+        }
+      }
+      let steps = 0;
+      for (let t = frame; t <= total; t += frame) {
+        if (t % tick === 0) await clock.idle(el);
+        clock.ms += frame;
+        (window as unknown as { __MW_AUDIO: () => void }).__MW_AUDIO(); // was zu Ende geklungen hat, meldet sich
+        if (dir && t % pace === 0) move(steps++ % 2 ? dir : back[dir]!);
+        if (t % tick === 0) el.apply({ type: 'tick', held: el.pace.held() });
+        if (t % 10_000 === 0) el.frame(performance.now());
+        else {
+          el.sounds(performance.now());
+          el.air.frame(el.world, el.state, el.paused(), false);
+        }
+      }
+      await clock.idle(el);
+      return { realm: el.world.realm(el.state.player.x, el.state.player.y), awake: !el.state.sleeping, dir };
+    },
+    [ms, FRAME_MS, TICK_MS, 2000, walk] as const,
+  );
+
+/** Zehn Minuten Spielzeit (ms) */
+const TEN_MINUTES = 600_000;
+
+/**
+ * Die Eis-Welt wie beim Kind (#354): Eistor offen, alle Eis-Tiere samt Pinguin zu Hause (erst dann weht Pustewind), der
+ * Schlitten bereit, die Figur wach neben dem Schneebett; der Tag steht eine Minute vor dem ersten Abschnitt mit
+ * Pustewind (gefunden über die Wetter-Töne der Komponente), damit die zehn Minuten einen ganzen Abschnitt Wind enthalten
+ */
+async function windyIce(game: Locator) {
+  await withIce(game);
+  await iceAtHome(game, 'bereit');
+  return game.evaluate((node, block) => {
+    type El = QuietGame & {
+      state: { dayStart: number; calm: number };
+      lift(): void;
+    };
+    const el = node as unknown as El;
+    const at = (b: number) => ({ ...el.state, calm: -1, tick: el.state.dayStart + b * block - 600 });
+    let b = 1;
+    while (b < 80 && el.air.frame(el.world, { ...at(b), tick: at(b).tick + 1000 }, true, false).weather.wind < 1) b++;
+    el.state = at(b);
+    el.lift();
+    return b < 80;
+  }, BLOCK);
+}
+
+test('Spiel: kein Dauerton (#354): zehn Minuten in der Eis-Welt durch den Pustewind, stehend und gehend – kein Knoten klingt länger als 1,2 s', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(hookAudio);
+  const game = await openGame(page, { clock: true });
+  expect(await windyIce(game)).toBe(true);
+  const still = await soundsFor(game, TEN_MINUTES);
+  expect(still).toEqual({ realm: 'eis', awake: true, dir: '' });
+  const idle = await heardNodes(page);
+  expect(idle.count).toBeGreaterThan(0); // es klingt etwas: das Windspiel an der Spitze der Böen
+  expect(idle.long).toEqual([]);
+  // derselbe Abschnitt noch einmal, hin und her gehend (Knirschen im Schnee)
+  expect(await windyIce(game)).toBe(true);
+  const walked = await soundsFor(game, TEN_MINUTES, true);
+  expect(walked.realm).toBe('eis');
+  expect(walked.dir).not.toBe('');
+  const both = await heardNodes(page);
+  expect(both.count).toBeGreaterThan(idle.count + 100); // je Schritt ein Knirschen
+  expect(both.long).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('Spiel: kein Dauerton (#354): mit dem Schlitten aus der Eis-Welt im Pustewind heim und zurück – kein Knoten klingt länger als 1,2 s', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(hookAudio);
+  const game = await openGame(page, { clock: true });
+  expect(await windyIce(game)).toBe(true);
+  await soundsFor(game, 70_000); // in den Wind hinein
+  for (const to of ['lichtung', 'eis']) {
+    const keys = await besideSeat(page, game, 1);
+    expect(keys).not.toBeNull();
+    await page.keyboard.press(keys!.to);
+    expect(await game.evaluate((el) => !!(el as unknown as SledGame).state.ride)).toBe(true);
+    // fahren, bis ausgestiegen (eine Fahrt dauert höchstens gut 40 s)
+    await soundsFor(game, 60_000);
+    expect(await game.evaluate((el) => !!(el as unknown as SledGame).state.ride)).toBe(false);
+    expect((await whereRider(page, game)).realm).toBe(to);
+  }
+  const heard = await heardNodes(page);
+  expect(heard.count).toBeGreaterThan(0);
+  expect(heard.long).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+/** Welten mit Bett, für den Ruhe-Test (#354): Entwickler-Schalter, mit dem die Figur dort im Bett aufwacht */
+const BED_WORLDS = ['lichtung', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser', 'pilze'] as const;
+
+for (const world of BED_WORLDS)
+  test(`Spiel: kein Dauerton (#354): zehn Minuten am Bett (${world}), stehend und gehend – kein Knoten klingt länger als 1,2 s`, async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.addInitScript(hookAudio);
+    const game = await openGame(page, { clock: true, dev: world === 'lichtung' ? '' : world });
+    const still = await soundsFor(game, TEN_MINUTES);
+    expect(still.realm).toBe(world);
+    expect((await heardNodes(page)).long).toEqual([]);
+    const walked = await soundsFor(game, TEN_MINUTES, true);
+    expect(walked).toMatchObject({ realm: world, awake: true });
+    expect(walked.dir).not.toBe('');
+    const heard = await heardNodes(page);
+    expect(heard.count).toBeGreaterThan(0); // Schritte klingen: Der Haken hört mit
+    expect(heard.long).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
 test(
   'Spiel: Schlitten wird gezeichnet (Laternenpfahl, Schlitten, Rentier; die Figur sitzt darin), ohne Fehler',
   { tag: '@3d' },
