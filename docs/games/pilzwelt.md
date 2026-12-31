@@ -1062,3 +1062,48 @@ Am Pilzbett so schnell wie am Zeltbett der Wüste (die Messlatte des Konzepts), 
 ### Tests
 
 `mitwachsen-pilz-live.test.ts` (umgebaut wie bei der Wasserwelt: Schalter an, neue Abdrücke mit Schalter, alte ohne über `withoutLive`, Feld für Feld nur im Land des Pilzwalds oder an der Grotte; Welten ohne Platz: `shutIn`, `settleLive`, Abdruck wie ohne Pilzwald), `mitwachsen-schnirkel-bote.test.ts` („Freigeschaltet: das Pilztor geht für das Kind auf, über Schlaf, und bleibt gespeichert“, ohne Blick hinein; dazu Seed 672 ohne Platz), Browser-Test „Spiel: Pilzwald für das Kind – nach der Wasserwelt kommt Schnirkel beim Einschlafen, gespeichert, ohne Fehler“. Neue Abdrücke in den Tests der anderen Welten (`-live`, `stage`, `wegweiser`). Angepasst: `behind`, `dev`, `guide`, `state`, `world`, `mitwachsen.test.ts`, `sand-live`, `wasser-live`, `pyramide-live`.
+
+## #352 F1 bis F3: Rückmeldung vom 31.12.2026 (schneller, Einstieg und Aufstieg deutlich)
+
+Rückmeldung des Vaters nach dem ersten Spielen mit Jonas (Issue #352): „Der Gang zur Pilzwelt ist sehr langsam.“ „Das Karussell in der Pilzwelt ist langsam, und der Aufstieg ist nicht klar. Wo einsteigen?“ „Auf den Pilz mit der Rutsche kommen ist nicht einfach. Man sieht den Weg nicht.“ Die Rutschen (F4), die Schneckenbahn (F5) und der Schirmchenflug (F6) kommen eigens.
+
+### Gebaut
+
+- **F1 Schnirkel im Tempo der anderen**: `pace` 0,9 statt 0,8; das weiche Langsamer erst in Bögen enger als 2,4 Felder (`SHARP`, wie der Schlitten, vorher 4 wie Segler und Muschelboot) und über 5 Felder davor und danach (`SOFT_WIDTH` = `SLOW_WIDTH` wie Zug und Schlitten, vorher 8). Weitere Bögen hält das Tempo je Feld unter der Drehung je Bild (`paced`), wie bei allen. Gemeinsame Bausteine statt Kopien: `sharpAt` nimmt `wide` (`mitwachsen-ride-ground.ts`), Pendel und Fahrt der Öffnung reichen es über `PendelSpec.sharp` und `TorSpec.sharp` weiter; Segler und Muschelboot bleiben, wie sie sind. Der Weg bleibt: Schnirkel wartet morgens am Bett der Nacht und bringt Jonas bis ans Pilzbett.
+- **F2 Karussell**: `pace` 0,075 statt 0,044, eine Runde in gut 12 s statt 20 s, sanft an und gleichmäßig in den Halt wie bisher. Die Glockenpilze stehen um einen halben Schritt gedreht (`glocken.phase`): Gerade vom Ringweg her liegt eine Lücke vor dem Halt, vorher stand dort ein Glockenpilz. Auf dem Feld vor dem Sitz am Halt liegt der Trittpilz (flach, hellorange mit drei Tupfen, bis zur ersten Fahrt mit goldenem Ring), in 2D und 3D derselbe Körper; ein Schritt von dort oder Antippen steigt ein. Glitzi führt bis zur ersten Fahrt genau auf ihn (`einstiegSight`).
+- **F3 Aufstieg**: Erdpfad vom Ende des Hauptwegs zu beiden Seiten um die Hutklappe bis an das unterste Stück der Rampe (`antritt`); kein Riesenpilz näher als 11,5 Felder an der Mitte des Weltenpilzes (`frei`; vorher stand einer gleich neben dem Ende des Hauptwegs, ein zweiter im Westen); elf Glitzerpilze in Silber und Rosa zeigen hinauf, zwei am Antritt, dann alle 30° auf dem äußeren Rand der Rampe bis an den Hut, nie unter der Hutrutsche (`aufstiegSpots`, still, nur Bild).
+
+### Gemessen
+
+**Tempo im Modell** (`emptyTicks` längs des Bogens, leer, Felder je s; Seeds 1, 2, 7, 42, 83):
+
+| Seed | Zug | Schlitten | Segler | Muschelboot | Schnirkel vorher | Schnirkel nachher |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 5,51 | 6,70 | 6,67 | 5,78 | 5,65 | 6,22 |
+| 2 | 6,40 | 7,23 | 6,69 | 6,00 | 4,67 | 4,78 |
+| 7 | 5,95 | 7,35 | 5,47 | 4,13 | 4,91 | 5,18 |
+| 42 | 5,59 | 7,37 | 5,90 | 6,18 | 5,45 | 6,06 |
+| 83 | 5,77 | 7,00 | 5,23 | 4,99 | 3,93 | 4,32 |
+
+Über die Seeds 1 bis 30 fährt das Pendel nachher im Mittel 5,93 Felder je s, der Segler 5,90. Ein kleinerer `SHARP` (1,5 oder 0,8) brachte nichts mehr (5,89): Den Rest kosten Bögen, die enger sind, als die Drehung je Bild erlaubt. Die Fahrten der Öffnung (Schnirkel aus allen acht Betten, Seeds 1, 2, 7, 24, 42, 83, 48 Fahrten): vorher zusammen 1 645 s (5,96 Felder je s), nachher 1 500 s (6,54), Segler 6,59, Muschelboot 6,33; vom Bett der Lichtung z. B. Seed 1 21,4 → 19,3 s, Seed 7 23,8 → 19,4 s.
+
+**Im Spiel, Bild für Bild** (Browser-Test „Spiel: Schnirkel gleitet vom Vorplatz auf die Lichtung und zurück …“, 3D, Seed 1, 60 Bilder je s): hin 20,7 → 18,8 s, zurück 20,8 → 18,9 s, Reisetempo 6,5 → 7,5 Felder je s (die Grenze des Tests: 6 bis 9,5 wie Schlitten und Zug), kein Stillstand, größter Ruck 0,016 (Grenze 0,022), langsamer als halbes Tempo zuletzt 0,2 s.
+
+**Karussell im Spiel, Bild für Bild** (3D, Seed 1, hineinlaufen vom Trittpilz, Winkel des Sitzes am Halt je Bild): eine Runde, vom Einsteigen bis zum Absteigen 23,1 → 14,9 s, im Mittel 0,32 → 0,51 Bogenmaß je s (der Sitz gut einen halben Schritt je s), größte Änderung von Bild zu Bild im selben Verhältnis zum Mittel wie vorher (0,12 → 0,17 Bogenmaß je s).
+
+**Bildrate am Weltenpilz** (`PROBES=zelt,weltenpilz RUNS=2 taskset -c 0,1 node scripts/measure-pilze.ts`, 3D im Container, vorher auf dem Stand vor #352): Zeltbett 26,5 / 25,9 → 25,7 / 25,6, Weltenpilz 23,2 / 23,0 → 23,7 / 23,8 Bilder je s. Die Bildrate sinkt nicht (zwei Riesenpilze weniger im Bild, elf kleine Glitzerpilze dazu).
+
+### Selbst entschieden (nächst am Issue)
+
+1. **„Die Fahrt muss kürzer werden“** als kürzere Dauer im selben Tempo wie die anderen: Die Fahrt beginnt schon am Bett der Nacht und endet am Pilzbett (Regel „keine langen Wege“); ein kürzerer Weg ginge nur mit einem Flug, den das Issue nicht verlangt.
+2. **Lichtung** in F3 als die freie Fläche um den Weltenpilz zwischen Ringweg und Rampe gelesen: Dort steht jetzt kein Riesenpilz mehr. Vom Ringweg aus (19 bis 21 Felder entfernt) liegt der Weltenpilz außerhalb des Bildausschnitts von 2D und 3D; dort verdeckt ihn aber nichts mehr, und der Hauptweg führt gerade auf den Antritt zu.
+3. **Glitzerpilze ohne Gold** (sie sind Wegweiser, keine Aktion), still und ohne eigenen Ton (Regel: ruhig spielen).
+
+### Offen
+
+- In Seed 24 kriecht das Pendel weiter (52 s für 108 Felder, vorher 57,5 s): Gleich hinter dem Pilztor auf der Lichtung zwängt sich der Weg zwischen Teich und Felsring in einen Bogen von 0,35 Feldern. Derselbe gemeinsame Weg-Baustein lässt den Segler in Seed 29 ebenso kriechen (53 s). Das gehört in den gemeinsamen Baustein (`groundOf`), nicht in diese Lieferung.
+- Rutschen glatt (F4), Schneckenbahn (F5), Schirmchenflug (F6).
+
+### Tests
+
+`mitwachsen-schnirkel.test.ts` („Schnirkel: Eintrag“, „fahren“: im Mittel mehr als 7 Felder je s, Seed 1 unter 20 s), `mitwachsen-karussell.test.ts` (Runde in gut 12 s, „Einstieg (#352 F2)“: Lücke, Trittpilz, ein Schritt vom Ringweg her, Antippen, Glitzi führt auf den Trittpilz), `mitwachsen-pilze-plan.test.ts` („der Antritt (#352 F3)“), `mitwachsen-weltenpilz.test.ts` („Aufstieg auf den Weltenpilz sichtbar (#352 F3)“: Riesenpilze, Glitzerpilze, Körper), Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (Glockenpilze, Antritt, Riesenpilze; sonst ändert sich kein Feld außerhalb des Pilzwalds).
