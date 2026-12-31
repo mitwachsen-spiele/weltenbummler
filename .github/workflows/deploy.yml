@@ -304,17 +304,18 @@ jobs:
 
   # Spiel in 2D: Spiel-Tests (`game`, 2 Worker) und App-Updates (`pwa-update`, ein Worker, echte Uhr) nebeneinander,
   # gemessen auf 2 CPUs (gates:ci) 128 s; seit 01.12.2026 in zwei Teilen per `--shard` (#90: im parallelen gates:ci 194 s
-  # von 132 s). Neues Projekt in playwright.config.ts: hier, bei e2e-3d oder bei e2e-site eintragen, sonst läuft es in
+  # von 132 s), seit 31.12.2026 in drei (#354: die Ruhe-Tests jeder Welt, 18 Tests mit 153 s Testzeit, landeten alle in
+  # Teil 2/2; der riss auf main 54ae429 seine 8 min mit allen 91 Tests grün nach 7,4 min Testzeit). Neues Projekt in playwright.config.ts: hier, bei e2e-3d oder bei e2e-site eintragen, sonst läuft es in
   # der Pipeline nicht, und im passenden Browser-Teil von scripts/ci-local.sh.
   e2e-game:
-    name: Browser-Tests – Spiel ${{ matrix.shard }}/2
+    name: Browser-Tests – Spiel ${{ matrix.shard }}/3
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -337,7 +338,7 @@ jobs:
 
       - name: Guard-Gate – Browser-Tests (Projekte game, pwa-update)
         run: >-
-          npx playwright test --project=game --project=pwa-update --shard=${{ matrix.shard }}/2
+          npx playwright test --project=game --project=pwa-update --shard=${{ matrix.shard }}/3
           --reporter=github,blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-game-${{ matrix.shard }}.zip
