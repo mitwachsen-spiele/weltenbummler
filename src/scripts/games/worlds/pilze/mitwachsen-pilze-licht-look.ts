@@ -5,7 +5,8 @@
 //   langen, verschieden langen Pausen (kein Takt); nach dem Nieselregen ebenso.
 // - Nieselregen: feine helle Tropfen fallen um die Figur, nie unter einen großen Hut (der Unterstand bleibt trocken).
 // - Abend und Nacht: auf jedem großen Hut flache Leuchtflecken in Blau oder Lila mit weichem Schein (`halo`, wie die
-//   Laterne im Zelt der Wüste), die mit dem Glimmen wachsen; nachts ganz. Jeder liegt auf der Lage des Huts unter ihm
+//   Laterne im Zelt der Wüste), die mit dem Glimmen wachsen; nachts ganz. Mitten in jedem ein heller Kern (Review PZ14:
+//   sonst stach Blau auf der hellblauen und Lila auf der orangen Kuppe kaum ab). Jeder liegt auf der Lage des Huts unter ihm
 //   (`surfaceOf`). Einen Schein bekommen nur die Flecken der nächsten Hüte (`GLOW_HALOS`). Keine Punktlichter.
 // - Nacht: ein paar Sporen schweben langsam auf, blass lila (ohne Schein).
 // Nichts davon wirft in 3D einen Schatten (`shadowless`): Licht, Dunst und Tropfen sind keine Dinge.
@@ -18,6 +19,8 @@ import { PILZE_COLORS } from '../../../../data/games/worlds/pilze/mitwachsen-pil
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
+import { wideRow } from '../../mitwachsen-crowns';
+import { riesenWide } from './mitwachsen-pilze-riesen-look';
 import {
   LICHT,
   dry,
@@ -55,6 +58,15 @@ const fleck = (s: number, color: string, halo: boolean): Part => [
   undefined,
   halo ? { plain: true, noShadow: true, halo: true } : { plain: true, noShadow: true },
 ];
+
+/** So groß ist der helle Kern mitten im Leuchtfleck (Anteil seiner Seite, Review PZ14) */
+export const KERN = 0.45;
+/** Heller Kern in der Farbe des Flecks: liegt knapp über ihm, ohne eigenen Schein */
+const kern = (s: number, color: string): Part => {
+  const k = s * KERN;
+  const c = color === L.blau ? L.kernBlau : L.kernLila;
+  return [-k / 2, -k / 2, 0.005, k, k, 0.03, c, c, undefined, { plain: true, noShadow: true }];
+};
 
 /** Größte Seite eines Leuchtflecks (Felder; der Schein reicht das 1,5-Fache) */
 export const FLECK = 0.5;
@@ -124,6 +136,17 @@ function flaecheOf(world: World, h: Hut, dx: number, dy: number, most: number): 
   return top;
 }
 
+/**
+ * Reihe, in der 2D etwas oben auf Hut `h` zeichnet (`RideBody.row`): beim Riesenpilz die Reihe der Vorderkante seines
+ * Huts, denn dort malt 2D den Hut als großes Ding; vorher lagen Leuchtflecken und Tau in der Reihe ihres Felds darunter,
+ * und der Hut malte sie zu (Review PZ14). Schirmpilz, Weltenpilz und Orte zeichnet 2D je Feld: keine eigene Reihe
+ */
+export function rowOn(world: World, h: Hut): number | undefined {
+  if (!h.stiel) return undefined;
+  const boxes = riesenWide(world, ...h.stiel);
+  return boxes ? wideRow(h.stiel[1], boxes) : undefined;
+}
+
 /** Leuchtflecken auf den großen Hüten um die Figur, so hell, wie sie gerade glimmen (Abend) oder leuchten (Nacht) */
 function glowBodies(world: World, s: State, at: RideAt): RideBody[] {
   const eve = at.evening ?? 0;
@@ -145,6 +168,7 @@ function glowBodies(world: World, s: State, at: RideAt): RideBody[] {
     spots.forEach(([dx, dy, most], k) => {
       const z = flaecheOf(world, h, dx, dy, most);
       if (z === null) return;
+      const row = rowOn(world, h);
       out.push({
         id: `pilze:glimm:${h.id}:${k}`,
         key: `pilze:glimm:${h.color}:${most}:${level}:${halo ? 1 : 0}`,
@@ -152,11 +176,12 @@ function glowBodies(world: World, s: State, at: RideAt): RideBody[] {
         y: h.y + dy,
         z: z + 0.01,
         dir: 's',
-        parts: [fleck(most * (0.4 + 0.6 * level), h.color, halo)],
+        parts: [fleck(most * (0.4 + 0.6 * level), h.color, halo), kern(most * (0.4 + 0.6 * level), h.color)],
         foot: 0,
         glow: true,
         fixed: true, // gehört zum Hut: macht ihn nicht durchsichtig
         shadowless: true, // Licht wirft keinen Schatten
+        ...(row !== undefined && { row }),
       });
     });
   }
@@ -180,6 +205,7 @@ function tauBodies(world: World, s: State, tau: number, at: RideAt): RideBody[] 
       const g = glintOf(world, h, k, at.now, still(at));
       if (!g) continue;
       const shine = Math.round(g.shine * 8) / 8; // in feinen Stufen: Das Modell gilt je Schlüssel
+      const row = rowOn(world, h);
       out.push({
         id: `pilze:tau:${h.id}:${k}`,
         key: `pilze:tau:${shine}`,
@@ -191,6 +217,7 @@ function tauBodies(world: World, s: State, tau: number, at: RideAt): RideBody[] 
         foot: 0,
         fixed: true,
         shadowless: true,
+        ...(row !== undefined && { row }),
       });
     }
   return out;

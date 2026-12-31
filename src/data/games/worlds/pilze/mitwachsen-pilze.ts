@@ -433,7 +433,9 @@ export const PILZE_COLORS = {
    * Die Hutrutsche (PZ8; Konzept: „eine breite, orange Rinne […] ins weiche Moospolster“): die Rinne im Orange der Hüte, im
    * Wechsel heller (`rinne`, `rinneHell`), die Ränder dunkler (`rand`), darunter ein Rücken aus Moos (`ruecken`, dunkler
    * als das Moos, damit man ihn vom Weg unterscheidet); das Moospolster unten und auf dem Startplatz hell und weich
-   * (`polster`, dazu Bällchen `bausch`); die Flocken, die beim „pluff“ aufstieben (`flocke`). Kein Gold, kein Rot
+   * (`polster`, dazu Bällchen `bausch`; die Bäusche des Moospolsters unten breit in `kissen`, kaum heller als das Polster,
+   * obenauf eine hellere Kuppe `kuppe`, je die Seite etwas heller als die Oberseite, damit kein dunkler Saum bleibt,
+   * Review PZ14); die Flocken, die beim „pluff“ aufstieben (`flocke`). Kein Gold, kein Rot
    */
   rutsche: {
     rinne: ['#e2702e', '#ec8a4c'] as const,
@@ -442,6 +444,8 @@ export const PILZE_COLORS = {
     ruecken: ['#7a62ad', '#8f74c4'] as const,
     polster: ['#9e86d2', '#b9a4e6'] as const,
     bausch: ['#b9a4e6', '#d2c3f2'] as const,
+    kissen: ['#cbb9f1', '#c4b1ed'] as const,
+    kuppe: ['#dacdf6', '#d2c3f2'] as const,
     flocke: ['#e6dcf7', '#f3efe6'] as const,
   },
   /**
@@ -462,11 +466,16 @@ export const PILZE_COLORS = {
   /**
    * Tag, Abend und Nacht (PZ12, Konzept Teil G): Leuchten der Hüte blau (`blau`, „nachts Leuchten #7fb0ff“) und lila
    * (`lila`, „Leuchten lila #e08cff“), Sporen in der Nacht blass lila (`spore`), Tau weiß (`tau`), der Dunst am Morgen
-   * ein helles Lila (`dunst`), die Tropfen des Nieselregens hell (`tropfen`, oben heller). Kein Gold, kein Rot
+   * ein helles Lila (`dunst`), die Tropfen des Nieselregens hell (`tropfen`, oben heller). Kein Gold, kein Rot. Mitten in
+   * jedem Leuchtfleck ein heller Kern in seiner Farbe (`kernBlau`, `kernLila`, Review PZ14): Blau auf der hellblauen
+   * Kuppe (#86aee8) und Lila auf der orangen (#f3a676) stachen kaum ab (Kontrast 1,04 und 1,12), am Abend sah der Hut nur
+   * blasser aus; der Kern hat auf jedem Hut mindestens 1,6
    */
   licht: {
     blau: '#7fb0ff',
     lila: '#e08cff',
+    kernBlau: '#e3eeff',
+    kernLila: '#f7e6ff',
     spore: '#e3c4ff',
     tau: '#ffffff',
     dunst: '#dccff5',

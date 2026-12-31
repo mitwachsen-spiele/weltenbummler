@@ -40,6 +40,7 @@ export type RideBody = {
   rise?: true; // mit `seat`: Die Kamera in 2D hebt sich mit dem Sitz über den Boden (der Seilzug auf die Krone, #161 Aufgabe B3)
   deck?: true; // liegt oben auf einer begehbaren Ebene (die Apfelnester auf der Krone, #161 Aufgabe B4): 2D zeichnet es wie die Figur dort (`deckOrder`), kein Durchblick
   fixed?: true; // gehört zu einem festen Ding (Köpfe der Pharaonenkatzen, Sonne auf der Tür der Pyramide, #217 Aufgabe 11c): macht Laub (`see`) nicht durchsichtig, weder in 2D noch in 3D
+  row?: number; // 2D zeichnet ihn in dieser Reihe statt in der seines Felds: oben auf einem großen Ding (`View2D.wide`), das erst in der Reihe seiner Vorderkante kommt (#298 PZ14: Leuchtflecken und Tau auf den Hüten der Riesenpilze, sonst malte der Hut darüber)
   yaw?: number; // stufenloser Kurs (`Math.atan2(dy, dx)` in Feldern, nur 3D; sonst `dir`), #65
   bank?: number; // Neigung in die Kurve (Bogenmaß, positiv nach rechts, nur 3D)
   /**
