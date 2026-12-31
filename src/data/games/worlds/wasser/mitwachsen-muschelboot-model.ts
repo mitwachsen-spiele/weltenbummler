@@ -88,8 +88,9 @@ function wheel(f: number, r: number, turn: number): Part[] {
     // die Nabe außen, Holz
     [f - 0.05, r + (r > 0 ? w : -0.03), zc - 0.05, 0.1, 0.03, 0.1, ...C.paddle],
   ];
-  // die Schaufeln: je drei Holzstücke längs eines Strahls, bis über den Rand der Scheibe hinaus
-  const a0 = (turn / WHEEL_STEPS) * ((2 * Math.PI) / PADDLES);
+  // die Schaufeln: je drei Holzstücke längs eines Strahls, bis über den Rand der Scheibe hinaus. Mit `turn` dreht das Rad
+  // wie beim Vorwärtsrollen und -paddeln (#353): oben nach vorn, unten nach hinten, der Winkel in (vorn, oben) fällt also
+  const a0 = -(turn / WHEEL_STEPS) * ((2 * Math.PI) / PADDLES);
   const s = 0.06;
   for (let i = 0; i < PADDLES; i++) {
     const a = a0 + (i * 2 * Math.PI) / PADDLES;

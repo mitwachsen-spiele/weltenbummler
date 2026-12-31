@@ -23,6 +23,7 @@ import {
   WELLENSTEIN_LIT,
   WELLE_GOLD,
 } from '../../data/games/worlds/wasser/mitwachsen-otter-model';
+import { WHEEL_STEPS } from '../../data/games/worlds/wasser/mitwachsen-muschelboot-model';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { OPENING } from './mitwachsen-guide';
 import { wasserWanted } from './mitwachsen-pack';
@@ -335,6 +336,16 @@ describe('Die Otter: Nacht und Morgen', () => {
       const boat = (t: number) => muschelbootBodies(at(t), w, AT).find((b) => b.id === MUSCHELBOOT_ID)!;
       expect(Math.hypot(boat(2).x - seat[0], boat(2).y - seat[1])).toBeGreaterThan(1); // noch unterwegs herauf
       expect(key([boat(MORNING.turn).x, boat(MORNING.turn).y])).toBe(key(seat));
+      // beim Heraufrollen drehen die Schaufeln vorwärts (#353): Stellung um Stellung weiter, am Sitz wieder 0
+      const turnOf = (t: number) => {
+        const b = muschelbootBodies(at(Math.floor(t)), w, { ...AT, frac: t - Math.floor(t) });
+        return Number(b.find((x) => x.id === MUSCHELBOOT_ID)!.key.split(':')[2]);
+      };
+      const turns = Array.from({ length: MORNING.roll * 10 + 1 }, (_, i) => turnOf(i / 10));
+      const moves = turns.slice(1).flatMap((x, i) => (x === turns[i] ? [] : [[turns[i]!, x] as const]));
+      expect(moves.filter(([a, b]) => b !== (a + 1) % WHEEL_STEPS)).toEqual([]);
+      expect(moves.length).toBeGreaterThanOrEqual(WHEEL_STEPS);
+      expect(turns.at(-1)).toBe(0);
       const clap = otterBodies(at(MORNING.clap + 1), w, AT).filter((b) => b.key.startsWith('wasser:otter:'));
       expect(clap).toHaveLength(3);
       // danach sitzen sie im Boot (im Modell des Boots)

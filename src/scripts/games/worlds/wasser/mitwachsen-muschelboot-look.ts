@@ -64,9 +64,11 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 /** Das Muschelboot fährt gerade selbst */
 const own = (state: Pick<State, 'ride'>) => (state.ride?.id === MUSCHELBOOT ? state.ride : undefined);
 
-/** Stellung der Schaufeln nach `s` Feldern Weg (0 … `WHEEL_STEPS` − 1) */
-export const turnAt = (s: number): number =>
-  ((Math.floor(Math.max(0, s) / PADDLE_STEP) % WHEEL_STEPS) + WHEEL_STEPS) % WHEEL_STEPS;
+/**
+ * Stellung der Schaufeln nach `s` Feldern Weg (0 … `WHEEL_STEPS` − 1); `s` darf negativ sein (Heraufrollen am Morgen:
+ * der Weg bis zum Sitz, negativ gezählt, so wächst er und endet bei 0 in der Stellung, in der das Boot dann steht)
+ */
+export const turnAt = (s: number): number => ((Math.floor(s / PADDLE_STEP) % WHEEL_STEPS) + WHEEL_STEPS) % WHEEL_STEPS;
 
 /**
  * Seine Pose aus dem gemeinsamen Pendel (`pendelPose`); am Halt vorher der Morgen der Öffnung (W11): Es rollt noch
@@ -77,7 +79,7 @@ function poseOf(state: State, world: World, r: RideRoute, b: Bend, h: H, at: Rid
   const rest: PoseSpec['rest'] = (stop) => {
     const roll = rollSpot(state, world, at);
     if (roll) {
-      const done = Math.hypot(roll.x - stop.seat[0], roll.y - stop.seat[1]);
+      const done = -Math.hypot(roll.x - stop.seat[0], roll.y - stop.seat[1]); // wächst bis 0 am Sitz (#353)
       const z = h(Math.round(roll.x), Math.round(roll.y));
       return { x: roll.x, y: roll.y, z, yaw: roll.yaw, dir: dirOf(roll.yaw), done };
     }

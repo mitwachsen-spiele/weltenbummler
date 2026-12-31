@@ -3,7 +3,7 @@
 // Meertürkis mit Bord in Creme (gestuft rund), vorn ein freundlicher Pelikankopf (der Pelikan wohnt schon an der Brücke):
 // weißer Hals und breiter, flacher Kopf, Augen und Bäckchen an den Seiten und oben (so liest man ihn auch von oben), langer
 // breiter Schnabel, darunter die breitere Tasche in Pfirsich; an den Seiten graue Flügel mit dunkleren Spitzen, hinten ein
-// kleines Schaufelrad (zwei Stellungen, im Bild dreht es sich, solange das Boot fährt). So sieht es anders aus als das
+// kleines Schaufelrad (acht Stellungen, im Bild dreht es sich vorwärts, solange das Boot fährt). So sieht es anders aus als das
 // Muschelboot (rosa Schale) und das Glasbodenboot (lang, mit Sonnendach). Glitzi sitzt klein und längs hinten auf dem
 // Kopf des Pelikans (`TRET_SPARE`, je Stufe), Augen, Bäckchen und Schnabel bleiben frei. Unter dem Bogen der Plankenbrücke duckt sich der
 // Pelikan, Stufe um Stufe (`TretPose`: 0 aufrecht … `TRET_DUCK_STEPS` geduckt): Geduckt bleibt alles, was höher liegt
@@ -111,31 +111,35 @@ const HULL: readonly Part[] = [
   ...both([-0.38, 0.4, 0.13, 0.09, 0.05, 0.1, ...TRET_COLORS.wingTip]),
 ];
 
-/** Mitte des Schaufelrads hinten (vorn, unten) und seine zwei Stellungen (im Bild dreht es sich beim Fahren) */
+/** Mitte des Schaufelrads hinten (vorn, unten) und seine Stellungen (im Bild dreht es sich beim Fahren) */
 const WHEEL_F = -TRET_R - 0.15;
 const WHEEL_Z = 0.17;
-/** Das Schaufelrad: Nabe und vier Schaufeln, gerade (`0`) oder schräg (`1`); eine Schaufel in Türkis */
-function wheelParts(turn: 0 | 1): Part[] {
+/** So viele Stellungen hat das Schaufelrad, je 45°: Erst nach allen ist die türkise Schaufel wieder oben */
+export const TRET_WHEEL_STEPS = 8;
+/** Die Stellungen einer Schaufel (vorn, oben), im Uhrzeigersinn von oben: oben, oben vorn, vorn, unten vorn, … */
+const WHEEL_AT: readonly (readonly [number, number])[] = [
+  [0, 0.14],
+  [0.1, 0.1],
+  [0.14, 0],
+  [0.1, -0.1],
+  [0, -0.14],
+  [-0.1, -0.1],
+  [-0.14, 0],
+  [-0.1, 0.1],
+];
+/**
+ * Das Schaufelrad: Nabe und vier Schaufeln, eine in Türkis, in Stellung `turn` (0 … `TRET_WHEEL_STEPS` − 1). Mit `turn`
+ * dreht es wie beim Vorwärtspaddeln (#353): oben nach vorn, unten nach hinten; die türkise Schaufel läuft einmal herum,
+ * statt zwischen zwei Stellungen hin und her zu kippen
+ */
+function wheelParts(turn: number): Part[] {
   const hub: Part = [WHEEL_F + 0.04, -0.05, WHEEL_Z - 0.05, 0.08, 0.1, 0.1, TRET_COLORS.hub, TRET_COLORS.hub];
-  const blade = (df: number, dz: number, i: number): Part => {
+  const blade = (i: number): Part => {
     const [side, top] = i === 0 ? TRET_COLORS.paddle : TRET_COLORS.wheel;
+    const [df, dz] = WHEEL_AT[(turn + 2 * i) % TRET_WHEEL_STEPS]!;
     return [WHEEL_F + df - 0.05, -0.14, WHEEL_Z + dz - 0.05, 0.1, 0.28, 0.1, side, top];
   };
-  const k = turn ? 0.1 : 0.14;
-  const at: readonly (readonly [number, number])[] = turn
-    ? [
-        [k, k],
-        [-k, k],
-        [-k, -k],
-        [k, -k],
-      ]
-    : [
-        [0, k],
-        [-k, 0],
-        [0, -k],
-        [k, 0],
-      ];
-  return [hub, ...at.map(([f, z], i) => blade(f, z, i))];
+  return [hub, ...[0, 1, 2, 3].map(blade)];
 }
 
 /** So viele Stufen hat das Ducken des Pelikans: 0 aufrecht … `TRET_DUCK_STEPS` geduckt unter dem Bogen der Brücke */
@@ -258,7 +262,7 @@ const GOLD_RIM: readonly Part[] = ring(TRET_R + 0.02, 0.08, WALL + 0.03, 0.03, G
 
 const TRET_DRESS: Dress = Object.fromEntries([...TRET_COLORS.hull, ...TRET_COLORS.rim].map((c) => [c, LACK]));
 const FINE_HULL = dress(HULL, TRET_DRESS);
-const FINE_WHEEL = [dress(wheelParts(0), TRET_DRESS), dress(wheelParts(1), TRET_DRESS)] as const;
+const FINE_WHEEL = Array.from({ length: TRET_WHEEL_STEPS }, (_, i) => dress(wheelParts(i), TRET_DRESS));
 const HEAD_PARTS: readonly (readonly Part[])[] = Array.from({ length: TRET_DUCK_STEPS + 1 }, (_, i) => pelicanParts(i));
 /** Stufe ganz, in 0 … `TRET_DUCK_STEPS` */
 const stepOf = (pose: TretPose | undefined) => Math.min(TRET_DUCK_STEPS, Math.max(0, Math.round(pose ?? 0)));
@@ -267,14 +271,15 @@ export const tretSpare = (pose: TretPose) => TRET_SPARE[stepOf(pose)]!;
 
 /**
  * Das Tretboot: `rider` das Kind sitzt darin, `gold` goldene Leiste bis zur ersten Fahrt, `pose` Stufe des Duckens
- * (ohne: aufrecht), `wheel` Stellung des Schaufelrads (0 oder 1). Reihenfolge: Rumpf, Kind, Pelikan, Rad, Gold
+ * (ohne: aufrecht), `wheel` Stellung des Schaufelrads (0 … `TRET_WHEEL_STEPS` − 1). Reihenfolge: Rumpf, Kind, Pelikan,
+ * Rad, Gold
  */
-export type TretLook = { rider?: boolean; gold?: boolean; pose?: TretPose; wheel?: 0 | 1 };
+export type TretLook = { rider?: boolean; gold?: boolean; pose?: TretPose; wheel?: number };
 export const tretParts = (k: TretLook): Part[] => [
   ...FINE_HULL,
   ...(k.rider ? FIGURE : []),
   ...HEAD_PARTS[stepOf(k.pose)]!,
-  ...FINE_WHEEL[k.wheel ?? 0],
+  ...FINE_WHEEL[(((k.wheel ?? 0) % TRET_WHEEL_STEPS) + TRET_WHEEL_STEPS) % TRET_WHEEL_STEPS]!,
   ...(k.gold ? GOLD_RIM : []),
 ];
 /** Nur die Figur im Boot (für Tests: Kopf unter dem Bogen) */
