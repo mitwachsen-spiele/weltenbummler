@@ -208,4 +208,24 @@ describe('mit dem Schalter: die Klappe, das Netz weit weg', () => {
     expect([awake[1]!.x, awake[1]!.y]).toEqual([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]);
     expect(awake[2]!.z).toBeGreaterThan(awake[0]!.z + 1.5);
   });
+
+  it('von oben in 2D bleibt die wache Klappe ein flacher Hut wie schlafend, mit Licht; der Körper ist je Welt gemerkt', () => {
+    tryInside('lichternetz');
+    const w = createWorld(1, [PILZE_PACK, LICHTERNETZ_PACK]);
+    const top = (parts: readonly (readonly unknown[])[]) =>
+      Math.max(...parts.map((p) => (p[2] as number) + (p[5] as number)));
+    const zu = initialState(w, { openGates: ['pilze'] }, 1, 4);
+    const wach = initialState(w, { openGates: ['pilze'], packs: { innen: { wach: ['lichternetz'] } } }, 1, 4);
+    const oben = { ...AT, plan: true };
+    const asleep = hutklappeBodies(zu, w, oben)[0]!;
+    const awake2d = hutklappeBodies(wach, w, oben)[0]!;
+    const awake3d = hutklappeBodies(wach, w, AT)[0]!;
+    expect(top(awake2d.parts)).toBeCloseTo(top(asleep.parts), 5); // nicht höher als die schlafende Klappe
+    expect(top(awake3d.parts)).toBeGreaterThan(top(asleep.parts) + 0.2); // in 3D hebt sie sich vorn
+    expect(awake2d.parts.some((p) => p[6] === HUTKLAPPE_COLORS.glow)).toBe(true);
+    expect(awake2d.key).not.toBe(awake3d.key);
+    // gemerkt: dasselbe Objekt in jedem Bild, schlafend in 2D und 3D gleich
+    expect(hutklappeBodies(wach, w, oben)[0]).toBe(awake2d);
+    expect(hutklappeBodies(zu, w, AT)[0]).toBe(asleep);
+  });
 });

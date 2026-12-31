@@ -92,18 +92,22 @@ function disc(
 /**
  * Die Hutklappe (vorn heißt hinaus zum Hauptweg): der Kranz aus Moos, der Rand der Klappe, der flache Hut in zwei Lagen
  * mit fünf hellen Tupfen; wach hebt sich der Hut vorn um `KLAPPE.lift` (hinten bleibt er auf dem Rand, wie aufgeklappt),
- * darunter leuchtet das Netz. Unter dem Rand schauen vier Fäden hervor, matt oder leuchtend
+ * darunter leuchtet das Netz. Unter dem Rand schauen vier Fäden hervor, matt oder leuchtend.
+ * Von oben in 2D (`plan`, Durchsicht X7b): Die Höhe der gehobenen Reihen stünde dort senkrecht im Bild (ein hoher
+ * brauner Zapfen statt eines flachen Huts). Dort bleibt der Hut darum flach liegen, und wach zeigt ihn das Licht: ein
+ * lila Ring rund um den Hut, die leuchtenden Fäden, Trittstein und Stern – derselbe flache Hut wie in 3D
  */
-export function klappeParts(wach: boolean): Part[] {
+export function klappeParts(wach: boolean, plan = false): Part[] {
   const { ringR, ringD, r, d, high, lift } = KLAPPE;
   const out: Part[] = [];
   // der Kranz aus lila Moos, flach auf dem Boden
   out.push(...disc(ringR, ringD, 7, 0.08, () => 0, C.moss, C.mossTop));
   // der Rand der Klappe, ein wenig höher
   out.push(...disc(r + 0.06, d + 0.05, 7, 0.06, () => 0.06, C.rim, C.rimTop));
-  // wach: das Licht darunter, dann hebt sich der Hut vorn
-  if (wach) out.push(...disc(r * 0.8, d * 0.8, 5, 0.05, () => 0.1, C.glow, C.glowCore, GLOW));
-  const up = (f: number) => (wach ? lift * Math.max(0, (f + d) / (2 * d)) : 0); // vorn am höchsten
+  // wach: das Licht darunter (von oben als Ring rund um den Hut), dann hebt sich der Hut vorn (nur in 3D)
+  if (wach && plan) out.push(...disc(r + 0.16, d + 0.13, 7, 0.02, () => 0.1, C.glow, C.glowCore, GLOW));
+  else if (wach) out.push(...disc(r * 0.8, d * 0.8, 5, 0.05, () => 0.1, C.glow, C.glowCore, GLOW));
+  const up = (f: number) => (wach && !plan ? lift * Math.max(0, (f + d) / (2 * d)) : 0); // vorn am höchsten
   const base = 0.12;
   out.push(...disc(r, d, 7, high * 0.55, (f) => base + up(f), C.cap, C.capTop));
   out.push(...disc(r * 0.66, d * 0.66, 5, high * 0.45, (f) => base + high * 0.55 + up(f), C.cap, C.capTop));
@@ -135,28 +139,51 @@ export function klappeParts(wach: boolean): Part[] {
 export const hutklappeOf = (world: Pick<World, 'insides' | 'doors'>): Hutklappe | undefined =>
   doorOf(world, 'lichternetz');
 
+/** Die Teile der Klappe, einmal gebaut: schlafend (in 2D und 3D gleich), wach in 3D, wach von oben in 2D */
+const PARTS = {
+  zu: klappeParts(false),
+  wach: klappeParts(true),
+  wachOben: klappeParts(true, true),
+} as const;
+
+/**
+ * Der Körper der Klappe je Welt und Bild-Art, gemerkt (Durchsicht X7b, wie `memo` in mitwachsen-vorfeld.ts): Der
+ * Pilzwald fragt ihn in jedem Bild ab, er ändert sich aber nur mit der Welt, wach oder schlafend und 2D oder 3D; so
+ * entsteht je Bild nichts Neues, neu gebaut werden nur Trittstein und der bewegte Wach-Stern
+ */
+const KLAPPEN = new WeakMap<World, Map<string, RideBody>>();
+
+function klappeBody(world: World, k: Hutklappe, wach: boolean, plan: boolean): RideBody {
+  const art = wach ? (plan ? 'wachOben' : 'wach') : 'zu';
+  let byArt = KLAPPEN.get(world);
+  if (!byArt) KLAPPEN.set(world, (byArt = new Map<string, RideBody>()));
+  const hit = byArt.get(art);
+  if (hit) return hit;
+  const [g0, g1] = k.gate as [Point, Point];
+  const body: RideBody = {
+    id: 'pilze:hutklappe',
+    key: `pilze:hutklappe:${art}`,
+    x: (g0[0] + g1[0]) / 2,
+    y: (g0[1] + g1[1]) / 2,
+    z: world.cell(...g0).h,
+    dir: BACK[k.inward], // die Klappe schaut hinaus zum Hauptweg
+    parts: PARTS[art],
+    foot: 0,
+    fixed: true,
+    landmark: true,
+  };
+  byArt.set(art, body);
+  return body;
+}
+
 /** Die Hutklappe je Bild: schlafend oder wach, wach dazu Trittstein und Wach-Stern */
 export function hutklappeBodies(state: State, world: World, at: RideAt): RideBody[] {
   const k = hutklappeOf(world);
   if (!k) return [];
   const wach = hutklappeWach(state.packs, state.age);
-  const face = BACK[k.inward]; // die Klappe schaut hinaus zum Hauptweg
-  const [g0, g1] = k.gate as [Point, Point];
-  const mid: [number, number] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];
-  const z = world.cell(...g0).h;
-  const klappe: RideBody = {
-    id: 'pilze:hutklappe',
-    key: `pilze:hutklappe:${wach}`,
-    x: mid[0],
-    y: mid[1],
-    z,
-    dir: face,
-    parts: klappeParts(wach),
-    foot: 0,
-    fixed: true,
-    landmark: true,
-  };
+  const klappe = klappeBody(world, k, wach, at.plan === true);
   if (!wach) return [klappe];
   const [p0] = k.porch as [Point];
-  return [klappe, ...wachBodies('pilze:hutklappe', mid, face, z, world.cell(...p0).h, HUTKLAPPE_WACH, at)];
+  const mid: [number, number] = [klappe.x, klappe.y];
+  return [klappe, ...wachBodies('pilze:hutklappe', mid, klappe.dir, klappe.z, world.cell(...p0).h, HUTKLAPPE_WACH, at)];
 }
