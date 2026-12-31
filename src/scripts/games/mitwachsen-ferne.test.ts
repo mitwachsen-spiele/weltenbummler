@@ -4,7 +4,7 @@
 // Welt des Kindes unverändert (Abdrücke der Schalter, z. B. mitwachsen-sand-live.test.ts). Plan: docs/games/geheimorte.md
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, type Region, type RegionId } from '../../data/games/mitwachsen';
-import { FAR_SIZE, FAR_SLOTS, GEHEIMORT_IDS, inFerne } from '../../data/games/mitwachsen-geheimorte';
+import { FAR_IDS, FAR_SIZE, FAR_SLOTS, inFerne } from '../../data/games/mitwachsen-geheimorte';
 import { tryInside, withoutInside } from '../../data/games/mitwachsen-live';
 import type { Behind } from './mitwachsen-behind';
 import { buildWithin, farSlot, slotOf } from './mitwachsen-ferne';
@@ -31,8 +31,8 @@ const DOOR: InsideDoor = {
 };
 
 describe('freie Stelle eines Geheimorts (`farSlot`)', () => {
-  it('eigene Lagen ab (0, 0) in der Größe des Platzes; die Ecken fallen auf die Ecken des Platzes, Norden oben', () => {
-    for (const id of GEHEIMORT_IDS) {
+  it('eigene Lagen ab (0, 0) in der Größe des Platzes; die Ecken fallen auf die Ecken des Platzes, Norden oben (seit #255 X7a auch beim Lichternetz)', () => {
+    for (const id of FAR_IDS) {
       const s = farSlot(id, DOOR);
       const a = FAR_SLOTS[id].area;
       expect(s.area).toEqual({ x0: 0, y0: 0, x1: FAR_SIZE.w - 1, y1: FAR_SIZE.h - 1 });
