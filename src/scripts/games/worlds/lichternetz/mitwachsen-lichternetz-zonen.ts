@@ -103,8 +103,9 @@ export const FADENGAENGE: InsideFloor = {
  * Zone 2, der Knollenkeller (Hub-Seite: „runde Kammern, in denen die Knollos dösen (4), der zweite Knoten zwischen
  * ihnen (5)“, dazu das Knollenlager C): 40 × 31. Unten kommt das Loch `U` an, davor ein Vorraum auf Höhe 1 mit dem
  * Knollenlager `C` hinter einem kurzen Gang rechts, nach Norden eine Stufe hinab in den Keller auf Höhe 0: in der Mitte
- * der Raum (4), links und rechts breit offen je eine runde Kammer mit drei Mulden `o` in der Wand, in denen die Knollos
- * dösen. Zwischen den Kammern nach Norden die dritte, kleinere Kammer mit dem zweiten Knoten `k` (5), oben das Loch `V`
+ * der Raum (4), links und rechts breit offen je eine runde Kammer mit drei Mulden `o` in der Nordwand, in denen die
+ * Knollos dösen (seit #255 X7c nur im Norden: in 2D verdeckt eine Wand, was bis zu zwei Reihen nördlich von ihr liegt;
+ * vorher auch in den Seiten- und Südwänden). Zwischen den Kammern nach Norden die dritte, kleinere Kammer mit dem zweiten Knoten `k` (5), oben das Loch `V`
  * in den Lamellensaal
  */
 export const KNOLLENKELLER: InsideFloor = {
@@ -122,21 +123,21 @@ export const KNOLLENKELLER: InsideFloor = {
     '#############.........kk...#############',
     '#############......5..kk...#############',
     '#############..............#############',
-    '######o######..............######o######',
+    '######o#o#o##..............##o#o#o######',
     '######.....###............###.....######',
     '#####........##..........##........#####',
     '####..........###......###..........####',
     '###..................................###',
     '##....................................##',
     '##....................................##',
-    '#o....................................o#',
+    '##....................................##',
     '##.................4..................##',
     '##....................................##',
     '###..................................###',
     '###...........#..........#...........###',
     '####.........##..........##.........####',
     '######.....####..........####.....######',
-    '######o########..............####o######',
+    '###############..............###########',
     '###############.............C###########',
     '###############..........###############',
     '###############..........###############',

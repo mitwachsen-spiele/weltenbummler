@@ -2,7 +2,7 @@
 
 Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“ (aus #298 dorthin umgezogen), der achte und letzte Ort der Kette. Konzept mit Skizzen: Hub-Seite „Pilzwelt öffnen“ (`pilzwelt.html` im Artefakt „larmic.de und Mitwachsen“), Teil H „Das Lichternetz“ (Skizzen 8 und 9). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Die Welt darüber: [pilzwelt.md](pilzwelt.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und die gebauten Orte, zuletzt der Biberbau ([biberbau.md](biberbau.md), X6).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgen c bis f wie bei allen Orten.
+**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung), Schritt c gebaut (Knollenkeller mit den Knollos und Lamellensaal, offene Löcher `U` und `V`, Glimmer je Zone). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgen d bis f wie bei allen Orten.
 
 ## Aus der Hub-Seite
 
@@ -18,6 +18,42 @@ Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder k
 - Andenken draußen: Ist das Herz wach, liegt ein Ring aus leuchtenden Fäden im Moos um den Fuß des Weltenpilzes; er glimmt jede Nacht. Kein Gold.
 - Platz: `FERNE` wächst nach Osten um eine Spalte (x 1390 bis 1509), dann ist auch ein achter Platz frei. Nach Westen rückt nichts, kein Tal wird kürzer.
 - Größe: XL, vier Zonen, zusammen etwa 1 800 bis 2 400 begehbare Felder, neun Räume am Hauptweg, vier Nebenräume; etwa 55 bis 90 KB im eigenen Paket.
+
+## Schritt c: Zonen 2 und 3 (#255 X7c)
+
+Gebaut am 01.01.2027. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: Zonen 2 und 3 (#255 X7c)“.
+
+- **Löcher:** `U` (Fadengänge ↔ Knollenkeller) und `V` (Knollenkeller ↔ Lamellensaal) sind offen, in beiden Zonen ein dunkles rundes Loch mit Fäden am Rand. `W` hinab zum Herz bleibt zu bis Schritt d.
+- **Knollenkeller** (Zone 2): Wände Rosa-Grau, zwei runde Kammern mit je drei Mulden in der Nordwand, darin dösen die Knollos (4); der zweite Knoten schläft in der Kammer zwischen ihnen (5). Nebenraum Knollenlager (C): ein Haufen Knollen.
+- **Lamellensaal** (Zone 3): Wände Creme, die Lamellen als hohe, dünne, helle Wände, zwischen ihnen Streifen aus Licht am Boden (6), der dritte Knoten im Hutraum (7). Keine Decke, nur am Rand über den Wänden die Kante des Huts. Nebenraum Lichtfenster (D): ein runder Rahmen aus Wurzeln mit dem Tauteich von unten.
+- **Glimmer:** je Zone einer, der vorausgeht (Knollenkeller 4 → 5, Lamellensaal 6 → 7).
+- **Knollos:** sechs runde, braune Knollen-Wesen mit Keim. Sie dösen in ihren Mulden und atmen; geht Jonas vorbei (4 Schritte), rollt sich der Knollo einmal je Besuch um (stumm). Läuft Jonas in die Mulde, kichert er „hihi“, wackelt und blinzelt.
+- **Neutral:** Fläche an der Wand, Wände neben einem Feld und zusammenhängende Stücke (`mitwachsen-inside-stuecke.ts`), aus dem Biberbau gezogen.
+
+### Wo der Plan offen war, nächstliegend gewählt (Schritt c)
+
+- **Mulden nur in der Nordwand:** Der Plan aus Schritt a hatte Mulden auch in den Seiten- und Südwänden der Kammern. In 2D verdeckt eine Wand, was bis zu zwei Reihen nördlich von ihr liegt (Regel für Wesen drinnen); ein Knollo in einer Süd- oder Seitenwand wäre von oben nicht zu sehen. Die sechs Mulden liegen jetzt nebeneinander in der Nordwand beider Kammern, drei je Kammer.
+- **Kichern nur als Antwort:** „rollen sich um, wenn Jonas vorbeigeht, und kichern“: das Umrollen kommt beim Vorbeigehen (stumm), das Kichern erst, wenn Jonas zu einem Knollo läuft. Sonst klänge es beim bloßen Durchgehen sechsmal (Regel: nichts spricht hörbar von selbst, wenige sanfte Töne).
+- **Stufe im Saal bleibt:** Der Plan hebt die Lamellen eine Stufe über den breiten Saal. Die Kante der Stufe hat den Ton des Saals (nicht dunkel wie die Erde der Fadengänge); in 3D liegt sie trotzdem im Schatten.
+- **Hutrand nur außen:** „Der Hut ist nur am Rand angedeutet“: eine Kante nur auf den Randwänden nördlich des Fußes der Lamellen, nie auf den Lamellen selbst, damit die Streifen aus Licht frei bleiben.
+- **Höhe je Zone:** Fadengänge 0, Knollenkeller 0,2, Lamellensaal 0,3 Felder höhere Wände (`LICHTERNETZ_LIFT`): hohe Lamellen, aber die Kamera über der Schulter sieht noch über die Wände.
+
+### Messung Schritt c
+
+Kein Gate, wie in Schritt b: Chromium mit Software-WebGL, Seed 1, `taskset -c 0,1`, im caige-Container am 01.01.2027 (ein zweiter Agent baute nebenher, die Zahlen rauschen).
+
+`ORT=lichternetz SPOTS=keller,kammer,saal,lamellen node scripts/measure-inside.ts` (3D über der Schulter, feine Wände):
+
+| Stelle | fps Stand | fps Gehen | Aufrufe je Bild |
+| --- | --- | --- | --- |
+| Keller vor den Kammern (Zone 2) | 19,3 | 8,1 | 37 (höchstens 88) |
+| linke Kammer mit drei Knollos | 10,5 | 8,8 | 80 (116) |
+| Lamellensaal (Zone 3) | 7,9 | 7,0 | 63 (63) |
+| zwischen den Lamellen | 6,7 | 7,6 | 43 (43) |
+
+Gleichauf mit Zone 1 (7,8 bis 16,0 fps) und dem Biberbau. Der Pilzwald ändert sich nicht: Mit dem Schalter aus ist das Lichternetz drinnen nicht gebaut.
+
+Bundle: „Welt-Paket Lichternetz“ 79,5 KB, über der Grenze von 78,5 KB; nach der Regel neu gemessen + 10 %: 87,5 KB (Plan: das ganze Lichternetz 55 bis 90 KB, Herz und Schleierdame kommen noch).
 
 ## Schritt b: Tür und Zone 1 (#255 X7b)
 
@@ -41,8 +77,9 @@ Gebaut am 31.12.2026. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: 
 | Ton | Wann | Klang |
 | --- | --- | --- |
 | Glimmer „pling“ | Jonas läuft zu ihm (Antwort) | G5 kurz, gleich darauf leiser C6, Sinus, zusammen unter 0,3 s |
+| Knollo „hihi“ (seit Schritt c) | Jonas läuft in seine Mulde (Antwort) | E5 zweimal kurz, das zweite leiser, Sinus, zusammen unter 0,2 s |
 
-Das Hüpfen zum nächsten Halt ist stumm. Nichts im Takt. Die Klappe selbst ist stumm; was beim Hineingehen klingt, spielt der Kern wie an jeder Tür.
+Das Hüpfen zum nächsten Halt und das Umrollen der Knollos sind stumm. Nichts im Takt. Die Klappe selbst ist stumm; was beim Hineingehen klingt, spielt der Kern wie an jeder Tür.
 
 ### Messung Schritt b
 

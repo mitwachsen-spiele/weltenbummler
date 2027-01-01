@@ -3,24 +3,32 @@
 // (`FAR_SLOTS.lichternetz`), mit dem neutralen Baukasten (`buildInside` aus mitwachsen-inside.ts) wie die Zonen des
 // Biberbaus. Das Bett steht drinnen (`bed: 'drinnen'`): das Moosnest in der Nische gleich rechts hinter der Hutklappe;
 // Mond-Knopf, Schlaf und Neustart führen dorthin (wie die Bettkammer der Pyramide). Gebaut wird nur, was schon fertig
-// ist (`LICHTERNETZ_BUILT`): seit Schritt b die Fadengänge. Das Loch `U` hinab in den Knollenkeller ist zu, bis
-// Schritt c die Zone baut (`stairsClosed`): ein Netz aus Fäden liegt darüber, gegen das man sanft stößt.
+// ist (`LICHTERNETZ_BUILT`): seit Schritt b die Fadengänge, seit Schritt c (#255 X7c) dazu der Knollenkeller und der
+// Lamellensaal. Die Löcher `U` hinab in den Knollenkeller und `V` hinauf in den Lamellensaal sind offen (kurzes
+// Abblenden); das Loch `W` ins Herz ist zu, bis Schritt d die Zone baut (`stairsClosed`): ein Netz aus Fäden liegt
+// darüber, gegen das man sanft stößt.
 // Felder: Boden aus Erde (Gelände `ochre`, auf der Karte erdbraun; das Bild drinnen malt das Paket), Höhen aus dem Plan;
 // Wände 2 über dem Boden neben ihnen, aus warmer Erde mit Wurzeln. Das Ende der Fadenröhre `f` (durch das später der
 // Geheimweg zurückkommt) ist Wand; die Ansicht drinnen malt es auf die Seite zum Gang. Ein schlafender Knoten `k` ist
-// Boden: Jonas läuft hinein (geweckt wird er mit Schritt d). Was man sieht, zeichnet die Ansicht drinnen
-// (mitwachsen-lichternetz-look.ts).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
+// Boden: Jonas läuft hinein (geweckt wird er mit Schritt d). Seit Schritt c: Eine Mulde `o`, in der ein Knollo döst,
+// ist eine kleine Nische in der Wand, fest in der Gegend auf der Höhe des Bodens davor (so sieht man den Knollo darin,
+// und Jonas läuft in ihn hinein statt gegen Erde); eine Lamelle `l` ist Wand, 1 breit, frei im Saal. Was man sieht,
+// zeichnet die Ansicht drinnen (mitwachsen-lichternetz-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“)
 
 import type { Cell } from '../../mitwachsen-cell';
 import { BED, buildInside, type InsideFloor } from '../../mitwachsen-inside';
 import { stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
-import { LICHTERNETZ_DOOR, LICHTERNETZ_STAIRS, WALK, ZONE_GAP } from './mitwachsen-lichternetz';
-import { FADENGAENGE } from './mitwachsen-lichternetz-zonen';
+import { LICHTERNETZ_DOOR, LICHTERNETZ_STAIRS, MULDE, WALK, ZONE_GAP } from './mitwachsen-lichternetz';
+import { FADENGAENGE, KNOLLENKELLER, LAMELLENSAAL } from './mitwachsen-lichternetz-zonen';
 
-/** Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b die Fadengänge */
-export const LICHTERNETZ_BUILT: readonly InsideFloor[] = [FADENGAENGE];
+/**
+ * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b die Fadengänge, seit Schritt c der
+ * Knollenkeller und der Lamellensaal
+ */
+export const LICHTERNETZ_BUILT: readonly InsideFloor[] = [FADENGAENGE, KNOLLENKELLER, LAMELLENSAAL];
 
 /**
  * Boden der Zonen: Erde, begehbar, Gegend `lichternetz`. Als Boden `ochre` (warmes Erdbraun auf der Karte, wie im
@@ -33,12 +41,13 @@ export const ERDE: Cell = { h: 3, ground: 'path', deco: null, region: 'border', 
 /**
  * Ein Feld des Lichternetzes aus seinem Zeichen im Plan und seiner Höhe (`level`, Boden 0): Der Boden liegt so viel
  * höher, eine Wand steht 2 über dem höchsten Boden neben ihr. Das Moosnest `B` ist fest (gezeichnet als Nest der
- * Nische); jedes Loch, das noch zu ist (`closed`), liegt fest in der Gegend auf der Höhe des Bodens
+ * Nische); jedes Loch, das noch zu ist (`closed`), und jede Mulde eines Knollos liegen fest in der Gegend auf der Höhe
+ * des Bodens
  */
 export function cellOf(ch: string, level = 0, closed: ReadonlySet<string> = new Set()): Cell {
   const h = 1 + level;
   if (ch === BED) return { ...FLOOR, h, deco: 'bed', solid: true };
-  if (closed.has(ch)) return { ...FLOOR, h, solid: true };
+  if (closed.has(ch) || ch === MULDE) return { ...FLOOR, h, solid: true };
   if (WALK.has(ch)) return level ? { ...FLOOR, h } : FLOOR;
   return level ? { ...ERDE, h: 3 + level } : ERDE;
 }

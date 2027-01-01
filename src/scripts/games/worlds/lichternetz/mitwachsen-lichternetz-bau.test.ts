@@ -9,12 +9,12 @@ import { FAR_SLOTS } from '../../../../data/games/mitwachsen-geheimorte';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { insideGrid } from '../../mitwachsen-inside-look';
-import { planArea, stairsBuilt, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { planArea, stairsBuilt, stairsClosed, zoneOf } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { LICHTERNETZ_PACK, PILZE_PACK } from '../../test-worlds';
 import { BED } from '../../mitwachsen-inside';
-import { LICHTERNETZ_STAIRS, VORHANG, WALK } from './mitwachsen-lichternetz';
+import { LICHTERNETZ_PLACE, LICHTERNETZ_STAIRS, VORHANG, WALK } from './mitwachsen-lichternetz';
 import { FADENGAENGE } from './mitwachsen-lichternetz-zonen';
 import { ERDE, LICHTERNETZ_BUILT, cellOf } from './mitwachsen-lichternetz-bau';
 import {
@@ -106,22 +106,26 @@ describe('Bau: die Fadengänge an der Stelle weit weg (#255 X7b)', () => {
     }
     expect(w.cell(...w.homes.lichternetz.bed).deco).toBe('bed');
     expect(w.homes.lichternetz.realm).toBe('lichternetz');
-    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben); das Loch U ist noch zu (keine Treppe)
+    // der Weg durch die Tür: hinein nach Norden (im Plan nach oben); seit Schritt c (#255 X7c) die Löcher U und V offen
+    // (je 2 Felder in beiden Zonen), W zu (vorher keine Treppe, mitwachsen-lichternetz-zonen-c.test.ts)
     expect(way.inward).toBe('n');
-    expect(way.stairs.size).toBe(0);
+    expect(way.stairs.size).toBe(8);
   });
 
-  it('gebaut sind seit Schritt b nur die Fadengänge; das Loch U hinab ist zu und fest', () => {
-    expect(LICHTERNETZ_BUILT.map((f) => f.id)).toEqual(['fadengaenge']);
-    expect(stairsBuilt(LICHTERNETZ_STAIRS, LICHTERNETZ_BUILT)).toEqual([]);
-    expect([...stairsClosed(LICHTERNETZ_STAIRS, LICHTERNETZ_BUILT)]).toContain('U');
+  it('die Fadengänge sind gebaut, seit Schritt c mit Knollenkeller und Lamellensaal; das letzte Loch ist zu und fest', () => {
+    // #255 X7c: drei Zonen, U und V offen, W zu (vorher nur die Fadengänge, U zu)
+    expect(LICHTERNETZ_BUILT.map((f) => f.id)).toEqual(['fadengaenge', 'knollenkeller', 'lamellensaal']);
+    expect(stairsBuilt(LICHTERNETZ_STAIRS, LICHTERNETZ_BUILT).map((st) => st.ch)).toEqual(['U', 'V']);
+    expect([...stairsClosed(LICHTERNETZ_STAIRS, LICHTERNETZ_BUILT)]).toEqual(['W']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('lichternetz')!);
-    const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    // begehbar wie im Plan, ohne das Moosnest und das Loch
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'U';
+    const inZone1 = ([x, y]: readonly [number, number]) =>
+      zoneOf(w, 'lichternetz', LICHTERNETZ_PLACE, [x, y]) === 'fadengaenge';
+    const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid && inZone1([x, y]));
+    // begehbar wie im Plan, ohne das Moosnest: die Fadengänge (das Loch U ist jetzt eine Treppe, also begehbar)
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED;
     expect(open).toHaveLength(planArea(FADENGAENGE, walk));
-    const holes = lichternetzCells(w, 'U');
+    const holes = lichternetzCells(w, 'W');
     expect(holes).toHaveLength(2);
     for (const p of holes) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'lichternetz' });
   });
@@ -205,7 +209,8 @@ describe('Regeln: Tür, Raus, Mond-Knopf (#255 X7b, alles neutral)', () => {
 describe('Wesen: Glimmer geht voraus (#255 X7b)', () => {
   it('ein Glimmer in den Fadengängen; seine Bahn sind die drei Halte am Hauptweg, auf Boden, gerade hintereinander', () => {
     const w = world();
-    expect(LICHTERNETZ_WESEN_PLAN.map((p) => p.id)).toEqual(['glimmer-fadengaenge']);
+    // seit Schritt c (#255 X7c) dazu je ein Glimmer in Knollenkeller und Lamellensaal und die Knollos (vorher nur dieser)
+    expect(LICHTERNETZ_WESEN_PLAN[0]!.id).toBe('glimmer-fadengaenge');
     expect(glimmerHalte('fadengaenge')).toEqual([
       [11, 25],
       [11, 16],
@@ -286,8 +291,9 @@ describe('Wesen: Glimmer geht voraus (#255 X7b)', () => {
     expect(GLIMMER_HUEPFEN).toBeGreaterThanOrEqual(20); // ruhig, nie hastig
     const w = world();
     expect(lichternetzWesenBodies(at(w, w.homes.pilze.bed), w, AT)).toEqual([]);
+    // seit Schritt c (#255 X7c) neun Wesen im Bild (vorher 1), Glimmer der Fadengänge zuerst
     const bodies = lichternetzWesenBodies(at(w, w.homes.lichternetz.bed), w, AT);
-    expect(bodies).toHaveLength(1);
+    expect(bodies).toHaveLength(9);
     expect(bodies[0]).toMatchObject({ landmark: true, beacon: true });
     // bei stillem Bild ist er schon am Halt
     const lane = lichternetzWesenOf(w)[0]!.lane!;
