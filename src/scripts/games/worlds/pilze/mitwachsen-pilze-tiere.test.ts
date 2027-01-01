@@ -483,8 +483,8 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
     // mitwachsen-schirmchen.test.ts) und der Fuß der Rampe des Weltenpilzes bis zum Rückblick (PZ13,
     // mitwachsen-pilze-fest.test.ts)
     expect(pack.sights![0]!.id).toBe('pilze:schnirkel-tor');
-    expect(pack.sights!.slice(1, -5)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
-    expect(pack.sights!.slice(-5).map((x) => x.id)).toEqual([
+    expect(pack.sights!.slice(1, -6)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
+    expect(pack.sights!.slice(-6).map((x) => x.id)).toEqual([
       'halt:hutrutsche',
       'halt:schnirkel',
       'halt:karussell',

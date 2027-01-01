@@ -649,6 +649,7 @@ export const PILZE_COLORS = {
     blatt: ['#4f8a4a', '#64a35c'] as const,
     moos: ['#7a62ad', '#8f74c4'] as const,
   },
+  /**
    * Der Schirmchenflug (#352 F6): der große Pustepilz rund und cremeweiß wie die kleinen (`orte.puste`, `orte.warze`),
    * obenauf die Schirmchen wie bei einer Pusteblume; ein Schirmchen aus feinen weißen Fasern (`schirm`, fein mit dem
    * Muster `haar`), in der Mitte ein hellerer Knopf (`knopf`), ein dünner heller Stiel (`stiel`) und unten das Samenkorn

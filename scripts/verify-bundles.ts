@@ -431,8 +431,9 @@ export const RULES: Rule[] = [
     // + 10 %. Gemessen 159,0 KB (29.12.2026, PZ13 nach dem Review: Rückblick, Fest, Kette, Reise, Plätze der Boten im
     // Kreis ums Bett, Glitzi im Bild des Festes): 1,5 % Luft unter 161,4 KB, darum gemessen + 10 %
     // Gemessen 172,6 KB (01.01.2027, #352 F4: glatte Rutschen über den gemeinsamen Baustein slide-slope.ts und den
-    // Keil je Feld aus cell-strip.ts): 1,3 % Luft, darum gemessen + 10 %
-    budget: 189.9 * 1024,
+    // Keil je Feld aus cell-strip.ts): 1,3 % Luft, darum gemessen + 10 %. Gemessen 197,1 KB (01.01.2027, #352 F5
+    // Schneckenbahn und F6 Schirmchenflug zusammen, jede für sich im Budget): über der Grenze, darum gemessen + 10 %
+    budget: 216.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

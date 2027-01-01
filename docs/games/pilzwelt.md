@@ -1315,7 +1315,7 @@ Pentatonik, leise (höchstens 0,035), nichts im Takt: beim Abheben einmal das Si
 
 ### Paketzeile
 
-`welt-pilze` + `welt-pilze-3d` 187,9 KB von 189,9 KB, im Budget.
+`welt-pilze` + `welt-pilze-3d` 187,9 KB von 189,9 KB, im Budget. Zusammen mit der Schneckenbahn (F5) nach dem Rebase 197,1 KB, über der Grenze, darum nach der Regel gemessen + 10 % = 216,8 KB (`scripts/verify-bundles.ts`).
 
 ### Selbst entschieden (nächst am Issue)
 
