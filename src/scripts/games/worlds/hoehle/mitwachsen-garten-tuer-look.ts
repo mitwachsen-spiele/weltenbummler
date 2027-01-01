@@ -29,6 +29,8 @@ import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { flatRows, roundFlach } from '../../mitwachsen-inside-flach';
 import { keepsakes } from '../../mitwachsen-stage-door';
 import { doorOf } from '../../mitwachsen-inside-tuer';
+import { asTor, placeTor, torKeep, torLage, torMap, torShown, type TorLage } from '../../mitwachsen-inside-tor';
+import type { Point } from '../../../../data/games/mitwachsen';
 import { GARTEN_TUER, RANKE, tuerOn, tuerWach } from './mitwachsen-garten-tuer';
 
 /** Farben der Tür: Wurzelholz (schlafend dunkler), Moos, Ranke, Knospe und Blüte; kein Gold */
@@ -47,6 +49,16 @@ export const TUER_COLORS = {
   // Toks Seil (#255 X1e): heller Hanf, damit es im lila Licht der Grotte hell bleibt, etwas dunkler gewickelt; kein Gold
   rope: '#f2e8cc',
   ropeDark: '#dccca4',
+  // das Wurzeltor (#355): Erde der schwebenden Insel, Moos obenauf, Büsche, Kristall; Knospen schlafend blass, wach mint.
+  // Moos und Büsche kräftig hell (Leuchtmoos wie in der Grotte), im lila Licht der Grotte wurden sie sonst grau (#355 Review)
+  earth: ['#6a4c34', '#7a583c'],
+  earthTop: ['#7a583c', '#8a6646'],
+  islandMoss: ['#5cc23e', '#6ad84a'],
+  islandMossTop: ['#8cf05c', '#a4ff74'],
+  bush: ['#4fb83a', '#5ccc44'],
+  bushTop: ['#9cff6c', '#b4ff88'],
+  crystal: ['#c4a8f0', '#dcc4ff'],
+  knospe: ['#7f9a78', '#b8f4d0'],
 } as const;
 const C = TUER_COLORS;
 const BARK: Fine = { skin: 'rinde' };
@@ -261,8 +273,181 @@ export function rankeParts(wach: boolean): Part[] {
   return out;
 }
 
+/**
+ * Das Wurzeltor (#355, Vater 31.12.2026: alle Eingänge groß wie die Pyramide): über der Wurzeltreppe schwebt ein Stück
+ * vom Garten oben, eine Insel aus Erde mit leuchtend grünem Moos, drei hellen Büschen und einem Kristall (`insel`:
+ * Unterkante, Dicke, halbe Breite, Tiefe nach hinten). Zwei dicke Wurzeln (`wurzel`) stehen rechts und links auf der
+ * Treppe, werden nach oben breiter und tragen die Insel; zwischen ihnen ein Bogen (`bogen`): das Tor. Die Insel liegt so
+ * tief, dass man in 2D vom Vorfeld ihre untere Hälfte sieht (#355 Review). Unten steht es nur auf den Feldern der Treppe
+ * (`placeTor`), darüber lädt es aus: Die Insel schwebt über der Mooswiese. Im Rahmen der Tür (vorn nach Süden, zum Vorfeld)
+ */
+export const WURZELTOR = {
+  insel: { z: 4.8, dick: 2.0, halb: 4.0, tief: 3.9 },
+  wurzel: { innen: 0.5, dick: 0.5, breit: 1.1 },
+  bogen: { z: 3.3, h: 0.55 },
+  spitze: 10.2,
+} as const;
+
+/** Die Büsche auf der Insel: vorn ab der Hinterkante, quer, Seite, Höhe */
+const BUESCHE: readonly (readonly [f: number, r: number, s: number, h: number])[] = [
+  [0.5, -3.1, 1.4, 1.2],
+  [1.7, 1.6, 1.4, 1.1],
+  [2.4, -1.9, 1.05, 0.9],
+];
+
+/** Was im Bild des Wurzeltors nur Bild ist: kein Schatten (die Insel würfe sonst die halbe Wiese ins Dunkel) */
+const TOR_PLAIN: Fine = { noShadow: true };
+const TOR_BARK: Fine = { skin: 'rinde', noShadow: true };
+const GLOW_PLAIN: Fine = { halo: true, noShadow: true };
+
+/** Ein Quader des Wurzeltors, ohne Schatten (`TOR_PLAIN`), wenn nicht anders gesagt */
+const p = (f: number, r: number, z: number, d: number, w: number, h: number, c: string, t?: string, fine = TOR_PLAIN) =>
+  q(f, r, z, d, w, h, c, t, fine);
+
+/** Die schwebende Insel des Wurzeltors: Erde, Moos obenauf und über die Kanten, drei Büsche */
+function inselParts(i: 0 | 1): Part[] {
+  const { insel } = WURZELTOR;
+  const back = 0.3 - insel.tief; // Hinterkante der Insel
+  const top = insel.z + insel.dick; // Oberkante des Mooses
+  return [
+    // die schwebende Insel: unten schmaler und dunkel (rund), darüber die volle Lage Erde, obenauf leuchtendes Moos
+    p(
+      back + 0.5,
+      -insel.halb + 0.7,
+      insel.z - 0.6,
+      insel.tief - 1,
+      2 * insel.halb - 1.4,
+      0.6,
+      C.earth[i],
+      C.earth[i],
+      TOR_BARK,
+    ),
+    p(back, -insel.halb, insel.z, insel.tief, 2 * insel.halb, insel.dick - 0.35, C.earth[i], C.earthTop[i], TOR_BARK),
+    p(
+      back - 0.05,
+      -insel.halb - 0.05,
+      top - 0.35,
+      insel.tief + 0.1,
+      2 * insel.halb + 0.1,
+      0.35,
+      C.islandMoss[i],
+      C.islandMossTop[i],
+    ),
+    // Moos hängt vorn und an den Seiten über die Kante der Insel: ein breites grünes Band (die Seiten liegen im Licht der
+    // Grotte, die Oberseite kaum; so liest man die Insel als Garten, auch von weit)
+    p(
+      0.22,
+      -insel.halb + 0.2,
+      insel.z + 0.1,
+      0.12,
+      2 * insel.halb - 0.4,
+      insel.dick - 0.4,
+      C.islandMoss[i],
+      C.islandMoss[i],
+    ),
+    p(
+      back + 0.3,
+      -insel.halb - 0.12,
+      insel.z + 0.5,
+      insel.tief - 0.6,
+      0.12,
+      insel.dick - 0.8,
+      C.islandMoss[i],
+      C.islandMoss[i],
+    ),
+    p(
+      back + 0.3,
+      insel.halb,
+      insel.z + 0.5,
+      insel.tief - 0.6,
+      0.12,
+      insel.dick - 0.8,
+      C.islandMoss[i],
+      C.islandMoss[i],
+    ),
+    // drei helle Büsche obenauf: so sieht man von weit den Garten (`BUESCHE`; ihr Licht: `inselLichter`)
+    ...BUESCHE.map(([f, r, s, h]) => p(back + f, r, top, s, s, h, C.bush[i], C.bushTop[i])),
+  ];
+}
+
+/** Das Wurzeltor im Rahmen der Tür (f nach vorn zum Vorfeld, r nach rechts vom Blick des Tors, z über dem Boden) */
+export function wurzeltorParts(wach: boolean): Part[] {
+  const i = wach ? 1 : 0;
+  const { insel, wurzel, bogen, spitze } = WURZELTOR;
+  const back = 0.3 - insel.tief; // Hinterkante der Insel
+  const top = insel.z + insel.dick; // Oberkante des Mooses
+  const out: Part[] = [
+    ...inselParts(i),
+    // der Kristall leuchtet weich wie die Kristalle der Grotte (Licht der Welt, nicht von innen: kein Zeichen, dass es hineingeht)
+    p(back + 1.2, -0.5, top, 0.8, 0.8, spitze - top, C.crystal[i], C.crystal[1], GLOW_PLAIN),
+  ];
+  // zwei dicke Wurzeln auf der Treppe, ab Kopfhöhe nach außen breiter, oben unter der Insel am breitesten
+  for (const side of [-1, 1]) {
+    const r0 = side < 0 ? -wurzel.innen - wurzel.dick : wurzel.innen;
+    const wide = side < 0 ? r0 - (wurzel.breit - wurzel.dick) : r0;
+    out.push(p(-0.55, r0, 0, 0.6, wurzel.dick, 2.6, C.rootDark, C.root[i], TOR_BARK));
+    out.push(
+      p(-0.6, (r0 + wide) / 2, 2.6, 0.7, (wurzel.dick + wurzel.breit) / 2, 1.3, C.rootDark, C.root[i], TOR_BARK),
+    );
+    out.push(p(-0.7, wide, 3.9, 0.85, wurzel.breit, insel.z - 3.9, C.rootDark, C.root[i], TOR_BARK));
+  }
+  // der Bogen zwischen ihnen über der Treppe, in der Mitte höher, mit Knospen (wach leuchtend)
+  out.push(p(-0.5, -wurzel.innen, bogen.z, 0.5, 2 * wurzel.innen, bogen.h, C.root[i], C.rootTop[i], TOR_BARK));
+  out.push(p(-0.5, -0.3, bogen.z + bogen.h, 0.5, 0.6, insel.z - bogen.z - bogen.h, C.root[i], C.rootTop[i], TOR_BARK));
+  for (const r of [-0.35, 0.2])
+    out.push(p(-0.05, r, bogen.z - 0.1, 0.2, 0.2, 0.2, C.knospe[i], C.knospe[i], wach ? GLOW_PLAIN : TOR_PLAIN));
+  // zwei Wurzeln hängen außen aus der Insel herab (unten nie tiefer als Kopfhöhe), mit Knospen an den Spitzen
+  for (const [f, r, low] of [
+    [-0.1, -2.7, 3.4],
+    [-0.1, 2.8, 3.8],
+  ] as const) {
+    out.push(p(f - 0.12, r - 0.12, low, 0.24, 0.24, insel.z - low, C.root[i], C.rootTop[i], TOR_BARK));
+    out.push(p(f - 0.15, r - 0.15, low - 0.2, 0.3, 0.3, 0.22, C.knospe[i], C.knospe[i], wach ? GLOW_PLAIN : TOR_PLAIN));
+  }
+  return out;
+}
+
+/**
+ * Das Licht der Insel (#355 Review: „eine graue Tafel auf Stelzen“): Die Grotte liegt abseits der Figur unter ihrem
+ * Nachtlila (Dunkelmaske, worlds/hoehle/mitwachsen-mask.ts). Auf jedem Busch sitzt darum ein Knopf Leuchtmoos, der selbst
+ * glimmt (`beacon`: die Maske öffnet dort ein kleines Loch, wie weit Jonas auch weg ist), so liest man den Garten oben
+ * auch von weit im Dunkel. Licht der Welt wie das Leuchtmoos, kein Gold, kein Licht von innen
+ */
+export function inselLichter(world: object, l: TorLage, wach: boolean): RideBody[] {
+  const memo = LICHTER.get(world);
+  if (memo?.wach === wach) return memo.v;
+  const v = buildLichter(l, wach);
+  LICHTER.set(world, { wach, v });
+  return v;
+}
+/** Gemerkt je Welt (je Bild nichts Neues) */
+const LICHTER = new WeakMap<object, { wach: boolean; v: RideBody[] }>();
+
+function buildLichter(l: TorLage, wach: boolean): RideBody[] {
+  const i = wach ? 1 : 0;
+  const { insel } = WURZELTOR;
+  const back = 0.3 - insel.tief;
+  return BUESCHE.map(([f, r, s, h], k) => {
+    const [x, y] = torMap(l, back + f + s / 2, r + s / 2);
+    return asTor({
+      ...body(`hoehle:inselLicht:${k}`, `hoehle:inselLicht:${wach}`, x, y, l.z + insel.z + insel.dick + h, [
+        [-0.2, -0.2, 0, 0.4, 0.4, 0.14, C.bushTop[i], C.bushTop[i], undefined, TOR_PLAIN],
+      ]),
+      beacon: true as const,
+    });
+  });
+}
+
 /** Wo der Wach-Stern schwebt: über dem Fuß der Treppe, ein Stück davor (Felder) und so hoch über dem Boden */
 export const STERN_AT = { out: 0.9, z: 1.7 } as const;
+
+/**
+ * Das Wurzeltor unten auf den Platz zugeschnitten (#355): unten steht es nur auf den vier festen Feldern der Treppe, nie
+ * auf der Mooswiese, einem Weg oder einem Tierplatz (`torFree`); darüber schwebt die Insel
+ */
+export function wurzeltorOf(world: World, gate: readonly Point[], l: TorLage, wach: boolean): Part[] {
+  return placeTor(world, 'hoehle', l, gate, wurzeltorParts(wach), (c) => c.region === 'hoehle' && !c.deco);
+}
 
 const body = (id: string, key: string, x: number, y: number, z: number, parts: readonly Part[]): RideBody => ({
   id,
@@ -289,7 +474,23 @@ export function tuerBodies(state: State, world: World, at: RideAt): RideBody[] {
   const [cx, cy] = [bed[0] + mx, bed[1] + my];
   const [gx, gy] = GARTEN_TUER.gate[0];
   const z = world.cell(bed[0] + gx, bed[1] + gy).h;
+  const gate = GARTEN_TUER.gate.map(([dx, dy]): Point => [bed[0] + dx, bed[1] + dy]);
+  const porch = GARTEN_TUER.porch.map(([dx, dy]): Point => [bed[0] + dx, bed[1] + dy]);
+  const l = torLage(gate, 'n', z);
+  const tor = torShown(
+    world,
+    'hoehle:wurzeltor',
+    wach ? 'wach' : 'zu',
+    l,
+    () => wurzeltorOf(world, gate, l, wach),
+    at,
+    [state.player.x, state.player.y],
+    wach ? [] : porch,
+    () => torKeep(world, l),
+  );
   const out = [
+    ...tor,
+    ...inselLichter(world, l, wach),
     body('hoehle:gartentreppe', `hoehle:gartentreppe:${wach}`, cx, cy, z, treppeParts(wach)),
     body('hoehle:ranke', `hoehle:ranke:${wach}`, bed[0] + RANKE[0], bed[1] + RANKE[1], z, rankeParts(wach)),
   ];

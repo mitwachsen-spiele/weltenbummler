@@ -28,8 +28,12 @@ import {
   seilParts,
   andenkenBodies,
   treppeParts,
-  tuerBodies,
+  tuerBodies as tuerBodiesAll,
 } from './mitwachsen-garten-tuer-look';
+import { isTor } from '../../mitwachsen-inside-tor';
+
+/** Die Körper der kleinen Tür (seit #355 steht dazu das große Tor, `isTor`; geprüft in mitwachsen-tore-gross.test.ts) */
+const tuerBodies = (...a: Parameters<typeof tuerBodiesAll>) => tuerBodiesAll(...a).filter((b) => !isTor(b));
 
 afterEach(() => tryInside('garten', false));
 

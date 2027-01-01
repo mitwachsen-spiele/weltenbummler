@@ -55,6 +55,7 @@ import {
   type Ofenklappe,
 } from './mitwachsen-glutkueche-tuer';
 import { KEEPER_PARTS } from './mitwachsen-puenktchen-look';
+import { placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
 
 /**
  * Farben der Tür: Basalt des Ofenhauses, Kupfer der Klappe (schlafend dunkler), Licht drinnen, Schimmer, der Griff
@@ -73,6 +74,12 @@ export const KLAPPE_COLORS = {
   shimmer: '#ffcf8a',
   handle: ['#5e3e2a', GOLD.side],
   handleTop: ['#6e4a32', GOLD.top],
+  // der große Ofen (#355): Terrakotta, Bänder aus Cremekacheln, der Schornstein, dunkle Luftlöcher; wach etwas wärmer
+  oven: ['#a95a34', '#b8643a'],
+  ovenTop: ['#c97a4c', '#d98a5a'],
+  band: ['#e6cdb0', '#f3dcc0'],
+  vent: '#3a2418',
+  chimneyGlow: '#ffcf8a',
 } as const;
 const C = KLAPPE_COLORS;
 const GLOW: Fine = { halo: true, noShadow: true };
@@ -93,10 +100,98 @@ const q = (
 ): Part => [f, r, z, d, w, h, color, top ?? color, undefined, fine];
 
 /**
- * Maße (Felder, um die Mitte der zwei Felder der Klappe, vorn zu den Platten): das Ofenhaus `depth` tief, 2 breit, `h`
- * hoch, mit Bogen; die runde Öffnung mit Halbmesser `r`, Mitte auf `z` über dem Fuß
+ * Maße (Felder, um die Mitte der zwei Felder der Klappe, vorn zu den Platten): die Vorderseite `depth` vor der Hinterkante
+ * der Reihe der Tür (seit #355 steht die Öffnung vorn im großen Ofen, `ofenParts`, er gibt die Höhe); die runde Öffnung
+ * mit Halbmesser `r`, Mitte auf `z` über dem Fuß
  */
-export const KLAPPE = { depth: 0.7, h: 1.9, r: 0.62, z: 0.85 } as const;
+export const KLAPPE = { depth: 1.0, r: 0.85, z: 1.2 } as const;
+
+/**
+ * Der große Ofen (#355, Vater 31.12.2026: „ein großer Ofen mit Klappe am Kochtopfberg“, in der Größenordnung der
+ * Pyramide): eine runde Kuppel aus Terrakotta in Stufen (`kuppel`: Höhe und halbe Breite je Stufe, von unten), so tief
+ * (`tief`) an den Berg gelehnt, mit Bändern aus Cremekacheln; hinten rechts der Schornstein (`schlot`) bis `hoch`. Vorn
+ * in der Mitte die runde Öffnung mit der Klappe (`klappeParts`). Im Rahmen der Tür (vorn zum Vorfeld am Ufer)
+ */
+export const OFEN = {
+  tief: 2.6,
+  kuppel: [
+    [2.9, 3.4],
+    [3.9, 3.1],
+    [4.8, 2.7],
+    [5.6, 2.1],
+    [6.2, 1.4],
+    [6.6, 0.7],
+  ] as const,
+  schlot: { r: 1.7, f: -1.9, w: 1.0, ab: 3.6 },
+  hoch: 10.2,
+} as const;
+
+/** Der große Ofen ohne die Öffnung (die bringt `klappeParts`): Kuppel, Kachelbänder, Luftlöcher, Schornstein */
+export function ofenParts(wach: boolean): Part[] {
+  const i = wach ? 1 : 0;
+  const { tief, kuppel, schlot, hoch } = OFEN;
+  const out: Part[] = [];
+  let z0 = 0;
+  kuppel.forEach(([z1, half], k) => {
+    const back = 0.5 - tief + k * 0.2; // hinten an den Berg gelehnt, nach oben etwas zurück
+    const front = 0.5 - k * 0.3;
+    out.push(q(back, -half, z0, front - back, 2 * half, z1 - z0, C.oven[i], C.ovenTop[i], OVEN_FINE));
+    // ein Band aus Cremekacheln an der Vorderkante jeder Stufe (außer der untersten, dort ist die Öffnung)
+    if (k > 0)
+      out.push(q(front - 0.02, -half + 0.05, z0, 0.06, 2 * half - 0.1, 0.18, C.band[i], C.band[i], OVEN_PLAIN));
+    z0 = z1;
+  });
+  // das Band unten über der Öffnung und zwei runde Luftlöcher in der Kuppel
+  out.push(
+    q(
+      0.48,
+      -kuppel[0][1] + 0.05,
+      kuppel[0][0] - 0.22,
+      0.06,
+      2 * kuppel[0][1] - 0.1,
+      0.2,
+      C.band[i],
+      C.band[i],
+      OVEN_PLAIN,
+    ),
+  );
+  for (const r of [-1.9, 1.5]) out.push(q(0.5 - 0.3 - 0.02, r, 3.2, 0.06, 0.4, 0.4, C.vent, C.vent, OVEN_PLAIN));
+  // der Schornstein hinten rechts, oben ein Rand aus Cremekacheln; wach glimmt er oben warm
+  out.push(
+    q(schlot.f, schlot.r, schlot.ab, schlot.w, schlot.w, hoch - schlot.ab - 0.4, C.oven[i], C.ovenTop[i], OVEN_FINE),
+  );
+  out.push(
+    q(
+      schlot.f - 0.1,
+      schlot.r - 0.1,
+      hoch - 0.4,
+      schlot.w + 0.2,
+      schlot.w + 0.2,
+      0.4,
+      C.band[i],
+      C.band[i],
+      OVEN_PLAIN,
+    ),
+  );
+  if (wach)
+    out.push(
+      q(
+        schlot.f + 0.2,
+        schlot.r + 0.2,
+        hoch - 0.02,
+        schlot.w - 0.4,
+        schlot.w - 0.4,
+        0.04,
+        C.chimneyGlow,
+        C.chimneyGlow,
+        GLOW,
+      ),
+    );
+  return out;
+}
+
+const OVEN_FINE: Fine = { skin: 'sandstein', noShadow: true };
+const OVEN_PLAIN: Fine = { noShadow: true };
 
 /** Halbe Breite einer runden Scheibe (Halbmesser `r`) in der Höhe `dz` über oder unter ihrer Mitte */
 const chord = (r: number, dz: number) => Math.sqrt(Math.max(0, r * r - dz * dz));
@@ -117,14 +212,10 @@ function rows(r: number, n = 6): { dz: number; half: number; h: number }[] {
  */
 export function klappeParts(wach: boolean): Part[] {
   const i = wach ? 1 : 0;
-  const { depth, h, r, z } = KLAPPE;
+  const { depth, r, z } = KLAPPE;
   const front = -0.5 + depth; // Vorderseite des Ofenhauses
-  const out: Part[] = [
-    // das Ofenhaus: unten breit, oben ein runder Bogen aus zwei schmaleren Lagen; hinten an den Berg gelehnt
-    q(-0.5, -1, 0, depth, 2, h * 0.62, C.stone, C.stoneTop, STONE),
-    q(-0.5, -0.86, h * 0.62, depth - 0.05, 1.72, h * 0.22, C.stone, C.stoneTop, STONE),
-    q(-0.5, -0.6, h * 0.84, depth - 0.1, 1.2, h * 0.16, C.stone, C.stoneTop, STONE),
-  ];
+  // seit #355 steht die Öffnung vorn im großen Ofen (`ofenParts`); hier nur ein flacher Sockel unter ihr
+  const out: Part[] = [q(front - 0.3, -r - 0.15, 0, 0.32, 2 * r + 0.3, z - r, C.stone, C.stoneTop, STONE)];
   // der helle Bogen aus Steinen um die Öffnung (ein Rand, eine Reihe größer als die Öffnung)
   for (const row of rows(r + 0.1, 8)) {
     const zz = z + row.dz - row.h / 2;
@@ -219,7 +310,7 @@ export const LOEFFEL_PARTS: readonly Part[] = [
 export const PUNKT_KLAPPE_PARTS: readonly Part[] = [...KEEPER_PARTS, ...LOEFFEL_PARTS];
 
 /** Wo der Wach-Stern schwebt: über der Klappe, ein Stück davor (Felder) und so hoch über dem Fuß */
-export const STERN_AT = { out: 0.5, z: 2.4 } as const;
+export const STERN_AT = { out: 0.9, z: 2.4 } as const;
 
 /**
  * Die Ofenklappe einer Welt, wie sie sie gelegt hat: die Tür der Glutküche (`World.insides`, gemeldet von
@@ -228,6 +319,21 @@ export const STERN_AT = { out: 0.5, z: 2.4 } as const;
  */
 export const ofenklappeOf = (world: Pick<World, 'insides' | 'doors'>): Ofenklappe | undefined =>
   doorOf(world, 'glutkueche');
+
+/**
+ * Der große Ofen samt Öffnung, unten auf den Platz zugeschnitten (#355): unten steht er nur auf der Insel des
+ * Kochtopfbergs, nie auf der Lava (dort fährt das Topfboot), einem Weg oder einem Tierplatz (`torFree`)
+ */
+export function ofenOf(world: World, klappe: Ofenklappe, l: TorLage, wach: boolean): Part[] {
+  return placeTor(
+    world,
+    'lava',
+    l,
+    klappe.gate,
+    [...ofenParts(wach), ...klappeParts(wach)],
+    (c) => c.ground !== 'lava',
+  );
+}
 
 const body = (
   id: string,
@@ -292,10 +398,20 @@ export function ofenklappeBodies(state: State, world: World, at: RideAt): RideBo
   const mid: [number, number] = [(g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2];
   const z = world.cell(...g0).h;
   const [fx, fy] = STEP[out];
-  const bodies: RideBody[] = [
-    body('lava:ofenklappe', `lava:ofenklappe:${wach}`, mid, z, out, klappeParts(wach)),
-    ...andenkenBodies(state, world, at),
-  ];
+  const l = torLage(klappe.gate, klappe.inward, z);
+  const vorfeld = world.doors?.get('glutkueche')?.vorfeld ?? klappe.porch;
+  const tor = torShown(
+    world,
+    'lava:ofenklappe',
+    wach ? 'wach' : 'zu',
+    l,
+    () => ofenOf(world, klappe, l, wach),
+    at,
+    [state.player.x, state.player.y],
+    wach ? [] : vorfeld,
+    () => torKeep(world, l),
+  );
+  const bodies: RideBody[] = [...tor, ...andenkenBodies(state, world, at)];
   if (!wach) return bodies;
   const still = at.reduced || !!at.calm;
   const step = starStep(at.now, still, 600);

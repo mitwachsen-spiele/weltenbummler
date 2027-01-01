@@ -30,7 +30,16 @@ import { createWorld, type World } from './mitwachsen-world';
 import { initialState } from './mitwachsen-state';
 import { pilzPlan } from './worlds/pilze/mitwachsen-pilze';
 import { HUTKLAPPE, HUTKLAPPE_CELL } from './worlds/pilze/mitwachsen-lichternetz-tuer';
-import { HUTKLAPPE_COLORS, hutklappeBodies, hutklappeOf } from './worlds/pilze/mitwachsen-lichternetz-tuer-look';
+import {
+  HUTKLAPPE_COLORS,
+  hutklappeBodies as hutklappeBodiesAll,
+  hutklappeOf,
+} from './worlds/pilze/mitwachsen-lichternetz-tuer-look';
+import { isTor } from './mitwachsen-inside-tor';
+
+/** Die Körper der kleinen Tür (seit #355 steht dazu das große Tor, `isTor`; geprüft in mitwachsen-tore-gross.test.ts) */
+const hutklappeBodies = (...a: Parameters<typeof hutklappeBodiesAll>) =>
+  hutklappeBodiesAll(...a).filter((b) => !isTor(b));
 
 afterEach(() => tryInside('lichternetz', false));
 

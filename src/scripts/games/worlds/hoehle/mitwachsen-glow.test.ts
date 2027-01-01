@@ -23,6 +23,7 @@ import { caveFrame } from './mitwachsen-mask';
 import { LANTERN_READY, POST_H, lanternBodies, lanternScore, lanternSpot, takeLantern } from './mitwachsen-lantern';
 import { Olm } from './mitwachsen-olm-look';
 import type { Site } from '../../mitwachsen-site';
+import { isTor } from '../../mitwachsen-inside-tor';
 import { fx, ground, view } from './view-2d';
 import { view3d } from './view-3d';
 
@@ -259,9 +260,10 @@ describe('Licht der Grotte: Kristall-Laterne', () => {
     expect(lanternBodies(s, worldOf(1, [EIS_PACK]))).toEqual([]); // ohne Paket kein Sockel, keine Laterne
     // dazu die Tupfspinnen vor ihren Netzen (mitwachsen-spider.test.ts)
     const all = view.bodies!(s, w, { now: 0, frac: 0, reduced: false, lit: false });
-    // seit #327 steht auch die Wurzeltreppe zum Garten oben in der Grotte, verschlossen (Vater, 28.12.2026)
+    // seit #327 steht auch die Wurzeltreppe zum Garten oben in der Grotte, verschlossen (Vater, 28.12.2026), seit #355
+    // mit dem großen Wurzeltor (`isTor`)
     const tuer = ['hoehle:gartentreppe', 'hoehle:ranke'];
-    expect(all.filter((b) => !b.id.startsWith('spider:') && !tuer.includes(b.id))).toEqual([body]);
+    expect(all.filter((b) => !b.id.startsWith('spider:') && !tuer.includes(b.id) && !isTor(b))).toEqual([body]);
     // in der Hand: kein Gold, eigener Schlüssel, zusammen mit Kanne und Netz
     expect(LANTERN_PARTS.flatMap((p) => [p[6], p[7]]).filter((c) => GOLDS.includes(c))).toEqual([]);
     const none = { basket: false, shrooms: false, bucket: false, fish: false };

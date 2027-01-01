@@ -27,6 +27,7 @@ import {
   ofenklappeOf,
   platteBox,
 } from './mitwachsen-glutkueche-tuer-look';
+import { isTor, torLage } from '../../mitwachsen-inside-tor';
 import { PLATTE_CELL, ofenklappeWach } from './mitwachsen-glutkueche-tuer';
 
 afterEach(() => tryInside('glutkueche', false));
@@ -57,8 +58,9 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
     expect(gold).toHaveLength(1);
     expect(gold[0]![3] * gold[0]![4]).toBeLessThan(0.02); // klein: ein Griff, keine goldene Fläche
     expect(parts.some((p) => p[6] === KLAPPE_COLORS.light && p[9]?.halo)).toBe(true);
-    // das Ofenhaus nicht höher als der Fuß des Bergs mit seinem Hals (er steht davor) und nicht breiter als zwei Felder
-    expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeLessThanOrEqual(KLAPPE.h + 0.01);
+    // die Klappe nicht höher als ihr Bogen um die Öffnung (die Höhe gibt seit #355 der große Ofen) und nicht breiter
+    // als zwei Felder
+    expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeLessThanOrEqual(KLAPPE.z + KLAPPE.r + 0.2);
     expect(Math.min(...parts.map((p) => p[1]))).toBeGreaterThanOrEqual(-1);
     expect(Math.max(...parts.map((p) => p[1] + p[4]))).toBeLessThanOrEqual(1);
   });
@@ -93,9 +95,12 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
       const way = w.insides!.get('glutkueche')!;
       const asleep = ofenklappeBodies(state(w, false), w, AT);
       expect(asleep.map((b) => b.id)).toEqual(['lava:ofenklappe']);
-      expect(asleep[0]!.dir).toBe(way.outward);
-      const [g0, g1] = way.gate;
-      expect([asleep[0]!.x, asleep[0]!.y]).toEqual([(g0![0] + g1![0]) / 2, (g0![1] + g1![1]) / 2]);
+      // seit #355 ist das Ofenhaus der große Ofen (`isTor`, in Feldern der Karte): die Klappe vorn auf der Reihe der
+      // Tür, Blick hinaus (mitwachsen-tore-gross.test.ts)
+      expect(isTor(asleep[0]!)).toBe(true);
+      const l = torLage(way.gate, ofenklappeOf(w)!.inward, asleep[0]!.z);
+      expect(l.out).toBe(way.outward);
+      expect([asleep[0]!.x, asleep[0]!.y]).toEqual([Math.round(l.mid[0]), Math.round(l.mid[1])]);
       // auf Stufe 3 schläft die Tür, auch wenn sie im Spielstand wach ist (Geheimorte sind Stufe 4)
       expect(ofenklappeWach(state(w, true, 3).packs, 3)).toBe(false);
       // schlafend (der Anfang: im Bett) ohne Pünktchen, er liegt nachts am Bett

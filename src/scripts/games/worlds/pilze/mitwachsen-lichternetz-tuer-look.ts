@@ -12,6 +12,9 @@
 // nicht ein zweites Rechnen. Stumm: Den Ton der wachen Tür spielt der Kern als Antwort, wenn Jonas hineingeht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
 
+import { around, placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
+import { hutCells } from './mitwachsen-hutrutsche';
+import { weltenpilzOf } from './mitwachsen-weltenpilz';
 import type { Point } from '../../../../data/games/mitwachsen';
 import type { Fine, Part } from '../../../../lib/games/front';
 import { BACK } from '../../mitwachsen-inside-turn';
@@ -133,6 +136,97 @@ export function klappeParts(wach: boolean, plan = false): Part[] {
 }
 
 /**
+ * Das große Pilztor (#355, Vater 31.12.2026: „Lichternetz und Riff: von Anfang an groß“, so groß wie die Pyramide): Rechts
+ * und links der Hutklappe wachsen zwei Riesenpilze (`pilze`: Seite, Höhe des Huts, wie weit er quer reicht), ihre Stiele
+ * stehen auf der Klappe und neigen sich nach außen, ihre Hüte in warmem Braun mit hellen Tupfen (wie die Klappe) laden zur
+ * Seite aus, nicht nach hinten: So bleibt der Weltenpilz dahinter frei, sein lila Hut und der Anfang der Hutrutsche
+ * (#355 Review; `pilztorOf` sperrt beide samt Rand). Zwischen den Stielen spannt sich über Kopfhöhe das Lichternetz aus
+ * Fäden, unter den Hüten die Lamellen, von ihrem Rand hängen Lichtfäden. Schlafend ist alles matt, wach leuchtet es lila
+ * (kein Gold). Unten steht es nur auf den Feldern der Klappe (`placeTor`). Im Rahmen der Tür (vorn zum Hauptweg)
+ */
+export const PILZTOR = {
+  stiel: { innen: 0.45, dick: 0.5 },
+  tief: 2.2,
+  pilze: [
+    { side: -1, z: 6.4, innen: 0.8, aussen: 4.7 },
+    { side: 1, z: 7.2, innen: 0.8, aussen: 4.9 },
+  ],
+  hut: [
+    [1.5, 0, 0],
+    [1.1, 0.6, 0.35],
+    [0.8, 1.3, 0.7],
+  ] as const,
+  netz: { z0: 3.0, z1: 6.2 },
+} as const;
+
+/** Farben des Pilztors: Stiele hell, Lamellen; Hut, Tupfen und Fäden wie die Klappe */
+export const PILZTOR_COLORS = { stem: '#e6dac4', stemTop: '#f2e8d6', gill: ['#8a78a8', '#c89cf0'] } as const;
+const TOR_PLAIN: Fine = { noShadow: true };
+const TOR_GLOW: Fine = { halo: true, noShadow: true };
+
+/** Das Pilztor im Rahmen der Tür (f nach vorn zum Hauptweg, r rechts vom Blick des Tors, z über dem Boden) */
+export function pilztorParts(wach: boolean): Part[] {
+  const i = wach ? 1 : 0;
+  const { stiel, tief, pilze, hut, netz } = PILZTOR;
+  const T = PILZTOR_COLORS;
+  const p = (
+    f: number,
+    r: number,
+    z: number,
+    d: number,
+    w: number,
+    h: number,
+    c: string,
+    t?: string,
+    fine = TOR_PLAIN,
+  ): Part => [f, r, z, d, w, h, c, t ?? c, undefined, fine];
+  const thread = wach ? C.threadLit : C.thread;
+  const lit = wach ? TOR_GLOW : TOR_PLAIN;
+  const out: Part[] = [];
+  const f0 = 0.45 - tief; // Hinterkante der Hüte
+  for (const m of pilze) {
+    const { side } = m;
+    // der Stiel auf der Klappe, nach oben in drei Stücken nach außen geneigt
+    const r0 = side < 0 ? -stiel.innen - stiel.dick : stiel.innen;
+    const steps = [0, 2.6, 4.9, m.z] as const;
+    for (let k = 0; k < 3; k++) {
+      const lean = side * 0.35 * k;
+      out.push(p(-0.55, r0 + lean, steps[k]!, 0.5, stiel.dick, steps[k + 1]! - steps[k]!, T.stem, T.stemTop));
+    }
+    // der Hut in drei Lagen, nach oben schmaler, quer von innen nach außen
+    const [a, b] = side < 0 ? [-m.aussen, -m.innen] : [m.innen, m.aussen];
+    let z = m.z;
+    for (const [h, inset, back] of hut) {
+      out.push(p(f0 + back, a + inset, z, tief - 2 * back, b - a - 2 * inset, h, C.cap, C.capTop));
+      z += h;
+    }
+    // Lamellen unter dem Hut, zwei helle Tupfen obenauf, ein Lichtfaden an jedem Ende
+    out.push(p(f0 + 0.1, a + 0.15, m.z - 0.14, tief - 0.2, b - a - 0.3, 0.14, T.gill[i], T.gill[i], lit));
+    out.push(p(f0 + 0.6, a + 0.9, m.z + 0.9, 0.45, 0.45, 0.06, C.dot, C.dot));
+    out.push(p(f0 + 1.0, b - 1.4, m.z + 1.6, 0.4, 0.4, 0.06, C.dot, C.dot));
+    out.push(p(0.38, (a + b) / 2 - 0.3, m.z + 0.3, 0.06, 0.6, 0.35, C.dot, C.dot));
+    for (const rr of [a + 0.3, b - 0.5]) out.push(p(0.2, rr, m.z - 2.6, 0.08, 0.08, 2.6, thread, thread, lit));
+  }
+  // das Netz zwischen den Stielen über Kopfhöhe: zwei Fäden quer, zwei längs
+  for (const zz of [netz.z0, netz.z1])
+    out.push(p(-0.35, -stiel.innen, zz, 0.05, 2 * stiel.innen, 0.05, thread, thread, lit));
+  for (const r of [-0.2, 0.2])
+    out.push(p(-0.35, r - 0.025, netz.z0, 0.05, 0.05, netz.z1 - netz.z0, thread, thread, lit));
+  return out;
+}
+
+/**
+ * Das Pilztor unten auf den Platz zugeschnitten (#355): unten steht es nur auf den Feldern der Klappe, nie auf dem
+ * Hauptweg, unter dem Hut des Weltenpilzes oder auf einem Tierplatz (`torFree`)
+ */
+export function pilztorOf(world: World, k: Hutklappe, l: TorLage, wach: boolean): Part[] {
+  // der Weltenpilz ist das Wahrzeichen der Welt, die Hutrutsche beginnt auf seinem Hut: beide bleiben in jeder Höhe frei
+  // (#355 Review), samt einem Feld Rand
+  const own = around([...(weltenpilzOf(world)?.cells ?? []), ...hutCells(world)]);
+  return placeTor(world, 'pilze', l, k.gate, pilztorParts(wach), (c) => !c.deco, own);
+}
+
+/**
  * Die Hutklappe einer Welt, wie sie sie gemeldet hat: die Tür des Lichternetzes (`World.insides`, ohne Schalter
  * `World.doors`), Blick hinein gegen `outward`; ohne Tür undefined. Eine Quelle für Bau, Regeln und Bild
  */
@@ -182,8 +276,25 @@ export function hutklappeBodies(state: State, world: World, at: RideAt): RideBod
   if (!k) return [];
   const wach = hutklappeWach(state.packs, state.age);
   const klappe = klappeBody(world, k, wach, at.plan === true);
-  if (!wach) return [klappe];
+  const l = torLage(k.gate, k.inward, klappe.z);
+  const vorfeld = world.doors?.get('lichternetz')?.vorfeld ?? k.porch;
+  const tor = torShown(
+    world,
+    'pilze:pilztor',
+    wach ? 'wach' : 'zu',
+    l,
+    () => pilztorOf(world, k, l, wach),
+    at,
+    [state.player.x, state.player.y],
+    wach ? [] : vorfeld,
+    () => torKeep(world, l),
+  );
+  if (!wach) return [klappe, ...tor];
   const [p0] = k.porch as [Point];
   const mid: [number, number] = [klappe.x, klappe.y];
-  return [klappe, ...wachBodies('pilze:hutklappe', mid, klappe.dir, klappe.z, world.cell(...p0).h, HUTKLAPPE_WACH, at)];
+  return [
+    klappe,
+    ...wachBodies('pilze:hutklappe', mid, klappe.dir, klappe.z, world.cell(...p0).h, HUTKLAPPE_WACH, at),
+    ...tor,
+  ];
 }

@@ -13,7 +13,16 @@ import { initialState, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { WOLKENSCHLOSS_PACK, WOLKEN_PACK } from '../../test-worlds';
 import { aufzugAt, aufzugWach } from './mitwachsen-wolkenschloss-tuer';
-import { ANDENKEN_BOGEN, andenkenParts, aufzugBodies, aufzugOf } from './mitwachsen-wolkenschloss-tuer-look';
+import {
+  ANDENKEN_BOGEN,
+  andenkenParts,
+  aufzugBodies as aufzugBodiesAll,
+  aufzugOf,
+} from './mitwachsen-wolkenschloss-tuer-look';
+import { isTor } from '../../mitwachsen-inside-tor';
+
+/** Die Körper der kleinen Tür (seit #355 steht dazu das große Tor, `isTor`; geprüft in mitwachsen-tore-gross.test.ts) */
+const aufzugBodies = (...a: Parameters<typeof aufzugBodiesAll>) => aufzugBodiesAll(...a).filter((b) => !isTor(b));
 
 afterEach(() => tryInside('wolkenschloss', false));
 

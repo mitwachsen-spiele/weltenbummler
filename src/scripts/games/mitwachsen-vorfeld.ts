@@ -6,7 +6,7 @@
 // liegt auf den Feldern davor (`vorfeldOf`: `porch` oder `InsideDoor.vorfeld`) ein flacher, ovaler Stein wie die
 // Torplatte (`PLATE_STONE`, kein Gold: es ist keine Aktion), und die Felder sind eine Blickplatte (`Front`,
 // mitwachsen-front.ts): Steht die Figur darauf, dreht die Kamera in 3D genau wie an den Torplatten und der
-// Pyramidenplatte zur Tür (Drehung zur Torfront, mitwachsen-turn-3d.ts, mit dem kleineren Ziel `DOOR_REACH`); bei
+// Pyramidenplatte zur Tür (Drehung zur Torfront, mitwachsen-turn-3d.ts, mit dem Ziel `DOOR_REACH`, seit #355 so weit wie an der Pyramide); bei
 // reduzierter Bewegung und „Kamera bewegen: aus“ kommt in 3D die Postkarte der Tür. In 2D keine Postkarte
 // (mitwachsen-card.ts, `shownOf`; offen für den Vater, siehe PR). Sonst geschieht nichts: kein Text, kein Ton, nichts geht
 // auf. Ist die Tür wach, fallen Stein und Drehung weg (ihr eigenes Bild mit Wach-Stern zeigt dann, dass es hineingeht).
@@ -25,13 +25,17 @@ import type { RideBody } from './mitwachsen-ride-view';
 export const VORFELD_ID = 'tuer:';
 
 /**
- * Am Ziel der Drehung vor einer Tür: Die Türen sind klein (zwei Felder breit, ein bis vier Blöcke hoch) und liegen gleich
- * vor der Figur, darum rückt die Kamera näher heran und schaut tiefer als vor einem großen Tor (dort 16 Felder, Blickhöhe
- * 2,7, Neigung 45°); der Weg dorthin ist derselbe
+ * Am Ziel der Drehung vor einer Tür: Seit #355 ist jeder Eingang ein großes Tor in der Größenordnung der Pyramide (neun
+ * bis elf Blöcke hoch, sieben bis zehn Felder breit, mitwachsen-inside-tor.ts). Die Kamera steht darum etwa so weit
+ * zurück wie vor der Pyramide (`PYRAMID_REACH`: 20,5 Felder), schaut aber höher, über die halbe Höhe eines Tors (die
+ * Pyramide ist breit, ein Tor hoch; das Wolkenschloss steht weit hinter seiner Tür), flacher und ohne zum Tor zu rücken.
+ * So zeigt sie im Querformat das ganze Tor samt Figur davor, im Hochformat das Tor von unten bis oben (geprüft in
+ * mitwachsen-tore-gross.test.ts für jede Tür und jeden Seed); der Weg dorthin ist derselbe. Vorher (#330, kleine
+ * Türen): 12 Felder, Blickhöhe 1,3, 42°
  */
-export const DOOR_REACH: Reach = { shift: 0.8, lookY: 1.3, tilt: 42, dist: 12 };
-/** Kamera der Postkarte in 3D vor einer Tür: nah, niedrig, sie schaut auf die Mitte der Tür */
-export const DOOR_CARD: CardView = { dist: 7, eye: 3.2, look: 1 };
+export const DOOR_REACH: Reach = { shift: 0, lookY: 7.5, tilt: 26, dist: 21 };
+/** Kamera der Postkarte in 3D vor einer Tür: weiter weg und höher, sie schaut auf die Mitte des großen Tors (vorher 7, 3,2, 1) */
+export const DOOR_CARD: CardView = { dist: 17, eye: 6.5, look: 4 };
 
 /** Der Stein des Vorfelds: so dick (Blöcke), so weit vom Rand der Felder entfernt (quer, außen; tief) */
 export const VORFELD = { h: 0.05, end: 0.1, depth: 0.12, round: 0.1 } as const;

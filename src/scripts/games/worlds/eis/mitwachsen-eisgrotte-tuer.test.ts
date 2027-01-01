@@ -14,6 +14,7 @@ import { EISGROTTE_PACK, EIS_PACK } from '../../test-worlds';
 import { SPALT, isFall, placeSpalt, spaltAt } from './mitwachsen-eisgrotte-tuer';
 import {
   BAER_WAVE,
+  EISTOR,
   SPALT_BLOCK,
   SPALT_COLORS,
   andenkenParts,
@@ -22,6 +23,7 @@ import {
   spaltOf,
   spaltParts,
 } from './mitwachsen-eisgrotte-tuer-look';
+import { isTor, torLage } from '../../mitwachsen-inside-tor';
 
 afterEach(() => tryInside('eisgrotte', false));
 
@@ -110,9 +112,13 @@ describe('Spalt im Bild (#255 X3b)', () => {
     expect(colors(block.parts).has(SPALT_COLORS.frost)).toBe(true);
     expect(colors(block.parts).has(SPALT_COLORS.crack[0])).toBe(true);
     expect(colors(block.parts).has(SPALT_COLORS.crackCore)).toBe(false);
-    // der Block steht auf dem Spalt, schaut zum Becken
+    // seit #355 ist der Block das große Eistor (`isTor`, in Feldern der Karte), es steht über dem Spalt und schaut
+    // zum Becken: die Öffnung liegt vorn auf der Reihe der Tür (mitwachsen-tore-gross.test.ts)
+    expect(isTor(block)).toBe(true);
     const s = spaltOf(w)!;
-    expect(block.dir).toBe({ n: 's', s: 'n', e: 'w', w: 'e' }[s.inward]);
+    const l = torLage(s.gate, s.inward, block.z);
+    expect(l.out).toBe({ n: 's', s: 'n', e: 'w', w: 'e' }[s.inward]);
+    expect([block.x, block.y]).toEqual([Math.round(l.mid[0]), Math.round(l.mid[1])]);
     expect(Math.max(...bodies[1]!.parts.map((p) => p[2] + p[5]))).toBeLessThan(0.35); // eingerollt, flach
   });
 
@@ -175,12 +181,13 @@ describe('Das Andenken der Eisgrotte (#255 X3d)', () => {
     expect(ids(asleep)).toContain('eis:andenken');
     const parts = andenkenParts();
     expect(colors(parts)).toContain(SPALT_COLORS.keepsake);
-    // im Fall, hinten bündig mit dem Block, über dem Spalt (der Block ist `SPALT_BLOCK.h` hoch) und links und rechts
-    for (const p of parts) expect(p[0]).toBeLessThanOrEqual(-0.47 + 1e-9);
+    // seit #355 vorn am großen Eistor (nicht mehr im Fall hinter dem kleinen Block): auf seiner Vorderseite, über der
+    // Öffnung und links und rechts in den Säulen, unter seiner Spitze
+    for (const p of parts) expect(p[0]).toBeGreaterThan(0.4); // vorn an der Reihe der Tür
     expect(parts.some((p) => p[1] < -1)).toBe(true);
     expect(parts.some((p) => p[1] > 1)).toBe(true);
     expect(parts.some((p) => p[2] >= SPALT_BLOCK.h)).toBe(true);
-    for (const p of parts) expect(p[2] + p[5]).toBeLessThan(5);
+    for (const p of parts) expect(p[2] + p[5]).toBeLessThan(EISTOR.hoch);
     for (const c of [SPALT_COLORS.keepsake, SPALT_COLORS.keepsakeGlint]) expect(c).not.toBe(ACTION_GOLD);
     expect(spaltOf(w)!.gate.map((p) => ({ ...w.cell(...p) }))).toEqual(gate);
     // ohne Schalter kein Andenken; der Spalt steht seit #327 trotzdem, schlafend (Vater, 28.12.2026)
