@@ -35,6 +35,7 @@ import { createWorld, type World } from './mitwachsen-world';
 import { initialState } from './mitwachsen-state';
 import { waldPlan } from './worlds/wald/mitwachsen-wald';
 import { EINGANG, EINGANG_CELL } from './worlds/wald/mitwachsen-biberbau-tuer';
+import { isTor } from './mitwachsen-inside-tor';
 import { ANDENKEN_KETTE, andenkenParts, eingangBodies, eingangOf } from './worlds/wald/mitwachsen-biberbau-tuer-look';
 
 afterEach(() => tryInside('biberbau', false));
@@ -124,8 +125,10 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
     expect(eingangOf(w)).toBeDefined();
     const s = initialState(w, { openGates: ['wald'], packs: { innen: { wach: ['biberbau'] } } }, 1, 4);
     expect(w.doors?.get('biberbau')?.open(s.packs, 4)).toBe(false);
-    const ids = eingangBodies(s, w, { now: 0, frac: 0, reduced: false, lit: true }).map((b) => b.id);
-    expect(ids).toEqual(['wald:biberbau']); // kein Trittstein, kein Wach-Stern
+    const bodies = eingangBodies(s, w, { now: 0, frac: 0, reduced: false, lit: true });
+    // kein Trittstein, kein Wach-Stern; seit #355 dazu das große Damm-Tor
+    expect(bodies.filter((b) => !isTor(b)).map((b) => b.id)).toEqual(['wald:biberbau']);
+    expect(bodies.some(isTor)).toBe(true);
   });
 });
 
@@ -220,7 +223,7 @@ describe('mit dem Schalter: der runde Eingang am Ufer, der Bau weit weg', () => 
     tryInside('biberbau');
     const w = createWorld(1, [WALD_PACK, BIBERBAU_PACK]);
     const at = { now: 0, frac: 0, reduced: false, lit: true };
-    const asleep = eingangBodies(initialState(w, { openGates: ['wald'] }, 1, 4), w, at);
+    const asleep = eingangBodies(initialState(w, { openGates: ['wald'] }, 1, 4), w, at).filter((b) => !isTor(b));
     expect(asleep.map((b) => b.id)).toEqual(['wald:biberbau']);
     const gold = (parts: readonly (readonly unknown[])[]) => parts.some((p) => p[7] === '#f0a531');
     expect(gold(asleep[0]!.parts)).toBe(false);
@@ -228,7 +231,7 @@ describe('mit dem Schalter: der runde Eingang am Ufer, der Bau weit weg', () => 
       initialState(w, { openGates: ['wald'], packs: { innen: { wach: ['biberbau'] } } }, 1, 4),
       w,
       at,
-    );
+    ).filter((b) => !isTor(b)); // seit #355 dazu das große Damm-Tor (eigener Test)
     expect(awake.map((b) => b.id)).toEqual(['wald:biberbau', 'wald:biberbau-tritt', 'wald:biberbau-stern']);
     expect(gold(awake[0]!.parts)).toBe(false);
     expect(gold(awake[1]!.parts)).toBe(true);
@@ -259,6 +262,8 @@ describe('Andenken draußen: die Lichterkette über dem runden Eingang (#255 X6d
     expect(bulbs).toHaveLength(ANDENKEN_KETTE.n);
     for (const p of andenkenParts()) expect(GOLDS).not.toContain(p[6]);
     // das Andenken ist kein eigener Körper und kein Tier, nur Bild an der Kuppel
-    expect(eingangBodies({ ...s, packs: { innen: { andenken: ['biberbau'] } } }, w, at)).toHaveLength(1);
+    expect(
+      eingangBodies({ ...s, packs: { innen: { andenken: ['biberbau'] } } }, w, at).filter((b) => !isTor(b)),
+    ).toHaveLength(1);
   });
 });

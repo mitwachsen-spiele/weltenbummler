@@ -25,13 +25,14 @@ import type { RideBody } from './mitwachsen-ride-view';
 export const VORFELD_ID = 'tuer:';
 
 /**
- * Am Ziel der Drehung vor einer Tür: Die Türen sind klein (zwei Felder breit, ein bis vier Blöcke hoch) und liegen gleich
- * vor der Figur, darum rückt die Kamera näher heran und schaut tiefer als vor einem großen Tor (dort 16 Felder, Blickhöhe
- * 2,7, Neigung 45°); der Weg dorthin ist derselbe
+ * Am Ziel der Drehung vor einer Tür: Seit #355 ist jeder Eingang ein großes Tor in der Größenordnung der Pyramide (neun
+ * bis elf Blöcke hoch, sieben bis neun Felder breit, mitwachsen-inside-tor.ts). Die Kamera schaut darum wie vor der
+ * Pyramide (`PYRAMID_REACH`: 20,5 Felder, Blickhöhe 3, Neigung 40°) weit zurück, höher und flacher, so zeigt sie das
+ * ganze Tor samt Figur davor; der Weg dorthin ist derselbe. Vorher (#330, kleine Türen): 12 Felder, Blickhöhe 1,3, 42°
  */
-export const DOOR_REACH: Reach = { shift: 0.8, lookY: 1.3, tilt: 42, dist: 12 };
-/** Kamera der Postkarte in 3D vor einer Tür: nah, niedrig, sie schaut auf die Mitte der Tür */
-export const DOOR_CARD: CardView = { dist: 7, eye: 3.2, look: 1 };
+export const DOOR_REACH: Reach = { shift: 1, lookY: 5.5, tilt: 30, dist: 25 };
+/** Kamera der Postkarte in 3D vor einer Tür: weiter weg und höher, sie schaut auf die Mitte des großen Tors (vorher 7, 3,2, 1) */
+export const DOOR_CARD: CardView = { dist: 17, eye: 6.5, look: 4 };
 
 /** Der Stein des Vorfelds: so dick (Blöcke), so weit vom Rand der Felder entfernt (quer, außen; tief) */
 export const VORFELD = { h: 0.05, end: 0.1, depth: 0.12, round: 0.1 } as const;

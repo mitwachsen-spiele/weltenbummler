@@ -18,6 +18,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zone 4 und
 // die Geschichte (#255 X6d)“)
 
+import { fitTor, torFree, torLage, torRoom, torShown, walkOf, type TorLage } from '../../mitwachsen-inside-tor';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { BIBERBAU_LICHTER } from '../../../../data/games/mitwachsen-geheimorte';
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -57,7 +58,7 @@ export const LOCH = { r: 0.42, z: 0.48 } as const;
  */
 export const TRITTSTEIN = { out: 1.0, wide: 1.3, deep: 0.7, high: 0.07 } as const;
 /** Wo der Wach-Stern schwebt: so hoch über dem Boden, ein Stück vor der Kuppel (über dem Eingang) */
-export const STERN_AT = { out: 0.5, z: 3.0 } as const;
+export const STERN_AT = { out: 0.9, z: 2.4 } as const;
 
 /** Ein Quader um die Mitte (vorn `f`, rechts `r`), unten `z`, Länge `lf` (vorn–hinten), Breite `wr`, Höhe `h` */
 const bx = (
@@ -178,6 +179,99 @@ export function andenkenParts(): Part[] {
 export const trittsteinParts = (): Part[] => trittParts(TRITTSTEIN);
 
 /**
+ * Das große Damm-Tor (#355, Vater 31.12.2026: „ein großes Damm-Tor am Biberteich“, so groß wie die Pyramide): Über dem
+ * runden Eingang steht die große Biberburg auf zwei Pfählen aus Stämmen (`pfahl`), die mit einem Querbalken das Tor
+ * bilden; darauf ein Damm aus liegenden Stämmen (`damm`) und die Kuppel aus Stöcken (`burg`, Lagen nach oben schmaler,
+ * kreuz und quer), obenauf Moos und ein paar Stöcke, die herausragen. Unten steht es nur auf den Feldern des Eingangs
+ * (`fitTor`), die Burg liegt über Kopfhöhe: Man geht unter ihr hindurch. Im Rahmen der Tür (vorn zum Ufer)
+ */
+export const DAMMTOR = {
+  pfahl: { innen: 0.72, dick: 0.28, hoch: 3.6 },
+  balken: { z: 3.0, h: 0.55, halb: 1.45 },
+  damm: { z: 3.55, h: 0.75, halb: 3.8, tief: 4.3 },
+  burg: { z: 4.3, halb: 3.5, tief: 4.0, hoch: 4.6, lagen: 6 },
+  spitze: 10.1,
+} as const;
+
+const TOR_WOOD: Fine = { skin: 'holz', noShadow: true };
+const TOR_PLAIN: Fine = { noShadow: true };
+
+/** Das Damm-Tor im Rahmen der Tür (f nach vorn zum Ufer, r rechts vom Blick des Tors, z über dem Boden) */
+export function dammtorParts(): Part[] {
+  const { pfahl, balken, damm, burg, spitze } = DAMMTOR;
+  const p = (
+    f: number,
+    r: number,
+    z: number,
+    d: number,
+    w: number,
+    h: number,
+    c: string,
+    t?: string,
+    fine = TOR_WOOD,
+  ): Part => [f, r, z, d, w, h, c, t ?? c, undefined, fine];
+  const out: Part[] = [];
+  // zwei Pfähle aus Stämmen rechts und links des Eingangs, mit zwei Bändern aus hellen Zweigen
+  for (const r0 of [-pfahl.innen - pfahl.dick, pfahl.innen]) {
+    out.push(p(-0.35, r0, 0, 0.6, pfahl.dick, pfahl.hoch, C.stickDark, C.stickTop));
+    for (const z of [1.1, 2.3])
+      out.push(p(-0.38, r0 - 0.03, z, 0.66, pfahl.dick + 0.06, 0.12, C.stickLight, C.stickTop));
+  }
+  // der Querbalken über dem Eingang
+  out.push(p(-0.4, -balken.halb, balken.z, 0.7, 2 * balken.halb, balken.h, C.stick, C.stickTop));
+  // der Damm: drei liegende Stämme vorn, dahinter Schlamm und Stöcke
+  const back = 0.45 - damm.tief;
+  out.push(p(back, -damm.halb + 0.2, damm.z, damm.tief - 0.1, 2 * damm.halb - 0.4, damm.h, C.stickDark, C.stick));
+  for (let k = 0; k < 3; k++) {
+    const z = damm.z + k * (damm.h / 3);
+    const half = damm.halb - (k % 2) * 0.25;
+    out.push(p(0.2, -half, z, 0.25, 2 * half, damm.h / 3 - 0.02, [C.stick, C.stickLight, C.stickDark][k]!, C.stickTop));
+  }
+  // die Burg: Lagen aus Stöcken, nach oben schmaler (rund), in jeder Lage Stöcke quer und längs, die herausstehen
+  const cf = 0.3 - burg.tief / 2; // Mitte der Burg (vorn, hinten)
+  const h = burg.hoch / burg.lagen;
+  for (let i = 0; i < burg.lagen; i++) {
+    const k = 1 - (i / burg.lagen) ** 1.6;
+    const [w, d] = [2 * burg.halb * k, burg.tief * k];
+    const z = burg.z + h * i;
+    const tone = [C.stick, C.stickDark, C.stickLight][i % 3]!;
+    out.push(p(cf - d / 2, -w / 2, z, d, w, h, tone, C.stickTop));
+    const sway = i % 2 ? 0.3 : -0.3;
+    out.push(p(cf + d * 0.2, -w / 2 - 0.3 + sway, z + h * 0.5, 0.16, w + 0.6, 0.14, C.stickDark, C.stickLight));
+    out.push(p(cf - d / 2 - 0.25, sway * 2 - 0.08, z + h * 0.3, d + 0.5, 0.16, 0.14, C.stickLight, C.stickTop));
+  }
+  // obenauf Moos und Stöcke, die schräg herausragen (gestuft), bis zur Spitze
+  const top = burg.z + burg.hoch;
+  out.push(p(cf - 0.6, -0.8, top, 1.2, 1.6, 0.22, C.moss, C.mossTop, TOR_PLAIN));
+  for (const [r, hh] of [
+    [-1.3, spitze - top - 1.2],
+    [-0.35, spitze - top],
+    [0.7, spitze - top - 0.6],
+    [1.5, spitze - top - 1.6],
+  ] as const) {
+    out.push(p(cf - 0.1, r, top, 0.18, 0.18, hh * 0.6, C.stickDark, C.stickTop));
+    out.push(p(cf - 0.1, r + (r < 0 ? -0.15 : 0.15), top + hh * 0.6, 0.18, 0.18, hh * 0.4, C.stick, C.stickTop));
+  }
+  // Moosbüschel am Damm
+  for (const r of [-3.2, -1.9, 2.1, 3.1])
+    out.push(p(0.35, r, damm.z + damm.h - 0.05, 0.2, 0.5, 0.18, C.moss, C.mossTop, TOR_PLAIN));
+  return out;
+}
+
+/**
+ * Das Damm-Tor unten auf den Platz zugeschnitten (#355): unten steht es nur auf den zwei Feldern des Eingangs (und auf
+ * festen Feldern ohne Weg und Tierplatz daneben), nie am Ufer, im Teich oder auf dem Damm der Damm-Aufgabe (`torFree`)
+ */
+export function dammtorOf(world: World, e: Eingang, l: TorLage): Part[] {
+  const free = torFree(
+    (x, y) => world.cell(x, y),
+    walkOf(world, 'wald', l),
+    (c) => !c.deco,
+  );
+  return fitTor(dammtorParts(), torRoom(l, free, e.gate));
+}
+
+/**
  * Der Eingang einer Welt, wie sie ihn gemeldet hat: die Tür des Biberbaus (`World.insides`), Blick hinein gegen
  * `outward`; ohne Tür (Schalter aus, Paket noch nicht da) undefined. Eine Quelle für Bau, Regeln und Bild
  */
@@ -208,9 +302,25 @@ export function eingangBodies(state: State, world: World, at: RideAt): RideBody[
     fixed: true,
     landmark: true,
   };
-  if (!wach) return [kuppel];
+  const l = torLage(e.gate, e.inward, z);
+  const vorfeld = world.doors?.get('biberbau')?.vorfeld ?? e.porch;
+  const tor = torShown(
+    world,
+    'wald:dammtor',
+    'tor',
+    l,
+    () => dammtorOf(world, e, l),
+    at,
+    [state.player.x, state.player.y],
+    wach ? [] : vorfeld,
+  );
+  if (!wach) return [kuppel, ...tor];
   // Trittstein und Wach-Stern wie an jeder wachen Tür (neutral seit #255 X7b)
   const [p0] = e.porch as [Point];
   const front = world.cell(...p0).h;
-  return [kuppel, ...wachBodies('wald:biberbau', mid, face, z, front, { tritt: TRITTSTEIN, stern: STERN_AT }, at)];
+  return [
+    kuppel,
+    ...wachBodies('wald:biberbau', mid, face, z, front, { tritt: TRITTSTEIN, stern: STERN_AT }, at),
+    ...tor,
+  ];
 }
