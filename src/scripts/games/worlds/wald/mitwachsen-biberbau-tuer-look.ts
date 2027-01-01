@@ -18,7 +18,8 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zone 4 und
 // die Geschichte (#255 X6d)“)
 
-import { fitTor, torFree, torLage, torRoom, torShown, walkOf, type TorLage } from '../../mitwachsen-inside-tor';
+import { around, placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
+import { kroneRoute } from './mitwachsen-gondel';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { BIBERBAU_LICHTER } from '../../../../data/games/mitwachsen-geheimorte';
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -263,12 +264,9 @@ export function dammtorParts(): Part[] {
  * festen Feldern ohne Weg und Tierplatz daneben), nie am Ufer, im Teich oder auf dem Damm der Damm-Aufgabe (`torFree`)
  */
 export function dammtorOf(world: World, e: Eingang, l: TorLage): Part[] {
-  const free = torFree(
-    (x, y) => world.cell(x, y),
-    walkOf(world, 'wald', l),
-    (c) => !c.deco,
-  );
-  return fitTor(dammtorParts(), torRoom(l, free, e.gate));
+  // die Eichelgondel fährt hoch über den Wipfeln: ihre Runde samt Seil bleibt in jeder Höhe frei (#355 Review)
+  const gondel = around(kroneRoute(world)?.path ?? []);
+  return placeTor(world, 'wald', l, e.gate, dammtorParts(), (c) => !c.deco, gondel);
 }
 
 /**
@@ -313,6 +311,7 @@ export function eingangBodies(state: State, world: World, at: RideAt): RideBody[
     at,
     [state.player.x, state.player.y],
     wach ? [] : vorfeld,
+    () => torKeep(world, l),
   );
   if (!wach) return [kuppel, ...tor];
   // Trittstein und Wach-Stern wie an jeder wachen Tür (neutral seit #255 X7b)

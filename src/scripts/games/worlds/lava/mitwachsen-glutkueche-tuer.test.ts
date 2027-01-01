@@ -58,8 +58,9 @@ describe('Bild der Ofenklappe (#255 X4b)', () => {
     expect(gold).toHaveLength(1);
     expect(gold[0]![3] * gold[0]![4]).toBeLessThan(0.02); // klein: ein Griff, keine goldene Fläche
     expect(parts.some((p) => p[6] === KLAPPE_COLORS.light && p[9]?.halo)).toBe(true);
-    // das Ofenhaus nicht höher als der Fuß des Bergs mit seinem Hals (er steht davor) und nicht breiter als zwei Felder
-    expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeLessThanOrEqual(KLAPPE.h + 0.01);
+    // die Klappe nicht höher als ihr Bogen um die Öffnung (die Höhe gibt seit #355 der große Ofen) und nicht breiter
+    // als zwei Felder
+    expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeLessThanOrEqual(KLAPPE.z + KLAPPE.r + 0.2);
     expect(Math.min(...parts.map((p) => p[1]))).toBeGreaterThanOrEqual(-1);
     expect(Math.max(...parts.map((p) => p[1] + p[4]))).toBeLessThanOrEqual(1);
   });

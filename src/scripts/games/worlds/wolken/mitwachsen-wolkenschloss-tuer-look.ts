@@ -28,7 +28,7 @@ import { keepsakes } from '../../mitwachsen-stage-door';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import { fitTor, torFree, torLage, torRoom, torShown, walkOf, type TorLage } from '../../mitwachsen-inside-tor';
+import { placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
 import { aufzugOn, aufzugWach, type Aufzug } from './mitwachsen-wolkenschloss-tuer';
 
 /** Das Aufzug-Wölkchen draußen ist dick: etwas größer als das Modell (so sieht man es von weitem am Rand) */
@@ -113,27 +113,31 @@ export function andenkenBodies(state: State, world: World, a: Aufzug): RideBody[
 }
 
 /**
- * Das große Wolkentor (#355, Vater 31.12.2026: „ein großes Wolkentor oder Aufzug-Wolke“, so groß wie die Pyramide): Es
- * schwebt hinter dem Aufzug-Wölkchen über dem Himmel, zwei Säulen aus Bauschen rechts und links (`saeule`), darüber ein
- * Bogen aus Wolken und obenauf drei Türmchen mit spitzen Dächern in Lila und Rosa, ein erster Blick auf das Schloss.
- * Das Aufzug-Wölkchen sitzt im Tor. Schlafend sind die Fenster dunkel, wach leuchten sie warm (kein Gold: Gold bleibt am
- * Rand des wachen Wölkchens, dort steigt man auf). Im Rahmen der Tür (vorn zum Boden der Kuschelwolke)
+ * Das große Wolkentor (#355, Vater 31.12.2026: „ein großes Wolkentor oder Aufzug-Wolke“, so groß wie die Pyramide): Vorn
+ * an der Tür ein niedriger Bogen aus Bauschen (`bogen`), nur so breit wie die Tür, mit dunkler Öffnung, in der das
+ * Aufzug-Wölkchen sitzt; dahinter, über dem Himmel, ein Schloss aus Wolken (`burg`) mit dunklem Tor vorn und an beiden
+ * Seiten, Fenstern und drei Türmen mit spitzen Dächern in Lila und Rosa (`turm`, das mittlere bis `spitze`). Hoch ist nur
+ * das Schloss hinten: So verdeckt das Tor in 2D nichts neben der Tür (die Regenbogenplatte des Portals, #355 Review), und
+ * 2D zeigt von Süden die Seite des Schlosses mit Tor und Fenstern. Schlafend sind die Fenster dunkel, wach leuchten sie
+ * warm (kein Gold: Gold bleibt am Rand des wachen Wölkchens, dort steigt man auf). Im Rahmen der Tür (vorn zum Boden der
+ * Kuschelwolke)
  */
 export const WOLKENTOR = {
-  saeule: { innen: 1.25, breit: 1.9, tief: 2.1, hoch: 6.2 },
-  bogen: { hoch: 1.4 },
-  turm: { breit: 1.0, hoch: 2.0 },
+  bogen: { innen: 0.55, dick: 0.45, tief: 1.0, hoch: 2.7, sturz: 0.5 },
+  burg: { vorn: -4.6, tief: 3.8, halb: 2.3, hoch: 6.0 },
+  turm: { breit: 1.2, hoch: 2.0 },
   spitze: 11.2,
 } as const;
 
-/** Farben des Wolkentors: Bausche schlafend etwas grauer, Schatten, Dächer, Fenster; kein Gold */
+/** Farben des Wolkentors: Bausche schlafend etwas grauer, Schatten, Dächer, Fenster, die dunklen Tore; kein Gold */
 export const WOLKENTOR_COLORS = {
   puff: ['#eeeef8', '#ffffff'],
   puffTop: ['#f8f8ff', '#ffffff'],
   shade: ['#d6d6ea', '#e4e6f6'],
   roof: ['#b8a4dc', '#cdb4f0'],
   roofPink: ['#e4b4cc', '#f6c4dc'],
-  window: ['#7e84b0', '#fff0c8'],
+  window: ['#6a6f9c', '#fff0c8'],
+  door: ['#4a4e7c', '#565c8c'],
   band: ['#f6d6e6', '#d6e8fa'],
 } as const;
 const W = WOLKENTOR_COLORS;
@@ -156,85 +160,66 @@ const p = (
 /** Das Wolkentor im Rahmen der Tür (f nach vorn zum Boden, r rechts vom Blick des Tors, z über dem Boden) */
 export function wolkentorParts(wach: boolean): Part[] {
   const i = wach ? 1 : 0;
-  const { saeule: s, bogen } = WOLKENTOR;
+  const { bogen: g, burg: b } = WOLKENTOR;
   const out: Part[] = [];
-  const back = -0.2 - s.tief;
-  // eine Bank aus Wolken unter dem Tor, über dem Himmel (sie trägt es)
+  const gf = -0.2 - g.tief; // Hinterkante des Bogens
+  // der Bogen an der Tür: zwei Säulen aus Bauschen, oben ein Sturz, dahinter dunkel (dort sitzt das Wölkchen)
+  for (const r0 of [-g.innen - g.dick, g.innen])
+    out.push(p(gf, r0, 0, g.tief, g.dick, g.hoch, W.puff[i], W.puffTop[i]));
   out.push(
     p(
-      back - 0.6,
-      -s.innen - s.breit - 0.6,
-      -0.9,
-      s.tief + 0.6,
-      2 * (s.innen + s.breit + 0.6),
-      0.9,
-      W.shade[i],
+      gf - 0.1,
+      -g.innen - g.dick - 0.1,
+      g.hoch - 0.2,
+      g.tief + 0.2,
+      2 * (g.innen + g.dick) + 0.2,
+      g.sturz,
       W.puff[i],
+      W.puffTop[i],
     ),
   );
-  // zwei Säulen aus drei Bauschen, jede etwas anders breit
+  out.push(p(gf, -g.innen, 0, 0.12, 2 * g.innen, g.hoch - 0.2, W.door[i], W.door[i]));
+  out.push(p(-0.32, -g.innen, g.hoch - 0.36, 0.1, 2 * g.innen, 0.16, W.band[0], W.band[0]));
+  // ein Steg aus Wolke vom Bogen zum Schloss, unten über dem Himmel
+  out.push(p(b.vorn, -g.innen - g.dick, -0.8, gf - b.vorn + 0.1, 2 * (g.innen + g.dick), 0.8, W.shade[i], W.puff[i]));
+  // das Schloss: eine Bank aus Wolken darunter, der Bau, obenauf ein Rand aus Bauschen
+  const bf = b.vorn - b.tief; // Hinterkante
+  out.push(p(bf - 0.3, -b.halb - 0.5, -1.0, b.tief + 0.6, 2 * b.halb + 1.0, 1.0, W.shade[i], W.puff[i]));
+  out.push(p(bf, -b.halb, 0, b.tief, 2 * b.halb, b.hoch, W.puff[i], W.puffTop[i]));
+  out.push(p(bf - 0.15, -b.halb - 0.15, b.hoch - 0.5, b.tief + 0.3, 2 * b.halb + 0.3, 0.6, W.puffTop[i], W.puffTop[i]));
+  // dunkle Tore: vorn zum Bogen und an beiden Seiten (so sieht man es auch in 2D von Süden), darüber je zwei Fenster
+  const win = (ff: number, rr: number, d: number, w: number, z: number) =>
+    p(ff, rr, z, d, w, 0.55, W.window[i], W.window[i], wach ? TOR_GLOW : TOR_PLAIN);
+  out.push(p(b.vorn - 0.02, -0.75, 0, 0.06, 1.5, 2.6, W.door[i], W.door[i]));
+  out.push(win(b.vorn - 0.02, -1.6, 0.06, 0.45, 3.8), win(b.vorn - 0.02, 1.15, 0.06, 0.45, 3.8));
   for (const side of [-1, 1]) {
-    const r0 = side < 0 ? -s.innen - s.breit : s.innen;
-    const lagen: readonly (readonly [z0: number, z1: number, grow: number])[] = [
-      [0, 2.3, 0.15],
-      [2.3, 4.3, -0.1],
-      [4.3, s.hoch, 0.1],
-    ];
-    for (const [z0, z1, g] of lagen) {
-      out.push(p(back - g, r0 - g, z0, s.tief + 2 * g, s.breit + 2 * g, z1 - z0, W.puff[i], W.puffTop[i]));
-      out.push(p(back + 0.2, r0 + 0.2, z1 - 0.15, s.tief - 0.4, s.breit - 0.4, 0.3, W.puffTop[i], W.puffTop[i]));
-    }
+    const rr = side < 0 ? -b.halb - 0.04 : b.halb - 0.02;
+    out.push(p(bf + b.tief / 2 - 0.7, rr, 0, 1.4, 0.06, 2.4, W.door[i], W.door[i]));
+    out.push(win(bf + 0.5, rr, 0.45, 0.06, 3.6), win(bf + b.tief - 0.95, rr, 0.45, 0.06, 3.6));
   }
-  // der Bogen über der Öffnung und ein Bausch obenauf; darunter ein zartes Band in Rosa und Blau
-  const top = s.hoch;
-  out.push(
-    p(
-      back + 0.2,
-      -s.innen - 0.2,
-      top - bogen.hoch,
-      s.tief - 0.4,
-      2 * s.innen + 0.4,
-      bogen.hoch,
-      W.puff[i],
-      W.puffTop[i],
-    ),
-  );
-  out.push(
-    p(
-      back + 0.1,
-      -s.innen - s.breit + 0.3,
-      top,
-      s.tief - 0.2,
-      2 * (s.innen + s.breit) - 0.6,
-      1.0,
-      W.puff[i],
-      W.puffTop[i],
-    ),
-  );
-  out.push(p(-0.32, -s.innen, top - bogen.hoch - 0.16, 0.1, 2 * s.innen, 0.16, W.band[0], W.band[0]));
-  out.push(p(-0.32, -s.innen, top - bogen.hoch - 0.32, 0.1, 2 * s.innen, 0.16, W.band[1], W.band[1]));
-  return [...out, ...turmParts(wach, back, top)];
+  return [...out, ...turmParts(wach, bf, b.hoch)];
 }
 
-/** Die drei Türmchen auf dem Wolkentor (`back` Hinterkante der Säulen, `top` Oberkante des Bogens) */
+/** Die drei Türme auf dem Schloss (`back` Hinterkante, `top` Oberkante des Baus): außen zwei, in der Mitte der höchste */
 function turmParts(wach: boolean, back: number, top: number): Part[] {
   const i = wach ? 1 : 0;
-  const { saeule: s, turm, spitze } = WOLKENTOR;
+  const { burg: b, turm, spitze } = WOLKENTOR;
   const out: Part[] = [];
-  // drei Türmchen obenauf, das mittlere höher, mit spitzen Dächern und einem Fenster
-  const towers: readonly (readonly [r: number, z: number, h: number, roof: readonly [string, string]])[] = [
-    [-2.2, top + 1.0, turm.hoch, W.roof],
-    [2.2, top + 1.0, turm.hoch, W.roofPink],
-    [0, top + 1.0, spitze - top - 1.0 - 2.2, W.roof],
+  const towers: readonly (readonly [r: number, h: number, w: number, roof: readonly [string, string]])[] = [
+    [-b.halb + turm.breit / 2 - 0.2, turm.hoch, turm.breit, W.roof],
+    [b.halb - turm.breit / 2 + 0.2, turm.hoch, turm.breit, W.roofPink],
+    [0, spitze - top - 1.75, turm.breit + 0.4, W.roof],
   ];
-  for (const [r, z, h, roof] of towers) {
-    const w = r === 0 ? turm.breit + 0.3 : turm.breit;
-    const f0 = back + s.tief / 2 - w / 2;
-    out.push(p(f0, r - w / 2, z, w, w, h, W.puff[i], W.puffTop[i]));
-    out.push(
-      p(f0 + w - 0.02, r - 0.15, z + h * 0.45, 0.04, 0.3, 0.42, W.window[i], W.window[i], wach ? TOR_GLOW : TOR_PLAIN),
-    );
-    let zz = z + h;
+  for (const [r, h, w, roof] of towers) {
+    const f0 = back + b.tief / 2 - w / 2;
+    out.push(p(f0, r - w / 2, top, w, w, h, W.puff[i], W.puffTop[i]));
+    // ein Fenster vorn und an beiden Seiten
+    const fine = wach ? TOR_GLOW : TOR_PLAIN;
+    const zw = top + h * 0.45;
+    out.push(p(f0 + w - 0.02, r - 0.15, zw, 0.04, 0.3, 0.42, W.window[i], W.window[i], fine));
+    for (const rr of [r - w / 2 - 0.02, r + w / 2 - 0.02])
+      out.push(p(f0 + w / 2 - 0.15, rr, zw, 0.3, 0.04, 0.42, W.window[i], W.window[i], fine));
+    let zz = top + h;
     for (const [k, rh] of [
       [1.15, 0.6],
       [0.75, 0.55],
@@ -253,8 +238,7 @@ function turmParts(wach: boolean, back: number, top: number): Part[] {
  * nie über Wolkenboden, einer Brücke oder einem Tierplatz (`torFree`)
  */
 export function wolkentorOf(world: World, a: Aufzug, l: TorLage, wach: boolean): Part[] {
-  const free = torFree((x, y) => world.cell(x, y), walkOf(world, 'wolken', l));
-  return fitTor(wolkentorParts(wach), torRoom(l, free, a.gate));
+  return placeTor(world, 'wolken', l, a.gate, wolkentorParts(wach));
 }
 
 /**
@@ -294,6 +278,7 @@ export function aufzugBodies(state: State, world: World, at: RideAt): RideBody[]
     at,
     [state.player.x, state.player.y],
     wach ? [] : a.porch,
+    () => torKeep(world, l),
   );
   const keep = andenkenBodies(state, world, a);
   if (!wach) return [...tor, cloud, ...keep];

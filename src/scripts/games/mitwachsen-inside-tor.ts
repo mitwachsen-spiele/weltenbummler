@@ -13,28 +13,39 @@
 //   je Spalte quer zur Tür, wie viele Reihen hinter der Tür so ein Feld liegt. Darüber darf es weiter ausladen (Bogen,
 //   Krone, Hut), so blockiert es keinen Weg, keinen Tierplatz und keine Fahrt, und kein Feld der Welt ändert sich (die
 //   Abdrücke bleiben).
+// - In keiner Höhe (`placeTor`, `clearTor`): über Fahrwegen, Halten, Platten, Portalen und dem, was die Welt dazu sperrt
+//   (die Runde der Eichelgondel samt Seil, der Weltenpilz und die Hutrutsche), Review von #355.
 // - Körper (`torBodies`): in 3D ein Körper je Tor, in 2D einer je Reihe der Karte (so malt 2D jede Reihe an ihrer Stelle,
 //   auch wenn das Tor zur Kamera hin steht), fest (`fixed`), über dem Nebel (`landmark`: von weit zu sehen, wie die
 //   Pyramide), ohne Fleck am Boden. Steht die Figur hinter dem Tor (im Bild verdeckt), scheint es durch (`torSheer`).
-// Verschlossen bleibt es wie seit #330: das schlafende Bild, der Stein davor, die Kamera schwenkt (mit dem größeren Ziel
-// `DOOR_REACH`, damit man das ganze Tor sieht). Das Innere bleibt hinter den Schaltern.
+//   Verdeckt ein Teil im Bild eine Platte, einen Halt, ein Portal, einen Klangstein, das Bett oder den Wohnplatz eines
+//   Tiers (`torKeep`, `torCovers`) und ist Jonas nah dabei (`TOR_NEAR`), kommt es in einen zweiten, durchscheinenden
+//   Körper, samt dem, was darauf sitzt.
+// Verschlossen bleibt es wie seit #330: das schlafende Bild, der Stein davor, die Kamera schwenkt (mit dem Ziel
+// `DOOR_REACH` wie an der Pyramide, damit man das ganze Tor sieht). Das Innere bleibt hinter den Schaltern.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Große Tore (#355)“)
 
 import type { Point, RegionId } from '../../data/games/mitwachsen';
-import type { Dir, Part } from '../../lib/games/front';
+import { LEVEL_H, TILE_D, type Dir, type Part } from '../../lib/games/front';
 import type { Cell } from './mitwachsen-cell';
 import { STEP } from './mitwachsen-inside-turn';
 import type { RideBody } from './mitwachsen-ride-view';
 
 /**
  * Maße jedes großen Tors (Blöcke und Felder): mindestens so hoch (`hoch`, drei Viertel der Pyramide mit 11,8) und so breit
- * (`breit`) in seiner breitesten Lage; das Tor darin (`tor`) so breit und hoch, dass man es von weit als Tor liest; bis
- * `kopf` über dem Boden steht es nur auf Feldern, die niemand betritt; `tief` Reihen hinter der Tür sucht `torRoom`
- * höchstens, `halb` Spalten zu jeder Seite
+ * (`breit`) in seiner breitesten Lage, und von vorn mit so viel Umriss (`flaeche`, Blöcke × Felder, `torFlaeche`); das
+ * Tor darin (`tor`) so breit und hoch, dass man es von weit als Tor liest; bis `kopf` über dem Boden steht es nur auf
+ * Feldern, die niemand betritt; `tief` Reihen hinter der Tür sucht `torRoom` höchstens, `halb` Spalten zu jeder Seite.
+ * Warum nicht so breit wie die Pyramide (24 Felder, von Süden 153 Umriss): Sie ist ein Berg, den Jonas besteigt, und
+ * füllt eine eigene Gegend. Ein Tor steht an einer Tür zwischen Wegen, Tierplätzen und Fahrten; unten hat es meist nur die
+ * zwei Felder der Tür. Es wirkt wie die Pyramide durch die Höhe (drei Viertel), eine klare Öffnung und einen Umriss von
+ * gut einem Fünftel der Pyramide (`flaeche`, über das Doppelte der kleinen Türen vor #355), und die Kamera am Vorfeld
+ * zeigt es so groß im Bild wie die Pyramide an ihrer Platte (`DOOR_REACH`, mitwachsen-vorfeld.ts)
  */
 export const TOR = {
   hoch: 9,
   breit: 7,
+  flaeche: 28,
   tor: { breit: 1.6, hoch: 3 },
   kopf: 2.6,
   tief: 6,
@@ -189,12 +200,173 @@ function fitSlice(p: Part, r0: number, r1: number, room: TorRoom): Part[] {
 
 const tail = (p: Part) => p.slice(6) as [string, (string | null)?, ('f' | 'r' | 'l')?, Part[9]?];
 
+/**
+ * Ein Tor an seinen Platz stellen (so macht es jede Welt): unten nur auf freien Feldern (`torFree` mit dem, was die Welt
+ * erlaubt, `ok`; `torRoom`, `fitTor`), in keiner Höhe über Fahrwegen, Halten, Platten, Portalen und dem, was die Welt
+ * dazu sperrt (`extra`, `torBlocked`, `clearTor`)
+ */
+export function placeTor(
+  world: { cell(x: number, y: number): Cell; spotsOf(realm: RegionId): readonly Point[] },
+  realm: RegionId,
+  l: TorLage,
+  gate: readonly Point[],
+  parts: readonly Part[],
+  ok?: (c: Cell) => boolean,
+  extra?: ReadonlySet<string>,
+): Part[] {
+  const cell = (x: number, y: number) => world.cell(x, y);
+  const free = torFree(cell, walkOf(world, realm, l), ok);
+  return clearTor(l, fitTor(parts, torRoom(l, free, gate)), torBlocked(cell, extra));
+}
+
+/** Felder und ihre Nachbarn im Umkreis `pad` (für `placeTor`: die Strecke einer Fahrt samt Seil, Gondel oder Rand) */
+export function around(cells: Iterable<readonly [number, number]>, pad = 1): Set<string> {
+  const out = new Set<string>();
+  for (const [x, y] of cells)
+    for (let dy = -pad; dy <= pad; dy++) for (let dx = -pad; dx <= pad; dx++) out.add(`${x + dx},${y + dy}`);
+  return out;
+}
+
 /** Ein Quader im Rahmen der Tür auf der Karte: x, y (Mitte eines Felds = ganze Zahl), Breiten, in Feldern */
 export function partOnMap(l: TorLage, p: Part): { x0: number; y0: number; x1: number; y1: number } {
   const [f, r, , d, w] = p;
   const a = torMap(l, f, r);
   const b = torMap(l, f + d, r + w);
   return { x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]) };
+}
+
+/**
+ * Felder, über denen ein Tor in keiner Höhe stehen darf (#355 Review): Fahrwege, Halte, Platten, Portale (auch hoch
+ * oben fährt dort etwas oder man schaut hin), dazu was die Welt meldet (`extra`: Strecke einer Fahrt in der Luft, die
+ * Seilbahn, die Rutsche vom Hut, ein anderes Wahrzeichen)
+ */
+export function torBlocked(
+  cell: (x: number, y: number) => Cell,
+  extra: ReadonlySet<string> = new Set(),
+): (x: number, y: number) => boolean {
+  return (x, y) => {
+    if (extra.has(`${x},${y}`)) return true;
+    const c = cell(x, y);
+    return !!(c.ride || c.lane || c.stop || c.plate || c.portal);
+  };
+}
+
+/** Schnittstellen eines Bereichs `a0` … `a1` an den Rändern der Felder (Rand bei `b` + ganze Zahl) */
+function cutsIn(a0: number, a1: number, b: number): number[] {
+  const out = [a0];
+  for (let c = Math.floor(a0 - b) + 1 + b; c < a1 - 1e-6; c++) if (c > a0 + 1e-6) out.push(c);
+  out.push(a1);
+  return out;
+}
+
+/** Bruchteil, bei dem im Rahmen der Tür entlang `f` (vorn) und `r` (rechts) die Ränder der Felder liegen */
+function edgesOf(l: TorLage): { f: number; r: number } {
+  const frac = (v: number) => ((v % 1) + 1) % 1;
+  // entlang einer Achse der Karte mit Schritt ±1: ein Rand liegt, wo die Karte bei k + 0,5 ist
+  const edge = ([dx, dy]: readonly [number, number]) =>
+    dx ? frac((0.5 - l.mid[0]) * dx) : frac((0.5 - l.mid[1]) * dy);
+  return { f: edge(STEP[l.out]), r: edge(rightOf(l.out)) };
+}
+
+/**
+ * Was von einem Tor über gesperrten Feldern (`torBlocked`) liegt, fällt weg, in jeder Höhe: Ein Teil, das so ein Feld
+ * berührt, wird an den Rändern der Felder geteilt, die Stücke darüber fallen weg, die übrigen bleiben (längs wieder
+ * zusammengefügt). Teile, die nichts Gesperrtes berühren, bleiben, wie sie sind
+ */
+export function clearTor(l: TorLage, parts: readonly Part[], blocked: (x: number, y: number) => boolean): Part[] {
+  const e = edgesOf(l);
+  const out: Part[] = [];
+  for (const p of parts) {
+    const [f, r, z, d, w, h] = p;
+    const fc = cutsIn(f, f + d, e.f);
+    const rc = cutsIn(r, r + w, e.r);
+    const hit = (i: number, j: number) => blocked(...torCell(l, (fc[i]! + fc[i + 1]!) / 2, (rc[j]! + rc[j + 1]!) / 2));
+    let any = false;
+    for (let i = 0; i + 1 < fc.length && !any; i++) for (let j = 0; j + 1 < rc.length && !any; j++) any = hit(i, j);
+    if (!any) {
+      out.push(p);
+      continue;
+    }
+    for (let j = 0; j + 1 < rc.length; j++) {
+      let start: number | null = null;
+      for (let i = 0; i + 1 <= fc.length; i++) {
+        const keep = i + 1 < fc.length && !hit(i, j);
+        if (keep && start === null) start = fc[i]!;
+        if (!keep && start !== null) {
+          out.push([start, rc[j]!, z, fc[i]! - start, rc[j + 1]! - rc[j]!, h, ...tail(p)]);
+          start = null;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** Ein Feld, auf das man schauen muss, mit seiner Höhe: Platte, Halt, Portal, Klangstein, Bett, Wohnplatz eines Tiers */
+export type TorKeep = readonly [x: number, y: number, h: number];
+
+/**
+ * Die Felder um ein Tor, die es im Bild nicht verdecken darf (#355 Review): Platten, Halte, Portale, Klangsteine, das
+ * Bett und die Wohn- und Ruheplätze der Tiere (`World.spawns`, `World.rests`). Liegt eins im Schatten des Tors im Bild
+ * (`torCovers`), scheint dort das Tor durch, wie wenn die Figur dahinter steht
+ */
+export function torKeep(
+  world: {
+    cell(x: number, y: number): Cell;
+    readonly spawns?: ReadonlyMap<string, Point>;
+    readonly rests?: ReadonlyMap<string, Point>;
+  },
+  l: TorLage,
+): TorKeep[] {
+  const R = TOR.halb + TOR.tief + 8;
+  const [mx, my] = [Math.round(l.mid[0]), Math.round(l.mid[1])];
+  const near = ([x, y]: Point) => Math.abs(x - mx) <= R && Math.abs(y - my) <= R;
+  const seen = new Set<string>();
+  const out: TorKeep[] = [];
+  const add = ([x, y]: Point) => {
+    const k = `${x},${y}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push([x, y, world.cell(x, y).h]);
+  };
+  for (let y = my - R; y <= my + R; y++)
+    for (let x = mx - R; x <= mx + R; x++) {
+      const c = world.cell(x, y);
+      if (c.plate || c.stop || c.portal || c.story || c.deco === 'bed') add([x, y]);
+    }
+  for (const p of [...(world.spawns?.values() ?? []), ...(world.rests?.values() ?? [])]) if (near(p)) add(p);
+  return out;
+}
+
+/**
+ * Wie weit ein Punkt im Bild je Block Höhe nach Norden rückt, in Feldern: 2D (eine Ebene 40 px, eine Reihe 44 px) und 3D
+ * in Ruhe (Kamera 55° von oben aus Süden)
+ */
+export const LIFT = { plan: LEVEL_H / TILE_D, deep: 1 / Math.tan((55 * Math.PI) / 180) } as const;
+
+/**
+ * Verdeckt ein Quader des Tors (auf der Karte, `partOnMap`, Höhe `z0` … `z1` über dem Boden `base`) im Bild ein Feld,
+ * auf das man schauen muss? Die Kamera schaut von Süden: Er verdeckt, was quer in ihm liegt und im Bild hinter ihm,
+ * also nördlich seiner Vorderkante, bis so weit, wie er hoch ist (`lift` je Block), samt einem Block über dem Feld (ein
+ * Tier, ein Pfosten)
+ */
+export function torCovers(
+  m: { x0: number; y0: number; x1: number; y1: number },
+  z0: number,
+  z1: number,
+  base: number,
+  k: TorKeep,
+  lift: number,
+): boolean {
+  const [x, y, h] = k;
+  if (m.x1 <= x - 0.5 + 1e-6 || m.x0 >= x + 0.5 - 1e-6) return false;
+  if (y - 0.5 >= m.y1 - 1e-6) return false; // davor: es kommt im Bild später, liegt obenauf
+  // senkrecht im Bild, in Feldern nach Süden: der Quader von seiner Oberkante hinten bis zum Fuß vorn
+  const top = m.y0 - (base + z1) * lift;
+  const foot = m.y1 - (base + z0) * lift;
+  const from = y - 0.5 - (h + 1) * lift;
+  const to = y + 0.5 - h * lift;
+  return top < to - 1e-6 && foot > from + 1e-6;
 }
 
 /** Alle Körper großer Tore (für Tests und Bild: das Tor von den kleinen Körpern davor unterscheiden) */
@@ -205,7 +377,9 @@ export const isTor = (b: RideBody): boolean => TORE.has(b);
 /**
  * Die Körper eines Tors: `plan` (2D) einer je Reihe der Karte, sonst (3D) einer für alles. Teile im Rahmen der Tür
  * (ohne Augen-Flächen: die bringt jedes Wesen in seinem eigenen Körper); alle Körper schauen nach Osten (vorn Osten,
- * rechts Süden), so liegen die Teile in Feldern der Karte. `sheer`: durchscheinend (die Figur steht dahinter)
+ * rechts Süden), so liegen die Teile in Feldern der Karte. `sheer`: durchscheinend (die Figur steht dahinter). `keep`:
+ * Felder, auf die man schauen muss (`torKeep`): Die Teile, die eins davon im Bild verdecken, kommen in einen zweiten,
+ * durchscheinenden Körper (in 2D je Reihe, in 3D einer)
  */
 export function torBodies(
   id: string,
@@ -214,16 +388,21 @@ export function torBodies(
   parts: readonly Part[],
   plan: boolean,
   sheer = false,
+  keep: readonly TorKeep[] = [],
 ): RideBody[] {
   const [ax, ay] = [Math.round(l.mid[0]), Math.round(l.mid[1])];
-  const onMap = parts.map((p) => ({ p, m: partOnMap(l, p) }));
-  const rows = new Map<number, Part[]>();
+  const lift = plan ? LIFT.plan : LIFT.deep;
+  type Piece = { q: Part; hides: boolean; m: { x0: number; y0: number; x1: number; y1: number } };
+  const rows = new Map<number, Piece[]>();
   const put = (row: number, p: Part, x0: number, y0: number, x1: number, y1: number) => {
     const by = plan ? row : ay;
     const q: Part = [x0 - ax, y0 - by, p[2], x1 - x0, y1 - y0, p[5], p[6], p[7], undefined, p[9]];
-    rows.set(row, [...(rows.get(row) ?? []), q]);
+    const m = { x0, y0, x1, y1 };
+    const hides = keep.some((k) => torCovers(m, p[2], p[2] + p[5], l.z, k, lift));
+    rows.set(row, [...(rows.get(row) ?? []), { q, hides, m }]);
   };
-  for (const { p, m } of onMap) {
+  for (const p of parts) {
+    const m = partOnMap(l, p);
     if (!plan) {
       put(ay, p, m.x0, m.y0, m.x1, m.y1);
       continue;
@@ -235,10 +414,12 @@ export function torBodies(
       if (y1 - y0 > 1e-6) put(row, p, m.x0, y0, m.x1, y1);
     }
   }
-  return [...rows].map(([row, ps]) =>
-    tagged({
-      id: plan ? `${id}:${row - ay}` : id,
-      key: `${key}:${plan ? row - ay : '3d'}${sheer ? ':s' : ''}`,
+  const make = (row: number, ps: readonly Part[], hides: boolean): RideBody => {
+    const suffix = hides ? ':durch' : '';
+    const through = sheer || hides;
+    return tagged({
+      id: `${id}${plan ? `:${row - ay}` : ''}${suffix}`,
+      key: `${key}:${plan ? row - ay : '3d'}${suffix}${through ? ':s' : ''}`,
       x: ax,
       y: plan ? row : ay,
       z: l.z,
@@ -247,15 +428,39 @@ export function torBodies(
       foot: 0,
       fixed: true,
       landmark: true,
-      ...(sheer ? { sheer: true as const } : {}),
-    }),
-  );
+      ...(through ? { sheer: true as const } : {}),
+    });
+  };
+  const out: RideBody[] = [];
+  for (const [row, ps] of rows) {
+    // was auf einem durchscheinenden Teil sitzt (darüber, auf seiner Grundfläche), scheint mit: ein Hut ganz, nicht nur
+    // seine untere Lage
+    const over = (a: Piece, b: Piece) =>
+      a.q[2] >= b.q[2] - 1e-6 &&
+      Math.min(a.m.x1, b.m.x1) - Math.max(a.m.x0, b.m.x0) > 1e-6 &&
+      Math.min(a.m.y1, b.m.y1) - Math.max(a.m.y0, b.m.y0) > 1e-6;
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const a of ps)
+        if (!a.hides && ps.some((b) => b.hides && over(a, b))) {
+          a.hides = true;
+          grew = true;
+        }
+    }
+    const rest = ps.filter((x) => !x.hides).map((x) => x.q);
+    const hid = ps.filter((x) => x.hides).map((x) => x.q);
+    if (rest.length) out.push(make(row, rest, false));
+    if (hid.length) out.push(make(row, hid, true));
+  }
+  return out;
 }
 
 const tagged = (b: RideBody): RideBody => {
   TORE.add(b);
   return b;
 };
+/** Ein Körper, der zum großen Tor gehört, ohne Teil seiner Form zu sein (das Licht auf der Garteninsel): `isTor` kennt ihn */
+export const asTor = tagged;
 
 /**
  * Steht die Figur (Feld `p`) im Bild hinter dem Tor? Die Kamera schaut in 2D und ohne Drehung in 3D von Süden: Dann
@@ -282,18 +487,38 @@ export function torSize(parts: readonly Part[]): { hoch: number; breit: number; 
   return { hoch: top, breit: r1 - r0, tief: -0.5 - f0 };
 }
 
+/**
+ * Umriss eines Tors von vorn (Blöcke × Felder): die Fläche, die seine Teile quer (`r`) und hoch (`z`) zusammen bedecken,
+ * auf ein Zehntel genau gerastert (wie man es von weit vor der Tür sieht)
+ */
+export function torFlaeche(parts: readonly Part[]): number {
+  const cells = new Set<number>();
+  for (const [, r, z, , w, h] of parts)
+    for (let a = Math.ceil(r * 10 - 1e-6); a < (r + w) * 10 - 1e-6; a++)
+      for (let b = Math.ceil(z * 10 - 1e-6); b < (z + h) * 10 - 1e-6; b++) cells.add((a + 1000) * 4000 + b + 1000);
+  return cells.size / 100;
+}
+
+/**
+ * So nah (Felder, größerer Achsenabstand) muss Jonas einem Feld sein, auf das man schauen muss (`torKeep`), damit das Tor
+ * davor durchscheint: etwa ein halbes Bild; von weiter weg bleibt es ganz zu sehen
+ */
+export const TOR_NEAR = 9;
+
 /** Gemerkt je Welt: die Teile je Tor und Zustand, die Körper je Ansicht und Durchscheinen (je Bild nichts Neues) */
 const PARTS = new WeakMap<object, Map<string, readonly Part[]>>();
+const KEEPS = new WeakMap<object, Map<string, readonly TorKeep[]>>();
 const BODIES = new WeakMap<object, Map<string, RideBody[]>>();
 
 /**
  * Die Körper eines großen Tors je Bild (gemerkt je Welt): `id` die Kennung (in 2D mit der Reihe dahinter), `state` ein
  * kurzer Schlüssel für den Zustand des Bilds (schlafend, wach …), `make` baut die Teile im Rahmen der Tür (einmal je
  * Welt und Zustand; unten schon auf den Platz zugeschnitten, `fitTor`). `plan`: 2D; `player` das Feld der Figur;
- * `plate` die Felder des Vorfelds einer verschlossenen Tür (dort dreht die Kamera in 3D zum Tor, leer bei wacher Tür)
+ * `plate` die Felder des Vorfelds einer verschlossenen Tür (dort dreht die Kamera in 3D zum Tor, leer bei wacher Tür);
+ * `keep` die Felder, die das Tor nicht verdecken darf (`torKeep`, einmal je Welt und Zustand gefragt)
  */
 export function torShown(
-  world: object,
+  world: { cell(x: number, y: number): Cell },
   id: string,
   state: string,
   l: TorLage,
@@ -301,19 +526,46 @@ export function torShown(
   view: { plan?: boolean },
   player: Point,
   plate: readonly Point[],
+  keep: () => readonly TorKeep[] = () => [],
 ): RideBody[] {
   let pm = PARTS.get(world);
   if (!pm) PARTS.set(world, (pm = new Map<string, readonly Part[]>()));
   const pk = `${id}:${state}`;
   let parts = pm.get(pk);
   if (!parts) pm.set(pk, (parts = make()));
+  let km = KEEPS.get(world);
+  if (!km) KEEPS.set(world, (km = new Map<string, readonly TorKeep[]>()));
+  let kept = km.get(id);
+  if (!kept) km.set(id, (kept = keep()));
   const plan = !!view.plan;
   const turned = !plan && plate.some(([x, y]) => x === player[0] && y === player[1]);
   const sheer = torSheer(l, parts, player, turned);
   let bm = BODIES.get(world);
   if (!bm) BODIES.set(world, (bm = new Map<string, RideBody[]>()));
-  const bk = `${pk}:${plan ? 2 : 3}:${sheer ? 's' : ''}`;
+  // Platten, Halte und Portale immer; Tierplätze, Bett und Geschichten nur nah bei Jonas (dort sucht er; von weit bleibt
+  // das Tor ganz zu sehen). Auf dem Vorfeld schaut die 3D-Kamera zum Tor, nicht von Süden: dort verdeckt es nichts dahinter
+  const always = (c: Cell) => !!(c.plate || c.stop || c.portal);
+  const near = turned
+    ? []
+    : kept.flatMap((k, i) =>
+        always(world.cell(k[0], k[1])) || Math.max(Math.abs(k[0] - player[0]), Math.abs(k[1] - player[1])) <= TOR_NEAR
+          ? [i]
+          : [],
+      );
+  const bk = `${pk}:${plan ? 2 : 3}:${sheer ? 's' : ''}:${near.join('.')}`;
   let bodies = bm.get(bk);
-  if (!bodies) bm.set(bk, (bodies = torBodies(id, `${id}:${state}`, l, parts, plan, sheer)));
+  if (!bodies)
+    bm.set(
+      bk,
+      (bodies = torBodies(
+        id,
+        `${id}:${state}`,
+        l,
+        parts,
+        plan,
+        sheer,
+        near.map((i) => kept[i]!),
+      )),
+    );
   return bodies;
 }

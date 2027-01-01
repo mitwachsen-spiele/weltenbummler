@@ -55,7 +55,7 @@ import {
   type Ofenklappe,
 } from './mitwachsen-glutkueche-tuer';
 import { KEEPER_PARTS } from './mitwachsen-puenktchen-look';
-import { fitTor, torFree, torLage, torRoom, torShown, walkOf, type TorLage } from '../../mitwachsen-inside-tor';
+import { placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
 
 /**
  * Farben der Tür: Basalt des Ofenhauses, Kupfer der Klappe (schlafend dunkler), Licht drinnen, Schimmer, der Griff
@@ -100,10 +100,11 @@ const q = (
 ): Part => [f, r, z, d, w, h, color, top ?? color, undefined, fine];
 
 /**
- * Maße (Felder, um die Mitte der zwei Felder der Klappe, vorn zu den Platten): das Ofenhaus `depth` tief, 2 breit, `h`
- * hoch, mit Bogen; die runde Öffnung mit Halbmesser `r`, Mitte auf `z` über dem Fuß
+ * Maße (Felder, um die Mitte der zwei Felder der Klappe, vorn zu den Platten): die Vorderseite `depth` vor der Hinterkante
+ * der Reihe der Tür (seit #355 steht die Öffnung vorn im großen Ofen, `ofenParts`, er gibt die Höhe); die runde Öffnung
+ * mit Halbmesser `r`, Mitte auf `z` über dem Fuß
  */
-export const KLAPPE = { depth: 1.0, h: 2.9, r: 0.85, z: 1.2 } as const;
+export const KLAPPE = { depth: 1.0, r: 0.85, z: 1.2 } as const;
 
 /**
  * Der große Ofen (#355, Vater 31.12.2026: „ein großer Ofen mit Klappe am Kochtopfberg“, in der Größenordnung der
@@ -211,11 +212,10 @@ function rows(r: number, n = 6): { dz: number; half: number; h: number }[] {
  */
 export function klappeParts(wach: boolean): Part[] {
   const i = wach ? 1 : 0;
-  const { depth, h, r, z } = KLAPPE;
+  const { depth, r, z } = KLAPPE;
   const front = -0.5 + depth; // Vorderseite des Ofenhauses
   // seit #355 steht die Öffnung vorn im großen Ofen (`ofenParts`); hier nur ein flacher Sockel unter ihr
   const out: Part[] = [q(front - 0.3, -r - 0.15, 0, 0.32, 2 * r + 0.3, z - r, C.stone, C.stoneTop, STONE)];
-  void h;
   // der helle Bogen aus Steinen um die Öffnung (ein Rand, eine Reihe größer als die Öffnung)
   for (const row of rows(r + 0.1, 8)) {
     const zz = z + row.dz - row.h / 2;
@@ -325,12 +325,14 @@ export const ofenklappeOf = (world: Pick<World, 'insides' | 'doors'>): Ofenklapp
  * Kochtopfbergs, nie auf der Lava (dort fährt das Topfboot), einem Weg oder einem Tierplatz (`torFree`)
  */
 export function ofenOf(world: World, klappe: Ofenklappe, l: TorLage, wach: boolean): Part[] {
-  const free = torFree(
-    (x, y) => world.cell(x, y),
-    walkOf(world, 'lava', l),
+  return placeTor(
+    world,
+    'lava',
+    l,
+    klappe.gate,
+    [...ofenParts(wach), ...klappeParts(wach)],
     (c) => c.ground !== 'lava',
   );
-  return fitTor([...ofenParts(wach), ...klappeParts(wach)], torRoom(l, free, klappe.gate));
 }
 
 const body = (
@@ -407,6 +409,7 @@ export function ofenklappeBodies(state: State, world: World, at: RideAt): RideBo
     at,
     [state.player.x, state.player.y],
     wach ? [] : vorfeld,
+    () => torKeep(world, l),
   );
   const bodies: RideBody[] = [...tor, ...andenkenBodies(state, world, at)];
   if (!wach) return bodies;

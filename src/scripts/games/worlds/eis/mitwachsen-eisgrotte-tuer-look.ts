@@ -27,7 +27,7 @@ import { BACK, STEP } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { starStep, sternParts } from '../../mitwachsen-inside-stern';
 import { keepsakes } from '../../mitwachsen-stage-door';
-import { fitTor, torFree, torLage, torRoom, torShown, walkOf, type TorLage } from '../../mitwachsen-inside-tor';
+import { placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
 import { isFall, spaltOn, spaltWach, type Spalt } from './mitwachsen-eisgrotte-tuer';
 
 /** Farben der Tür: Eis des Falls (schlafend blasser), Spalt, Raureif, Schimmer, das Eisbärkind; kein Gold, kein Rot */
@@ -292,8 +292,7 @@ export const spaltOf = (world: Pick<World, 'insides' | 'doors'>): Spalt | undefi
  * (`isFall`), nie auf dem Becken, einem Weg oder einem Tierplatz (`torFree`)
  */
 export function eistorOf(world: World, spalt: Spalt, l: TorLage, wach: boolean): Part[] {
-  const free = torFree((x, y) => world.cell(x, y), walkOf(world, 'eis', l), isFall);
-  return fitTor([...eistorParts(wach), ...spaltParts(wach)], torRoom(l, free, spalt.gate));
+  return placeTor(world, 'eis', l, spalt.gate, [...eistorParts(wach), ...spaltParts(wach)], isFall);
 }
 
 const body = (
@@ -332,6 +331,7 @@ export function spaltBodies(state: State, world: World, at: RideAt): RideBody[] 
     at,
     [state.player.x, state.player.y],
     wach ? [] : spalt.porch,
+    () => torKeep(world, l),
   );
   const bodies: RideBody[] = [
     ...tor,
