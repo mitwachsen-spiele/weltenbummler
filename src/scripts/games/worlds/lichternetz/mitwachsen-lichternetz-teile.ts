@@ -1,12 +1,11 @@
 // Das Lichternetz von innen – gemeinsame Teile des Aussehens (#255 X7c, wie die Teile des Biberbaus): Farben, Feinheiten
 // und kleine Helfer, die das Aussehen der Zonen (mitwachsen-lichternetz-look.ts) und die Dinge in Knollenkeller und
 // Lamellensaal (mitwachsen-lichternetz-dinge.ts) teilen. Rein, ohne DOM und Three.js. Fläche an der Wand, Wände neben
-// einem Feld und zusammenhängende Stücke sind neutral (mitwachsen-inside-stuecke.ts).
+// einem Feld, zusammenhängende Stücke und runde Flecken an Wand und Boden sind neutral (mitwachsen-inside-stuecke.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
 // Zonen 2 und 3 (#255 X7c)“)
 
-import type { Fine, Part } from '../../../../lib/games/front';
-import type { wallFace } from '../../mitwachsen-inside-stuecke';
+import type { Fine } from '../../../../lib/games/front';
 import { placeCells } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { LICHTERNETZ_PLACE } from './mitwachsen-lichternetz';
@@ -76,46 +75,3 @@ export const SHINE: Fine = { halo: true, noShadow: true };
 /** Felder eines Zeichens in den gebauten Zonen auf der Karte (neutral `placeCells`), mit `floor` nur in dieser Zone */
 export const cellsOn = (world: World, ch: string, floor?: string) =>
   placeCells(world, 'lichternetz', LICHTERNETZ_PLACE, LICHTERNETZ_BUILT, ch, floor);
-
-/** Ein runder Fleck an einer Wand: in `rows` Reihen, Mitte `mid` entlang und `zm` hoch, Halbmesser `r` */
-export function roundOnWall(
-  face: ReturnType<typeof wallFace>,
-  mid: number,
-  zm: number,
-  r: number,
-  rows: number,
-  depth: number,
-  color: string,
-  top: string,
-  fine?: Fine,
-): Part[] {
-  const out: Part[] = [];
-  for (let i = 0; i < rows; i++) {
-    const dz = -r + ((2 * r) / rows) * (i + 0.5);
-    const half = Math.sqrt(Math.max(0, r * r - dz * dz));
-    out.push(face(mid - half, mid + half, zm + dz - r / rows, (2 * r) / rows, depth, color, top, fine));
-  }
-  return out;
-}
-
-/** Eine runde, flache Scheibe am Boden um (cx, cy) mit Halbmessern `rx`, `ry`, in `rows` Streifen, auf Höhe `z` */
-export function roundOnFloor(
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  z: number,
-  dz: number,
-  rows: number,
-  color: string,
-  top: string,
-  fine?: Fine,
-): Part[] {
-  const out: Part[] = [];
-  for (let i = 0; i < rows; i++) {
-    const dy = -ry + ((2 * ry) / rows) * (i + 0.5);
-    const half = rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2));
-    out.push([cx - half, cy + dy - ry / rows, z, 2 * half, (2 * ry) / rows, dz, color, top, undefined, fine]);
-  }
-  return out;
-}

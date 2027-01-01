@@ -142,7 +142,7 @@ describe('Lichternetz: vier Zonen (#255 X7a)', () => {
     const total = sizes.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(PLAN_LIMITS.size[0]);
     expect(total).toBeLessThanOrEqual(PLAN_LIMITS.size[1]);
-    expect(sizes).toEqual([323, 556, 658, 575]); // gemessen; ändert sich ein Plan, hier mitziehen
+    expect(sizes).toEqual([323, 556, 660, 575]); // gemessen; ändert sich ein Plan, hier mitziehen (#255 X7c Review: Erker am Lichtfenster, vorher 658)
     for (const n of sizes) expect(n).toBeGreaterThanOrEqual(250);
   });
 

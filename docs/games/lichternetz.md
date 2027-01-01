@@ -25,7 +25,7 @@ Gebaut am 01.01.2027. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: 
 
 - **Löcher:** `U` (Fadengänge ↔ Knollenkeller) und `V` (Knollenkeller ↔ Lamellensaal) sind offen, in beiden Zonen ein dunkles rundes Loch mit Fäden am Rand. `W` hinab zum Herz bleibt zu bis Schritt d.
 - **Knollenkeller** (Zone 2): Wände Rosa-Grau, zwei runde Kammern mit je drei Mulden in der Nordwand, darin dösen die Knollos (4); der zweite Knoten schläft in der Kammer zwischen ihnen (5). Nebenraum Knollenlager (C): ein Haufen Knollen.
-- **Lamellensaal** (Zone 3): Wände Creme, die Lamellen als hohe, dünne, helle Wände, zwischen ihnen Streifen aus Licht am Boden (6), der dritte Knoten im Hutraum (7). Keine Decke, nur am Rand über den Wänden die Kante des Huts. Nebenraum Lichtfenster (D): ein runder Rahmen aus Wurzeln mit dem Tauteich von unten.
+- **Lamellensaal** (Zone 3): Wände Creme, die Lamellen als hohe, dünne, helle Wände, zwischen ihnen Streifen aus Licht am Boden (6), der dritte Knoten im Hutraum (7). Keine Decke, nur am Rand über den Wänden die Kante des Huts. Nebenraum Lichtfenster (D): am Ende des kurzen Gangs ein Erker nach Norden, in seiner Nordwand ein runder Rahmen aus Wurzeln mit dem Tauteich von unten (in der Nordwand, damit man es auch von oben in 2D sieht).
 - **Glimmer:** je Zone einer, der vorausgeht (Knollenkeller 4 → 5, Lamellensaal 6 → 7).
 - **Knollos:** sechs runde, braune Knollen-Wesen mit Keim. Sie dösen in ihren Mulden und atmen; geht Jonas vorbei (4 Schritte), rollt sich der Knollo einmal je Besuch um (stumm). Läuft Jonas in die Mulde, kichert er „hihi“, wackelt und blinzelt.
 - **Neutral:** Fläche an der Wand, Wände neben einem Feld und zusammenhängende Stücke (`mitwachsen-inside-stuecke.ts`), aus dem Biberbau gezogen.
@@ -134,10 +134,10 @@ Lage im Platz des Lichternetzes (`FAR_SLOTS.lichternetz`, 120 × 100) wie Skizze
 | --- | --- | --- | ---: | --- | --- | --- |
 | 1 Fadengänge (`fadengaenge`), unten links | 26 × 32 | [2, 2] | 323 | 1, 0 | 1 der breite Raum an der Hutklappe mit der breiten Treppe hinab, 2 der lange Gang (genau 2 breit, 8 Reihen), 3 der Raum mit dem ersten Knoten | Moosnest (A, Bett `B`) in der Nische rechts neben der Klappe, Wurzelkammer mit dem Schneckenhaus `S` (B) |
 | 2 Knollenkeller (`knollenkeller`), unten rechts | 40 × 31 | [31, 2] | 556 | 1, 0 | 4 der Raum zwischen den zwei runden Kammern (breit offen, je drei Mulden der Knollos), 5 die dritte Kammer mit dem zweiten Knoten | Knollenlager `C` (C) am Vorraum |
-| 3 Lamellensaal (`lamellensaal`), oben rechts | 39 × 32 | [42, 37] | 658 | 0, 1 | 6 der breite Saal, 7 hinter den Lamellen der Raum mit dem dritten Knoten | Lichtfenster `D` (D) |
+| 3 Lamellensaal (`lamellensaal`), oben rechts | 39 × 32 | [42, 37] | 660 | 0, 1 | 6 der breite Saal, 7 hinter den Lamellen der Raum mit dem dritten Knoten | Lichtfenster `D` (D) |
 | 4 Herz des Netzes (`herz`), oben links | 37 × 29 | [2, 37] | 575 | 0, 1 | 8 der Gang in einem Block unter der Mitte (genau 2 breit, eine Stufe hinauf), 9 der runde Schlussraum mit dem großen Fadenknoten frei in der Mitte | Sporenkammer `E` (E), Fadenvorhang (F) |
 
-Zusammen **2 112 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite: etwa 1 800 bis 2 400; geprüft wird beides zugleich, 2 000 bis 2 400).
+Zusammen **2 114 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite: etwa 1 800 bis 2 400; geprüft wird beides zugleich, 2 000 bis 2 400).
 
 Zeichen, begehbar: `.` Boden, `T` Innenseite der Hutklappe, `U`, `V`, `W` die Löcher zwischen den Zonen (kurzes Abblenden), `1` bis `9` Mitte der Räume am Hauptweg (Boden, nur Merkfeld), `k` ein schlafender Knoten (`KNOTEN`, 2 × 2 Boden, Jonas läuft hinein), die Funde `S`, `C`, `D`, `E` (die Buchstaben der Skizze, nur die Wurzelkammer heißt `S` wie ihr Schneckenhaus, weil `B` das Bett ist), `B` das Moosnest (fest gebaut wie in der Pyramide). Nicht begehbar: `#` Erde, `o` eine Mulde in der Wand, in der ein Knollo döst (`MULDE`), `l` eine Lamelle (`LAMELLE`, dünne Wand frei im Saal), `G` der große Fadenknoten (`HERZKNOTEN`), `Q` die Schleierdame (`SCHLEIERDAME`), `F` der Fadenvorhang und `f` drüben an der Hutklappe das Ende der Fadenröhre (`VORHANG`).
 

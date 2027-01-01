@@ -42,7 +42,7 @@ import {
   type WallNote,
   type WallSpot,
 } from '../../mitwachsen-inside-look';
-import { cellGroups, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
+import { cellGroups, roundOnFloor, roundOnWall, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
 import { placeRooms, placeUp, stairsClosed, zoneLift, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import {
@@ -55,16 +55,7 @@ import {
 } from './mitwachsen-lichternetz';
 import { LICHTERNETZ_BUILT } from './mitwachsen-lichternetz-bau';
 import { besideLamelle, keptDinge, lichternetzDinge } from './mitwachsen-lichternetz-dinge';
-import {
-  C,
-  LICHTERNETZ_COLORS,
-  MOOS,
-  RINDE,
-  SHINE,
-  cellsOn,
-  roundOnFloor,
-  roundOnWall,
-} from './mitwachsen-lichternetz-teile';
+import { C, LICHTERNETZ_COLORS, MOOS, RINDE, SHINE, cellsOn } from './mitwachsen-lichternetz-teile';
 
 export { LICHTERNETZ_COLORS };
 
@@ -121,7 +112,7 @@ export type LichternetzOrt = keyof typeof LICHTERNETZ_NOTES;
  * Knoten. Im Knollenkeller: unten (ab Zeile 23) der Vorraum, rechts in ihm das Knollenlager (Zeilen 25 und 26 ab Spalte
  * 25); darüber links und rechts die Kammern der Knollos (bis Spalte 12, ab Spalte 27), dazwischen der Keller (4); oben
  * (bis Zeile 10) die Kammer mit dem zweiten Knoten. Im Lamellensaal: unten (ab Zeile 22) der Saal, links in ihm der Gang
- * zum Lichtfenster (Zeilen 25 und 26 bis Spalte 5); darüber die Lamellen (Zeilen 13 bis 21); oben der Raum mit dem
+ * zum Lichtfenster (Zeilen 25 und 26 bis Spalte 5, mit dem Erker in Zeile 24); darüber die Lamellen (Zeilen 13 bis 21); oben der Raum mit dem
  * dritten Knoten
  */
 export function ortOf(c: number, r: number, floor = 'fadengaenge'): LichternetzOrt {
@@ -144,7 +135,7 @@ function kellerOrt(c: number, r: number): LichternetzOrt {
 
 /** Raum im Lamellensaal (siehe `ortOf`) */
 function saalOrt(c: number, r: number): LichternetzOrt {
-  if (r >= 25 && r <= 26 && c <= 5) return 'fenster';
+  if (r >= 24 && r <= 26 && c <= 5) return 'fenster';
   if (r >= 22) return 'saal';
   return r >= 13 ? 'lamellen' : 'hutraum';
 }
@@ -289,13 +280,8 @@ function schneckenhaus(world: World, grid: LookGrid): Part[] {
  * dunkleren Mitte, nach außen laufen vier Fäden; man läuft hinein (geweckt wird er mit Schritt d)
  */
 export function knotenParts(cx: number, cy: number, h: number): Part[] {
-  const out: Part[] = [];
   const r = 0.75;
-  for (let i = 0; i < 6; i++) {
-    const dy = -r + ((2 * r) / 6) * (i + 0.5);
-    const half = Math.sqrt(Math.max(0, r * r - dy * dy));
-    out.push([cx - half, cy + dy - r / 6, h, 2 * half, (2 * r) / 6, 0.06, C.knot, C.knotTop]);
-  }
+  const out = roundOnFloor(cx, cy, r, r, h, 0.06, 6, C.knot, C.knotTop);
   out.push([cx - 0.3, cy - 0.3, h + 0.06, 0.6, 0.6, 0.08, C.thread, C.threadTop]);
   out.push([cx - 0.12, cy - 0.12, h + 0.14, 0.24, 0.24, 0.05, C.knot, C.knot]);
   for (const [dx, dy] of [

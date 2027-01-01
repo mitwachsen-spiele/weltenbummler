@@ -18,12 +18,12 @@
 
 import type { Dir, Part } from '../../../../lib/games/front';
 import { BACK, STEP, across, type LookGrid } from '../../mitwachsen-inside-look';
-import { cellGroups, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
+import { cellGroups, roundOnFloor, roundOnWall, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
 import { stairsBuilt, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { LAMELLE, LICHTERNETZ_PLACE, LICHTERNETZ_STAIRS, MULDE } from './mitwachsen-lichternetz';
 import { LICHTERNETZ_BUILT } from './mitwachsen-lichternetz-bau';
-import { C, MOOS, RINDE, SHINE, cellsOn, roundOnFloor, roundOnWall } from './mitwachsen-lichternetz-teile';
+import { C, MOOS, RINDE, SHINE, cellsOn } from './mitwachsen-lichternetz-teile';
 
 /** Die Felder eines Lochs je Zone (jedes Loch liegt in beiden Zonen, die es verbindet, je 2 Felder) */
 function holeGroups(world: World, chs: readonly string[]): (readonly [number, number])[][] {
@@ -127,14 +127,24 @@ function knollenlager(world: World, grid: LookGrid): Part[] {
 export const LICHTFENSTER = { z: 1.0, r: 0.72 } as const;
 
 /**
+ * An welcher Wand neben einem Feld ein Ding hängt, das man auch von oben (2D) sehen soll: lieber die Wand im Norden (ihre
+ * Seite zum Gang zeigt die Ansicht von oben, wie bei den Mulden), sonst die erste Wand (`wallsBeside`)
+ */
+export function seenWall(grid: LookGrid, x: number, y: number): Dir | undefined {
+  const all = wallsBeside(grid, x, y);
+  return all.includes('n') ? 'n' : all[0];
+}
+
+/**
  * Das Lichtfenster `D`: in der Wand hinter dem Feld ein runder Rahmen aus Wurzeln, darin Wasser von unten gesehen
  * (unten tiefer, oben heller, leuchtet weich), oben der Schatten eines Seerosenblatts, zwei helle Lichtpunkte. So sieht
- * Jonas den Tauteich des Pilzwalds von unten
+ * Jonas den Tauteich des Pilzwalds von unten. Es hängt in der Nordwand eines Erkers (`seenWall`): in 2D deckt eine Wand
+ * bis zu zwei Reihen nördlich von ihr, an der Westwand des Gangs dicht über der Südwand sah man es von oben nicht
  */
 function lichtfenster(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
   for (const [x, y] of cellsOn(world, 'D'))
-    for (const w of wallsBeside(grid, x, y).slice(0, 1)) {
+    for (const w of [seenWall(grid, x, y)].filter((d) => d !== undefined)) {
       const h = grid.cell(x, y).h;
       const face = wallFace([[x, y]], w);
       const mid = STEP[w][0] ? y + 0.5 : x + 0.5;

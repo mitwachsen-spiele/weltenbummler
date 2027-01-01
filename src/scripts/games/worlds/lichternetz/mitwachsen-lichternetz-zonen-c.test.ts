@@ -9,7 +9,7 @@ import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryInside } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { dirOf, insideGrid } from '../../mitwachsen-inside-look';
-import { cellGroups, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
+import { cellGroups, roundOnFloor, roundOnWall, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
 import { planArea, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
@@ -187,6 +187,7 @@ describe('Aussehen: Knollenkeller Rosa-Grau, Lamellensaal Creme (#255 X7c)', () 
     expect(ortOf(21, 17, 'lamellensaal')).toBe('lamellen');
     expect(ortOf(21, 8, 'lamellensaal')).toBe('hutraum');
     expect(ortOf(1, 26, 'lamellensaal')).toBe('fenster');
+    expect(ortOf(1, 24, 'lamellensaal')).toBe('fenster'); // der Erker mit dem Fenster
     const w = world();
     const grid = insideGrid(w, w.insides!.get('lichternetz')!);
     const ort = (ch: string) => lichternetzOrtAt(w, grid, lichternetzCells(w, ch)[0]!);
@@ -262,6 +263,21 @@ describe('Aussehen: Knollenkeller Rosa-Grau, Lamellensaal Creme (#255 X7c)', () 
       expect(Math.min(...high.map((q) => q[2]))).toBeGreaterThan(w.cell(...p).h + 0.2);
     }
     expect(LICHTFENSTER.r).toBeLessThan(1);
+    // #255 X7c Review: Das Fenster hängt in der Nordwand eines Erkers, nicht in der Westwand dicht über der Südwand (in 2D
+    // deckt eine Wand bis zu zwei Reihen nördlich von ihr): Norden ist Wand, die nächste Wand im Süden mindestens drei
+    // Reihen weg, und das Bild des Fensters liegt an der Nordseite des Felds, quer über gut ein Feld
+    for (const [x, y] of lichternetzCells(w, 'D')) {
+      expect(grid.cell(x, y - 1).wall).toBe(true);
+      for (const k of [1, 2]) expect(grid.cell(x, y + k).wall, `${x},${y + k}`).toBe(false);
+      const frame = near(x, y, 0.2).filter((q) => q[6] === C.root);
+      expect(frame.length).toBeGreaterThan(0);
+      for (const [, fy, , , fd] of frame) {
+        expect(fy).toBeCloseTo(y); // am Nordrand des Felds
+        expect(fd).toBeLessThanOrEqual(0.1);
+      }
+      const xs = frame.flatMap(([fx, , , fw]) => [fx, fx + fw]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1.5); // entlang der Wand, von oben breit zu sehen
+    }
     for (const g of cellGroups(lichternetzCells(w, KNOTEN))) {
       expect(g).toHaveLength(4);
       expect(colorsNear(...g[0]!).has(C.knot)).toBe(true);
@@ -342,7 +358,7 @@ describe('Aussehen: Knollenkeller Rosa-Grau, Lamellensaal Creme (#255 X7c)', () 
     expect(spots.some((s) => zone(w, [s.x, s.y]) === 'lamellensaal')).toBe(true);
   });
 
-  it('neutrale Helfer: Stücke von Feldern, Wände neben einem Feld, eine Fläche an der Wand', () => {
+  it('neutrale Helfer: Stücke von Feldern, Wände neben einem Feld, eine Fläche an der Wand, runde Flecken an Wand und Boden', () => {
     expect(
       cellGroups([
         [0, 0],
@@ -369,6 +385,29 @@ describe('Aussehen: Knollenkeller Rosa-Grau, Lamellensaal Creme (#255 X7c)', () 
       undefined,
       undefined,
     ]);
+    // ein runder Fleck an der Wand: Reihe für Reihe übereinander, in der Mitte am breitesten, alle an der Wand
+    const round = roundOnWall(face, 0.5, 1, 0.4, 4, 0.1, '#111111', '#222222');
+    expect(round).toHaveLength(4);
+    const widths = round.map((p) => p[3]);
+    expect(widths[1]).toBeGreaterThan(widths[0]!);
+    expect(widths[1]).toBeCloseTo(widths[2]!);
+    for (const p of round) {
+      expect(p[0] + p[3] / 2).toBeCloseTo(0.5);
+      expect([p[1], p[4], p[5]]).toEqual([0, 0.1, 0.2]);
+    }
+    expect(round[0]![2]).toBeCloseTo(0.6);
+    expect(round[3]![2] + round[3]![5]).toBeCloseTo(1.4);
+    // eine runde Scheibe am Boden: Streifen nebeneinander, flach, in der Mitte am breitesten, nie breiter als 2 rx
+    const disc = roundOnFloor(3, 4, 0.5, 0.25, 1, 0.02, 5, '#333333', '#444444');
+    expect(disc).toHaveLength(5);
+    for (const [x, y, z, dw, dd, dz] of disc) {
+      expect(x + dw / 2).toBeCloseTo(3);
+      expect([z, dz, dd]).toEqual([1, 0.02, 0.1]);
+      expect(dw).toBeLessThanOrEqual(1);
+      expect(y).toBeGreaterThanOrEqual(3.75 - 1e-9);
+      expect(y + dd).toBeLessThanOrEqual(4.25 + 1e-9);
+    }
+    expect(disc[2]![3]).toBeCloseTo(1);
   });
 });
 
