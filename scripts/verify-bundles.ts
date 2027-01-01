@@ -79,7 +79,9 @@ export const RULES: Rule[] = [
     // von 100,9 KB, darum gemessen + 10 %. #197 Aufgabe H1: die runde Schleife der Schneeraupe (loop-round.ts,
     // loop-level.ts) und die runde Schneespur des Schlittens brachten 127,8 KB (130 858 Bytes) über die Grenze von
     // 123,0 KB, darum gemessen + 10 %
-    budget: 140.6 * 1024,
+    // Gemessen 147,0 KB (01.01.2027, #352 F4: glatte Rutschen über den gemeinsamen Baustein slide-slope.ts und den
+    // Keil je Feld aus cell-strip.ts): über der Grenze von 140,6 KB, darum gemessen + 10 %
+    budget: 161.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -133,7 +135,9 @@ export const RULES: Rule[] = [
     // Gemessen 113,8 KB (23.12.2026, #217 Aufgabe 10: Glitzis Flug zum Fuß der Treppe fragt auch, ob der Sandsegler mit
     // den Erdmännchen dort wartet, mitwachsen-foot.ts mit mitwachsen-erdmaennchen-save.ts): unter 3 % Luft (2,4 %), darum
     // gemessen + 10 %
-    budget: 125.2 * 1024,
+    // Gemessen 132,2 KB (01.01.2027, #352 F4: glatte Rutschen über den gemeinsamen Baustein slide-slope.ts und den
+    // Keil je Feld aus cell-strip.ts): über der Grenze von 125,2 KB, darum gemessen + 10 %
+    budget: 145.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -176,7 +180,9 @@ export const RULES: Rule[] = [
     // (138 316 Bytes, 13.12.2026, #168 Aufgabe C5: das Topfboot fährt nach dem Aussteigen per Antippen leer weiter, dazu
     // `runOf` aus dem Ride-Kit; vorher 134,7 KB): über der Grenze, darum gemessen + 10 %. #188 F2: Rutschen als glatte
     // Bänder (ribbon.ts) brachten 148,7 KB (152 303 Bytes) über die Grenze von 148,6 KB, darum gemessen + 10 %
-    budget: 163.6 * 1024,
+    // Gemessen 167,8 KB (01.01.2027, #352 F4: glatte Rutschen über den gemeinsamen Baustein slide-slope.ts und den
+    // Keil je Feld aus cell-strip.ts): über der Grenze von 163,6 KB, darum gemessen + 10 %
+    budget: 184.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -386,7 +392,9 @@ export const RULES: Rule[] = [
     // gemessen): Grenze nach gemessen + 10 % (die Wüste brauchte am Ende gut 180 KB; die Wasserwelt wächst mit jeder
     // Lieferung nach der Regel). #336 R3a: das Tretboot (Regeln, Weg allein zum Steg, Bild, Bojen) brachte 167,3 KB,
     // 0,7 % Luft unter 168,5 KB: darum gemessen + 10 %
-    budget: 184.0 * 1024,
+    // Gemessen 183,0 KB (01.01.2027, #352 F4: glatte Rutschen über den gemeinsamen Baustein slide-slope.ts und den
+    // Keil je Feld aus cell-strip.ts): 0,5 % Luft, darum gemessen + 10 %
+    budget: 201.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -422,7 +430,9 @@ export const RULES: Rule[] = [
     // Nacht, Höhe der Leuchtflecken und des Taus aus den Quadern der Hüte): 2,1 % Luft unter 149,9 KB, darum gemessen
     // + 10 %. Gemessen 159,0 KB (29.12.2026, PZ13 nach dem Review: Rückblick, Fest, Kette, Reise, Plätze der Boten im
     // Kreis ums Bett, Glitzi im Bild des Festes): 1,5 % Luft unter 161,4 KB, darum gemessen + 10 %
-    budget: 174.9 * 1024,
+    // Gemessen 172,6 KB (01.01.2027, #352 F4: glatte Rutschen über den gemeinsamen Baustein slide-slope.ts und den
+    // Keil je Feld aus cell-strip.ts): 1,3 % Luft, darum gemessen + 10 %
+    budget: 189.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
