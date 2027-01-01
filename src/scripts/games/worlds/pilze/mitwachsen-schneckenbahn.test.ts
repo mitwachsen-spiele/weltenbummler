@@ -173,6 +173,25 @@ describe('Schneckenbahn: Grundriss', () => {
     expect(new Set(ring.map(key)).size).toBe(ring.length); // kein Feld zweimal: keine Kreuzung
   });
 
+  it('dieselben Felder auf jedem Rechner: Um ein Zehnmillionstel Feld verschoben liegt die Runde auf denselben Feldern (kein Gleichstand an einer Ecke)', () => {
+    // Schräg genau durch die Feldmitten träfe der Bogen jede Ecke, dort entschied die letzte Stelle hinter dem Komma:
+    // In der Pipeline (x64) lag die Runde auf anderen Feldern als auf arm64
+    const cells = (d: readonly [number, number]) =>
+      cellsAlong(
+        roundPath(
+          PILZE.bahn.loop.map(([u, v]) => [u + d[0], v + d[1]] as const),
+          PILZE.bahn.bend,
+        ),
+      ).path.map(key);
+    const shifts = [
+      [1e-7, 0],
+      [-1e-7, 0],
+      [0, 1e-7],
+      [0, -1e-7],
+    ] as const;
+    for (const d of shifts) expect(cells(d)).toEqual(path.map(key));
+  });
+
   it('nur über Moos und Erdpfad, nie ins Zuhause; auf der Runde kein kleiner Pilz, kein Stiel näher als `riesen.bahn` an ihrer Mittellinie', () => {
     const bad = ring.filter(
       (p) =>

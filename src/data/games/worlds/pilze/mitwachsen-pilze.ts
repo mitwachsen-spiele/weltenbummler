@@ -433,24 +433,27 @@ export const PILZE = {
    * Südwesten zwischen Ringweg und Erdbeeren hinunter und zurück ans Pilzbett. Riesenpilze stehen bis dicht an ihr
    * (`riesen.bahn`, ihr Hut ragt hoch über sie): Es bleiben 50 wie ohne Bahn (die erste Fassung mit zwei Feldern Abstand
    * ließ nur 45). Sie kreuzt Karussell, Rampe, Rutsche, Glitzerspur und Wohnorte der Tiere nie; die Moosbahn bleibt
-   * begehbar wie ein Weg. `seats`: die Sitze der Halte je auf einem geraden Stück, in der Reihe der Runde
+   * begehbar wie ein Weg. `seats`: die Sitze der Halte je auf einem geraden Stück, in der Reihe der Runde. Die vier
+   * schrägen Stücke (45°) liegen 0,01 Felder neben der Diagonale durch die Feldmitten: Genau auf ihr träfe der Bogen
+   * jede Ecke zwischen zwei Feldern, und welches Feld dort zur Runde gehört (`cellsAlong`), entschiede die letzte Stelle
+   * hinter dem Komma; die ist nicht auf jedem Rechner gleich (Pipeline x64 gegen arm64 gaben verschiedene Felder)
    */
   bahn: {
     loop: [
       [-8, -23],
       [-5, -23],
       [-5, -10],
-      [2, -10],
-      [6, -14],
-      [13, -14],
-      [20, -7],
-      [20, 11],
-      [14, 17],
+      [2, -10.01],
+      [6, -14.01],
+      [13, -13.99],
+      [20, -6.99],
+      [20, 10.99],
+      [14, 16.99],
       [7, 21],
       [2, 21],
       [-8, 19],
-      [-14, 18],
-      [-21, 11],
+      [-14, 17.99],
+      [-21, 10.99],
       [-21, -6],
       [-16, -12],
       [-17, -23],
