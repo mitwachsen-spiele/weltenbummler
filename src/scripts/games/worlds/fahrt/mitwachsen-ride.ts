@@ -248,7 +248,8 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
  * Ein Spielgerät zwischen zwei Halten (`RideSpec.ferry`, Trage-Wölkchen): Steht die Figur höchstens `TAP_REACH` Felder
  * vom leeren Halt (und näher an ihm), schwebt es leer hinüber: In den Regeln steht es sofort dort (`docked`, so sitzt das
  * Kind nie auf der falschen Seite fest), das Bild lässt es herbeischweben (`appear` mit `from`). Halte übereinander (der
- * Seilzug) kommen zur Ebene der Figur; einsteigen geht dort erst, wenn er im Bild angekommen ist (`fetching`). Liefert,
+ * Seilzug) kommen zur Ebene der Figur; einsteigen geht dort erst, wenn er im Bild angekommen ist (`fetching`, ebenso beim
+ * Schirmchenflug mit `RideRoute.fetch`). Liefert,
  * wo es steht
  */
 function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
@@ -259,8 +260,9 @@ function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
   const away = c.r.deck ? level(c, s, at.end) : far >= cheb(x, y, ...at.seat);
   if (far > TAP_REACH || away) return at;
   s.docked = { ...s.docked, [c.id]: there.end };
-  // übereinander fährt das Bild ihn leer herbei wie eine Fahrt (`emptyTicks`): bis dahin steigt niemand ein (`fetching`)
-  if (c.r.deck) s.fetching = { id: c.id, until: s.tick + emptyTicks(c.v.spec, c.r) + 1 };
+  // übereinander (und weit auseinander, `RideRoute.fetch`) fährt das Bild es leer herbei wie eine Fahrt (`emptyTicks`):
+  // bis dahin steigt niemand ein (`fetching`)
+  if (c.r.deck || c.r.fetch) s.fetching = { id: c.id, until: s.tick + emptyTicks(c.v.spec, c.r) + 1 };
   events.push(ev(c, 'appear', there.seat, { from: at.seat }));
   return there;
 }

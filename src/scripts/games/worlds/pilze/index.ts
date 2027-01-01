@@ -67,6 +67,7 @@ import { RITUAL } from './mitwachsen-pilz-ritual';
 import { dawnPilze } from '../../mitwachsen-schnirkel-save';
 import { SCHNIRKEL_UP } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
 import { einstiegSight, karussell } from './mitwachsen-karussell';
+import { schirmchen } from './mitwachsen-schirmchen';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { FEST_RULES, RUECKBLICK_SIGHT } from './mitwachsen-pilze-fest';
 import { schneckenbahn } from './mitwachsen-schneckenbahn';
@@ -81,7 +82,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // die Hutrutsche vom Hut ins Moospolster (PZ8); Schnirkel, das Pendel zur Lichtung (PZ10); das Pilzkarussell im
   // Tanzkreis, das sich am Ort dreht (PZ9); Schnirkel als Bote und das Ritual am blauen Pilzhut (PZ11); das Besondere:
   // Rückblick auf dem Weltenpilz, Fest auf der Lichtung, Wimpelkette und Reise-Geschichte (PZ13); die Schneckenbahn
-  // einmal rund durch den Pilzwald mit vier Halten (#352 F5)
+  // einmal rund durch den Pilzwald mit vier Halten (#352 F5); der Schirmchenflug vom großen Pustepilz auf den Hut des
+  // Weltenpilzes und zurück (#352 F6)
   rules: {
     bump: (...a) => orteBump(...a) || kanteBump(...a),
     herald: {
@@ -94,11 +96,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     },
     ritual: RITUAL,
     vehicle: schnirkel,
-    more: [hutrutsche, karussell, schneckenbahn],
+    more: [hutrutsche, karussell, schneckenbahn, schirmchen],
   },
   // Glitzi führt zu jeder Art, bis ein Tier von ihr getroffen ist (PZ6), zu den Orten, die antworten (PZ7), zum Blatt
   // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Einstieg des Karussells
-  // (PZ9, seit #352 F2 auf den Trittpilz vor dem Sitz am Halt), je bis zur ersten Fahrt;
+  // (PZ9, seit #352 F2 auf den Trittpilz vor dem Sitz am Halt) und zum Schirmchen (#352 F6), je bis zur ersten Fahrt;
   // während der Öffnung zuerst zu Schnirkel am Bett (PZ11); an den Fuß der Rampe des Weltenpilzes bis zum Rückblick (PZ13);
   // zum Sitz der Schneckenbahn am Pilzbett bis zur ersten Fahrt (#352 F5). Die Reihe hier zählt nicht: Glitzi führt vom
   // Bett nach hinten (`goalsOf`), und der Sitz der Schneckenbahn liegt näher am Bett als Schnirkels Halt am Vorplatz
@@ -110,6 +112,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     notDuringTor(haltSight(schnirkel)),
     einstiegSight,
     haltSight(schneckenbahn),
+    haltSight(schirmchen),
     RUECKBLICK_SIGHT,
   ],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),

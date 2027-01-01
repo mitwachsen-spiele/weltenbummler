@@ -38,6 +38,7 @@ import { view3d } from './view-3d';
 import { hutrutscheBodies } from './mitwachsen-hutrutsche-look';
 import { karussellBodies } from './mitwachsen-karussell-look';
 import { schneckeBodies } from './mitwachsen-schneckenbahn-look';
+import { schirmchenBodies } from './mitwachsen-schirmchen-look';
 import { lichtBodies } from './mitwachsen-pilze-licht-look';
 import { hutklappeBodies } from './mitwachsen-lichternetz-tuer-look';
 import { pack } from '.';
@@ -464,8 +465,8 @@ describe('Bild der Orte', () => {
       ...PILZE_COLORS.orte.spitze,
     ];
     for (const c of reds) expect(hats, c).toContain(c);
-    // dazu das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), das Karussell (PZ9, mitwachsen-karussell.test.ts)
-    // und Tau und Dunst des Morgens (PZ12, mitwachsen-pilze-licht.test.ts); seit #255 X7b die Hutklappe zum Lichternetz
+    // dazu das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), das Karussell (PZ9, mitwachsen-karussell.test.ts),
+    // das Schirmchen (#352 F6, mitwachsen-schirmchen.test.ts) und Tau und Dunst des Morgens (PZ12, mitwachsen-pilze-licht.test.ts); seit #255 X7b die Hutklappe zum Lichternetz
     // (#327: von Anfang an, verschlossen; mitwachsen-lichternetz-tuer.test.ts); seit #352 F5 die Schneckenbahn mit ihren
     // Halteplätzen (mitwachsen-schneckenbahn.test.ts)
     expect(view.bodies!(s, w, AT)).toEqual([
@@ -473,6 +474,7 @@ describe('Bild der Orte', () => {
       ...hutrutscheBodies(s, w, AT),
       ...karussellBodies(s, w, AT),
       ...schneckeBodies(s, w, AT),
+      ...schirmchenBodies(s, w, AT),
       ...lichtBodies(s, w, AT),
       ...hutklappeBodies(s, w, AT),
     ]);

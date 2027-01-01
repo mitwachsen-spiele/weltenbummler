@@ -319,6 +319,7 @@ export const rideFrames = (
 export type SmoothFrame = {
   x: number;
   y: number;
+  z: number; // Höhe des Körpers (#352 F6: der Schirmchenflug steigt und sinkt)
   key: string;
   phase: string | null;
   pos: number | null;
@@ -339,7 +340,7 @@ export const smoothFrames = (page: Page, id: string, max: number, stays = Infini
     async (node, [body, count, tick, halts]) => {
       const el = node as unknown as Clocked & {
         state: { ride?: { phase: string; pos: number; stay?: unknown } };
-        rides: readonly { id: string; key: string; x: number; y: number }[];
+        rides: readonly { id: string; key: string; x: number; y: number; z: number }[];
         world: unknown;
       };
       const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
@@ -367,6 +368,7 @@ export const smoothFrames = (page: Page, id: string, max: number, stays = Infini
           out.push({
             x: b.x,
             y: b.y,
+            z: b.z,
             key: b.key,
             phase: ride?.phase ?? null,
             pos: ride?.pos ?? null,

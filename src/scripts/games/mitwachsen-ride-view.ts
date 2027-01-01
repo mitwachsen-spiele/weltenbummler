@@ -134,6 +134,11 @@ export type RideFx = {
   zzz?: true;
   chorus?: readonly string[];
   voice?: string; // eingesprochener Satz dazu (Adresse unter public/), nur wenn es die Aufnahme gibt
+  /**
+   * #352 F6: Bei reduzierter Bewegung blendet die Spielseite so lange (ms) warm ab, statt die Bewegung zu zeigen (der
+   * Schirmchenflug: statt des Flugs steht das Schirmchen gleich am Ziel); ohne reduzierte Bewegung zählt es nicht
+   */
+  fade?: number;
 };
 
 /**

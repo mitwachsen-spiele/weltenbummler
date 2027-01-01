@@ -479,8 +479,9 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
     // zuerst Schnirkel am Bett während der Öffnung (PZ11, mitwachsen-schnirkel-bote.test.ts), die Arten, die Orte, die
     // antworten (PZ7), dann das Blatt der Hutrutsche (PZ8, mitwachsen-hutrutsche.test.ts), Schnirkel (PZ10,
     // mitwachsen-schnirkel.test.ts), der Sitz am Halt des Karussells (PZ9, mitwachsen-karussell.test.ts), der Sitz der
-    // Schneckenbahn am Pilzbett (#352 F5, mitwachsen-schneckenbahn.test.ts) und der Fuß der Rampe des Weltenpilzes bis
-    // zum Rückblick (PZ13, mitwachsen-pilze-fest.test.ts)
+    // Schneckenbahn am Pilzbett (#352 F5, mitwachsen-schneckenbahn.test.ts), das Schirmchen (#352 F6,
+    // mitwachsen-schirmchen.test.ts) und der Fuß der Rampe des Weltenpilzes bis zum Rückblick (PZ13,
+    // mitwachsen-pilze-fest.test.ts)
     expect(pack.sights![0]!.id).toBe('pilze:schnirkel-tor');
     expect(pack.sights!.slice(1, -5)).toEqual([...MEET_SIGHTS, ...ORTE_SIGHTS]);
     expect(pack.sights!.slice(-5).map((x) => x.id)).toEqual([
@@ -488,6 +489,7 @@ describe('Leiste, Begegnung, Futter, Einzug', () => {
       'halt:schnirkel',
       'halt:karussell',
       'halt:schneckenbahn',
+      'halt:schirmchen',
       'pilze:weltenpilz',
     ]);
     for (const [i, sight] of MEET_SIGHTS.entries()) {

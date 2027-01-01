@@ -51,7 +51,8 @@ export type RideId =
   | 'hutrutsche' // Hutrutsche des Pilzwalds (#298 PZ8): nur bergab vom Hut des Weltenpilzes ins Moospolster
   | 'schnirkel' // Schnecke Schnirkel mit dem Blattwägelchen, das Pendel des Pilzwalds zur Lichtung (#298 PZ10): gleitet nur an Land
   | 'karussell' // Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9): dreht sich am Ort, eine Runde in etwa 20 s
-  | 'schneckenbahn'; // Schneckenbahn des Pilzwalds (#352 F5): Schnirkel zieht das Blattwägelchen, eine Schleife mit vier Halten
+  | 'schneckenbahn' // Schneckenbahn des Pilzwalds (#352 F5): Schnirkel zieht das Blattwägelchen, eine Schleife mit vier Halten
+  | 'schirmchen'; // Schirmchenflug des Pilzwalds (#352 F6): vom großen Pustepilz über die Hüte auf den Weltenpilz und zurück
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -666,5 +667,25 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     loop: true,
     always: true,
     perch: true,
+  },
+  // Schirmchenflug des Pilzwalds (#352 F6, Rückmeldung vom 31.12.2026, Entscheidung des Vaters: „Jonas schwebt an einem
+  // Schirmchen von einem großen Pustepilz über die Hüte zum Weltenpilz und zurück. Er lenkt nicht. Ein- und Aussteigen
+  // klar, Flug glatt, Kamera ruhig“): Am großen Pustepilz neben dem Ringweg steht ein Schirmchen wie von einer
+  // Pusteblume, das Kind hängt sich an sein Samenkorn und schwebt in einem flachen Bogen über die Hüte auf den Hut des
+  // Weltenpilzes; von dort wieder zurück. Ein Spielgerät zwischen zwei Halten (`ferry`, wie Trage-Wölkchen, Hebekran und
+  // Seilzug): immer da, fliegt hin und zurück, steht an dem Halt, an dem es zuletzt ankam, und schwebt leer herbei, wenn
+  // das Kind am anderen steht (`RideRoute.fetch`). Gemeinsame Glättung wie Glutballon und Gondel: `pace` 0,8 wie Schlitten
+  // und Zug längs des Bogens, den man sieht (`RideRoute.seen`), sanft an und ab (`RideRoute.ease`), keine feste Dauer
+  // (`ticks` 10 bis 300 halten nur Ausreißer). Schwebt (`RideRoute.air`), Glitzi fliegt nebenher (kein `perch`: Das
+  // Schirmchen hat keinen Platz für ihn). Signal D5 → A5 → D6: leicht und hell wie Luft (eigene Töne, kein Ruf eines
+  // Tiers), nur beim Abheben; sonst leise
+  {
+    id: 'schirmchen',
+    gate: 'pilze',
+    ticks: [10, 300],
+    pace: 0.8,
+    signal: [587.33, 880, 1174.66],
+    color: '#f7f4ee',
+    ferry: true,
   },
 ];

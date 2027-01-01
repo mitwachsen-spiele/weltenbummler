@@ -183,6 +183,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['trage-berg', undefined, undefined, undefined, undefined],
       ['trage-bluete', undefined, undefined, undefined, undefined],
       ['seilzug', undefined, undefined, undefined, undefined], // der Seilzug auf die Krone der Wald-Welt (#161 Aufgabe B3)
+      ['schirmchen', undefined, undefined, undefined, undefined], // der Schirmchenflug im Pilzwald (#352 F6)
     ]);
     expect(RIDES.filter((r) => r.slide).map((r) => [r.id, r.out, r.pennant, r.loop])).toEqual([
       ['rodel', undefined, undefined, undefined],

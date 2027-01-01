@@ -26,6 +26,7 @@
 // `RIDE=segler` (#217 Aufgabe 9) der Sandsegler (`?entwickler=sand&tor=1`): vom Halt in der Oase auf die Lichtung. Mit
 // `RIDE=muschelboot` (#235 W10b) das Muschelboot (`?entwickler=wasser&tor=1`): vom Halt am Strand auf die Lichtung. Mit
 // `RIDE=schnirkel` (#298 PZ10) Schnecke Schnirkel (`?entwickler=pilze&tor=1`): vom Halt am Vorplatz auf die Lichtung.
+// Mit `RIDE=schirmchen` (#352 F6) der Schirmchenflug (`?entwickler=pilze`): vom großen Pustepilz auf den Weltenpilz.
 // Mit `RIDE=…` dazu das Tempo (`speedOf` in measure-board.ts): Reisetempo, langsamste Stelle unterwegs ohne An- und
 // Abfahren und wo sie liegt. `SEED=<n>` misst in einer anderen Welt als Seed 1 (#298 PZ10 Review: Schnirkels engste
 // Ecken, Seeds 24 und 83).

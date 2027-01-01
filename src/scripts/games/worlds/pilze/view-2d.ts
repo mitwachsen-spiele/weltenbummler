@@ -46,6 +46,7 @@ import {
 } from './mitwachsen-hutrutsche-look';
 import { schnirkelBodies, schnirkelFx, schnirkelGoodNight } from './mitwachsen-schnirkel-look';
 import { KARUSSELL_DECOS, karussellBodies, karussellBoxes, karussellFx } from './mitwachsen-karussell-look';
+import { SCHIRMCHEN_DECOS, schirmchenBodies, schirmchenBoxes, schirmchenFx } from './mitwachsen-schirmchen-look';
 import { boteBodies, boteFx, lacks } from './mitwachsen-schnirkel-bote-look';
 import { pilzAjar } from './mitwachsen-pilz-ritual';
 import { rankenBoxes } from './mitwachsen-pilztor-2d';
@@ -78,6 +79,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, (_world, c, x, y) => orteBoxes(c, x, y)])),
     ...Object.fromEntries(HUTRUTSCHE_DECOS.map((d) => [d, rutsche])), // Hutrutsche und Moospolster (PZ8)
     ...Object.fromEntries(KARUSSELL_DECOS.map((d) => [d, karussellBoxes])), // Karussell: nur Körper (PZ9)
+    ...Object.fromEntries(SCHIRMCHEN_DECOS.map((d) => [d, schirmchenBoxes])), // der große Pustepilz (#352 F6)
   },
   rails: schneckeRails, // die Moosbahn der Schneckenbahn (#352 F5)
   wide: RIESEN_WIDE, // die Hüte der Riesenpilze, sortiert in der Reihe ihrer Vorderkante (PZ4)
@@ -91,7 +93,8 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   // das „pluff“ der Hutrutsche ins Moospolster (PZ8); Schnirkel: „blubb“ beim Anfahren, ein Ton beim Ankommen (PZ10);
   // das Karussell: leise Spieluhr beim Anfahren, ein Ton beim Ankommen (PZ9)
   // die Schneckenbahn (#352 F5): ein weiches Signal beim Anfahren, ein Ton beim Ankommen, die Glocke nur fürs wartende Kind
-  rideFx: (e, state) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e) ?? schneckeFx(e, state),
+  // das Schirmchen: ein weiches Hinauf beim Abheben, bei reduzierter Bewegung kurz abblenden (#352 F6)
+  rideFx: (e, state) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e) ?? schneckeFx(e, state) ?? schirmchenFx(e),
   // am Lichtungsbett Schnirkel ganz leise, wenn sie in Sichtweite steht (PZ10)
   // in der Nacht nach dem Fest erzählt der Gute-Nacht-Stein einmal die Reise, vor allen Fahrzeugen (PZ13)
   // (beide: die Geschichte zuerst, Schnirkel danach mit ihrem Licht, #298 PZ13 Review)
@@ -103,6 +106,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
     ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
     ...schneckeBodies(state, world, at), // die Schneckenbahn: Schnirkel, Blattwägelchen, zweites Blatt, Halteplätze (#352 F5)
+    ...schirmchenBodies(state, world, at), // das Schirmchen, mit dem das Kind zum Weltenpilz schwebt (#352 F6)
     ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
     ...lichtBodies(state, world, at), // Dunst und Tau am Morgen, Nieselregen, Glimmen am Abend, Leuchten und Sporen (PZ12)
     ...festBodies(state, world, at), // Flecken des Rückblicks, Boten am Tag des Festes, die Wimpelkette (PZ13)

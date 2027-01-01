@@ -1160,8 +1160,53 @@ Mit der Bahn gut 1,5 Bilder je s weniger (5 bis 8 %), am Pilzbett jetzt unter de
 ### Offen
 
 - **Bildrate**: mit der Bahn am Pilzbett 24 statt 26 Bilder je s, unter dem Zeltbett (siehe Gemessen). Ob das auf Jonas' Tablet spürbar ist, zeigt erst das Tablet; sparen ließe sich an der Moosbahn (weniger Stücke) oder an den Körpern.
-- Schirmchenflug (F6).
 
 ### Tests
 
 `worlds/pilze/mitwachsen-schneckenbahn.test.ts` (Eintrag, Glitzi führt hin, Grundriss samt Riesenpilzen neben der Bahn und Höhe der Hüte, Lage je Seed samt Erreichbarkeit und Nähe der Halteplätze zum Ziel, Schild, Bild, Töne), `mitwachsen-schneckenbahn.test.ts` (fahren an jedem Halt, raus mit einem Antippen, Glocke nur beim Warten, Bild für Bild ab jedem Halt, Körper ohne Sprung, Tempo gegen Höhlen- und Dattelbahn, Glitzi auf dem Haus), Browser-Test „Spiel: Schneckenbahn vom Pilzbett zum Weltenpilz …“ (`e2e/smoke.spec.ts`), Bogen-Guard (`schneckenbahn`, `schneckenbahn-aussteigen`, Spur `TRACKS` und `PARTS`, Datei in `TRACK_FILES`, Halte `haltStops`), angepasste Listen der Fahrzeuge (Traktor, Funkel, Glutballon, Fahr-Engine, Hutrutsche, Tiere des Pilzwalds), Riesenpilze (wieder mindestens 50), Wohnplätze, Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (Moosbahn, Riesenpilze; sonst ändert sich kein Feld außerhalb des Pilzwalds).
+
+## #352 F6: Schirmchenflug (Rückmeldung vom 31.12.2026)
+
+Entscheidung des Vaters (Issue #352): „Jonas schwebt an einem Schirmchen von einem großen Pustepilz über die Hüte zum Weltenpilz und zurück. Er lenkt nicht. Ein- und Aussteigen klar, Flug glatt, Kamera ruhig. Bei ‚weniger Bewegung‘ wird der Flug kurz überblendet. Bild für Bild prüfen, Bildrate im Flug messen (der ganze Wald im Bild), bei Bedarf unterwegs weniger Einzelheiten.“ Im Artefakt gibt es zum Schirmchenflug keinen Entwurf; gebaut nach dem Issue und den Mustern von Seilzug und Glitzis Flügen. Regeln und Tests: docs/specs/mitwachsen.md, Abschnitt „Der Pilzwald (#352 F6: Schirmchenflug)“.
+
+### Gebaut
+
+- **Der große Pustepilz** am Südostrand des Pustepilzhains gleich neben dem Ringweg (`PILZE.schirmchen.pilz` (−14, 20), fest, `schirmchenpilz`): rund und cremeweiß wie die kleinen Pustepilze, gut doppelt so breit, obenauf fünf kleine Schirmchen wie bei einer Pusteblume. Daneben zum Weltenpilz hin der Halt unten (−13, 20): Dort schwebt das Schirmchen, bis zum ersten Flug mit goldenem Ring auf dem Moos darunter. Beide Felder liegen im Platz des Hains, dort sprießt nichts und wächst kein Riesenpilz.
+- **Das Schirmchen**: Samenkorn als Griff, dünner Stiel, Knopf, runder Schirm aus feinen weißen Fasern. Hineinlaufen oder Antippen, das Kind hängt sich mit beiden Händen an das Samenkorn (Arme über dem Kopf); nach 2 s hebt es ab, schwebt gerade über den Ringweg, das Moos und die Hüte der Riesenpilze hinauf, 1,2 über dem Hut des Weltenpilzes, und setzt im Nordwesten auf seinem Hut auf (−3, 4); das Kind steigt auf den Hut. Vom Hut zurück ebenso, oder über die Rampe und die Hutrutsche hinab. Gelenkt wird nie (ein Pfeil winkt nur).
+- **Leer herbei**: Das Schirmchen steht, wo es zuletzt ankam. Kommt das Kind an den leeren Halt (höchstens 4 Felder), schwebt es leer herbei, im Bild genau wie mit dem Kind; bis es da ist, steigt niemand ein. Dafür neu in der Fahr-Engine `RideRoute.fetch` (dasselbe Warten, das der Korb des Seilzugs mit `deck` schon hatte).
+- **Weniger Bewegung**: kein Flug. Beim Abheben blendet das Bild 0,9 s warm ab, das Schirmchen steht mit dem Kind gleich oben (bzw. unten). Dafür neu `RideFx.fade` (die Spielseite blendet ab, wie beim Sprung im Wolkenschloss).
+- **Gemeinsame Bausteine, keine Kopien**: Strecke aus `flightPath` und `flyLine` (wie Glitzis Flüge und die Trage-Wölkchen), Höhe mit `easeSlope` der Rutschen, Tempo der Fahr-Engine (`pace`, `seen`, `ease`, `both`), Bild auf dem Bogen (`poseOnBend`) nach der glatten Uhr (`ridePos`, `spline`).
+
+### Töne
+
+Pentatonik, leise (höchstens 0,035), nichts im Takt: beim Abheben einmal das Signal D5 → A5 → D6 (weicher Sinus), beim Einhängen ein Ton und ein Herz, beim Aufsetzen ein Hauch abwärts, beim Aussteigen zwei Töne und ein Herz, leer herbei ein leises Gleiten. Unterwegs still.
+
+### Gemessen
+
+**Flug im Modell** (Seeds 1–20 und Regressions-Seeds, gleich in jeder Welt, der Pilzwald liegt im Plan fest): 27 Felder, Bogen 18,9 Felder, samt Höhe 20,4 Felder; 50 Takte in der Luft (5,0 s), hin wie zurück; leer herbei ebenso 50 Takte. Reisetempo 7,8 Felder je s samt Höhe (Browser-Test, oberes Zehntel der Bilder: über 6), wie Zug und Schlitten.
+
+**Bild für Bild** (Unit-Test, zwei Bilder je Takt nach der glatten Uhr, im Raum samt Höhe, hin und zurück und leer herbei): Weg je Bild höchstens 0,41 Felder (gerundete Takte, um 0,404), größte Änderung des Wegs 0,0255 (Grenze 0,028), Drehung der Flugrichtung unter `MAX_TURN` 0,12 des Bogen-Guards, der Kurs bleibt. Im Browser-Test (60 Bilder je s, 2D und 3D) kein Stillstand, nie zurück, Änderung des Wegs unter 0,022, Drehung unter 0,12.
+
+**Sanft an und ab, Versuche**: Im ersten Stand (`ease` 3 wie Glitzis Flüge, 1,6 über dem Hut, Steigen über 45 % und Sinken über 35 % des Bogens) ruckte es im Raum: größte Änderung des Wegs 0,058 je Bild, weil Steigen und Sinken auf das Tempo am Boden kamen. Mit `ease` 8, 1,2 über dem Hut, Steigen über 55 % und Sinken über 30 % 0,0255. Leer herbei zuerst zwischen den Takten gerade gezogen 0,042, mit `spline` über die letzten drei Takte wie die anderen Fahrten im Rahmen.
+
+**Bildrate im Flug** (`RIDE=schirmchen taskset -c 0,1 node scripts/measure-ride.ts`, Seed 1, der ganze Wald im Bild, Software-WebGL im Container): im Stand 23,5 Bilder je s, im Flug 21,9 und 23,6; in 2D (`TWO_D=1`) 60 im Stand wie im Flug (Bildmitte 50 ms in 3D, Zeichnen 1,5 ms). Die Bildrate sinkt im Flug nicht merklich, darum unterwegs keine Einzelheiten weniger.
+
+### Paketzeile
+
+`welt-pilze` + `welt-pilze-3d` 187,9 KB von 189,9 KB, im Budget.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Halte**: unten neben dem großen Pustepilz am Ringweg (vom Pustepilzhain und vom Ringweg gleich zu sehen), oben im Nordwesten des Huts, wo unter dem Rand keine Rampe liegt (so ruft niemand es von der Rampe aus hinab an den Rand, und der Weg vom Hain ist gerade).
+2. **Über die Hüte**: Die gerade Linie vom Hain zum Weltenpilz führt über Riesenpilze im Westen; das Schirmchen schwebt 1,2 über dem Hut des Weltenpilzes (6,2), höher als jeder Riesenpilz (Test).
+3. **Leer herbei statt zweier Schirmchen**: Ein Schirmchen für beide Halte, wie Trage-Wölkchen, Hebekran und Seilzug; es kommt leer, wenn das Kind am anderen Halt steht.
+4. **Weniger Bewegung**: Statt des Flugs steht das Schirmchen gleich am Ziel und wartet dort die Zeit der Fahrt ab (die Regeln bleiben dieselben, gespeichert wird dasselbe); das Abblenden verdeckt den Sprung.
+5. **Sanft an und ab über 8 Felder** statt 3 wie bei Glitzi: Mit Steigen und Sinken ruckte es sonst im Raum (siehe Gemessen); der Flug dauert dadurch länger, das Tempo oben bleibt das von Zug und Schlitten.
+
+### Offen
+
+- Der Schirm ist flach aus Fasern gebaut; ob Jonas ihn als Schirmchen einer Pusteblume erkennt, zeigt das Spielen.
+
+### Tests
+
+`worlds/pilze/mitwachsen-schirmchen.test.ts` (Eintrag, Bau und Strecke über Seeds 1–20 und Regressions-Seeds, Höhe, fahren hin und zurück, Lenken, Antippen, leer herbei, Bild für Bild, Hände am Samenkorn, Gold, weniger Bewegung, 2D und 3D, Töne), Bogen-Guard (`schirmchen`, ohne weiteres Zutun dabei), Browser-Test „Spiel: Schirmchenflug vom großen Pustepilz auf den Weltenpilz …“ (`e2e/smoke.spec.ts`, @3d, 2D und 3D). Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (das Feld des großen Pustepilzes ist fest); angepasst: `mitwachsen-pilze.test.ts`, `mitwachsen-pilze-tiere.test.ts`, `mitwachsen-pilze-orte.test.ts`, `mitwachsen-hutrutsche.test.ts`, `worlds/fahrt/mitwachsen-ride.test.ts`, `worlds/grube/mitwachsen-funkel.test.ts`.

@@ -926,6 +926,8 @@ class LarmicMitwachsen extends HTMLElement {
     );
     this.sfx.score(e.type === 'ride' ? heard(e, fx) : (fx?.score ?? [])); // früh beiseite: ohne Ton (#210 J1)
     if (fx?.voice) this.sfx.say(fx.voice); // ein eingesprochener Satz (Wolkenwelt: „Halt dich gut fest!“)
+    // #352 F6: bei reduzierter Bewegung kurz abblenden statt der Bewegung (der Schirmchenflug steht gleich am Ziel)
+    if (fx?.fade && this.reduced.matches) fadeWarm(this.fadeUi, fx.fade);
     if (fx?.who) this.hops.set(fx.who, now);
     if (fx?.who && fx.heart) this.float('heart', fx.who, GAME_COLORS.heart, now + 150);
     const [x, y, h] = [e.x, e.y, this.world.cell(e.x, e.y).h]; // Ort statt Wesen: der Lavawal neben dem Topfboot

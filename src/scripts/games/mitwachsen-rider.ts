@@ -187,6 +187,12 @@ export type RideRoute = {
    */
   both?: true;
   /**
+   * Ein Spielgerät (`RideSpec.ferry`), dessen Halte weit auseinander liegen (der Schirmchenflug im Pilzwald, #352 F6):
+   * Ruft die Figur es an den leeren Halt, schwebt es im Bild leer herbei wie eine Fahrt, und bis es dort ist, steigt
+   * niemand ein (`Rider.fetching`, wie der Korb des Seilzugs mit `deck`). Ohne steht es im Bild gleich am neuen Halt
+   */
+  fetch?: true;
+  /**
    * Der Halt `out` liegt oben auf einer begehbaren Ebene (`Deck`; der Seilzug auf die flache Krone des Riesenbaums, #161
    * Aufgabe B3): Beide Halte dürfen übereinander auf demselben Feld liegen (`path` darf ein Feld wiederholen, die Höhe
    * kennt nur das Bild). Am Halt `out` steigt die Figur auf die Ebene aus (`Rider.deck`, auf ein Feld aus `Vehicle.exit`,
