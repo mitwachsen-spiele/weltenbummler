@@ -283,6 +283,11 @@ export const PILZE = {
     every: 6,
     free: 2,
     apart: 4,
+    /**
+     * So weit (Felder) bleibt die Mittellinie der Schneckenbahn (#352 F5) mindestens von einem Stiel: sein halber Stiel
+     * (bis 0,29) und das halbe Blattwägelchen samt Rädern (0,48), dazu Luft; näher steht keiner an ihr
+     */
+    bahn: 1,
     bed: 12,
     sizes: [
       { base: 1.9, half: 1.25, stalk: 0.42 },
@@ -413,6 +418,65 @@ export const PILZE = {
       [5, 29],
     ] as readonly Spot[],
   },
+  // ——— Schneckenbahn (#352 F5, worlds/pilze/mitwachsen-schneckenbahn*.ts) ———
+  /**
+   * Die Schneckenbahn (#352 F5, Entscheidung des Vaters vom 31.12.2026: „eher lahm“ ohne Bahn): Schnirkel zieht das
+   * Blattwägelchen auf einer festen Rundbahn durch den Pilzwald, eine Schleife mit Halten wie Dattelbahn und
+   * Glasbodenboot (gemeinsam: mitwachsen-ride-loop.ts). Die Moosbahn läuft durch die Wegpunkte `loop` (der erste und der
+   * letzte der Sitz am Pilzbett), jede Ecke ein Bogen mit Halbmesser `bend` je Wegpunkt: 3 nur an den drei Ecken vor dem
+   * Weltenpilz (zwischen Antritt, Hauptweg und Glitzerspur ist kein Platz für mehr), sonst 6 (`paceOf`: erst Bögen enger
+   * als `WIDE` 4 bremsen). Vom Halt am Pilzbett (links vom Hauptweg, Schnirkels Pendel steht rechts davon) nach Norden
+   * über den Ringweg, quer über den Hauptweg gleich südlich des Antritts (Halt Weltenpilz), südlich um Hutrutsche,
+   * Moospolster und die östliche Glitzerspur herum ans Westufer des Tauteichs (Halt Tauteich), nach Norden, über den
+   * Ringweg und innen an ihm entlang bis an seinen Scheitel vor dem Tanzkreis (Halt Tanzkreis: gleich nördlich über den
+   * Ringweg liegt der Einstieg des Karussells), im Nordwesten über den Ringweg, außen dicht am Ringweg nach Süden, im
+   * Südwesten zwischen Ringweg und Erdbeeren hinunter und zurück ans Pilzbett. Riesenpilze stehen bis dicht an ihr
+   * (`riesen.bahn`, ihr Hut ragt hoch über sie): Es bleiben 50 wie ohne Bahn (die erste Fassung mit zwei Feldern Abstand
+   * ließ nur 45). Sie kreuzt Karussell, Rampe, Rutsche, Glitzerspur und Wohnorte der Tiere nie; die Moosbahn bleibt
+   * begehbar wie ein Weg. `seats`: die Sitze der Halte je auf einem geraden Stück, in der Reihe der Runde. Die vier
+   * schrägen Stücke (45°) liegen 0,01 Felder neben der Diagonale durch die Feldmitten: Genau auf ihr träfe der Bogen
+   * jede Ecke zwischen zwei Feldern, und welches Feld dort zur Runde gehört (`cellsAlong`), entschiede die letzte Stelle
+   * hinter dem Komma; die ist nicht auf jedem Rechner gleich (Pipeline x64 gegen arm64 gaben verschiedene Felder)
+   */
+  bahn: {
+    loop: [
+      [-8, -23],
+      [-5, -23],
+      [-5, -10],
+      [2, -10.01],
+      [6, -14.01],
+      [13, -13.99],
+      [20, -6.99],
+      [20, 10.99],
+      [14, 16.99],
+      [7, 21],
+      [2, 21],
+      [-8, 19],
+      [-14, 17.99],
+      [-21, 10.99],
+      [-21, -6],
+      [-16, -12],
+      [-17, -23],
+      [-8, -23],
+    ] as readonly Spot[],
+    bend: [4, 3, 3, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4] as readonly number[],
+    seats: {
+      pilzbett: [-8, -23] as Spot,
+      weltenpilz: [-2, -10] as Spot,
+      tauteich: [20, 1] as Spot,
+      tanzkreis: [4, 21] as Spot,
+    },
+    /**
+     * Wohin man an jedem Halt am liebsten aussteigt (das Feld neben dem Sitz, das diesem Ziel am nächsten ist): zum
+     * Pilzbett, zum Antritt des Weltenpilzes, ans Ufer des Tauteichs, zum Trittpilz vor dem Karussell
+     */
+    toward: {
+      pilzbett: [-5, -32] as Spot,
+      weltenpilz: [-1, -7] as Spot,
+      tauteich: [25, 1] as Spot,
+      tanzkreis: [4, 25] as Spot,
+    },
+  },
 } as const;
 
 /**
@@ -538,6 +602,14 @@ export const PILZE_COLORS = {
     tupfen: ['#f3efe6', '#f3efe6'] as const,
     stiel: ['#e6dccb', '#f3efe6'] as const,
     spitze: ['#e97f3e', '#f6b688'] as const,
+  },
+  /**
+   * Die Moosbahn der Schneckenbahn (#352 F5): Blättchen quer (`blatt`, Waldgrün wie das Blatt des Wägelchens) und zwei
+   * Moosstränge längs darauf (`moos`, dunkles Lila wie der Moosrücken der Hutrutsche). Kein Gold, kein Rot
+   */
+  bahn: {
+    blatt: ['#4f8a4a', '#64a35c'] as const,
+    moos: ['#7a62ad', '#8f74c4'] as const,
   },
   /**
    * Tag, Abend und Nacht (PZ12, Konzept Teil G): Leuchten der Hüte blau (`blau`, „nachts Leuchten #7fb0ff“) und lila

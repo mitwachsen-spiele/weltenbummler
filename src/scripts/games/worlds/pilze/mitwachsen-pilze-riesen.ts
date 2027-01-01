@@ -20,6 +20,7 @@ export type FillCell = {
   zone?: string;
   place?: string;
   keep?: true;
+  bahn?: true;
 };
 
 /** Ein Riesenpilz im Grundriss: Lage seines Stiels, Größe (Index in `PILZE.riesen.sizes`), Hutfarbe */
@@ -32,16 +33,26 @@ const SALT = 2984;
 const key = (u: number, v: number) => `${u},${v}`;
 const EIGHT = [-1, 0, 1].flatMap((dv) => [-1, 0, 1].map((du) => [du, dv] as const)).filter(([du, dv]) => du || dv);
 
-/** Ist ringsum um (u, v) bis `free` Felder (auch schräg) freies Moos des Grundrisses, ohne Platz und ohne Zuhause? */
-function roomy(plan: ReadonlyMap<string, FillCell>, u: number, v: number): boolean {
+/**
+ * Ist ringsum um (u, v) bis `free` Felder (auch schräg) freies Moos des Grundrisses, ohne Platz und ohne Zuhause? Die
+ * Runde der Schneckenbahn (`bahn`, #352 F5) darf näher liegen, solange ihre Mittellinie mindestens `PILZE.riesen.bahn`
+ * Felder vom Stiel bleibt (`gap`: Abstand der Mitte des Felds von ihr): Der Hut ragt hoch über ihr (`base` ab 1,9, höher
+ * als Schnirkel mit Kind und Glitzi), Schnirkel und die Blätter fahren unter ihm am Stiel vorbei, ohne ihn zu streifen
+ */
+function roomy(plan: ReadonlyMap<string, FillCell>, u: number, v: number, gap: BahnGap): boolean {
   const { free } = PILZE.riesen;
+  let bahn = false;
   for (let dv = -free; dv <= free; dv++)
     for (let du = -free; du <= free; du++) {
       const c = plan.get(key(u + du, v + dv));
       if (!c || c.kind !== 'floor' || c.place || c.keep) return false;
+      if (c.bahn) bahn = true;
     }
-  return true;
+  return !bahn || gap(u, v) >= PILZE.riesen.bahn;
 }
+
+/** Abstand (Felder) der Mitte des Felds (u, v) des Grundrisses von der Mittellinie der Schneckenbahn (#352 F5) */
+export type BahnGap = (u: number, v: number) => number;
 
 /**
  * Die Riesenpilze im Grundriss `plan` (Moos, Wege, Plätze schon gelegt): je Block von `PILZE.riesen.every` × `every`
@@ -50,7 +61,7 @@ function roomy(plan: ReadonlyMap<string, FillCell>, u: number, v: number): boole
  * Weltenpilzes (#352 F3: kein Hut verdeckt seine Rampe) und mindestens `apart` Felder (auch schräg) von jedem anderen
  * Stiel. Größe je Stelle fest, Hutfarbe nach Gegend wie der Pilzwall
  */
-export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
+export function riesenOf(plan: ReadonlyMap<string, FillCell>, gap: BahnGap = () => Infinity): Riese[] {
   const { every, apart, sizes, bed } = PILZE.riesen;
   const { centre, shape, rim } = PILZE;
   const out: Riese[] = [];
@@ -67,7 +78,7 @@ export function riesenOf(plan: ReadonlyMap<string, FillCell>): Riese[] {
         ([u, v]) =>
           Math.hypot(u - PILZE.bed[0], v - PILZE.bed[1]) > bed &&
           Math.hypot(u - PILZE.stem.at[0], v - PILZE.stem.at[1]) > PILZE.weltenpilz.frei &&
-          roomy(plan, u, v) &&
+          roomy(plan, u, v, gap) &&
           out.every((r) => Math.max(Math.abs(r.u - u), Math.abs(r.v - v)) >= apart),
       );
       if (!spot) continue;
@@ -87,7 +98,7 @@ export function kleinOf(plan: ReadonlyMap<string, FillCell>, riesen: readonly Ri
   const stems = new Map(riesen.map((r) => [key(r.u, r.v), r]));
   const out: Klein[] = [];
   for (const c of plan.values()) {
-    if (c.kind !== 'floor' || c.place || c.keep || c.zone === bare || stems.has(key(c.u, c.v))) continue;
+    if (c.kind !== 'floor' || c.place || c.keep || c.bahn || c.zone === bare || stems.has(key(c.u, c.v))) continue;
     const around = EIGHT.map(([du, dv]) => plan.get(key(c.u + du, c.v + dv)));
     if (around.some((n) => n?.kind === 'beere')) continue;
     const foot = riesen.find((r) => Math.max(Math.abs(r.u - c.u), Math.abs(r.v - c.v)) <= near);

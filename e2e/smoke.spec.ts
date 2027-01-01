@@ -15451,6 +15451,145 @@ test(
   },
 );
 
+// Schneckenbahn des Pilzwalds (#352 F5): die Schleife mit Halten im echten Spiel, `?entwickler=pilze`, fester Seed 1 (wie
+// die Dattelbahn, in 2D: Bild und Regeln sind dieselben, die Fahrt Bild für Bild prüft auch der Unit-Test). Die Figur
+// steht auf dem Halteplatz am Pilzbett, daneben das Schild der Schneckenbahn; sobald die Fahr-Engine da ist, einsteigen
+// mit einem Schritt auf den Sitz. Bild für Bild wie auf einem Tablet (60 Bilder je s, `smoothFrames`) bis in den Halt am
+// Weltenpilz: nie zurück, kein Ruck, kein Stillstand außer am Halt. Dort Schnirkel antippen (echter Druck auf die
+// Stelle, an der sie gezeichnet ist): Die Figur steigt auf den Halteplatz am Weltenpilz aus (`schneckeExit`), neben der
+// Moosbahn; die Bahn mit dem zweiten Blatt bleibt dort stehen. Gespeichert wird nichts
+test('Spiel: Schneckenbahn vom Pilzbett zum Weltenpilz, aussteigen mit einem Antippen, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Cell = { ride?: string; solid?: boolean };
+  type Ride = { id: string; pos: number; phase: string; halt?: number; stay?: { at: number } };
+  type Body = { id: string; key: string; x: number; y: number; z: number; seat?: true };
+  type Game = {
+    world: {
+      seed: number;
+      cell(x: number, y: number): Cell;
+      realm(x: number, y: number): string;
+      homes: { pilze: { wake: [number, number][] } };
+    };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: unknown[];
+      ride?: Ride;
+      stand?: Record<string, number>;
+      dozing?: string[];
+    };
+    rides: Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: boolean; tap?: true; ride?: string }): void;
+    project(x: number, y: number, z: number): [number, number];
+    lift(): void;
+  };
+  const SNAIL = 'ride:schneckenbahn';
+  const game = await openGame(page, { clock: true, dev: 'pilze', seed: 1 });
+  await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  // in den Pilzwald ans Bett, ohne Tiere: Dort stehen die Halteplätze der Bahn
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [x, y] = el.world.homes.pilze.wake[0]!;
+    el.state = { ...el.state, animals: [], player: { x, y, dir: 's' } };
+    el.lift();
+  });
+  await ticks(page, 1);
+  await render(page, 2);
+  const bodyOf = (id: string) =>
+    game.evaluate((node, b) => {
+      const r = (node as unknown as Game).rides.find((x) => x.id === b);
+      return r ? { x: r.x, y: r.y, z: r.z, key: r.key, seat: !!r.seat } : null;
+    }, id);
+  const pad = await bodyOf('schneckenbahn:platz:pilzbett');
+  expect(pad).not.toBeNull();
+  // das Schild der Schneckenbahn gleich neben ihrem Halteplatz (Schnirkels Pendel am Vorplatz hat keins)
+  const sign = await bodyOf('schneckenbahn:schild:pilzbett');
+  expect(Math.hypot(sign!.x - pad!.x, sign!.y - pad!.y)).toBeLessThan(0.7);
+  // auf den Halteplatz, zum Sitz auf der Moosbahn schauend
+  const home = await game.evaluate(
+    (node, [px, py]) => {
+      const el = node as unknown as Game;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      const found = dirs.find(([, dx, dy]) => el.world.cell(px! + dx, py! + dy).ride === 'schneckenbahn');
+      if (!found) return null;
+      const [dir] = found;
+      el.state = { ...el.state, animals: [], player: { x: px!, y: py!, dir } };
+      el.lift();
+      return { x: px!, y: py!, dir };
+    },
+    [pad!.x, pad!.y],
+  );
+  expect(home).not.toBeNull();
+  // die Fahr-Engine lädt nach (bis dahin schläft die Bahn)
+  await expect
+    .poll(async () => {
+      await ticks(page, 1);
+      await render(page);
+      return await game.evaluate((node) => (node as unknown as Game).state.dozing?.includes('schneckenbahn') ?? false);
+    })
+    .toBe(false);
+  expect(await bodyOf(SNAIL)).not.toBeNull();
+  await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), home!.dir);
+  expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toMatchObject({
+    id: 'schneckenbahn',
+    halt: 0,
+    pos: 0,
+  });
+  // Bild für Bild bis in den Halt am Weltenpilz
+  const frames = await smoothFrames(page, SNAIL, 60 * 60, 1);
+  const run = frames.filter((f) => f.phase === 'go');
+  const d = run.slice(1).map((f, i) => Math.hypot(f.x - run[i]!.x, f.y - run[i]!.y));
+  const from = d.findIndex((x) => x > 1e-6);
+  let [still, standing, jerk, back] = [0, 0, 0, 0];
+  for (let i = from; i < d.length; i++) {
+    const stay = run[i]!.stay || run[i + 1]!.stay;
+    standing = d[i]! < 1e-6 && !stay ? standing + 1 : 0;
+    still = Math.max(still, standing);
+    if (i > from + 1) jerk = Math.max(jerk, Math.abs(d[i]! - d[i - 1]!));
+    back = Math.max(back, (run[i]!.pos ?? 0) - (run[i + 1]!.pos ?? 0));
+  }
+  expect(run.some((f) => f.stay)).toBe(true); // am Weltenpilz angekommen
+  expect(back).toBeLessThanOrEqual(0); // nie zurück
+  expect(still).toBeLessThanOrEqual(2); // kein Stillstand außer am Halt
+  expect(jerk).toBeLessThan(0.022); // kein Ruck (`MAX_JERK` im Guard)
+  expect(frames.some((f) => f.swap)).toBe(false);
+  // am Weltenpilz: Schnirkel antippen (ein echter Druck auf die Stelle, an der sie gezeichnet ist)
+  await render(page, 2);
+  const at = await game.evaluate((node, id) => {
+    const el = node as unknown as Game;
+    const b = el.rides.find((r) => r.id === id)!;
+    return el.project(b.x + 0.5, b.y + 0.5, b.z + 0.4);
+  }, SNAIL);
+  expect(await game.evaluate((node) => !!(node as unknown as Game).state.ride?.stay)).toBe(true);
+  await page.locator('canvas.mw-canvas').click({ position: { x: at[0], y: at[1] } });
+  const off = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return { ride: el.state.ride?.id ?? null, x, y, on: el.world.cell(x, y).ride ?? null, stand: el.state.stand };
+  });
+  expect(off.ride).toBeNull();
+  expect(off.on).toBeNull(); // neben der Moosbahn
+  expect(off.stand?.schneckenbahn).toBeGreaterThan(0); // sie steht am Halt am Weltenpilz
+  await ticks(page, 3);
+  await render(page, 2);
+  // ausgestiegen auf den Halteplatz am Weltenpilz (`schneckeExit`), die Bahn mit dem zweiten Blatt bleibt dort
+  const there = await bodyOf('schneckenbahn:platz:weltenpilz');
+  expect([there!.x, there!.y]).toEqual([off.x, off.y]);
+  expect(await bodyOf(`${SNAIL}:wagen`)).not.toBeNull();
+  expect(await bodyOf(SNAIL)).toMatchObject({ seat: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Sandsegler der Wüste (#217 Aufgabe 9): das Pendel zwischen Lichtung und Oase im echten Spiel,
 // `?entwickler=sand,wolken&tor=1` (bis Aufgabe 14 nur mit dem Schalter: Das Sandtor ist offen, die Fahr-Engine kommt
 // mit; die Wolkenwelt für Glitzi), fester Seed 1, @3d. Die Figur wacht im Lichtungsbett auf; sobald die Fahr-Engine da

@@ -271,6 +271,20 @@ export const schnirkelParts = (k: SchnirkelLook): Part[] => [
   ...(k.rider ? FIGURE : []),
 ];
 
+/**
+ * Das zweite Blattwägelchen der Schneckenbahn (#352 F5), um seine Mitte: Blatt mit Rand, Adern, Moospolster und den
+ * Ranken nach vorn, auf vier Rädern, ohne Wimpel und ohne Goldsaum (einsteigen kann man nur vorn bei Schnirkel). Es
+ * hängt hinter dem ersten Blatt, so liest man die Runde als kleine Bahn
+ */
+export const WAGEN: readonly Part[] = [...dress(WHEELS, SCHNIRKEL_DRESS), ...leaf(false)].map(([f, ...rest]): Part => [
+  f - LEAF_MID,
+  ...rest,
+]);
+/** So weit (Felder) liegt die Mitte des Blatts, in dem das Kind sitzt, hinter dem Ursprung von Schnirkels Modell */
+export const SEAT_BACK = -LEAF_MID;
+/** So lang (Felder) ist das Blatt von hinten bis vorn */
+export const LEAF_LEN = LEAF_F - LEAF_B;
+
 /** Teile um `k` vergrößert (vorn, quer und Höhe; Farben bleiben) */
 const scaled = (parts: readonly Part[], k: number): Part[] =>
   parts.map(([f, r, z, l, w, h, ...rest]): Part => [f * k, r * k, z * k, l * k, w * k, h * k, ...rest]);
@@ -353,6 +367,27 @@ export const SCHNIRKEL_PAD: readonly Part[] = dress(
     [-0.56, -0.5, 0, 1.12, 1.0, 0.02, ...C.pad],
     [-0.66, -0.012, 0.02, 1.32, 0.024, 0.002, C.padVein, C.padVein],
     ...[-0.4, -0.05, 0.3].flatMap((f) => both([f, -0.44, 0.02, 0.024, 0.42, 0.002, C.padVein, C.padVein])),
+  ],
+  SCHNIRKEL_DRESS,
+);
+
+/**
+ * Das Schild an den Halteplätzen der Schneckenbahn (#352 F5, Rückmeldung zur ersten Fassung: Am Pilzbett sah ihr Halt
+ * aus wie Schnirkels Halt für das Pendel zur Lichtung): ein Pfosten aus Pilzstiel, oben eine runde Scheibe aus Blatt in
+ * den Farben der Moosbahn, darauf vorn ein lila Schneckenhaus aus Moos (eine offene Windung mit Punkt in der Mitte).
+ * Um den Fuß des Pfostens, vorn zur Kamera; kein Gold (es ist keine Aktion), in 2D und 3D dasselbe
+ */
+export const SCHNECKE_SCHILD: readonly Part[] = dress(
+  [
+    [-0.05, -0.05, 0, 0.1, 0.1, 0.95, ...C.wheel], // der Pfosten
+    [-0.03, -0.26, 0.9, 0.05, 0.52, 0.34, ...PILZE_COLORS.bahn.blatt], // die Scheibe, breit
+    [-0.03, -0.18, 0.82, 0.05, 0.36, 0.5, ...PILZE_COLORS.bahn.blatt], // die Scheibe, hoch
+    [-0.02, -0.04, 1.32, 0.03, 0.08, 0.08, ...PILZE_COLORS.bahn.blatt], // die Blattspitze oben
+    [0.02, -0.13, 1.16, 0.02, 0.26, 0.045, ...PILZE_COLORS.bahn.moos], // das Schneckenhaus: oben
+    [0.02, -0.13, 0.94, 0.02, 0.26, 0.045, ...PILZE_COLORS.bahn.moos], // unten
+    [0.02, -0.13, 0.94, 0.02, 0.045, 0.265, ...PILZE_COLORS.bahn.moos], // links
+    [0.02, 0.085, 0.94, 0.02, 0.045, 0.17, ...PILZE_COLORS.bahn.moos], // rechts, oben offen: eine Windung
+    [0.02, -0.04, 1.03, 0.02, 0.08, 0.08, ...PILZE_COLORS.bahn.moos], // der Punkt in der Mitte
   ],
   SCHNIRKEL_DRESS,
 );

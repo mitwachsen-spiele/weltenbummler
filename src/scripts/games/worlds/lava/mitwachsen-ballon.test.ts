@@ -226,6 +226,7 @@ describe('Glutballon: Eintrag', () => {
       'hutrutsche', // das Blatt der Hutrutsche des Pilzwalds (#298 PZ8)
       'schnirkel', // das Haus von Schnecke Schnirkel des Pilzwalds (#298 PZ10)
       'karussell', // die Spitze des Pilzkarussells im Pilzwald (#298 PZ9)
+      'schneckenbahn', // das Haus von Schnirkel auf der Schneckenbahn des Pilzwalds (#352 F5)
     ]);
     // samt Topfboot, Hebekran und Obsidianrutsche (`rules.more`, Aufgabe 10)
     expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);

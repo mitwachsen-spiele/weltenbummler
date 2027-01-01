@@ -1109,3 +1109,59 @@ Der Rest kostet Bögen, die enger sind, als die Drehung je Bild erlaubt (`paced`
 ### Tests
 
 `mitwachsen-schnirkel.test.ts` („Schnirkel: Eintrag“: `pace` wie Zug und Schlitten, „fahren“: Seed 1 unter 20,5 s), `mitwachsen-schnirkel-tempo.test.ts` (Pendel gegen Zug und Schlitten derselben Welt, im tiefen Lauf Seeds 1–30), `mitwachsen-karussell.test.ts` (Runde in gut 12 s, „Einstieg (#352 F2)“: Lücke, Trittpilz, ein Schritt vom Ringweg her, Antippen, Glitzi führt auf den Trittpilz), `mitwachsen-pilze-plan.test.ts` („der Antritt (#352 F3)“), `mitwachsen-weltenpilz.test.ts` („Aufstieg auf den Weltenpilz sichtbar (#352 F3)“: Riesenpilze, Glitzerspur vom Ringweg ohne Lücke bis an Antritt oder Rampe, kein Hut darüber, Glanzpunkte flach auf der Rampe, Körper), Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (Glockenpilze, Antritt, Riesenpilze; sonst ändert sich kein Feld außerhalb des Pilzwalds).
+
+## #352 F5: Schneckenbahn
+
+Entscheidung des Vaters vom 31.12.2026 (Issue #352): Der Pilzwald ist ohne richtige Fahrt „eher lahm“. Schnirkel zieht das Blattwägelchen auf einer festen Runde durch den Pilzwald, drei Halte unterwegs: Weltenpilz, Tauteich, Tanzkreis; eingestiegen wird am Pilzbett. Regeln: docs/specs/mitwachsen.md, Abschnitt „Der Pilzwald (#352 F5: Schneckenbahn)“.
+
+### Gebaut
+
+- **Runde** `PILZE.bahn`: 17 Wegpunkte, Bögen auf dem gemeinsamen Modul (`roundPath`, `cellsAlong`), 178 Felder, 148,3 Felder Bogen, engster Bogen 3,0 (nur die drei Ecken vor dem Weltenpilz, zwischen Antritt, Hauptweg und Glitzerspur; sonst 6). Vom Pilzbett westlich vom Hauptweg nach Norden, quer über den Hauptweg gleich südlich des Antritts, an Hutrutsche und Moospolster vorbei zum Westufer des Tauteichs, innen am Ringweg entlang bis an seinen Scheitel vor dem Tanzkreis, im Westen außen dicht am Ringweg, zwischen Ringweg und Erdbeeren zurück. Sie quert Ring- und Hauptweg eben und begehbar; nichts wird abgeschnitten (Test: alles vom Pilzbett zu Fuß erreichbar).
+- **Fahren** als Schleife mit Halten aus dem gemeinsamen Modul (`haltLoop` wie Dattelbahn und Glasbodenboot): `pace` 0,8 wie der Zug, keine Lenkung, an jedem Halt 3 s, raus immer mit einem Antippen (unterwegs am nächsten Halt). Wartet das Kind an einem anderen Halt, kommt sie leer herbei und läutet einmal.
+- **Einstieg** wie bei den anderen: ein Schritt vom Halteplatz in den Sitz oder Antippen; bis zur ersten Fahrt goldener Rand am Blatt, Glitzi führt hin (`haltSight`; vom Bett aus zuerst zu ihr, ihr Sitz liegt näher am Bett als Schnirkels Halt). An jedem Halteplatz steht ihr **Schild** (`SCHNECKE_SCHILD`): ein Pfosten aus Pilzstiel mit einer Blattscheibe und einem lila Schneckenhaus aus Moos, neben der Figur, kein Gold. Schnirkels Halt für das Pendel hat keins.
+- **Bild**: Schnirkel vorn, das Blattwägelchen mit dem Kind, ein zweites Blatt auf Rädern dahinter (`WAGEN`); Glitzi oben auf dem Haus. Die Moosbahn: grüne Blättchen quer, zwei lila Moosstränge längs, flach, genau auf dem Bogen, in 2D und 3D gleich. Kein Gold außer am Blatt bis zur ersten Fahrt.
+- **Riesenpilze** stehen bis dicht an der Moosbahn (`PILZE.riesen.bahn`: Mittellinie mindestens 1 Feld vom Stiel; `roomy` mit `bahnGap`): Es bleiben 50 wie ohne Bahn. Der Hut ragt ab 1,9 hoch über Schnirkel mit Kind und Glitzi (Test).
+- **Gemeinsam statt kopiert**: Lage im Bild und Gleis einer Runde mit Halten (`loopSpot`, `loopArc`, `loopTrack` in `src/scripts/games/mitwachsen-ride-loop-look.ts`) aus der Dattelbahn gezogen; die Dattelbahn nutzt es selbst, ihr Bild bleibt gleich (Tests der Dattelbahn und Bogen-Guard unverändert grün).
+
+### Review (1.1.2027)
+
+- **Riesenpilze**: Die erste Fassung ließ 45 von 50 (die Schwelle im Test war auf 45 gesenkt). Jetzt 50, die Schwelle wieder 50: Die Runde liegt dicht an den Wegen, und ein Stiel darf neben ihr stehen, solange ihre Mittellinie 1 Feld von ihm bleibt. (Die Zahl 57 im alten Test war veraltet: Seit dem freien Kreis um den Weltenpilz, F3, waren es 50.)
+- **Halt Tanzkreis** am Scheitel des Ringwegs (4, 21) statt (4, 18): Vom Halteplatz 3 Felder zum Trittpilz, das Karussell im Bild (2D und 3D). **Halt Weltenpilz** eine Reihe näher (−2, −10): die nördlichste Reihe, auf der die Runde den Hauptweg ohne Glitzerpilz quert; Halteplatz 2 Felder vor dem Antritt, Hutklappe und Rampe im Bild, der Hut in Seed 1 am Rand (näher geht es zwischen Antritt, Hauptweg und Glitzerspur nicht). Test: höchstens 4 Felder vom Halteplatz zum Trittpilz und zum Antritt.
+- **Schild** an den Halteplätzen (siehe oben), Test: die beiden Halte am Pilzbett mindestens 12 Felder auseinander, nur die Bahn hat ein Schild. Die Reihe der Sehenswürdigkeiten im Paket zählt nicht (Glitzi führt vom Bett nach hinten, `goalsOf`); Test: vom Bett aus führt Glitzi zur Schneckenbahn vor dem Pendel.
+- **Browser-Test** „Spiel: Schneckenbahn vom Pilzbett zum Weltenpilz, aussteigen mit einem Antippen, ohne Fehler“ (`e2e/smoke.spec.ts`, 2D): einsteigen am Pilzbett, Bild für Bild bis zum Halt am Weltenpilz, antippen, aussteigen auf den Halteplatz.
+
+### Gemessen
+
+**Tempo im Modell** (`emptyTicks` längs des Bogens, leer, einmal herum ohne Halte; Seeds 1, 2, 7): Schneckenbahn 6,23 Felder je s, Höhlenbahn derselben Welten 5,51 / 6,40 / 5,95, Dattelbahn 7,30. Sie fährt so schnell wie der Zug, langsamer als die Dattelbahn (deren Bögen sind weiter; die drei Bögen von 3 vor dem Weltenpilz lassen sich nicht weiten). Im ersten Entwurf mit Bögen von 4 Feldern überall nur 4,45 bis 4,56; eine Ecke von 3 im Südwesten kostete 0,5 (5,74), darum dort 6.
+
+**Im Spiel** (`RIDE=… taskset -c 0,1 node scripts/measure-ride.ts`, 3D im Container, Seed 1, je zwei Runden, am 1.1.2027 nacheinander): Schneckenbahn einmal herum samt drei Halten 45,1 und 45,1 s, 28,5 und 28,0 Bilder je s (im Stand daneben 30,3), längstes Bild 150 ms, kein Loch; ohne die Halte (je 3 s) 148,3 Felder in 36,1 s, gut 4,1 Felder je s samt sanftem Bremsen und Anfahren an vier Halten. Dattelbahn im selben Lauf: 39,1 und 38,7 s, 29,7 und 29,6 Bilder je s; ohne ihre zwei Halte 155,6 Felder in 32,9 s, gut 4,7 Felder je s. Der Median „reise“ 2,1 gegen 2,9 bei der Dattelbahn.
+
+**Bild für Bild** (Unit-Test, glatte Uhr, 60 Bilder je s, jeder dritte Takt ein Bild zu spät): ab jedem der vier Halte einmal herum, nie zurück, kein Ruck, Drehung, Sprung und Einfahrt in den Grenzen des Bogen-Guards; Schnirkel und das zweite Blatt springen nie (größter Schritt höchstens das Doppelte des mittleren, Höhe ohne Sprung, Abstand 1,2 bis 2,1 Felder). Im Browser-Test (2D) vom Pilzbett bis zum Weltenpilz: nie zurück, kein Ruck, kein Stillstand.
+
+**Bildrate am Pilzbett und am Weltenpilz** (`PROBES=zelt,,weltenpilz taskset -c 0,1 node scripts/measure-pilze.ts`, 3D im Container, abwechselnd auf dem Stand vor der Bahn, 8ecca7c4, und mit ihr, je zweimal):
+
+| Probe | vorher | mit Schneckenbahn |
+|---|---|---|
+| Zeltbett der Wüste | 26,7 / 26,4 | 26,6 / 26,1 |
+| Pilzbett | 26,4 / 25,9 | 24,3 / 23,9 |
+| Weltenpilz | 25,7 / 24,9 | 24,1 / 23,7 |
+
+Mit der Bahn gut 1,5 Bilder je s weniger (5 bis 8 %), am Pilzbett jetzt unter dem Zeltbett (Messlatte des Konzepts: „3D am Pilzbett mindestens so schnell wie am Zeltbett der Wüste“). Gegenprobe (je einmal): ohne gezeichnete Moosbahn Pilzbett 24,9, Weltenpilz 25,1; ohne die Körper der Bahn (Schnirkel, Blätter, Halteplätze, Schilder) Pilzbett 25,2, Weltenpilz 23,8. Etwa je die Hälfte kostet die Moosbahn und am Pilzbett die Bahn selbst; ein Blättchen statt zwei je Feld änderte nichts (24,1 / 23,8). Die Zeit im Zeichnen (`renderMs`) bleibt 0,7 ms: Es ist die Füllung der Software-Grafik, nicht das Skript.
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Halt am Pilzbett westlich vom Hauptweg**, gut 9 Felder vom Bett, mindestens 12 Felder von Schnirkels Halt am Vorplatz (östlich): Dort pendelt Schnirkel zur Lichtung. Die Bahn erkennt man an ihrem Schild, dem zweiten Blatt und der Moosbahn.
+2. **Zweites Blatt statt eines Zugs aus mehreren Wagen**: wie Lok und zweiter Wagen der Dattelbahn, die Figur sitzt im ersten Blatt.
+3. **Halt am Tanzkreis auf dem Scheitel des Ringwegs**: Der Halteplatz liegt auf dem Ringweg, 3 Felder vor dem Trittpilz; näher kommt die Runde nicht, ohne in den Tanzkreis zu fahren.
+4. **Riesenpilze neben der Bahn**: ein Stiel darf neben der Moosbahn stehen (Mittellinie mindestens 1 Feld vom Stiel), sein Hut ragt über sie; so bleiben alle 50. Die Farben je Gegend bleiben (rot an der Hüpfhutwiese, blau am Tauteich, orange am Tanzkreis).
+5. **Kein Ton im Takt**, nur das Signal beim Anfahren und die Glocke, wenn das Kind wartet (Regel: ruhig spielen).
+6. **Ein Schild an allen vier Halten**, nicht nur am Pilzbett: So sieht jeder Halt der Bahn gleich aus.
+
+### Offen
+
+- **Bildrate**: mit der Bahn am Pilzbett 24 statt 26 Bilder je s, unter dem Zeltbett (siehe Gemessen). Ob das auf Jonas' Tablet spürbar ist, zeigt erst das Tablet; sparen ließe sich an der Moosbahn (weniger Stücke) oder an den Körpern.
+- Schirmchenflug (F6).
+
+### Tests
+
+`worlds/pilze/mitwachsen-schneckenbahn.test.ts` (Eintrag, Glitzi führt hin, Grundriss samt Riesenpilzen neben der Bahn und Höhe der Hüte, Lage je Seed samt Erreichbarkeit und Nähe der Halteplätze zum Ziel, Schild, Bild, Töne), `mitwachsen-schneckenbahn.test.ts` (fahren an jedem Halt, raus mit einem Antippen, Glocke nur beim Warten, Bild für Bild ab jedem Halt, Körper ohne Sprung, Tempo gegen Höhlen- und Dattelbahn, Glitzi auf dem Haus), Browser-Test „Spiel: Schneckenbahn vom Pilzbett zum Weltenpilz …“ (`e2e/smoke.spec.ts`), Bogen-Guard (`schneckenbahn`, `schneckenbahn-aussteigen`, Spur `TRACKS` und `PARTS`, Datei in `TRACK_FILES`, Halte `haltStops`), angepasste Listen der Fahrzeuge (Traktor, Funkel, Glutballon, Fahr-Engine, Hutrutsche, Tiere des Pilzwalds), Riesenpilze (wieder mindestens 50), Wohnplätze, Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (Moosbahn, Riesenpilze; sonst ändert sich kein Feld außerhalb des Pilzwalds).

@@ -16,10 +16,9 @@
 // kommt von den Orten, mitwachsen-sand-orte.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Dattelbahn)
 
-import { arcOfBend, bendFor } from '../../../../lib/games/bend';
-import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
+import { bendFor } from '../../../../lib/games/bend';
 import { ridePos } from '../../../../lib/games/glide-clock';
-import { TEXEL, along, railSheets, type RailGauge } from '../../../../lib/games/rail-fine';
+import type { RailGauge } from '../../../../lib/games/rail-fine';
 import {
   BAHN_SPARE,
   BAHN_TRACK,
@@ -32,9 +31,9 @@ import type { RideEvent } from '../../mitwachsen-pack-types';
 import { key, parked, runOf, standOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import { haltBell, loopFx } from '../../mitwachsen-ride-loop';
+import { loopSpot, loopTrack, type LoopTrackLook } from '../../mitwachsen-ride-loop-look';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
-import { sheetBox } from '../../mitwachsen-sheet';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawRails } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -53,17 +52,10 @@ const model = (k: string, look: BahnLook) => memo.get(k) ?? (memo.set(k, bahnPar
 /**
  * Lage bei Fortschritt `p` der Runde, `d` Felder längs des Bogens weiter (Lok voraus, hinterer Wagen zurück), genau auf
  * dem Bogen, auch über das Ende der Runde hinweg (sie schließt sich am Sitz der Oase); Kurs stufenlos für 3D (`glide`),
- * Blick in 2D mit Hysterese, Höhe weich über Stufen
+ * Blick in 2D mit Hysterese, Höhe weich über Stufen (gemeinsam mit der Schneckenbahn: `loopSpot`)
  */
-function spotAt(r: RideRoute, p: number, d: number, world: World, glide: boolean) {
-  const b = bendFor(r)!;
-  const n = r.path.length - 1;
-  const len = b.curve.length;
-  const s = (((arcOfBend(b, ((p % n) + n) % n) + d) % len) + len) % len;
-  const q = poseOnBend(b, 0, false, s);
-  const z = heightUnder((x, y) => groundOf(world.cell(x, y)), q.x, q.y);
-  return { x: q.x, y: q.y, z, dir: q.dir, ...(glide && { yaw: q.yaw }) };
-}
+const spotAt = (r: RideRoute, p: number, d: number, world: World, glide: boolean) =>
+  loopSpot(r, p, d, (x, y) => groundOf(world.cell(x, y)), glide);
 
 /**
  * Boden unter Bahn und Gleis: neben einer weichen Düne (`Cell.swell`, #217 Review B) ihr Fuß, sonst die Höhe des Felds.
@@ -146,54 +138,31 @@ export const BAHN_GAUGE: RailGauge = {
  */
 const [PLANK_H, RAIL_H] = [0.04, 0.04];
 
-const tracks = new WeakMap<RideRoute, Map<string, Box[]>>();
+/** Das Bohlengleis: Bohlen aus Palmholz quer, zwei dunklere Leisten darauf (Farben im Modell) */
+const BAHN_LOOK: LoopTrackLook = {
+  gauge: BAHN_GAUGE,
+  plank: { color: BAHN_TRACK.plank, h: PLANK_H },
+  rail: { color: BAHN_TRACK.rail, h: RAIL_H },
+};
+
 /**
  * Das Gleis der Runde je Feld der Runde (`Cell.ride` `'dattelbahn'`, als "x,y"): Bohlen und Leisten als glatte Stücke
- * genau längs des Bogens (`railSheets` aus den Punkten der Mittellinie je Feld, eine geschlossene Runde), über einen
- * Nachbarn anderer Höhe auf dessen Höhe, nie über etwas Festes; je Strecke einmal. Ohne Bahn leer
+ * genau längs des Bogens (gemeinsam mit der Schneckenbahn: `loopTrack`), über einen Nachbarn anderer Höhe auf dessen
+ * Höhe, nie über etwas Festes; je Strecke einmal. Ohne Bahn leer
  */
 export function trackOf(world: World): Map<string, Box[]> {
   const r = bahnRoute(world);
-  const b = r && bendFor(r);
-  if (!r || !b) return new Map();
-  const known = tracks.get(r);
-  if (known) return known;
-  const path = r.path;
-  const spots: [number, number][][] = path.map(() => []);
-  for (const q of along(b.curve, path, TEXEL)) spots[q.k]!.push([q.x, q.y]);
-  // das letzte Feld ist wieder der Sitz an der Oase: Seine Punkte trägt das Feld davor (jeder Punkt genau einmal)
-  const cells = path.slice(0, -1);
-  const own = [...spots.slice(0, -2), [...spots.at(-2)!, ...spots.at(-1)!]];
-  const height = (x: number, y: number) => groundOf(world.cell(x, y));
-  const clip = (x: number, y: number) => {
-    const c = world.cell(x, y);
-    return !c.solid && c.region === 'sand';
-  };
-  const sheets = railSheets(cells, own, height, BAHN_GAUGE, true, clip);
-  const made = new Map<string, Box[]>();
-  sheets.forEach((list, i) => {
-    const [x, y] = cells[i]!;
-    const h = world.cell(x, y).h;
-    made.set(
-      key(x, y),
-      list.map(({ kind, pts, caps }): Box => {
-        const [side, top] = kind ? BAHN_TRACK.rail : BAHN_TRACK.plank;
-        return sheetBox(
-          x,
-          y,
-          h + (kind ? PLANK_H : 0),
-          { pts, caps },
-          kind ? RAIL_H : PLANK_H,
-          side,
-          top,
-          undefined,
-          {},
-        );
-      }),
-    );
-  });
-  tracks.set(r, made);
-  return made;
+  if (!r) return new Map();
+  return loopTrack(
+    world,
+    r,
+    BAHN_LOOK,
+    (x, y) => groundOf(world.cell(x, y)),
+    (x, y) => {
+      const c = world.cell(x, y);
+      return !c.solid && c.region === 'sand';
+    },
+  );
 }
 
 /** Bohlengleis auf einem Feld der Runde (`DrawRails`, 2D und 3D), sonst null */

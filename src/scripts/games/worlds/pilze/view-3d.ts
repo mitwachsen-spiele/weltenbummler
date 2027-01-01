@@ -5,7 +5,8 @@
 // Pilzbett wie in 2D (mitwachsen-pilze-home-look.ts), der Hut des Schirmpilzes durchscheinend, solange die Figur zu Hause
 // ist (`see`, `openRoof`), und das Pilzbett (`bedFrame`). PZ4: Riesenpilze mit Stiel und Hut (wie in 2D, dort der Hut als
 // großes Ding), Hüte und Stiele vor Figur und Tieren durchscheinend (`see`; für Tiere zählt die Hülle der Hüte, `canopy`),
-// und die kleinen Pilze. PZ8: die Hutrutsche wie in 2D (mitwachsen-hutrutsche-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
+// und die kleinen Pilze. PZ8: die Hutrutsche wie in 2D (mitwachsen-hutrutsche-look.ts). #352 F5: die Moosbahn der Schneckenbahn wie in 2D
+// (`rails`, mitwachsen-schneckenbahn-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
 // index.ts): im Build `_astro/welt-pilze-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
@@ -19,6 +20,7 @@ import { kleinBoxes, riesenBoxes, riesenCanopy } from './mitwachsen-pilze-riesen
 import { ORTE_DECOS, orteBoxes } from './mitwachsen-pilze-orte-bild';
 import { HUTRUTSCHE_DECOS, hutrutscheBoxes, startBoxes } from './mitwachsen-hutrutsche-look';
 import { KARUSSELL_DECOS, karussellBoxes } from './mitwachsen-karussell-look';
+import { schneckeRails } from './mitwachsen-schneckenbahn-look';
 
 /** Der Weltenpilz (PZ5) wie in 2D, auf dem Startplatz der Hutrutsche ihr Moospolster (PZ8) */
 const look: DrawDeco = (world, c, x, y) => [...weltenpilzBoxes(world, c, x, y), ...startBoxes(world, c, x, y)];
@@ -41,6 +43,7 @@ export const view3d: View3D = {
     // das Karussell (PZ9): die Felder zeichnen nichts, Hut, Sitze und Spitze sind Körper aus `View2D.bodies`
     ...Object.fromEntries(KARUSSELL_DECOS.map((d) => [d, karussellBoxes])),
   },
+  rails: schneckeRails, // die Moosbahn der Schneckenbahn wie in 2D (#352 F5); die Bahn kommt aus `View2D.bodies`
   canopy: riesenCanopy, // Hüte der Riesenpilze: ein Tier dahinter bekommt den Durchblick zuerst (PZ4)
   ground: () => null,
   bedFrame: (c) => (c.biome === 'pilze' ? PILZ_BED : null), // das Pilzbett unter dem Schirmpilz (PZ3)

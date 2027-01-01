@@ -24,7 +24,8 @@
 // Wimpelkette über dem Bett (`bodies`), ihre Töne (`score`, mitwachsen-pilze-fest-look.ts) und die Reise-Geschichte
 // (`goodNight`, mitwachsen-pilze-reise-look.ts). #255 X7b: die Hutklappe zum Lichternetz am Fuß des Weltenpilzes
 // (`bodies`, gleich in 2D und 3D, mitwachsen-lichternetz-tuer-look.ts), seit der Regel des Vaters (#327) immer,
-// verschlossen ohne `LICHTERNETZ_LIVE`.
+// verschlossen ohne `LICHTERNETZ_LIVE`. #352 F5 (Schneckenbahn): die Moosbahn (`rails`), Schnirkel mit Blattwägelchen und
+// zweitem Blatt und die Halteplätze (`bodies`), ihre Töne (`rideFx`, mitwachsen-schneckenbahn-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -53,6 +54,7 @@ import { lichtBodies } from './mitwachsen-pilze-licht-look';
 import { festAside, festBodies, festScore } from './mitwachsen-pilze-fest-look';
 import { festGoodNight } from './mitwachsen-pilze-reise-look';
 import { hutklappeBodies } from './mitwachsen-lichternetz-tuer-look';
+import { schneckeBodies, schneckeFx, schneckeRails } from './mitwachsen-schneckenbahn-look';
 
 /**
  * Der Weltenpilz (PZ5): Stiel, Hut, Kuppe und Flecken je Feld des Huts, Quader wie in 3D; auf dem Startplatz der
@@ -77,6 +79,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...Object.fromEntries(HUTRUTSCHE_DECOS.map((d) => [d, rutsche])), // Hutrutsche und Moospolster (PZ8)
     ...Object.fromEntries(KARUSSELL_DECOS.map((d) => [d, karussellBoxes])), // Karussell: nur Körper (PZ9)
   },
+  rails: schneckeRails, // die Moosbahn der Schneckenbahn (#352 F5)
   wide: RIESEN_WIDE, // die Hüte der Riesenpilze, sortiert in der Reihe ihrer Vorderkante (PZ4)
   crowns: true, // Pilze des Pilzwalls und Hüte der Riesenpilze vor Figur und Tieren scheinen durch (PZ2, PZ4)
   ground: () => null,
@@ -87,7 +90,8 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (festScore(e) ?? orteScore(e))),
   // das „pluff“ der Hutrutsche ins Moospolster (PZ8); Schnirkel: „blubb“ beim Anfahren, ein Ton beim Ankommen (PZ10);
   // das Karussell: leise Spieluhr beim Anfahren, ein Ton beim Ankommen (PZ9)
-  rideFx: (e) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e),
+  // die Schneckenbahn (#352 F5): ein weiches Signal beim Anfahren, ein Ton beim Ankommen, die Glocke nur fürs wartende Kind
+  rideFx: (e, state) => hutrutscheFx(e) ?? schnirkelFx(e) ?? karussellFx(e) ?? schneckeFx(e, state),
   // am Lichtungsbett Schnirkel ganz leise, wenn sie in Sichtweite steht (PZ10)
   // in der Nacht nach dem Fest erzählt der Gute-Nacht-Stein einmal die Reise, vor allen Fahrzeugen (PZ13)
   // (beide: die Geschichte zuerst, Schnirkel danach mit ihrem Licht, #298 PZ13 Review)
@@ -98,6 +102,7 @@ export const viewWith = (probe: PilzProbe | null): View2D => ({
     ...hutrutscheBodies(state, world, at), // das Blatt der Hutrutsche mit Kind und Glitzi (PZ8)
     ...schnirkelBodies(state, world, at), // Schnirkel, das Pendel zur Lichtung (PZ10)
     ...karussellBodies(state, world, at), // das Pilzkarussell, das sich am Ort dreht (PZ9)
+    ...schneckeBodies(state, world, at), // die Schneckenbahn: Schnirkel, Blattwägelchen, zweites Blatt, Halteplätze (#352 F5)
     ...boteBodies(state, world, at), // die kleine Schnecke der Nacht, der Pilzhut im Ritual und das Kind darauf (PZ11)
     ...lichtBodies(state, world, at), // Dunst und Tau am Morgen, Nieselregen, Glimmen am Abend, Leuchten und Sporen (PZ12)
     ...festBodies(state, world, at), // Flecken des Rückblicks, Boten am Tag des Festes, die Wimpelkette (PZ13)
