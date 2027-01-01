@@ -276,6 +276,12 @@ export function nearestOf(pts: readonly Spot[], x: number, y: number): number {
 export const SPAN = 0.4;
 /** Kurven mindestens so weit (Halbmesser, Felder) fährt es ohne langsamer zu werden */
 export const WIDE = 4;
+/**
+ * Grenze für Fahrzeuge, die in weiten Bögen nicht bremsen sollen (Halbmesser, Felder): Erst Bögen enger als so viel fahren
+ * mit dem weichen Langsamer (`sharpAt`), weitere hält das Tempo je Feld unter `TURN` (`paced`). Der Schlitten
+ * (`SLED_WIDE`) und Schnirkel im Pilzwald (#352 F1) nehmen sie
+ */
+export const SNUG_WIDE = 2.4;
 /** Vor und hinter einer engen Kurve wird es über so viele Felder weich langsamer und wieder schneller (`RideRoute.slow`) */
 export const SLOW_WIDTH = 5;
 /** So weit (Bogenmaß) dreht es sich je Bild höchstens; so weit fährt es je Bild bei vollem Tempo (8 Felder je s, 20 Bilder) */

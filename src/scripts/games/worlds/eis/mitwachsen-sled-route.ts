@@ -13,7 +13,7 @@
 // einer Deichsel (`SLED_HITCH`), in engen Bögen fährt er langsamer.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
-import { SLOW_WIDTH, rememberBend } from '../../../../lib/games/bend';
+import { SLOW_WIDTH, SNUG_WIDE, rememberBend } from '../../../../lib/games/bend';
 import { paceOf } from '../../../../lib/games/bend-stair';
 import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import { grow, sledLane, sledSeats, type StopStage } from '../../mitwachsen-ride-sled';
@@ -44,9 +44,10 @@ export type Route = RideRoute & { stage: StopStage };
 export const SLED_HITCH = 1;
 /**
  * Bögen mindestens so weit (Halbmesser, Felder) fährt er ohne Langsamer an engen Stellen (`sharpAt`); enger hält das
- * Tempo je Feld (`paced`) die Drehung je Bild unter `TURN` (wie der Zug, `TRAIN_WIDE`)
+ * Tempo je Feld (`paced`) die Drehung je Bild unter `TURN` (wie der Zug, `TRAIN_WIDE`). Der Wert steht im gemeinsamen
+ * Bogen-Modul (`SNUG_WIDE`), Schnirkel im Pilzwald nimmt ihn auch
  */
-export const SLED_WIDE = 2.4;
+export const SLED_WIDE = SNUG_WIDE;
 /** Über so viele Felder fährt er sanft an und hält sanft (`RideRoute.ease`), wie Zug und Traktor */
 export const SLED_EASE = 3;
 

@@ -134,16 +134,57 @@ export function weltenpilzAt(u: number, v: number): { kind: 'hut' | 'rampe'; h: 
   return { kind: 'rampe', h: rampe.levels[Math.min(piece, rampe.levels.length - 1)]! };
 }
 
+/** Punkte entlang eines Wegs aus Ecken (`weg`) alle `step` Felder, dazu die letzte Ecke, je aufs nächste Feld gerundet */
+function along(weg: readonly Spot[], step: number): Spot[] {
+  const out: Spot[] = [];
+  const put = (u: number, v: number) => {
+    const p: Spot = [Math.round(u), Math.round(v)];
+    if (!out.some(([a, b]) => a === p[0] && b === p[1])) out.push(p);
+  };
+  let rest = 0; // so weit vor dem Anfang des Stücks liegt der nächste Punkt
+  for (let i = 1; i < weg.length; i++) {
+    const [a, b] = [weg[i - 1]!, weg[i]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let d = rest;
+    for (; d < len; d += step) put(a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len);
+    rest = d - len;
+  }
+  const last = weg.at(-1);
+  if (last) put(...last);
+  return out;
+}
+
 /**
- * Die Glitzerpilze am Aufstieg auf den Weltenpilz [quer, nach Norden] (#352 F3, `PILZE.weltenpilz.glitzer`): zuerst die
- * beiden am Antritt, dann auf dem äußeren Rand der Rampe alle `every` Grad von unten nach oben, je auf dem Feld der Rampe
- * am nächsten am Halbmesser `r`, nicht unter der Hutrutsche (ihre Brücke über der Rampe)
+ * Die Glitzerpilze auf dem Moos je Weg der Spur hinauf [quer, nach Norden] (#352 F3, `PILZE.weltenpilz.glitzer.wege`):
+ * vom Ringweg alle `schritt` Felder bis an den Antritt oder das unterste Stück der Rampe
+ */
+export const glitzerWege = (): Spot[][] =>
+  PILZE.weltenpilz.glitzer.wege.map((weg) => along(weg, PILZE.weltenpilz.glitzer.schritt));
+
+/**
+ * Alle Glitzerpilze der Spur hinauf [quer, nach Norden] (#352 F3): zuerst die beiden am Antritt (`glitzer.an`), dann die
+ * der Wege (`glitzerWege`), jedes Feld einmal
+ */
+export function glitzerSpots(): Spot[] {
+  const out: Spot[] = [...PILZE.weltenpilz.glitzer.an];
+  for (const p of glitzerWege().flat()) if (!out.some(([u, v]) => u === p[0] && v === p[1])) out.push(p);
+  return out;
+}
+
+/** Die Felder, über die die Wege der Spur hinauf laufen ("u,v"): Sie bleiben freies Moos (`keep` in `pilzPlan`) */
+export const glitzerBahn = (): Set<string> =>
+  new Set(PILZE.weltenpilz.glitzer.wege.flatMap((weg) => along(weg, 0.5)).map(([u, v]) => key(u, v)));
+
+/**
+ * Die Glanzpunkte am Aufstieg auf den Weltenpilz [quer, nach Norden] (#352 F3, `PILZE.weltenpilz.glitzer`): auf dem
+ * äußeren Rand der Rampe alle `every` Grad von unten nach oben, je auf dem Feld der Rampe am nächsten am Halbmesser `r`,
+ * nicht unter der Hutrutsche (ihre Brücke über der Rampe). Flach: Man geht über sie hinweg
  */
 export function aufstiegSpots(): Spot[] {
   const { rampe, glitzer } = PILZE.weltenpilz;
   const [cu, cv] = PILZE.stem.at;
   const band = rutscheBand();
-  const out: Spot[] = [...glitzer.an];
+  const out: Spot[] = [];
   for (let a = glitzer.from; a < rampe.to; a += glitzer.every) {
     const t = (a * Math.PI) / 180;
     const want = [cu + Math.cos(t) * glitzer.r, cv + Math.sin(t) * glitzer.r] as const;
@@ -214,8 +255,9 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
   };
   for (const c of out.values()) if (Math.hypot(c.u - PILZE.bed[0], c.v - PILZE.bed[1]) <= PILZE.home) keep([c.u, c.v]);
   keep(PILZE.gateStone);
-  // ein Band um die Hutrutsche (PZ8) bleibt freies Moos: kein Riesenpilz, keine kleinen Pilze im Weg der Rinne
-  for (const k of rutscheBand()) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
+  // ein Band um die Hutrutsche (PZ8) bleibt freies Moos: kein Riesenpilz, keine kleinen Pilze im Weg der Rinne; ebenso
+  // die Wege der Glitzerspur hinauf auf den Weltenpilz (#352 F3): kein Hut, kein kleiner Pilz darauf
+  for (const k of [...rutscheBand(), ...glitzerBahn()]) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
   // schmale Spitzen zwischen Teich und Pilzwall werden Pilzwall: keine Sackgasse, in der man umkehren muss
   for (let more = true; more;) {
     more = false;

@@ -609,16 +609,16 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // ersten Besuch an da (`always`), sobald das Pilztor offen ist. Tempo wie Zug und Schlitten (Konzept: „Tempo wie Zug
   // und Schlitten, ohne feste Dauer“; die 20 s aus „Reisewege“ gelten nicht mehr), gemessen längs des Bogens
   // (`RideRoute.seen`), sanft an- und abfahren, gleichmäßig in den Halt bremsen (`RideRoute.even`); keine feste Dauer
-  // (`ticks` 20 bis 600 halten nur Ausreißer). `pace` 0,9 statt 0,8 (#352 F1, Rückmeldung „Der Gang zur Pilzwelt ist sehr
-  // langsam“): Im Gang und hinter dem Pilztor biegt sie enger als Zug, Schlitten und Segler und fuhr mit 0,8 im Mittel nur
-  // 5,7 Felder je s (Seed 1, Segler 6,7); mit 0,9 und dem Langsamer erst in Bögen enger als 2,4 Felder wie der Schlitten
-  // (`SHARP`) im Mittel 6,2 wie Segler und Muschelboot, auf geraden Stücken höchstens 9 wie der schnellste Schlitten. Signal C5 → D5 → E5 (eigene Töne, kein Ruf eines Tiers; Konzept:
+  // (`ticks` 20 bis 600 halten nur Ausreißer). `pace` 0,8 wie Zug und Schlitten, auf geraden Stücken höchstens 8 Felder
+  // je s wie sie (#352 F1, Rückmeldung „Der Gang zur Pilzwelt ist sehr langsam“: schneller wurde sie, weil sie erst in
+  // Bögen enger als 2,4 Felder bremst wie der Schlitten, `SHARP`; über Seeds 1–30 im Mittel 4,9 → 5,6 Felder je s, der
+  // Zug 5,8). Signal C5 → D5 → E5 (eigene Töne, kein Ruf eines Tiers; Konzept:
   // „Blubb C5–E5“): beim Anfahren ein weiches „blubb“ C5 → E5, beim Ankommen ein einzelnes D5 (je Fahrt einmal)
   {
     id: 'schnirkel',
     gate: 'pilze',
     ticks: [20, 600],
-    pace: 0.9,
+    pace: 0.8,
     signal: [523.25, 587.33, 659.25],
     color: '#f4a6cc',
     pennant: 'pilz',

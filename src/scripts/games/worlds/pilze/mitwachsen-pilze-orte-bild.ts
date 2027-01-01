@@ -13,8 +13,8 @@
 // - Tauteich: Schöpft das Kind, laufen zwei Ringe aus hellblauen Tropfen auf dem Wasser auseinander.
 // - Schnirkels Glitzerspur: auf jedem ihrer Felder ein paar flache Glanzpunkte in Silber und Rosa; antwortet sie, steigen
 //   dort Funken auf und vergehen (kein Gold).
-// - Glitzerpilze am Aufstieg auf den Weltenpilz (#352 F3): kleine Pilze in Silber und Rosa vom Antritt die Rampe hinauf
-//   bis zum Hut, still, nur Bild.
+// - Spur hinauf auf den Weltenpilz (#352 F3): kleine Glitzerpilze in Silber und Rosa auf dem Moos vom Ringweg bis an
+//   die Rampe, auf der Rampe flache Glanzpunkte wie Schnirkels Glitzerspur bis zum Hut; still, nur Bild.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (Hüte federn nicht, keine Sporen, Funken und
 // Ringe; die Seerosen-Pilze öffnen sich trotzdem, ohne Bewegung), der Ton bleibt.
 // Ton (Konzept „Alle Töne der Pilzwelt“: „Wenige, sanfte Töne, nur als Antwort“): Hüpfhut ein weiches „boing“, je
@@ -35,7 +35,7 @@ import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import { WATER_TOP, type World } from '../../mitwachsen-world';
 import { RAUSCHEN, type Scored } from '../../sfx';
-import { answering, orteOf, pusteSize, type Answer } from './mitwachsen-pilze-orte';
+import { answering, orteOf, pusteSize, type Answer, type Orte } from './mitwachsen-pilze-orte';
 
 type Tone = readonly [string, string];
 /** Die Decos der Orte, die als Quader im Gelände stehen (Stiel des Hüpfhuts, Krötenstein; die anderen sind Körper) */
@@ -187,9 +187,9 @@ function spurParts(v: number): Part[] {
 const dot = (z: Tone, s: number): Part[] => [mid(0, 0, 0, s, s, s, z)];
 
 /**
- * Ein Glitzerpilz am Aufstieg auf den Weltenpilz (#352 F3): schlanker heller Stiel, ein runder Hut in Silber oder Rosa
- * (`v` 0 oder 1, im Wechsel) in drei Stufen mit hellen Glanzpunkten obenauf, knapp eine halbe Figur hoch, damit man ihn über das Moos und
- * die Kante der Rampe hinweg sieht. Still, kein Gold
+ * Ein Glitzerpilz der Spur hinauf auf den Weltenpilz (#352 F3), auf dem Moos neben dem Weg: schlanker heller Stiel, ein
+ * runder Hut in Silber oder Rosa (`v` 0 oder 1, im Wechsel) in drei Stufen mit hellen Glanzpunkten obenauf, knapp eine
+ * halbe Figur hoch, damit man ihn über das Moos hinweg sieht. Still, kein Gold
  */
 export function glitzerParts(v: number): Part[] {
   const [hut, glanz] = v ? [C.orte.rosa, C.orte.silber] : [C.orte.silber, C.orte.rosa];
@@ -295,7 +295,36 @@ function sporeBodies(x: number, y: number, z: number, a: Answer): RideBody[] {
   }).filter((b) => b.parts.length);
 }
 
-/** Seerosen-Pilze, Ringe des Tauteichs, Glitzerpilze am Aufstieg (#352 F3), Glitzerspur und ihre Funken */
+/**
+ * Die Spur hinauf auf den Weltenpilz (#352 F3): Glitzerpilze auf dem Moos, auf der Rampe flache Glanzpunkte wie
+ * Schnirkels Glitzerspur (sie ist nur zwei Felder breit, man geht darüber hinweg)
+ */
+function aufstiegBodies(world: World, o: Pick<Orte, 'glitzer' | 'aufstieg'>): RideBody[] {
+  return [
+    ...o.glitzer.map(([x, y], i) =>
+      fixedBody(
+        `pilze:glitzer:${x},${y}`,
+        `pilze:glitzer:${i % 2}`,
+        x,
+        y,
+        world.cell(x, y).h,
+        model(`glitzer:${i % 2}`, () => glitzerParts(i % 2)),
+      ),
+    ),
+    ...o.aufstieg.map(([x, y], i) =>
+      fixedBody(
+        `pilze:aufstieg:${x},${y}`,
+        `pilze:spur:${i % 3}`,
+        x,
+        y,
+        world.cell(x, y).h + 0.01,
+        model(`spur:${i % 3}`, () => spurParts(i % 3)),
+      ),
+    ),
+  ];
+}
+
+/** Seerosen-Pilze, Ringe des Tauteichs, Spur hinauf auf den Weltenpilz (#352 F3), Glitzerspur und ihre Funken */
 function shoreBodies(world: World, at: RideAt, answers: readonly Answer[]) {
   const o = orteOf(world);
   if (!o) return [];
@@ -333,18 +362,7 @@ function shoreBodies(world: World, at: RideAt, answers: readonly Answer[]) {
         foot: 0,
       });
     }
-  o.aufstieg.forEach(([x, y], i) => {
-    out.push(
-      fixedBody(
-        `pilze:glitzer:${x},${y}`,
-        `pilze:glitzer:${i % 2}`,
-        x,
-        y,
-        world.cell(x, y).h,
-        model(`glitzer:${i % 2}`, () => glitzerParts(i % 2)),
-      ),
-    );
-  });
+  out.push(...aufstiegBodies(world, o));
   o.spur.forEach(([x, y], i) => {
     out.push(
       fixedBody(

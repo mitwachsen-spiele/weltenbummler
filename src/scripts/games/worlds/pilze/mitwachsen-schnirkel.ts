@@ -15,7 +15,7 @@
 // PZ11 (Nachtschnecke, Schnirkel am Bett, Ritual am Pilztor).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“, Schnirkel)
 
-import { SLOW_WIDTH } from '../../../../lib/games/bend';
+import { SLOW_WIDTH, SNUG_WIDE } from '../../../../lib/games/bend';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { PILZE } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
@@ -39,10 +39,11 @@ export const EASE = 8;
 export const SOFT_WIDTH = SLOW_WIDTH;
 /**
  * Erst Bögen enger als so viele Felder (Halbmesser) fahren mit dem weichen Langsamer, weitere hält das Tempo je Feld
- * unter der Drehung je Bild: wie der Schlitten (`SLED_WIDE` 2,4; #352 F1, bis dahin `WIDE` 4 wie Segler und
- * Muschelboot, so fuhr sie durch jeden weiten Bogen im Gang und auf dem Vorplatz mit 40 % des Tempos)
+ * unter der Drehung je Bild: dieselbe Grenze wie der Schlitten (`SNUG_WIDE` im gemeinsamen Bogen-Modul; #352 F1, bis
+ * dahin `WIDE` 4 wie Segler und Muschelboot, so fuhr sie durch jeden weiten Bogen im Gang und auf dem Vorplatz mit 40 %
+ * des Tempos)
  */
-export const SHARP = 2.4;
+export const SHARP = SNUG_WIDE;
 /** So weit (Halbmesser, Felder) sollen ihre Kurven mindestens sein (wie Segler und Muschelboot, „in weiten Bögen“) */
 export const WIDE_BEND = 3;
 /** Ihr Platz im Grundriss: der Kreis `halt` rechts vom Hauptweg auf dem Vorplatz (PZ1, Skizze 5 Nr. 2) */

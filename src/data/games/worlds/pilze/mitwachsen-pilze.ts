@@ -97,10 +97,18 @@ export const PILZE = {
    * - `frei`: So weit (Felder von der Mitte des Stiels) steht kein Riesenpilz: Kein Hut verdeckt Rampe und Antritt, vom
    *   Ringweg und von der Lichtung um den Weltenpilz aus sieht man sie (#352 F3; vorher stand ein Riesenpilz gleich neben
    *   dem Ende des Hauptwegs).
-   * - `glitzer`: die Glitzerpilze (#352 F3, „Zur Not zeigt eine Spur, etwa Glitzerpilze, hinauf“): kleine Pilze in Silber
-   *   und Rosa wie Schnirkels Glitzerspur (kein Gold, sie sind keine Aktion), je einer zu beiden Seiten des Antritts
-   *   (`an`) und dann alle `every` Grad auf dem äußeren Rand der Rampe (Halbmesser `r`, ab `from`) bis hinauf zum Hut. Nur
-   *   Bild, man geht über sie hinweg.
+   * - `glitzer`: die Glitzerspur hinauf (#352 F3, „Die Rampe muss vom Ringweg und von der Lichtung aus zu sehen sein […]
+   *   Zur Not zeigt eine Spur, etwa Glitzerpilze, hinauf“), in Silber und Rosa wie Schnirkels Glitzerspur (kein Gold, sie
+   *   ist keine Aktion), nur Bild:
+   *   - Glitzerpilze auf dem Moos, je einer zu beiden Seiten des Antritts (`an`) und alle `schritt` Felder entlang der
+   *     `wege`: vom Ringweg im Süden zu beiden Seiten des Hauptwegs, im Westen, Norden und Osten quer über das Moos bis an
+   *     den Antritt oder an das unterste Stück der Rampe. Jeder Weg beginnt gleich am Ringweg; wer dort steht, hat seinen
+   *     Anfang im Bild (vom Ringweg aus liegt der Weltenpilz selbst außerhalb, 19 bis 21 Felder weit). Die Felder der
+   *     Wege bleiben freies Moos (`keep`): kein Riesenpilz, kein kleiner Pilz auf der Spur. Im Osten führt die Spur
+   *     südlich um Hutrutsche und Moospolster herum, ihre Rinne ist fest.
+   *   - Auf der Rampe flache Glanzpunkte wie Schnirkels Glitzerspur alle `every` Grad auf ihrem äußeren Rand (Halbmesser
+   *     `r`, ab `from`) bis hinauf zum Hut: Die Rampe ist zwei Felder breit, ein Pilz darauf stünde im Weg; über die
+   *     Glanzpunkte geht man hinweg.
    */
   weltenpilz: {
     hut: { r: 4.5, top: 5, kuppe: 1.8 },
@@ -123,6 +131,40 @@ export const PILZE = {
         [-2, -6],
         [3, -6],
       ] as readonly Spot[],
+      wege: [
+        // Süden: zu beiden Seiten des Hauptwegs vom Ringweg bis an den Antritt
+        [
+          [-1, -17],
+          [-1, -8],
+        ],
+        [
+          [2, -17],
+          [2, -8],
+        ],
+        // Westen: vom Ringweg zwischen den Riesenpilzen hindurch an das unterste Stück der Rampe im Südwesten
+        [
+          [-17, -3],
+          [-11, -4],
+          [-5, -3],
+        ],
+        // Norden: östlich an der Hüpfhutwiese vorbei (ihre roten Riesenpilze bleiben) an das unterste Stück der Rampe
+        [
+          [-1, 21],
+          [-3, 14],
+          [-5, 8],
+          [-7, 2],
+          [-5, -3],
+        ],
+        // Osten: südlich um Hutrutsche und Moospolster an den Antritt
+        [
+          [17, 1],
+          [15, -5],
+          [13, -11],
+          [6, -12],
+          [3, -7],
+        ],
+      ] as readonly (readonly Spot[])[],
+      schritt: 2.5,
       r: 5.9,
       from: -110,
       every: 30,

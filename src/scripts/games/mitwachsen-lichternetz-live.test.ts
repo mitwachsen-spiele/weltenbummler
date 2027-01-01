@@ -63,8 +63,8 @@ describe('ohne LICHTERNETZ_LIVE: kein Netz, draußen nur die verschlossene Hutkl
   // dieselben Abdrücke wie in mitwachsen-pilz-live.test.ts (`PILZ_OHNE_TUEREN`, gemessen vor der Klappe): Das Paket des
   // Lichternetzes in der Liste ändert nichts
   it.each([
-    [1, 'ba652d84'], // #352 F2/F3: Glockenpilze, Antritt, Riesenpilze (vorher f64e2b3f)
-    [309, '45e322ca'], // #352 F2/F3 (vorher 8bfd567d)
+    [1, '18135a3b'], // #352 F2/F3: Glockenpilze, Antritt, Glitzerspur, Riesenpilze (vorher f64e2b3f)
+    [309, 'ef665abb'], // #352 F2/F3 (vorher 8bfd567d)
     [672, '16db29b1'],
   ])('Seed %i mit allen Paketen samt Pilzwald und Lichternetz, wie vor der Klappe (`withoutTueren`)', (seed, print) => {
     expect(printOf(withoutTueren(() => createWorld(seed, [...CHILD, LICHTERNETZ_PACK], BUILT)))).toBe(print);
