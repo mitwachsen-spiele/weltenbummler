@@ -77,6 +77,7 @@ import type { WeatherLook } from './mitwachsen-weather';
 import type { Pose } from './mitwachsen-tired';
 import { WATER_TOP, type Climate } from './mitwachsen-world';
 import type { State } from './mitwachsen-state';
+import { AIR_FULL } from '../../lib/games/shade';
 import { cycle, hash } from '../../lib/games/rng';
 import type { Cell, Deco, World } from './mitwachsen-world';
 import { ROOF_LEFT, homeAt, openRoof, type OpenRoof } from './mitwachsen-home';
@@ -99,7 +100,7 @@ import { CLOUD_BED } from '../../data/games/mitwachsen-wolken';
 import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
 import { ASK, BIRD, BIRD_EYE, HEART, NOTE, ZZZ, sprite, type Particle } from './mitwachsen-glyphs';
-import { byRow, drawRide, footOf, sitsIn, type RideBody } from './mitwachsen-ride-view';
+import { RIDE_FOOT, byRow, drawRide, footOf, sitsIn, type RideBody } from './mitwachsen-ride-view';
 import { curledOf, hangAt, labelHeight, roostDir, tintOf } from './mitwachsen-roost';
 import { isRing } from './mitwachsen-rim';
 import { PAL_RING, rimBlossoms } from './mitwachsen-rim-look';
@@ -544,6 +545,13 @@ export class Renderer {
   private ride(P: Projection, sc: Scene, r: RideBody, row: number) {
     if (!r.landmark && !sc.explored(Math.round(r.x), Math.round(r.y))) return;
     if (footOf(r) > 0) contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.z, footOf(r), 0, sc.reduced);
+    if (r.shade !== undefined) {
+      // in der Luft ein Fleck auf dem Boden darunter, so kräftig wie unter einem stehenden Körper und kleiner, je höher
+      // (#352 F6 Review: blasser las man ihn in 2D nicht)
+      const lift = Math.max(0, r.z - r.shade);
+      const foot = RIDE_FOOT * (1 - 0.35 * Math.min(1, lift / AIR_FULL));
+      contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.shade, foot, 0, sc.reduced);
+    }
     drawRide(this.ctx, P, r, r.fixed ? this.fixedAlpha(r, row) : 1);
     for (const b of r.cover ?? []) drawLater(this.ctx, P, b, this.fine); // was über ihm liegt (#336 R3a: der Bogen)
   }

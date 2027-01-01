@@ -325,6 +325,8 @@ export type SmoothFrame = {
   pos: number | null;
   swap: boolean;
   stay: boolean;
+  /** Mitte der Kamera in 2D (Felder, `camera()` der Seite; #352 F6 Review: sie hebt sich mit dem Schirmchen), in 3D null */
+  cam: { x: number; y: number } | null;
 };
 
 /**
@@ -342,6 +344,8 @@ export const smoothFrames = (page: Page, id: string, max: number, stays = Infini
         state: { ride?: { phase: string; pos: number; stay?: unknown } };
         rides: readonly { id: string; key: string; x: number; y: number; z: number }[];
         world: unknown;
+        r3d: unknown;
+        camera(): { x: number; y: number };
       };
       const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
       const out: SmoothFrame[] = [];
@@ -374,6 +378,7 @@ export const smoothFrames = (page: Page, id: string, max: number, stays = Infini
             pos: ride?.pos ?? null,
             swap: el.world !== world,
             stay,
+            cam: el.r3d ? null : (({ x, y }) => ({ x, y }))(el.camera()),
           });
       }
       await clock.idle(el);

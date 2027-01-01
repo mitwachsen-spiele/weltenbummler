@@ -109,6 +109,7 @@ import {
   airDisc,
   airSpot,
   placeHalos,
+  shadeSpot,
   type AirSpot,
   type Contact,
   type Spot,
@@ -1025,7 +1026,7 @@ export class World3D {
    */
   private airShadow(r: RideBody, model: Model, sc: Scene): AirSpot | null {
     const world = this.world;
-    if (!r.aloft || !world) return null;
+    if (!(r.aloft || r.shade !== undefined) || !world) return null;
     if (!model.geo.boundingBox) model.geo.computeBoundingBox();
     const { min, max } = model.geo.boundingBox!;
     const half = Math.max(max.x - min.x, max.z - min.z) / 2;
@@ -1033,7 +1034,9 @@ export class World3D {
     const things = (x: number, y: number, below: number) => this.thingTop(world, x, y, below);
     const ground = groundUnder(world, r.z, this.views.deck(sc.realm, world), things);
     const body = { x: r.x + 0.5, y: r.y + 0.5, z: r.z, mid: (min.y + max.y) / 2, half };
-    const spot = airSpot(body, this.slope, ground, leavesAt(world, canopy));
+    // kennt er den Boden darunter selbst (`shade`, #352 F6 Review: der Schirmchenflug), senkrecht darunter
+    const spot =
+      r.shade === undefined ? airSpot(body, this.slope, ground, leavesAt(world, canopy)) : shadeSpot(body, r.shade);
     return spot && this.explored(Math.floor(spot.x), Math.floor(spot.y)) ? spot : null;
   }
 

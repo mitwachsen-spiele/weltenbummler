@@ -16212,7 +16212,8 @@ test(
 // einem Tablet (60 Bilder je s, `smoothFrames`): hinauf über die Hüte auf den Hut des Weltenpilzes, im Raum samt Höhe nie
 // zurück, kein Ruck, kein Stillstand, die Flugrichtung dreht sich sanft, im Tempo von Schlitten und Zug, hoch über dem
 // Moos nach allen Reihen gezeichnet; die Figur steigt oben auf dem Hut aus. Zurück bei reduzierter Bewegung: kein Flug,
-// beim Abheben blendet das Bild kurz ab (`.mw-fade`), das Schirmchen steht gleich unten. Gespeichert wird nichts.
+// das Schirmchen bleibt mit dem Kind oben, solange die Regeln fliegen, und springt erst kurz vor der Ankunft nach unten;
+// genau dann blendet das Bild kurz ab (`.mw-fade`), gleich danach steigt das Kind aus. Gespeichert wird nichts.
 // Unterwegs gibt die 3D-Ansicht nur jedes 30. Bild an WebGL (`drawEvery`, wie bei Schnirkel)
 test(
   'Spiel: Schirmchenflug vom großen Pustepilz auf den Weltenpilz, geschmeidig, zurück mit Abblenden, ohne Fehler',
@@ -16314,6 +16315,14 @@ test(
     expect(cruise * 60).toBeLessThan(9.5);
     const top = Math.max(...run.map((f) => f.z));
     expect(top).toBeGreaterThan(6); // hoch über den Hüten
+    // die Kamera in 2D hebt sich mit, Bild für Bild ruhig (#352 F6 Review: mit dem Feld darunter sprang sie über Rampe,
+    // Moos und Hut 3,7 Felder in einem Bild); bei 60 Bildern je s höchstens ein Drittel der Grenze im Unit-Test (0,55)
+    const cams = run.flatMap((f) => (f.cam ? [f.cam] : []));
+    if (cams.length) {
+      const c = cams.slice(1).map((q, i) => Math.hypot(q.x - cams[i]!.x, q.y - cams[i]!.y));
+      expect(Math.max(...c)).toBeLessThan(0.55 / 3);
+      expect(Math.max(...c.slice(2).map((q, i) => Math.abs(q - c[i + 1]!)))).toBeLessThan(0.022);
+    }
     await drawEvery(page, 1);
     await ticks(page, 15); // aussteigen
     await render(page, 2);
@@ -16324,23 +16333,34 @@ test(
         return { ride: el.state.ride?.id ?? null, h: el.world.cell(x, y).h, deco: el.world.cell(x, y).deco ?? null };
       });
     expect(await off()).toEqual({ ride: null, h: 5, deco: 'weltenpilz' }); // oben auf dem Hut des Weltenpilzes
-    // zurück bei reduzierter Bewegung: kein Flug, kurz abblenden, gleich unten
+    // zurück bei reduzierter Bewegung: kein Flug; oben, solange die Regeln fliegen, kurz vor der Ankunft mit Abblenden
+    // unten, gleich danach aussteigen
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await board();
     const fades = () => game.evaluate((node) => node.querySelector<HTMLElement>('.mw-fade')!.getAnimations().length);
-    let faded = 0;
-    const zs = new Set<string>();
-    for (let i = 0; i < 120; i++) {
+    const spots: { at: string; z: number; i: number; fading: number }[] = [];
+    let [fadedBefore, end] = [0, -1];
+    for (let i = 0; i < 160; i++) {
       await ticks(page, 1);
       await render(page);
-      faded = Math.max(faded, await fades());
+      const fading = await fades();
       const b = await game.evaluate((node, id) => (node as unknown as Game).rides.find((r) => r.id === id), SEAT);
       const ride = await game.evaluate((node) => (node as unknown as Game).state.ride?.phase ?? null);
-      if (ride === 'go' && b) zs.add(`${b.x.toFixed(2)},${b.y.toFixed(2)},${b.z.toFixed(2)}`);
-      if (!ride) break;
+      if (!ride) {
+        end = i;
+        break;
+      }
+      if (ride === 'seated' || !b) continue;
+      const at = `${b.x.toFixed(2)},${b.y.toFixed(2)},${b.z.toFixed(2)}`;
+      if (spots.at(-1)?.at !== at) spots.push({ at, z: b.z, i, fading });
+      if (spots.length === 1) fadedBefore = Math.max(fadedBefore, fading);
     }
-    expect(faded).toBeGreaterThan(0);
-    expect(zs.size).toBe(1); // steht gleich am Ziel, kein Flug
+    // zwei Stände: oben auf dem Hut (auch während die Regeln fliegen), dann unten am Halt; kein Flug dazwischen
+    expect(spots.map((x) => x.z)).toEqual([5, 1]);
+    expect(fadedBefore).toBe(0); // oben blendet nichts ab
+    expect(spots[1]!.fading).toBeGreaterThan(0); // im Bild des Sprungs blendet es ab
+    expect(end - spots[1]!.i).toBeGreaterThan(0);
+    expect(end - spots[1]!.i).toBeLessThanOrEqual(22); // aussteigen gleich danach (höchstens gut 2 s)
     await ticks(page, 15);
     await render(page, 2);
     expect(await off()).toMatchObject({ ride: null, h: 1 });

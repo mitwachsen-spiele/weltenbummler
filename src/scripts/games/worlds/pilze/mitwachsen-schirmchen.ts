@@ -43,7 +43,11 @@ const PROBE = 1 / 32;
 /**
  * Die Höhe des Flugs (Blöcke, unter den Füßen des Kinds) längs seines Bogens, gezählt vom Halt unten (`home`) an: `from`
  * auf dem Moos, `top` über den Hüten, `to` auf dem Hut des Weltenpilzes; `length` die Länge des Bogens (Felder, ohne
- * Höhe); `at(s)` die Höhe an der Stelle `s`; `way(s)` der Weg bis dorthin samt Höhe (so viel sieht man fliegen)
+ * Höhe); `at(s)` die Höhe an der Stelle `s`; `way(s)` der Weg bis dorthin samt Höhe (so viel sieht man fliegen);
+ * `base(s)` der Boden, von dem aus die Kamera in 2D den Hub misst (`RideBody.base`): Er gleitet über den ganzen Bogen
+ * sanft vom Boden am Start auf den am Ziel (`easeSlope`, an beiden Enden flach), statt wie das Feld darunter über Rampe,
+ * Moos und Hut zu springen. Über den ganzen Bogen verteilt bleibt der Ruck der Kamera wie ohne Wechsel des Bodens
+ * (gemessen: nur über das Sinken verteilt dreimal so groß)
  */
 export type Lift = {
   readonly length: number;
@@ -52,6 +56,7 @@ export type Lift = {
   readonly to: number;
   at(s: number): number;
   way(s: number): number;
+  base(s: number): number;
 };
 
 /**
@@ -79,7 +84,8 @@ export function liftOf(length: number, from: number, to: number, top: number): L
     const i = Math.min(n - 1, Math.floor(t));
     return sum[i]! + (sum[i + 1]! - sum[i]!) * (t - i);
   };
-  return { length, from, to, top, at, way };
+  const base = (s: number) => easeSlope(from, to, length, Math.max(0, Math.min(length, s)));
+  return { length, from, to, top, at, way, base };
 }
 
 const cache = new WeakMap<World, RideRoute | null>();

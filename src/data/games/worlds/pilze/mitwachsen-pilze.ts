@@ -482,7 +482,9 @@ export const PILZE = {
    * Der Schirmchenflug (Rückmeldung vom 31.12.2026, Entscheidung des Vaters: „Jonas schwebt an einem Schirmchen von einem
    * großen Pustepilz über die Hüte zum Weltenpilz und zurück. Er lenkt nicht.“). Lagen [quer, nach Norden] wie alles hier:
    * - `pilz`: der große Pustepilz am Südostrand des Pustepilzhains, gleich neben dem Ringweg (fest); auf ihm stecken die
-   *   Schirmchen wie bei einer Pusteblume
+   *   Schirmchen wie bei einer Pusteblume. Schräg neben dem Halt (ein Feld quer und eins nach Norden, #352 F6 Review):
+   *   Je nach Seed liegt der Pilzwald gedreht, so steht er in 2D von vorn nie genau hinter dem Schirmchen (weiße Fasern vor
+   *   cremeweißer Kugel lasen sich als ein Fleck), immer daneben
    * - `halt`: der Halt unten, das Feld neben ihm zum Weltenpilz hin (Moos, im Platz des Hains: dort sprießt nichts); dort
    *   steht das Schirmchen, ein Schritt hinein oder Antippen hängt das Kind daran
    * - `hut`: der Halt oben auf dem Hut des Weltenpilzes, im Nordwesten zwischen Fleck und Rand (kein Fleck, nicht die
@@ -494,7 +496,7 @@ export const PILZE = {
    *   Anfang und sinkt es am Ende
    */
   schirmchen: {
-    pilz: [-14, 20] as Spot,
+    pilz: [-14, 21] as Spot,
     halt: [-13, 20] as Spot,
     hut: [-3, 4] as Spot,
     exit: {

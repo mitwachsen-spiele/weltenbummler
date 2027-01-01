@@ -107,6 +107,18 @@ export function airSpot(
   return { x: at.x, y: at.y, z: at.z, r: airRadius(b.half, lift), a, solo: under.lift >= AIR_SOLO };
 }
 
+/**
+ * Gemalter Schatten senkrecht unter einem Ding in der Luft, das den Boden darunter selbst kennt (`RideBody.shade`, #352
+ * F6 Review: der Schirmchenflug): auf Höhe `ground`, groß und blass wie `airSpot` nach der Höhe darüber, ebenso
+ * eingeblendet. Null für kleine Dinge
+ */
+export function shadeSpot(b: Omit<AirBody, 'mid'>, ground: number): AirSpot | null {
+  if (b.half < AIR_MIN) return null;
+  const lift = Math.max(0, b.z - ground);
+  const a = airFade(lift) * airTone(lift);
+  return { x: b.x, y: b.y, z: ground, r: airRadius(b.half, lift), a, solo: lift >= AIR_SOLO };
+}
+
 /** Ecken (x, Höhe, y) und Farben (RGBA) der Flecken unter Körpern (`contactSpots`) */
 export const contactQuads = (list: readonly Contact[], reduced: boolean, slope?: readonly [number, number]) =>
   spotQuads(contactSpots(list, reduced, slope));

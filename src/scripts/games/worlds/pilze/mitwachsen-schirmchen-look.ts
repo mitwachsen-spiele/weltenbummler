@@ -4,13 +4,17 @@
 // (Modell in src/data/games/worlds/pilze/mitwachsen-schirmchen-model.ts) schwebt am Halt, an dem es zuletzt ankam, bis
 // zum ersten Flug mit goldenem Ring darunter. Unterwegs liest das Bild dieselbe Strecke wie die Regeln: auf dem Bogen
 // (`poseOnBend`), die Höhe längs des Bogens (`liftFor`), zwischen den Takten nach der glatten Uhr (`ridePos`). Das Kind
-// hängt mit beiden Armen am Samenkorn; 2D hebt die Kamera mit ihm (`rise`) und zeichnet es nach allen Reihen, sobald es
-// über dem Moos schwebt (`aloft`), 3D folgt ihm mit der Kamera wie jeder Fahrt. Holt die Figur es an den anderen Halt
-// (`appear`), schwebt es leer herbei, genau so wie mit dem Kind: dasselbe Tempo, sanft an und ab, im Takt der Regeln
-// (`Rider.fetching`: so lange steigt niemand ein). Bei reduzierter Bewegung kein Flug: Beim Abheben blendet das Bild kurz
-// ab (`RideFx.fade`, die Spielseite), und das Schirmchen steht gleich am Ziel; geholt steht es gleich am Halt. Töne in
-// der Pentatonik, leise: ein weiches Hinauf D5 → A5 → D6 beim Abheben, ein Hauch beim Ankommen, beim Ein- und
-// Aussteigen zwei Töne; unterwegs still (nichts im Takt).
+// hängt mit beiden Armen am Samenkorn; 2D hebt die Kamera mit ihm (`rise`, gemessen vom Boden, der stetig vom Start zum
+// Ziel gleitet: `base`, sonst spränge sie über Rampe, Moos und Hut) und zeichnet es nach allen Reihen, sobald es über dem
+// Moos schwebt (`aloft`), 3D folgt ihm mit der Kamera wie jeder Fahrt. In der Luft liegt ein kleiner weicher Fleck auf dem
+// Boden darunter, kleiner und blasser, je höher (`shade`): So liest man auch in 2D von vorn, dass es fliegt. Holt die
+// Figur es an den anderen Halt (`appear`), schwebt es leer herbei, genau so wie mit dem Kind: dasselbe Tempo, sanft an und
+// ab, im Takt der Regeln (`Rider.fetching`: so lange steigt niemand ein). Bei reduzierter Bewegung kein Flug: Das
+// Schirmchen bleibt mit dem Kind am Start, solange die Regeln fliegen, und springt erst kurz vor der Ankunft ans Ziel
+// (`FADE_TICKS`), in genau dem Bild blendet die Spielseite kurz ab (`RideBody.fade`); Aussteigen folgt gleich danach.
+// Geholt steht es am anderen Halt, bis man einsteigen kann, dann ebenso mit Abblenden am Halt. Töne in der Pentatonik,
+// leise: ein weiches Hinauf D5 → A5 → D6 beim Abheben, ein Hauch beim Ankommen, beim Ein- und Aussteigen zwei Töne;
+// unterwegs still (nichts im Takt).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“, Schirmchenflug)
 
 import {
@@ -36,16 +40,24 @@ import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { SCHIRMCHEN, SCHIRMCHEN_SPEC, liftFor, schirmchenRoute } from './mitwachsen-schirmchen';
+import { hutTop } from './mitwachsen-pilze-riesen-look';
 
 /** Kennung des Körpers mit dem Schirmchen (`ride:` trifft das Antippen) */
 export const SCHIRMCHEN_ID = `ride:${SCHIRMCHEN}`;
 /** Die Decos des Schirmchenflugs: der große Pustepilz */
 export const SCHIRMCHEN_DECOS = ['schirmchenpilz'] as const;
 /**
- * So lange (ms) blendet das Bild bei reduzierter Bewegung beim Abheben ab (`RideFx.fade`): so kurz wie eine Treppe
- * drinnen, lang genug, dass man den Sprung ans Ziel nicht sieht
+ * So lange (ms) blendet das Bild bei reduzierter Bewegung ab, wenn das Schirmchen springt (`RideBody.fade`): so kurz wie
+ * eine Treppe drinnen, lang genug, dass man den Sprung ans Ziel nicht sieht
  */
 export const FADE_MS = 900;
+/** So lange (ms) dauert ein Takt der Regeln (wie `RULE_TICK_MS` im Kern) */
+const TICK_MS = 100;
+/**
+ * So viele Takte vor der Ankunft springt es bei reduzierter Bewegung ans Ziel: so lange, wie das Abblenden dauert, dann
+ * setzt es auf, und das Kind steigt aus
+ */
+export const FADE_TICKS = Math.ceil(FADE_MS / TICK_MS);
 /** So viele Takte nach dem Ende des Wartens gleitet das Bild des leeren Flugs noch aus (es läuft hinterher) */
 const SETTLE = 1;
 /** Über so viel (Blöcke) über dem Moos am Halt unten zeichnet 2D es nach allen Reihen (`aloft`) */
@@ -143,8 +155,11 @@ export function sweepOf(r: RideRoute, to: 'home' | 'out'): readonly number[] {
   return pos;
 }
 
-/** Wo es steht: Fortschritt auf dem Bogen, rückwärts heim (`back`), mit Kind (`rider`) */
-type Place = { p: number; back: boolean; rider: boolean };
+/**
+ * Wo es steht: Fortschritt auf dem Bogen, rückwärts heim (`back`), mit Kind (`rider`); `jump`: bei reduzierter Bewegung
+ * ist es eben ans Ziel gesprungen (Schlüssel für das Abblenden, `RideBody.fade`)
+ */
+type Place = { p: number; back: boolean; rider: boolean; jump?: string };
 
 /**
  * Fortschritt des leeren Flugs zum Halt `to` im Takt der Regeln (`Rider.fetching`), zwischen den Takten nach der glatten
@@ -153,7 +168,9 @@ type Place = { p: number; back: boolean; rider: boolean };
  */
 function fetchPos(state: State, r: RideRoute, to: 'home' | 'out', at: RideAt): number | undefined {
   const f = state.fetching;
-  if (!f || f.id !== SCHIRMCHEN || at.reduced) return undefined;
+  if (!f || f.id !== SCHIRMCHEN) return undefined;
+  // reduzierte Bewegung: am anderen Halt, bis man einsteigen kann (`Rider.fetching`), dann am Halt (`fetchJump`)
+  if (at.reduced) return state.tick < f.until ? 0 : undefined;
   const pos = sweepOf(r, to);
   const n = pos.length - 1;
   // die Engine wartet `n + 1` Takte ab dem Takt des Rufs: so viele Takte ist der Flug seit dem Ruf
@@ -166,20 +183,41 @@ function fetchPos(state: State, r: RideRoute, to: 'home' | 'out', at: RideAt): n
   );
 }
 
+/**
+ * Bei reduzierter Bewegung, am Ende des leeren Flugs: eben am Halt angekommen (so lange, wie das Abblenden dauert), der
+ * Schlüssel für das Abblenden; sonst undefined
+ */
+function fetchJump(state: State, at: RideAt): string | undefined {
+  const f = state.fetching;
+  const fresh = f?.id === SCHIRMCHEN && state.tick >= f.until && state.tick < f.until + FADE_TICKS;
+  return at.reduced && fresh ? `holt:${f.until}` : undefined;
+}
+
 function placeOf(state: State, world: World, r: RideRoute, at: RideAt): Place | undefined {
   const len = r.path.length - 1;
   const ride = state.ride?.id === SCHIRMCHEN ? state.ride : undefined;
   if (ride) {
     const back = ride.to === 'home';
-    // reduzierte Bewegung: vor dem Abheben am Start, danach gleich am Ziel (das Bild blendet dabei ab, `FADE_MS`)
-    const p = at.reduced ? (ride.phase === 'seated' ? ride.pos : len) : ridePos(ride, at);
-    return { p, back, rider: true };
+    if (!at.reduced) return { p: ridePos(ride, at), back, rider: true };
+    // reduzierte Bewegung: am Start, solange die Regeln fliegen; erst `FADE_TICKS` Takte vor der Ankunft am Ziel (das
+    // Bild blendet dabei ab), dann steigt das Kind gleich aus
+    const pos = sweepOf(r, ride.to);
+    const near = pos[Math.max(0, pos.length - 1 - FADE_TICKS)]!;
+    const there = ride.phase === 'arrive' || (ride.phase !== 'seated' && ride.pos >= near);
+    return there ? { p: len, back, rider: true, jump: `flug:${ride.to}` } : { p: 0, back, rider: true };
   }
   const halt = parked(SCHIRMCHEN_SPEC, r, state, world);
   if (!halt) return undefined;
   const back = halt.end === 'home';
   const q = fetchPos(state, r, halt.end, at);
-  return { p: q ?? len, back, rider: false };
+  const jump = fetchJump(state, at);
+  return { p: q ?? len, back, rider: false, ...(jump && { jump }) };
+}
+
+/** Höhe (Blöcke) dessen, was unter dem Feld (x, y) oben liegt: Moos, Weg, Rampe, Hut eines Riesenpilzes */
+function groundAt(world: World, x: number, y: number): number {
+  const c = world.cell(Math.round(x), Math.round(y));
+  return c.deco === 'riesenpilz' ? c.h + hutTop(c.note ?? 0) : c.h;
 }
 
 /**
@@ -192,10 +230,13 @@ export function schirmchenBodies(state: State, world: World, at: RideAt): readon
   const lift = r && liftFor(r);
   const place = r && placeOf(state, world, r, at);
   if (!r || !b || !lift || !place) return [];
-  const { p, back, rider } = place;
+  const { p, back, rider, jump } = place;
   const pose = poseOnBend(b, p, back);
   const s = arcOfBend(b, p, back);
   const z = lift.at(s);
+  // der Boden, von dem aus die Kamera in 2D den Hub misst: stetig vom Moos am Start auf den Hut am Ziel (`Lift.base`),
+  // nicht das Feld darunter (das springt über Rampe, Moos und Hut)
+  const base = lift.base(s);
   const up = z - lift.from > ALOFT; // über dem Moos am Halt unten (auch oben auf dem Hut: höher als alles davor)
   const off = s > 0.05 && s < lift.length - 0.05; // in der Luft, an keinem Halt
   const gold = !rider && !state.ride && !ridden(state.packs, SCHIRMCHEN) && !state.dozing?.includes(SCHIRMCHEN);
@@ -210,11 +251,14 @@ export function schirmchenBodies(state: State, world: World, at: RideAt): readon
       dir: pose.dir,
       yaw: pose.yaw,
       parts: model(look),
-      // in der Luft kein Fleck darunter; hoch oben zeichnet 2D es nach allen Reihen (sonst deckten es Hüte weiter vorn)
-      ...(off && { foot: 0 }),
+      // in der Luft kein Fleck unter den Füßen, dafür ein kleiner auf dem Boden darunter (`shade`); hoch oben zeichnet 2D
+      // es nach allen Reihen (sonst deckten es Hüte weiter vorn)
+      ...(off && { foot: 0, shade: groundAt(world, pose.x, pose.y) }),
       ...(up && { aloft: true as const }),
-      // mit dem Kind: 2D hebt die Kamera mit ihm (`rise`)
-      ...(rider && { seat: true as const, rise: true as const }),
+      // mit dem Kind: 2D hebt die Kamera mit ihm (`rise`), vom stetigen Boden aus (`base`)
+      ...(rider && { seat: true as const, rise: true as const, base }),
+      // bei reduzierter Bewegung eben gesprungen: die Spielseite blendet kurz ab
+      ...(jump && { fade: { key: jump, ms: FADE_MS } }),
     },
   ];
 }
@@ -238,8 +282,8 @@ export function schirmchenFx(e: RideEvent): RideFx | undefined {
   switch (e.what) {
     case 'board': // das Kind hängt sich an das Samenkorn
       return { score: [[D5, 0.16, 'triangle', 0.03, 1, 0]], who: 'player', heart: true };
-    case 'go': // es hebt ab: das Signal, einmal; bei reduzierter Bewegung blendet die Spielseite kurz ab
-      return { score: signal(), fade: FADE_MS };
+    case 'go': // es hebt ab: das Signal, einmal
+      return { score: signal() };
     case 'wave': // jeder Druck ein Winken, das Signal klingt nur gedrosselt mit
       return { score: e.ring ? signal(0, 0.02) : [[A5, 0.12, 'sine', 0.02, 1, 0]], who: 'player' };
     case 'arrive': // es setzt auf: ein Hauch abwärts

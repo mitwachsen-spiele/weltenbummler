@@ -5,7 +5,9 @@
 // Weltenpilzes, die Höhe über allem darunter), Fahren über `step` (hineinlaufen oder antippen, abheben, oben auf dem Hut
 // aussteigen, zurück ebenso; die erste Fahrt gemerkt; gelenkt wird nie), leer herbei (`RideRoute.fetch`: so lange steigt
 // niemand ein, genau so lange, wie das Bild fliegt), Bild Bild für Bild (Lage, Höhe und Kurs ohne Sprung und ohne Ruck,
-// im Tempo von Zug und Schlitten), reduzierte Bewegung (kurz abblenden, gleich am Ziel), 2D und 3D aus derselben Quelle,
+// im Tempo von Zug und Schlitten; die Kamera in 2D ohne Sprung, der Schatten auf dem Boden darunter), reduzierte
+// Bewegung (am Start, kurz vor der Ankunft mit Abblenden am Ziel; geholt am Halt erst, wenn man einsteigen kann), 2D und
+// 3D aus derselben Quelle,
 // Gold nur am Halt bis zur ersten Fahrt, Töne. Die Glätte des Bogens prüft zusätzlich der Bogen-Guard
 // (mitwachsen-bogen-guard.test.ts, Fahrt `schirmchen`, ohne weiteres Zutun dabei).
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -22,7 +24,7 @@ import { PILZE_MAP, mapColor } from '../../mitwachsen-map';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
-import { tapCmd, type RideAt, type RideBody } from '../../mitwachsen-ride-view';
+import { riseCamera, tapCmd, type RideAt, type RideBody } from '../../mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import {
@@ -59,6 +61,7 @@ import {
 } from './mitwachsen-schirmchen';
 import {
   FADE_MS,
+  FADE_TICKS,
   SCHIRMCHEN_DECOS,
   SCHIRMCHEN_ID,
   schirmchenBodies,
@@ -98,6 +101,15 @@ const FRAME_STEP = 0.41;
  * hier zählt auch das Steigen und Sinken. Gemessen höchstens 0,0255 (Seeds 1 und 16, hin und zurück, leer herbei), + 10 %
  */
 const MAX_JERK_3D = 0.028;
+/**
+ * So weit (Felder im Bild von vorn) zieht die Kamera in 2D von einem Bild zum nächsten höchstens, und so viel ändert sich
+ * das von Bild zu Bild höchstens (Ruck). Sie hebt sich mit dem Hub über dem Boden des Sitzes (`riseCamera`, je Block
+ * 40/44 Feld), zieht also mehr als der Weg in der Ebene: Schon mit festem Boden (nur die Höhe des Flugs) misst sie bis
+ * 0,427 je Bild und 0,0347 Ruck. Mit dem gleitenden Boden (`Lift.base`) gemessen höchstens 0,501 und 0,0380 (Seeds 1
+ * und 16, hin und zurück), + 10 %. Vor dem Review sprang sie mit dem Feld darunter 3,7 Felder in einem Bild
+ */
+const CAM_STEP = 0.55;
+const CAM_JERK = 0.042;
 /** So weit (Bogenmaß) dreht sich die Flugrichtung im Raum von einem Bild zum nächsten höchstens, wie jedes Fahrzeug */
 const MAX_TURN_3D = MAX_TURN;
 
@@ -406,11 +418,44 @@ describe('Schirmchenflug: Bild', () => {
             true,
           ).step,
         ).toBeLessThan(0.01);
-        // hoch in der Luft über den Reihen gezeichnet, ohne Fleck am Boden; die Kamera in 2D hebt sich mit
+        // hoch in der Luft über den Reihen gezeichnet, ohne Fleck unter den Füßen, dafür einer auf dem Boden darunter;
+        // die Kamera in 2D hebt sich mit
         const top = PILZE.weltenpilz.hut.top + PILZE.schirmchen.ueber;
         const high = run.filter((f) => Math.abs(f.z - top) < 1e-6);
         expect(high.length).toBeGreaterThan(5);
-        for (const f of high) expect(f).toMatchObject({ aloft: true, foot: 0, seat: true, rise: true });
+        for (const f of high) {
+          expect(f).toMatchObject({ aloft: true, foot: 0, seat: true, rise: true });
+          expect(f.shade).toBeLessThan(f.z - 0.5);
+        }
+        // in der Luft immer ein Fleck auf dem Boden darunter (nie darüber)
+        for (const f of run) if (f.foot === 0) expect(f.shade).toBeLessThanOrEqual(f.z + 1e-9);
+      }
+    },
+  );
+
+  it.each([1, 16])(
+    'Seed %i: die Kamera in 2D Bild für Bild ruhig: ohne Sprung und ohne Ruck, hin und zurück (Review: sprang über Rampe, Moos und Hut)',
+    (seed) => {
+      const w = worldFor(seed);
+      const a = before(w, 'home');
+      const s = play(standing(w, a.at, a.dir), w, [{ type: 'move', dir: a.dir, fresh: true }]).s;
+      const out = fly(s, w);
+      const o = before(w, 'out');
+      const back = fly(play(out.s, w, [{ type: 'move', dir: o.dir, fresh: true }]).s, w);
+      for (const run of [out.frames, back.frames]) {
+        // wie `camera()` der Spielseite: die Figur sitzt im Sitz, die Kamera hebt sich vom Boden des Sitzes aus
+        const cam = run.map((f) => ({
+          ...riseCamera(f, f, w.cell(Math.round(f.x), Math.round(f.y)).h),
+          z: 0,
+        }));
+        const m = motionOf(cam);
+        expect(m.frames).toBeGreaterThan(40);
+        expect(m.step, 'Weg der Kamera je Bild').toBeLessThanOrEqual(CAM_STEP);
+        expect(m.jerk, 'Ruck der Kamera').toBeLessThanOrEqual(CAM_JERK);
+        // an beiden Enden (fast) auf dem Boden des Halts, am Halt selbst genau: kein Sprung beim Ein- und Aussteigen
+        for (const f of [run[0]!, run.at(-1)!]) expect(f.z - f.base!).toBeCloseTo(0, 1);
+        const lift = liftFor(schirmchenRoute(w)!)!;
+        expect([lift.base(0), lift.base(lift.length)]).toEqual([lift.from, lift.to]);
       }
     },
   );
@@ -442,26 +487,69 @@ describe('Schirmchenflug: Bild', () => {
     expect(schirmchenBodies(away, w, AT)).toEqual([]);
   });
 
-  it('bei reduzierter Bewegung kein Flug: vor dem Abheben am Start, dann gleich am Ziel; beim Abheben kurz abblenden', () => {
+  it('bei reduzierter Bewegung kein Flug: am Start, solange die Regeln fliegen, kurz vor der Ankunft mit Abblenden ans Ziel, dann gleich aussteigen', () => {
     const w = worldFor(1);
     const r = schirmchenRoute(w)!;
     const a = before(w, 'home');
-    const s = play(standing(w, a.at, a.dir), w, [{ type: 'move', dir: a.dir, fresh: true }]).s;
-    const seated = schirmchenBodies(s, w, { ...AT, reduced: true })[0]!;
-    expect([Math.round(seated.x), Math.round(seated.y)]).toEqual(r.stops.home);
-    const { frames } = fly(s, w, true);
-    const spots = new Set(frames.map((f) => `${f.x.toFixed(3)},${f.y.toFixed(3)},${f.z.toFixed(3)}`));
-    expect(spots.size).toBe(1);
-    expect([Math.round(frames[0]!.x), Math.round(frames[0]!.y), frames[0]!.z]).toEqual([
-      ...r.stops.out,
-      w.cell(...r.stops.out).h,
-    ]);
-    expect(schirmchenFx({ type: 'ride', what: 'go', id: SCHIRMCHEN, x: 0, y: 0 })?.fade).toBe(FADE_MS);
+    const reduced = { ...AT, reduced: true };
+    let s = play(standing(w, a.at, a.dir), w, [{ type: 'move', dir: a.dir, fresh: true }]).s;
+    const spot = (b: RideBody) => `${b.x.toFixed(3)},${b.y.toFixed(3)},${b.z.toFixed(3)}`;
+    const home = { x: r.stops.home[0], y: r.stops.home[1], z: w.cell(...r.stops.home).h };
+    const out = { x: r.stops.out[0], y: r.stops.out[1], z: w.cell(...r.stops.out).h };
+    // Takt für Takt bis zum Aussteigen: wo es steht, ob es abblendet, wann es aufsetzt und das Kind aussteigt
+    const seen: { tick: number; at: string; fade?: string; phase?: string }[] = [];
+    let [arrive, alight] = [-1, -1];
+    for (let i = 0; i < 400 && alight < 0; i++) {
+      const b = schirmchenBodies(s, w, reduced)[0]!;
+      seen.push({ tick: s.tick, at: spot(b), fade: b.fade?.key, phase: s.ride?.phase });
+      if (b.fade) expect(b.fade.ms).toBe(FADE_MS);
+      const t = play(s, w, [TICK]);
+      s = t.s;
+      for (const e of own(t.events)) {
+        if (e.what === 'arrive') arrive = s.tick;
+        if (e.what === 'alight') alight = s.tick;
+      }
+    }
+    const flying = seen.filter((f) => f.phase);
+    // zwei Stände: am Start (auch in der Luft der Regeln), dann am Ziel; nie dazwischen
+    expect([...new Set(flying.map((f) => f.at))]).toEqual([spot(home as RideBody), spot(out as RideBody)]);
+    const jump = flying.findIndex((f) => f.at === spot(out as RideBody));
+    // erst kurz vor der Ankunft, genau dann blendet es ab (ein neuer Schlüssel, der bis zum Aufsetzen bleibt)
+    expect(flying.slice(0, jump).every((f) => f.fade === undefined)).toBe(true);
+    expect(flying.slice(jump).every((f) => f.fade === 'flug:out')).toBe(true);
+    const at = flying[jump]!.tick;
+    expect(arrive - at).toBeGreaterThanOrEqual(FADE_TICKS - 1);
+    expect(arrive - at).toBeLessThanOrEqual(FADE_TICKS + 1);
+    // aussteigen gleich danach: höchstens gut 2 s nach dem Sprung, nicht mehr gut 4 s am Ziel ohne Regung
+    expect(alight - at).toBeLessThanOrEqual(FADE_TICKS + 12);
+    expect((arrive - flying.find((f) => f.phase === 'go')!.tick) / TPS).toBeGreaterThan(2.5);
     expect(FADE_MS).toBeLessThanOrEqual(1000);
-    // geholt steht es gleich am Halt
-    const called = play(standing(w, a.at, a.dir, { docked: { schirmchen: 'out' } }), w, [TICK]).s;
-    const b = schirmchenBodies(called, w, { ...AT, reduced: true })[0]!;
-    expect([b.x, b.y, b.z]).toEqual([...r.stops.home, w.cell(...r.stops.home).h]);
+    expect(FADE_TICKS * 100).toBeGreaterThanOrEqual(FADE_MS);
+    // das Abheben selbst blendet nicht mehr ab (der Sprung kommt erst kurz vor dem Ziel)
+    expect(schirmchenFx({ type: 'ride', what: 'go', id: SCHIRMCHEN, x: 0, y: 0 })).not.toHaveProperty('fade');
+  });
+
+  it('bei reduzierter Bewegung geholt: am anderen Halt, bis man einsteigen kann; dann mit Abblenden am Halt', () => {
+    const w = worldFor(1);
+    const r = schirmchenRoute(w)!;
+    const a = before(w, 'home');
+    const reduced = { ...AT, reduced: true };
+    let s = play(standing(w, a.at, a.dir, { docked: { schirmchen: 'out' } }), w, [TICK]).s;
+    const until = s.fetching!.until;
+    const keys = new Set<string>();
+    for (let k = 0; s.tick < until + FADE_TICKS + 2; k++) {
+      const b = schirmchenBodies(s, w, reduced)[0]!;
+      const stop = [Math.round(b.x), Math.round(b.y)];
+      const boards = play(s, w, [{ type: 'move', dir: a.dir, fresh: true }]).s.ride?.id === SCHIRMCHEN;
+      // am Halt im Bild genau dann, wenn Hineinlaufen einsteigt; vorher steht es oben auf dem Hut
+      expect(stop, `Takt ${s.tick}`).toEqual(boards ? r.stops.home : r.stops.out);
+      expect(b.z).toBe(w.cell(...(boards ? r.stops.home : r.stops.out)).h);
+      // abblenden genau in dem Bild, in dem es am Halt erscheint, danach nicht wieder
+      expect(!!b.fade, `Takt ${s.tick}`).toBe(s.tick >= until && s.tick < until + FADE_TICKS);
+      if (b.fade) keys.add(b.fade.key);
+      s = play(s, w, [TICK]).s;
+    }
+    expect(keys.size).toBe(1);
   });
 
   it('2D und 3D gleich: der große Pustepilz aus derselben Quelle, das Schirmchen ein Körper', () => {
@@ -497,7 +585,6 @@ describe('Schirmchenflug: Bild', () => {
     const a = before(w, 'home');
     const s = standing(w, a.at, a.dir);
     expect(v2.bodies!(s, w, AT).filter((b) => b.id === SCHIRMCHEN_ID).length).toBe(1);
-    expect(v2.rideFx?.({ type: 'ride', what: 'go', id: SCHIRMCHEN, x: 0, y: 0 }, s)?.fade).toBe(FADE_MS);
   });
 });
 
