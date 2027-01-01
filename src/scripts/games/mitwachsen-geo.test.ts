@@ -206,6 +206,25 @@ describe('glatte Bänder in 3D (`Geo.ribbon`, #188 F2)', () => {
     for (const q of out) for (const t of q.tris) expect(wind(t).dot(q.n)).toBeGreaterThan(0);
   });
 
+  it('mit ebenem Boden (`base`, der Keil unter einer Rutsche, #352 F4): Seiten vom Boden bis zur Oberseite, auch ohne Dicke, oben offen', () => {
+    const keil: Ribbon = { pts: [0, 0.4, 0.8, 0, 0.6, 0.8, 1, 0.4, 0.3, 1, 0.6, 0.3], h: 0, base: 0 };
+    const g = new Geo();
+    g.ribbon(1, 2, 3, keil, '#808080', '#a0a0a0', { skin: 'metall' });
+    const { out } = quadsOf(g);
+    // zwei Seiten, Anfang und Ende; keine Oberseite (sie liegt unter der Rinne, man sähe sie nie)
+    expect(out).toHaveLength(4);
+    const walls = out;
+    for (const q of walls) {
+      expect(q.n.y).toBeCloseTo(0, 9);
+      // jede Seite reicht unten genau bis auf den Boden (3 + 0)
+      expect(Math.min(...q.c.map((c) => c.y))).toBeCloseTo(3, 6);
+    }
+    // die Seiten längs steigen von 3,3 bis 3,8: oben genau an der schrägen Oberseite
+    const long = walls.slice(0, 2);
+    for (const q of long) expect(Math.max(...q.c.map((c) => c.y))).toBeCloseTo(3.8, 6);
+    for (const q of out) for (const t of q.tris) expect(wind(t).dot(q.n)).toBeGreaterThan(0);
+  });
+
   it('Muster so dicht wie bei einem Modell in seiner Größe (`scale`, wie `box`)', () => {
     const fineOf = (scale: number) => {
       const g = new Geo();

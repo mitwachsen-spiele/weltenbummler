@@ -26,9 +26,8 @@ import {
 import type { Fine, Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { padBoxes, slideBoat, slideTrough } from '../../mitwachsen-ride-slide-look';
+import { padBoxes, slideBoat, slideOrder, slideTrough } from '../../mitwachsen-ride-slide-look';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -117,7 +116,7 @@ export const poolBoxes = (world: World, c: Cell, x: number, y: number): Box[] =>
 
 const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();
 /**
- * Die feste Rutsche an einem Feld, schon in Zeichenreihenfolge (`sortBoxes`), je Welt und Feld gemerkt: Startplatz,
+ * Die feste Rutsche an einem Feld, schon in Zeichenreihenfolge (`slideOrder`: der Keil zuerst), je Welt und Feld gemerkt: Startplatz,
  * Rinne, Rutschfelsen, Felsstufe oder Planschbecken; sonst null
  */
 export function muschelBoxes(world: World, c: Cell, x: number, y: number): readonly Box[] | null {
@@ -131,7 +130,7 @@ export function muschelBoxes(world: World, c: Cell, x: number, y: number): reado
   else if (c.deco === 'felsstufe') out = stairBoxes(c, x, y);
   else if (c.deco === 'planschbecken') out = poolBoxes(world, c, x, y);
   else if (MUSCHEL_RUN.cells(world).length > 2)
-    out = c.note === 0 ? startBoxes(c, x, y) : sortBoxes(troughOf(world).get(k) ?? []);
+    out = c.note === 0 ? startBoxes(c, x, y) : slideOrder(troughOf(world).get(k) ?? []);
   seen.set(k, out);
   return out;
 }

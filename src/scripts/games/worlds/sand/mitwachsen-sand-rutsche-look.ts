@@ -30,9 +30,8 @@ import { arcAt } from '../../../../lib/games/curve';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { KEIL_IN, keilBoxes, slideBoat } from '../../mitwachsen-ride-slide-look';
+import { KEIL_IN, keilBoxes, slideBoat, slideOrder } from '../../mitwachsen-ride-slide-look';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
 import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
@@ -259,7 +258,7 @@ const STAIR_THIN = 0.05;
 
 const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();
 /**
- * Die feste Rutsche an einem Feld ihrer Bahn, schon in Zeichenreihenfolge (`sortBoxes`), je Welt und Feld gemerkt:
+ * Die feste Rutsche an einem Feld ihrer Bahn, schon in Zeichenreihenfolge (`slideOrder`: der Keil zuerst), je Welt und Feld gemerkt:
  * Startplatz, Rinne oder Sandkissen; sonst null
  */
 export function duenenBoxes(world: World, c: Cell, x: number, y: number): readonly Box[] | null {
@@ -273,7 +272,7 @@ export function duenenBoxes(world: World, c: Cell, x: number, y: number): readon
   if (slideCells(world).length > 2) {
     if (c.deco === 'duenenkissen') out = cushionBoxes(c, x, y);
     else if (c.note === 0) out = startBoxes(c, x, y);
-    else out = sortBoxes(troughOf(world).get(k) ?? []);
+    else out = slideOrder(troughOf(world).get(k) ?? []);
   }
   seen.set(k, out);
   return out;

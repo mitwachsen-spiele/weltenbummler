@@ -279,15 +279,16 @@ describe('Rodelreifen: Bild und Ton', () => {
     let keil = 0;
     for (const [, , z, , , , side, top, , , band] of rinne) {
       expect([side, top]).not.toContain(GOLD.top);
-      if (band!.h < 0.1) {
+      if (band!.base === undefined) {
+        expect(band!.h).toBeLessThan(0.1);
         // (am Rand des Felds, wo die Mitte schon über der nächsten Stufe liegt, höchstens ein Tausendstel darunter)
         expect(z).toBeGreaterThanOrEqual(run.h - 1e-3);
         expect(z).toBeLessThanOrEqual(run.h + 2);
       } else {
         keil++;
-        // bis auf den Boden: dieses Feld oder ein tieferes daneben, über das der Keil reicht
-        expect(Number.isInteger(z)).toBe(true);
-        expect(z).toBeLessThanOrEqual(run.h);
+        // bis auf den Boden: dieses Feld oder ein tieferes daneben, über das der Keil reicht (unten eben, `Ribbon.base`)
+        expect(Number.isInteger(z + band!.base)).toBe(true);
+        expect(z + band!.base).toBeLessThanOrEqual(run.h);
         expect(side).toBe(TUBE_COLORS.bank[0]);
       }
     }

@@ -26,9 +26,16 @@ export type Caps = readonly [boolean, boolean];
 /**
  * Ein glattes Feinteil zum Zeichnen: Paare von Ecken längs eines Bands (je Paar links x, y, z, dann rechts x, y, z;
  * x, y in Feldern, z in Blöcken, relativ zu einem Ursprung), dazu seine Dicke nach oben (Blöcke) und seine echten Enden
- * (`Caps`, ohne: keine). Mindestens zwei Paare
+ * (`Caps`, ohne: keine). Mindestens zwei Paare. `base` (#352 F4, der Keil unter einer Rutsche): ein ebener Boden auf
+ * dieser Höhe (relativ wie z); die Seiten reichen dann von ihm bis zur Oberseite, statt überall `h` dick zu sein (oben
+ * schräg, unten eben, ohne Stufe). Seine Oberseite liegt unter der Rinne: 3D lässt sie weg (man sähe sie nie)
  */
-export type Ribbon = { readonly pts: readonly number[]; readonly h: number; readonly caps?: Caps };
+export type Ribbon = {
+  readonly pts: readonly number[];
+  readonly h: number;
+  readonly caps?: Caps;
+  readonly base?: number;
+};
 
 /** Ein Streifen quer zur Mittellinie: von `from` bis `to` Felder neben ihr (links negativ), Nummer des Streifens */
 export type Strip = { readonly from: number; readonly to: number; readonly kind: number };
@@ -53,7 +60,7 @@ type V = { x: number; y: number; s: number };
 
 const keyOf = (x: number, y: number) => `${x},${y}`;
 /** So weit (Felder, Schachbrett) sucht ein Stück außerhalb der Felder der Linie das Feld, das es zeichnet */
-const REACH = 3;
+export const REACH = 3;
 /** So weit (Felder) darf ein weggelassenes Paar von der Geraden seiner Nachbarn abweichen (unter einem Bildpunkt) */
 export const FLAT = 0.003;
 const EPS = 1e-9;

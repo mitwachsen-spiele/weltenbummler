@@ -31,18 +31,21 @@ import { standHeight, type World } from './mitwachsen-world';
  */
 export const profileAt = easeSlope;
 
-const slopes = new WeakMap<RideRoute, Slope | null>();
+const slopes = new WeakMap<World, WeakMap<RideRoute, Slope | null>>();
 /**
  * Die glatte Bahn einer Rutsche über Stufen des Geländes (#352 F4: Rodelreifen, Regenbogen- und Obsidianrutsche, bis
- * dahin Stufe für Stufe `heightUnder`): `stairSlope` längs des Bogens der Strecke `r` über die Höhen der Felder, oben auf
- * dem Startfeld, unten auf dem Landeplatz; je Strecke einmal. Undefined ohne Bogen
+ * dahin Stufe für Stufe `heightUnder`): `stairSlope` längs des Bogens der Strecke `r` über die Höhen der Felder der Welt
+ * `world`, oben auf dem Startfeld, unten auf dem Landeplatz; je Welt und Strecke einmal (dieselbe Strecke in einer
+ * anderen Welt liest deren Höhen). Undefined ohne Bogen
  */
 export function stairSlopeOf(r: RideRoute, world: World): Slope | undefined {
-  if (!slopes.has(r)) {
+  let mine = slopes.get(world);
+  if (!mine) slopes.set(world, (mine = new WeakMap()));
+  if (!mine.has(r)) {
     const b = bendFor(r);
-    slopes.set(r, b ? stairSlope(b.curve, (x, y) => world.cell(x, y).h) : null);
+    mine.set(r, b ? stairSlope(b.curve, (x, y) => world.cell(x, y).h) : null);
   }
-  return slopes.get(r) ?? undefined;
+  return mine.get(r) ?? undefined;
 }
 
 /**

@@ -21,9 +21,8 @@ import { BLATT_SPARE, blattParts } from '../../../../data/games/worlds/pilze/mit
 import type { Fine } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { padBoxes, slideBoat, slideTrough } from '../../mitwachsen-ride-slide-look';
+import { padBoxes, slideBoat, slideOrder, slideTrough } from '../../mitwachsen-ride-slide-look';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -169,7 +168,7 @@ export function baeuscheOf(x: number, y: number): readonly (readonly [number, nu
 
 const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();
 /**
- * Die feste Rutsche an einem Feld, schon in Zeichenreihenfolge (`sortBoxes`), je Welt und Feld gemerkt: Rinne (mit Rücken
+ * Die feste Rutsche an einem Feld, schon in Zeichenreihenfolge (`slideOrder`: der Keil zuerst), je Welt und Feld gemerkt: Rinne (mit Rücken
  * oder als Brücke) oder Moospolster; sonst null. Den Startplatz zeichnet der Haken des Weltenpilzes mit (`startBoxes`)
  */
 export function hutrutscheBoxes(world: World, c: Cell, x: number, y: number): readonly Box[] | null {
@@ -180,7 +179,7 @@ export function hutrutscheBoxes(world: World, c: Cell, x: number, y: number): re
   if (seen.has(k)) return seen.get(k)!;
   let out: readonly Box[] | null = null;
   if (c.deco === 'moospolster') out = polsterBoxes(world, c, x, y);
-  else if (HUT_RUN.cells(world).length > 2) out = sortBoxes(troughOf(world).get(k) ?? []);
+  else if (HUT_RUN.cells(world).length > 2) out = slideOrder(troughOf(world).get(k) ?? []);
   seen.set(k, out);
   return out;
 }

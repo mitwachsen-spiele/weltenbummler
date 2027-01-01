@@ -349,7 +349,7 @@ export class Geo {
     x0: number,
     y0: number,
     z0: number,
-    r: { readonly pts: readonly number[]; readonly h: number },
+    r: { readonly pts: readonly number[]; readonly h: number; readonly base?: number },
     side: string | Color,
     top?: string | Color | null,
     fine?: Fine,
@@ -377,7 +377,9 @@ export class Geo {
       return [a[0] / l, a[1] / l, a[2] / l];
     };
     const dist = (a: V3, b: V3) => Math.hypot(...sub(a, b));
-    for (let i = 0; i + 1 < n; i++) {
+    // mit ebenem Boden (`r.base`, der Keil unter einer Rutsche) ohne Oberseite: Sie liegt immer unter der Rinne, man sähe
+    // sie nie (Füllrate; gemessen 3D knapp 1 ms je Bild beim Rodelreifen, #352 F4)
+    for (let i = 0; r.base === undefined && i + 1 < n; i++) {
       // oben: a links hier, b links dort, c rechts dort, d rechts hier; gegen den Uhrzeigersinn von oben gesehen
       const [a, c] = [V(i * 6, r.h), V((i + 1) * 6 + 3, r.h)];
       let [b, d] = [V((i + 1) * 6, r.h), V(i * 6 + 3, r.h)];
@@ -391,15 +393,18 @@ export class Geo {
       // ohne Verlauf vorn/hinten: Die Stücke eines Bands liegen verschieden herum, ein Verlauf zeigte ihre Kanten
       this.quad(a, b, c, d, unit(nrm), 'white', t, undefined, at(dist(a, b), dist(a, d)));
     }
-    // ohne Dicke keine Seiten (sie hätten keine Fläche; ein Hang aus vielen Stücken kostete sonst viermal so viele Vierecke)
-    if (r.h <= 0) return;
+    // ohne Dicke keine Seiten (sie hätten keine Fläche; ein Hang aus vielen Stücken kostete sonst viermal so viele Vierecke),
+    // außer mit ebenem Boden (`r.base`, der Keil unter einer Rutsche): Dann reichen sie von ihm bis zur Oberseite
+    if (r.h <= 0 && r.base === undefined) return;
+    /** unten an der Ecke k: auf ihr oder auf dem ebenen Boden */
+    const low = (k: number): V3 => (r.base === undefined ? V(k) : [x0 + p[k]!, z0 + r.base, y0 + p[k + 1]!]);
     // Seiten: links und rechts je Stück, dazu Anfang und Ende; jede nach außen (weg von der Mitte ihres Stücks)
     const mid = (i: number): V3 => {
       const q = [V(i * 6), V(i * 6 + 3), V((i + 1) * 6), V((i + 1) * 6 + 3)];
       return [0, 1, 2].map((j) => q.reduce((sum, w) => sum + w[j]!, 0) / 4) as V3;
     };
     const wall = (ka: number, kb: number, inside: V3) => {
-      const [a, b] = [V(ka), V(kb)];
+      const [a, b] = [low(ka), low(kb)];
       const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
       if (len < 1e-6) return;
       let o: V3 = [(b[2] - a[2]) / len, 0, -(b[0] - a[0]) / len];
@@ -409,7 +414,9 @@ export class Geo {
       const ccw = -(b[2] - a[2]) * o[0] + (b[0] - a[0]) * o[2] > 0;
       const [p0, p1] = ccw ? [a, b] : [b, a];
       const [k0, k1] = ccw ? [ka, kb] : [kb, ka];
-      this.quad(p0, p1, V(k1, r.h), V(k0, r.h), o, 'white', s, sides, at(len, r.h));
+      const tall = r.base === undefined ? r.h : Math.max(V(k0, r.h)[1] - p0[1], V(k1, r.h)[1] - p1[1]);
+      if (tall <= 0) return;
+      this.quad(p0, p1, V(k1, r.h), V(k0, r.h), o, 'white', s, sides, at(len, tall));
     };
     for (let i = 0; i + 1 < n; i++) {
       const m = mid(i);
