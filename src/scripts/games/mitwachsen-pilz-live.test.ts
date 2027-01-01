@@ -141,10 +141,12 @@ const CHILD_LIVE: readonly (readonly [number, string])[] = [
 ];
 /** Dieselbe Welt samt dem Paket des Pilzwalds (seine ganze Welt): 1, 309 (die Grotte rückt) und 672 (bleibt zu) */
 const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
-  // #255 X7: die Hutklappe zum Lichternetz steht von Anfang an, verschlossen (#327, Vater 28.12.2026; vorher a4729a89)
-  [1, '6459b0c7'],
-  // #255 X7: die Hutklappe zum Lichternetz steht von Anfang an, verschlossen (#327, Vater 28.12.2026; vorher 104bf926)
-  [309, '78643ff4'],
+  // #352 F2/F3: Glockenpilze um einen halben Schritt gedreht (Lücke vor dem Einstieg des Karussells), Antritt zur Rampe
+  // des Weltenpilzes, kein Riesenpilz nah an ihr und auf den Wegen der Glitzerspur hinauf (vorher 6459b0c7; davor mit
+  // der Hutklappe #255 X7, vorher a4729a89)
+  [1, '7ed9d0d0'],
+  // #352 F2/F3 wie oben (vorher 78643ff4; davor mit der Hutklappe #255 X7, vorher 104bf926)
+  [309, '3b7bd440'],
   // kein Platz, das Pilztor bleibt zu: auch mit dem Paket derselbe Abdruck wie ohne Schalter
   [672, '8d686cde'],
 ];
@@ -154,8 +156,8 @@ const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
  * geprüft, dass die Klappe sonst nichts ändert; was sie ändert, prüft mitwachsen-lichternetz-live.test.ts
  */
 const PILZ_OHNE_TUEREN: readonly (readonly [number, string])[] = [
-  [1, 'f64e2b3f'],
-  [309, '8bfd567d'],
+  [1, '18135a3b'], // #352 F2/F3: Glockenpilze, Antritt, Glitzerspur, Riesenpilze (vorher f64e2b3f)
+  [309, 'ef665abb'], // #352 F2/F3 (vorher 8bfd567d)
   [672, '16db29b1'],
 ];
 /**

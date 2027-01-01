@@ -209,7 +209,9 @@ describe('Schnirkel: Eintrag', () => {
       always: true,
       perch: true,
     });
+    // auf geraden Stücken so schnell wie Zug und Schlitten, nie schneller (#352 F1, Review: kein Fahrzeug schneller als sie)
     expect(SCHNIRKEL_SPEC.pace).toBe(RIDES.find((r) => r.id === 'hoehle')!.pace);
+    expect(SCHNIRKEL_SPEC.pace).toBe(RIDES.find((r) => r.id === 'schlitten')!.pace);
     expect(SCHNIRKEL_SPEC.ticks[0]).toBeLessThan(30); // keine feste Dauer, die das Tempo erzwingt (nicht die 20 s aus „Reisewege“)
     expect(
       SCHNIRKEL_SPEC.loop ?? SCHNIRKEL_SPEC.slide ?? SCHNIRKEL_SPEC.ferry ?? SCHNIRKEL_SPEC.tunnel,
@@ -438,9 +440,10 @@ describe('Schnirkel: fahren', () => {
     expect(whats).toContain('go');
     expect(whats.at(-1)).toBe('alight');
     expect(there.events.some((e) => e.type === 'realm' && e.to === 'lichtung')).toBe(true);
-    // 8 Felder je s längs des Bogens wie Schlitten und Zug, sanft an- und abfahren, keine feste Dauer (Seed 1: 142 Felder)
-    expect(r.path.length / (there.ticks / 10)).toBeGreaterThan(5);
-    expect(there.ticks / 10).toBeLessThan(40);
+    // im Tempo von Zug und Schlitten, sanft an- und abfahren, keine feste Dauer (Seed 1: 142 Felder; #352 F1: vorher
+    // 20,8 s, jetzt 20,0 s: Sie bremst erst in engeren Bögen)
+    expect(r.path.length / (there.ticks / 10)).toBeGreaterThan(7);
+    expect(there.ticks / 10).toBeLessThan(20.5);
     // seitlich neben dem Blattwägelchen ausgestiegen, wo frei ist: die erste Wahl von `besideOf`, sonst nah daneben
     const wish = besideOf(there.s, w, 'out');
     expect(wish.length).toBeGreaterThanOrEqual(3);

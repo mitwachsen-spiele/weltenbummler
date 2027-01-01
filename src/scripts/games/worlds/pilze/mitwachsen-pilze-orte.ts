@@ -33,6 +33,7 @@ import type { HeraldEvents, HeraldRules } from '../../mitwachsen-herald';
 import type { PilzOrt, PilzortEvent, WorldRules } from '../../mitwachsen-pack-types';
 import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
+import { aufstiegSpots, glitzerSpots } from './mitwachsen-pilze';
 import { pilzField } from './mitwachsen-pilze-feld';
 import { schnirkelRoute } from './mitwachsen-schnirkel';
 
@@ -134,8 +135,18 @@ function spurOf(world: World, at: (u: number, v: number) => Point): Point[] {
   return own?.length === n ? own : PILZE.orte.spur.map((s) => at(...s));
 }
 
-/** Die Orte, die nur Bild sind, in Feldern der Karte: die Seerosen-Pilze, Schnirkels Glitzerspur, der Krötenstein */
-export type Orte = { seerosen: readonly Point[]; spur: readonly Point[]; stein: Point };
+/**
+ * Die Orte, die nur Bild sind, in Feldern der Karte: die Seerosen-Pilze, Schnirkels Glitzerspur, der Krötenstein, die
+ * Spur hinauf auf den Weltenpilz (#352 F3): Glitzerpilze vom Ringweg bis an die Rampe (`glitzer`, `glitzerSpots`) und
+ * flache Glanzpunkte die Rampe hinauf (`aufstieg`, `aufstiegSpots`)
+ */
+export type Orte = {
+  seerosen: readonly Point[];
+  spur: readonly Point[];
+  stein: Point;
+  glitzer: readonly Point[];
+  aufstieg: readonly Point[];
+};
 const known = new WeakMap<World, Orte | null>();
 export function orteOf(world: World): Orte | undefined {
   if (known.has(world)) return known.get(world) ?? undefined;
@@ -145,6 +156,8 @@ export function orteOf(world: World): Orte | undefined {
         seerosen: PILZE.orte.seerosen.map((s) => at(...s)),
         spur: spurOf(world, at),
         stein: at(...PILZE.orte.stein),
+        glitzer: glitzerSpots().map((s) => at(...s)),
+        aufstieg: aufstiegSpots().map((s) => at(...s)),
       }
     : null;
   known.set(world, out);

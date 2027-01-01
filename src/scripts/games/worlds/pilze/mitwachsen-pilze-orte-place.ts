@@ -11,11 +11,14 @@ import type { Cell } from '../../mitwachsen-cell';
 
 const key = (x: number, y: number) => `${x},${y}`;
 
-/** Die Glockenpilze des Tanzkreises [quer, nach Norden], der Reihe nach gegen den Uhrzeiger ab Osten (Ton 0 … n−1) */
+/**
+ * Die Glockenpilze des Tanzkreises [quer, nach Norden], der Reihe nach gegen den Uhrzeiger, der erste `phase` Schritte
+ * nach Osten (Ton 0 … n−1; seit #352 F2 ein halber Schritt: die Lücke im Süden führt zum Einstieg des Karussells)
+ */
 export function glockenSpots(): Spot[] {
-  const { at, r, n } = PILZE.orte.glocken;
+  const { at, r, n, phase } = PILZE.orte.glocken;
   return Array.from({ length: n }, (_, k) => {
-    const a = (k / n) * Math.PI * 2;
+    const a = ((k + phase) / n) * Math.PI * 2;
     return [Math.round(at[0] + Math.cos(a) * r), Math.round(at[1] + Math.sin(a) * r)] as Spot;
   });
 }

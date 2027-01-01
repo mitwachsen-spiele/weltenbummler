@@ -19,7 +19,7 @@ import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import type { GatePlace } from '../../mitwachsen-world';
 import { shaded } from '../../mitwachsen-gate-shade';
 import { torOf } from '../../mitwachsen-ride-tor';
-import { EASE, SCHNIRKEL_SPEC } from './mitwachsen-schnirkel';
+import { EASE, SCHNIRKEL_SPEC, SHARP } from './mitwachsen-schnirkel';
 import { GROUND } from './mitwachsen-schnirkel-weg';
 
 export { holdOf } from '../../mitwachsen-ride-tor';
@@ -51,7 +51,15 @@ export function hidden(g: Pick<GatePlace, 'cells' | 'out'>, p: Point): boolean {
 }
 
 /** Ihre Fahrt der Öffnung (`torOf`, je Welt und Bett gemerkt), nie mit Halt hinter dem Torhaus (`avoid`) */
-const TOR = torOf({ ground: GROUND, spec: SCHNIRKEL_SPEC, ease: EASE, straight: STRAIGHT, avoid: hidden, back: BACK });
+const TOR = torOf({
+  ground: GROUND,
+  spec: SCHNIRKEL_SPEC,
+  ease: EASE,
+  straight: STRAIGHT,
+  avoid: hidden,
+  back: BACK,
+  sharp: SHARP, // so schnell wie ihr Pendel (#352 F1)
+});
 
 /** Betten, an denen sie am Morgen der Öffnung wartet: die aller acht Welten vor dem Pilzwald (`bedsBefore`) */
 export const BEDS: readonly RegionId[] = TOR.beds;

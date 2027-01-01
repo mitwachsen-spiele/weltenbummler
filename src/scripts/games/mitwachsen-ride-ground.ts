@@ -365,5 +365,8 @@ function haltsNear(world: World): Set<string> {
  */
 export const paced = (c: Curve, arcs: readonly number[], slow: readonly number[], ease?: number): number[] =>
   pacedOn(c, arcs, slow, 0, FRAME_STEP, ease, 0, true);
-/** Enge Kurven als Fortschritt auf der Strecke (`sharpAt` im Bogen-Modul); ein Körper, keine Deichsel */
-export const sharpAt = (c: Curve, arcs: readonly number[]): number[] => sharpOn(c, arcs);
+/**
+ * Enge Kurven als Fortschritt auf der Strecke (`sharpAt` im Bogen-Modul); ein Körper, keine Deichsel. `wide`: erst Bögen
+ * enger als so viele Felder (Halbmesser) zählen (ohne: `WIDE` des Bogen-Moduls)
+ */
+export const sharpAt = (c: Curve, arcs: readonly number[], wide?: number): number[] => sharpOn(c, arcs, 0, wide);

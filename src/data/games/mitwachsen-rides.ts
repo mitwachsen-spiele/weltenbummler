@@ -606,10 +606,13 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Kristallschnecke mit rosa glimmendem Haus zieht ein grünes Blatt mit Moospolster, in dem das Kind sitzt; Glitzi sitzt
   // oben auf ihrem Haus (`perch`). Sie gleitet nur an Land (nicht `air`, wie Segler und Muschelboot): vom Halt neben dem
   // Pilzbett durch Gang und Pilztor neben der Torplatte vorbei zum Halt am Portalstein des Pilzwalds auf der Lichtung. Vom
-  // ersten Besuch an da (`always`), sobald das Pilztor offen ist. Wie Segler und Muschelboot: `pace` 0,8 wie Schlitten und
-  // Zug (Konzept: „Tempo wie Zug und Schlitten, ohne feste Dauer“; die 20 s aus „Reisewege“ gelten nicht mehr), gemessen
-  // längs des Bogens (`RideRoute.seen`), sanft an- und abfahren, gleichmäßig in den Halt bremsen (`RideRoute.even`); keine
-  // feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Signal C5 → D5 → E5 (eigene Töne, kein Ruf eines Tiers; Konzept:
+  // ersten Besuch an da (`always`), sobald das Pilztor offen ist. Tempo wie Zug und Schlitten (Konzept: „Tempo wie Zug
+  // und Schlitten, ohne feste Dauer“; die 20 s aus „Reisewege“ gelten nicht mehr), gemessen längs des Bogens
+  // (`RideRoute.seen`), sanft an- und abfahren, gleichmäßig in den Halt bremsen (`RideRoute.even`); keine feste Dauer
+  // (`ticks` 20 bis 600 halten nur Ausreißer). `pace` 0,8 wie Zug und Schlitten, auf geraden Stücken höchstens 8 Felder
+  // je s wie sie (#352 F1, Rückmeldung „Der Gang zur Pilzwelt ist sehr langsam“: schneller wurde sie, weil sie erst in
+  // Bögen enger als 2,4 Felder bremst wie der Schlitten, `SHARP`; über Seeds 1–30 im Mittel 4,9 → 5,6 Felder je s, der
+  // Zug 5,8). Signal C5 → D5 → E5 (eigene Töne, kein Ruf eines Tiers; Konzept:
   // „Blubb C5–E5“): beim Anfahren ein weiches „blubb“ C5 → E5, beim Ankommen ein einzelnes D5 (je Fahrt einmal)
   {
     id: 'schnirkel',
@@ -627,15 +630,17 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Rundfahrt: das Pilzkarussell“): ein großer, flacher Pilz mitten im Kreis der Glockenpilze, dessen Hut sich langsam
   // dreht, darauf kleine Pilzsitze. Neue Fahrart „drehen am Ort“ (`RideRoute.spin`, mitwachsen-ride-spin.ts): eine
   // Rundfahrt (`loop`) mit einem Halt, der Sitz läuft auf einem Kreis um den Stiel. Vom ersten Besuch an da (`always`),
-  // Glitzi sitzt oben auf der Spitze (`perch`). Konzept „Mit einer Runde in etwa 20 Sekunden ist es sehr ruhig“: `pace`
-  // 0,044 längs des Kreises (Halbmesser 1,05, 6,6 Felder), mit dem sanften Anfahren und dem gleichmäßigen Bremsen in
-  // den Halt gemessen gut 20 s je Runde; `ticks` 100 bis 400 halten nur Ausreißer. Aussteigen per Antippen wie bei jeder Rundfahrt. Signal E5 → G5 → C6 (eigene Töne, kein Ruf
+  // Glitzi sitzt oben auf der Spitze (`perch`). Konzept „Mit einer Runde in etwa 20 Sekunden ist es sehr ruhig“; nach
+  // der Rückmeldung vom 31.12.2026 („Das Karussell ist langsam“, #352 F2) schneller, aber ruhig: `pace` 0,075 (vorher
+  // 0,044) längs des Kreises (Halbmesser 1,05, 6,6 Felder), mit dem sanften Anfahren und dem gleichmäßigen Bremsen in den
+  // Halt gemessen gut 12 s je Runde (vorher 20 s), der Sitz gut einen halben Schritt je s; `ticks` 50 bis 400 halten nur
+  // Ausreißer. Aussteigen per Antippen wie bei jeder Rundfahrt. Signal E5 → G5 → C6 (eigene Töne, kein Ruf
   // eines Tiers): eine ganz leise Spieluhr beim Anfahren, beim Ankommen ein leises G5; dazwischen still
   {
     id: 'karussell',
     gate: 'pilze',
-    ticks: [100, 400],
-    pace: 0.044,
+    ticks: [50, 400],
+    pace: 0.075,
     signal: [659.25, 783.99, 1046.5],
     color: '#f3a676',
     loop: true,

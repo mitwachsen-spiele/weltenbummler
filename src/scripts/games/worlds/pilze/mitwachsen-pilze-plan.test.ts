@@ -16,7 +16,16 @@ import {
   type PilzPlace,
   type Spot,
 } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
-import { inShape, insideRing, pilzPlan, walkable, type PlanCell, type Zone } from './mitwachsen-pilze';
+import {
+  antrittAt,
+  inShape,
+  insideRing,
+  pilzPlan,
+  walkable,
+  weltenpilzAt,
+  type PlanCell,
+  type Zone,
+} from './mitwachsen-pilze';
 
 const key = (u: number, v: number) => `${u},${v}`;
 const plan = pilzPlan();
@@ -104,7 +113,7 @@ describe('Pilzwald, Grundriss: Platz, Größe und Wege', () => {
 
 describe('Pilzwald, Grundriss: Vorplatz, Wege, Mitte und Tauteich', () => {
   it('der Hauptweg führt von der Mündung über den Vorplatz und den Ringweg bis an den Fuß des Weltenpilzes, zwei Felder breit', () => {
-    const way = zone('weg');
+    const way = zone('weg').filter((c) => !antrittAt(c.u, c.v));
     expect(new Set(way.map((c) => c.u))).toEqual(new Set([PILZE.way.x0, PILZE.way.x1]));
     expect(PILZE.way.x1 - PILZE.way.x0).toBe(1);
     expect(way.every((c) => c.kind === 'path')).toBe(true);
@@ -124,7 +133,8 @@ describe('Pilzwald, Grundriss: Vorplatz, Wege, Mitte und Tauteich', () => {
     expect(ring.length).toBeGreaterThan(200);
     expect(ring.every((c) => c.kind === 'path')).toBe(true);
     // ohne Ringweg und Hauptweg kommt man von der Mitte nicht nach draußen
-    const without = steps(PILZE.places.hutklappe.at, (c) => c?.kind === 'floor');
+    // (vom Moos westlich des Weltenpilzes aus: Die Hutklappe liegt seit #352 F3 zwischen dem Erdpfad des Antritts)
+    const without = steps([-7, 2], (c) => c?.kind === 'floor');
     expect(without.size).toBeGreaterThan(50); // um den Fuß des Weltenpilzes
     expect(cells.filter((c) => c.zone === 'aussen' && without.has(key(c.u, c.v)))).toEqual([]);
     expect(cells.filter((c) => c.zone === 'vorplatz' && without.has(key(c.u, c.v)))).toEqual([]);
@@ -145,12 +155,35 @@ describe('Pilzwald, Grundriss: Vorplatz, Wege, Mitte und Tauteich', () => {
   it('die Mitte: der Weltenpilz mit Hut und Rampe, ringsum Moos (Platz `mitte`; im Einzelnen mitwachsen-weltenpilz.test.ts)', () => {
     const pilz = [...kind('hut'), ...kind('rampe')];
     expect(pilz.length).toBeGreaterThanOrEqual(100);
+    // ringsum Moos, nur am untersten Stück der Antritt aus Erdpfad (#352 F3)
     for (const c of pilz) {
       expect(c.place).toBe('mitte');
-      for (const [du, dv] of EIGHT) expect(at(c.u + du, c.v + dv)?.kind).toMatch(/floor|hut|rampe/);
+      for (const [du, dv] of EIGHT)
+        if (!antrittAt(c.u + du, c.v + dv)) expect(at(c.u + du, c.v + dv)?.kind).toMatch(/floor|hut|rampe/);
     }
-    expect(cells.filter((c) => c.place === 'mitte' && !['floor', 'hut', 'rampe'].includes(c.kind))).toEqual([]);
+    expect(
+      cells.filter((c) => c.place === 'mitte' && !antrittAt(c.u, c.v) && !['floor', 'hut', 'rampe'].includes(c.kind)),
+    ).toEqual([]);
     expect(cells.filter((c) => c.place === 'mitte').every((c) => c.zone === 'mitte')).toBe(true);
+  });
+
+  it('der Antritt (#352 F3): Erdpfad vom Ende des Hauptwegs zu beiden Seiten um die Hutklappe bis an das unterste Stück der Rampe', () => {
+    const antritt = PILZE.weltenpilz.antritt.map(([u, v]) => at(u, v)!);
+    expect(antritt.every((c) => c.kind === 'path' && c.h === PILZE.floor)).toBe(true);
+    // die Hutklappe selbst bleibt Moos (ihre zwei Felder legt der Bau fest)
+    expect(at(...PILZE.places.hutklappe.at)?.kind).toBe('floor');
+    // auf Erdpfad allein vom Ende des Hauptwegs bis an die Rampe: Er endet nicht mehr vor der Klappe im Moos
+    const onPath = steps([PILZE.way.x0, PILZE.way.y1], (c) => c?.kind === 'path');
+    const first = Math.min(...PILZE.weltenpilz.rampe.levels);
+    const foot = PILZE.weltenpilz.antritt.filter(([u, v]) =>
+      FOUR.some(([du, dv]) => weltenpilzAt(u + du, v + dv)?.h === first),
+    );
+    expect(foot.length).toBeGreaterThanOrEqual(4);
+    expect(foot.every(([u, v]) => onPath.has(key(u, v)))).toBe(true);
+    // zu beiden Seiten der Klappe
+    expect(foot.some(([u]) => u < PILZE.way.x0) && foot.some(([u]) => u > PILZE.way.x1)).toBe(true);
+    // eine Stufe hinauf aufs unterste Stück, von dort über die Rampe auf den Hut (nie mehr als eine Stufe)
+    expect(first - PILZE.floor).toBe(1);
   });
 
   it('der Tauteich liegt an einem Stück außen gleich am Ringweg, ringsum Ufer; man kommt um ihn herum', () => {

@@ -91,10 +91,84 @@ export const PILZE = {
    *   einem Feld des Huts, gegen den Uhrzeiger wie die Rampe, alle 45° ab ihrem Fuß: Die ersten sieben liegen neben der
    *   Rampe, an deren Stücken sie mit dem Rückblick (PZ13) aufleuchten; der letzte, der Pilzwald, über dem freien Westen.
    *   Noch ohne Rückblick (PZ5): Sie leuchten nicht.
+   * - `antritt` (#352 F3, Rückmeldung „Auf den Pilz mit der Rutsche kommen ist nicht einfach. Man sieht den Weg nicht“):
+   *   Erdpfad vom Ende des Hauptwegs zu beiden Seiten um die Hutklappe herum bis an das unterste Stück der Rampe; so läuft
+   *   der Weg sichtbar weiter, statt vor der Klappe im Moos zu enden.
+   * - `frei`: So weit (Felder von der Mitte des Stiels) steht kein Riesenpilz: Kein Hut verdeckt Rampe und Antritt, vom
+   *   Ringweg und von der Lichtung um den Weltenpilz aus sieht man sie (#352 F3; vorher stand ein Riesenpilz gleich neben
+   *   dem Ende des Hauptwegs).
+   * - `glitzer`: die Glitzerspur hinauf (#352 F3, „Die Rampe muss vom Ringweg und von der Lichtung aus zu sehen sein […]
+   *   Zur Not zeigt eine Spur, etwa Glitzerpilze, hinauf“), in Silber und Rosa wie Schnirkels Glitzerspur (kein Gold, sie
+   *   ist keine Aktion), nur Bild:
+   *   - Glitzerpilze auf dem Moos, je einer zu beiden Seiten des Antritts (`an`) und alle `schritt` Felder entlang der
+   *     `wege`: vom Ringweg im Süden zu beiden Seiten des Hauptwegs, im Westen, Norden und Osten quer über das Moos bis an
+   *     den Antritt oder an das unterste Stück der Rampe. Jeder Weg beginnt gleich am Ringweg; wer dort steht, hat seinen
+   *     Anfang im Bild (vom Ringweg aus liegt der Weltenpilz selbst außerhalb, 19 bis 21 Felder weit). Die Felder der
+   *     Wege bleiben freies Moos (`keep`): kein Riesenpilz, kein kleiner Pilz auf der Spur. Im Osten führt die Spur
+   *     südlich um Hutrutsche und Moospolster herum, ihre Rinne ist fest.
+   *   - Auf der Rampe flache Glanzpunkte wie Schnirkels Glitzerspur alle `every` Grad auf ihrem äußeren Rand (Halbmesser
+   *     `r`, ab `from`) bis hinauf zum Hut: Die Rampe ist zwei Felder breit, ein Pilz darauf stünde im Weg; über die
+   *     Glanzpunkte geht man hinweg.
    */
   weltenpilz: {
     hut: { r: 4.5, top: 5, kuppe: 1.8 },
     rampe: { inner: 4.5, outer: 6.5, from: -135, to: 135, levels: [2, 3, 4] },
+    antritt: [
+      [-1, -7],
+      [2, -7],
+      [-1, -6],
+      [2, -6],
+      [-2, -5],
+      [-1, -5],
+      [0, -5],
+      [1, -5],
+      [2, -5],
+      [3, -5],
+    ] as readonly Spot[],
+    frei: 11.5,
+    glitzer: {
+      an: [
+        [-2, -6],
+        [3, -6],
+      ] as readonly Spot[],
+      wege: [
+        // Süden: zu beiden Seiten des Hauptwegs vom Ringweg bis an den Antritt
+        [
+          [-1, -17],
+          [-1, -8],
+        ],
+        [
+          [2, -17],
+          [2, -8],
+        ],
+        // Westen: vom Ringweg zwischen den Riesenpilzen hindurch an das unterste Stück der Rampe im Südwesten
+        [
+          [-17, -3],
+          [-11, -4],
+          [-5, -3],
+        ],
+        // Norden: östlich an der Hüpfhutwiese vorbei (ihre roten Riesenpilze bleiben) an das unterste Stück der Rampe
+        [
+          [-1, 21],
+          [-3, 14],
+          [-5, 8],
+          [-7, 2],
+          [-5, -3],
+        ],
+        // Osten: südlich um Hutrutsche und Moospolster an den Antritt
+        [
+          [17, 1],
+          [15, -5],
+          [13, -11],
+          [6, -12],
+          [3, -7],
+        ],
+      ] as readonly (readonly Spot[])[],
+      schritt: 2.5,
+      r: 5.9,
+      from: -110,
+      every: 30,
+    },
     flecken: [
       [-2, 0],
       [0, -1],
@@ -237,8 +311,10 @@ export const PILZE = {
    *   [quer, nach Norden, Größe 0 … 1]; fest wie ein Busch, ringsum Moos, nie auf dem Lieblingsort des Pustlings.
    *   `regrow`: so viele Takte (0,1 s) wächst ein Pustepilz nach, der gepustet hat (Konzept: „wächst über Minuten nach“)
    * - `glocken`: der Tanzkreis aus Glockenpilzen (Nr. 7) um `at`, `n` Glockenpilze im Abstand `r` (fest, je einer alle
-   *   360°/n gegen den Uhrzeiger ab Osten, dazwischen Lücken zum Hineingehen); die Mitte bleibt frei für das Pilzkarussell
-   *   (PZ9)
+   *   360°/n gegen den Uhrzeiger, der erste `phase` Schritte nach Osten, dazwischen Lücken zum Hineingehen); die Mitte
+   *   bleibt frei für das Pilzkarussell (PZ9). Seit #352 F2 um einen halben Schritt gedreht: Gerade im Süden, zwischen
+   *   dem Ringweg und dem Einstieg vor dem Halt des Karussells, liegt eine Lücke (vorher stand dort ein Glockenpilz, und
+   *   man fand den Einstieg nicht)
    * - `stein`: der Krötenstein am Südufer des Tauteichs (Nr. 6), eine Stufe hoch, gleich neben dem Lieblingsort der Kröte;
    *   `seerosen`: die Seerosen-Pilze auf dem Wasser davor (nur Bild, Konzept: „Seerosen-Pilze am Ufer sind nur Bild“)
    * - `spur`: Schnirkels Glitzerspur vom Ende des Gangs über den Hauptweg bis zu seinem Halt (`places.halt`): Dort
@@ -265,7 +341,7 @@ export const PILZE = {
       [-16, 20, 0],
     ] as readonly (readonly [number, number, number])[],
     regrow: 1800,
-    glocken: { at: [4, 27] as Spot, r: 3, n: 8 },
+    glocken: { at: [4, 27] as Spot, r: 3, n: 8, phase: 0.5 },
     stein: [24, -7] as Spot,
     seerosen: [
       [23, -5],

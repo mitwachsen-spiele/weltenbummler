@@ -21,7 +21,23 @@ import { seeCut } from '../../mitwachsen-crowns';
 import type { Box } from '../../mitwachsen-view';
 import { canWalk, kante, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { PILZE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { cellOf, pilzPlan, placePilze, walkable, weltenpilzAt, type PlanCell } from './mitwachsen-pilze';
+import {
+  antrittAt,
+  aufstiegSpots,
+  cellOf,
+  glitzerBahn,
+  glitzerSpots,
+  glitzerWege,
+  pilzPlan,
+  placePilze,
+  ringAt,
+  walkable,
+  weltenpilzAt,
+  type PlanCell,
+} from './mitwachsen-pilze';
+import { rutscheBand } from './mitwachsen-hutrutsche-place';
+import { orteBodies } from './mitwachsen-pilze-orte-bild';
+import { orteOf } from './mitwachsen-pilze-orte';
 import { kanteBump, weltenpilzOf } from './mitwachsen-weltenpilz';
 import { WELTENPILZ_LOOK, disc, fleckTone, weltenpilzBoxes } from './mitwachsen-weltenpilz-look';
 import { pack } from '.';
@@ -664,4 +680,123 @@ describe('Weltenpilz im Bild', () => {
     expect(area).toBeLessThan(1);
     expect(edge.length).toBeLessThanOrEqual(WELTENPILZ_LOOK.grid);
   });
+});
+
+describe('Aufstieg auf den Weltenpilz sichtbar (#352 F3)', () => {
+  // Rückmeldung 31.12.2026: „Auf den Pilz mit der Rutsche kommen ist nicht einfach. Man sieht den Weg nicht.“
+  it('kein Riesenpilz näher als `frei` am Weltenpilz: kein Hut verdeckt Rampe und Antritt vom Ringweg und von der Lichtung aus', () => {
+    const riesen = cells.filter((c) => c.kind === 'riese');
+    expect(riesen.length).toBeGreaterThan(20);
+    expect(riesen.filter((c) => dist(c.u, c.v) <= W.frei)).toEqual([]);
+    // der breiteste Hut reicht nicht bis an den äußeren Rand der Rampe und lässt den Ringweg davor frei
+    const half = Math.max(...PILZE.riesen.sizes.map((z) => z.half));
+    expect(W.frei - half).toBeGreaterThan(W.rampe.outer + 2);
+  });
+
+  const EIGHT = [-1, 0, 1].flatMap((dv) => [-1, 0, 1].map((du) => [du, dv] as const)).filter(([du, dv]) => du || dv);
+  const near = (u: number, v: number, f: (u: number, v: number) => boolean) =>
+    EIGHT.some(([du, dv]) => f(u + du, v + dv));
+  const foot = Math.min(...W.rampe.levels);
+
+  it('Glitzerspur vom Ringweg: jeder Weg beginnt gleich neben dem Ringweg und reicht ohne Lücke bis an den Antritt oder das unterste Stück der Rampe', () => {
+    // Rückmeldung: „Die Rampe muss vom Ringweg und von der Lichtung aus zu sehen sein“; vom Ringweg (19 bis 21 Felder)
+    // liegt der Weltenpilz außerhalb des Bilds, der Anfang der Spur aber im Bild, wo immer ein Weg abzweigt
+    const wege = glitzerWege();
+    expect(wege).toHaveLength(W.glitzer.wege.length);
+    const band = rutscheBand();
+    const bahn = glitzerBahn();
+    // im Süden, Westen, Norden und Osten (Winkel des Anfangs um den Weltenpilz)
+    const sides = new Set(
+      wege.map(
+        ([[u, v] = [0, 0]]) => Math.round((((Math.atan2(v - MV, u - MU) * 180) / Math.PI + 360) % 360) / 90) % 4,
+      ),
+    );
+    expect(sides).toEqual(new Set([0, 1, 2, 3]));
+    for (const weg of wege) {
+      const [first, last] = [weg[0]!, weg.at(-1)!];
+      expect(near(...first, ringAt), `Anfang ${key(...first)}`).toBe(true);
+      expect(
+        near(...last, antrittAt) || near(...last, (u, v) => weltenpilzAt(u, v)?.h === foot),
+        `Ende ${key(...last)}`,
+      ).toBe(true);
+      for (let i = 0; i < weg.length; i++) {
+        const [u, v] = weg[i]!;
+        // auf freiem Moos neben dem Weg, nicht auf dem Erdpfad, nicht unter der Hutrutsche, kein Pilz auf dem Feld
+        expect(at(u, v)?.kind, key(u, v)).toBe('floor');
+        expect(at(u, v)?.klein, key(u, v)).toBeUndefined();
+        expect(band.has(key(u, v)), key(u, v)).toBe(false);
+        if (!i) continue;
+        // keine Lücke: höchstens `schritt` Felder bis zum nächsten (dazu das Runden aufs Feld, schräg √2), dazwischen
+        // nur begehbares Moos oder Erdpfad
+        const [pu, pv] = weg[i - 1]!;
+        const d = Math.hypot(u - pu, v - pv);
+        expect(d, `${key(pu, pv)} → ${key(u, v)}`).toBeLessThanOrEqual(W.glitzer.schritt + Math.SQRT2);
+        for (let t = 0; t <= 1; t += 0.1) {
+          const c = at(Math.round(pu + (u - pu) * t), Math.round(pv + (v - pv) * t));
+          expect(c?.kind, `${key(pu, pv)} → ${key(u, v)}`).toMatch(/^(floor|path)$/);
+        }
+      }
+    }
+    // kein Riesenpilz, dessen Hut über die Spur reicht
+    const half = Math.max(...PILZE.riesen.sizes.map((z) => z.half));
+    for (const r of cells.filter((c) => c.kind === 'riese'))
+      for (const k of bahn) {
+        const [u, v] = k.split(',').map(Number) as [number, number];
+        expect(Math.hypot(r.u - u, r.v - v), `Riesenpilz ${key(r.u, r.v)} über ${k}`).toBeGreaterThan(half + 0.5);
+      }
+    // zuerst die beiden am Antritt, kein Feld doppelt
+    const all = glitzerSpots();
+    expect(all.slice(0, 2)).toEqual([...W.glitzer.an]);
+    for (const [u, v] of W.glitzer.an) expect(at(u, v)?.kind).toBe('floor');
+    expect(new Set(all.map(([u, v]) => key(u, v))).size).toBe(all.length);
+  });
+
+  it('Glanzpunkte auf der Rampe: auf ihrem äußeren Rand von unten bis hinauf, nie unter der Hutrutsche', () => {
+    const up = aufstiegSpots();
+    expect(up.length).toBeGreaterThanOrEqual(8);
+    const band = rutscheBand();
+    for (const [u, v] of up) {
+      expect(weltenpilzAt(u, v)?.kind, key(u, v)).toBe('rampe');
+      expect(dist(u, v)).toBeGreaterThan(W.rampe.inner + 0.5); // außen, wo man sie sieht
+      expect(band.has(key(u, v))).toBe(false);
+    }
+    // der Reihe nach hinauf: Winkel steigt, Höhe fällt nie, alle drei Stücke, der letzte oben am Hut
+    const angles = up.map(([u, v]) => angle(u, v));
+    expect(angles).toEqual([...angles].sort((a, b) => a - b));
+    const hs = up.map(([u, v]) => weltenpilzAt(u, v)!.h);
+    expect(hs).toEqual([...hs].sort((a, b) => a - b));
+    expect(new Set(hs)).toEqual(new Set(W.rampe.levels));
+    expect(W.rampe.to - angles.at(-1)!).toBeLessThan(W.glitzer.every);
+    // eine Spur: keiner weiter als `every` Grad vom nächsten
+    for (let i = 1; i < angles.length; i++)
+      expect(angles[i]! - angles[i - 1]!).toBeLessThanOrEqual(W.glitzer.every + 20);
+  });
+
+  it.each([1, 309])(
+    'Seed %i: Glitzerpilze und Glanzpunkte stehen als stille Körper auf ihren Feldern, in Silber und Rosa, nie golden; auf der Rampe flach',
+    (seed) => {
+      const w = pilzWorld(seed);
+      const o = orteOf(w)!;
+      expect(o.glitzer.length).toBe(glitzerSpots().length);
+      expect(o.aufstieg.length).toBe(aufstiegSpots().length);
+      const s = initialState(w);
+      const all = orteBodies(s, w, { now: 0, frac: 0, reduced: false, lit: false });
+      const pilze = all.filter((b) => b.id.startsWith('pilze:glitzer:'));
+      const glanz = all.filter((b) => b.id.startsWith('pilze:aufstieg:'));
+      expect(pilze.map((b) => [b.x, b.y])).toEqual(o.glitzer.map((p) => [...p]));
+      expect(glanz.map((b) => [b.x, b.y])).toEqual(o.aufstieg.map((p) => [...p]));
+      for (const b of [...pilze, ...glanz]) {
+        expect(b.z).toBeCloseTo(w.cell(b.x, b.y).h, 1); // auf dem Moos, auf der Rampe auf ihrer Stufe
+        expect(b.parts.some((p) => p[6] === GOLD.side || p[7] === GOLD.top || p[7] === ACTION_GOLD)).toBe(false);
+        expect(b.parts.some((p) => p[7] === PILZE_COLORS.orte.silber[1] || p[7] === PILZE_COLORS.orte.rosa[1])).toBe(
+          true,
+        );
+      }
+      // auf der Rampe flach (höchstens ein paar Hundertstel hoch): Man geht darüber, kein Pilz steht im Weg
+      for (const b of glanz) expect(Math.max(...b.parts.map((p) => p[2] + p[5]))).toBeLessThan(0.05);
+      // Glitzerpilze auf dem Moos, Glanzpunkte auf der Rampe: jedes Feld bleibt begehbar
+      for (const [x, y] of [...o.glitzer, ...o.aufstieg]) expect(standHeight(w, [], x, y)).not.toBeNull();
+      for (const [x, y] of o.glitzer) expect(w.cell(x, y)).toMatchObject({ ground: 'moss', h: PILZE.floor });
+    },
+  );
 });

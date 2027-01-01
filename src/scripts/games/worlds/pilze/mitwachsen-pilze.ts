@@ -107,6 +107,9 @@ export const ringAt = (u: number, v: number) =>
 /** Liegt [quer, nach Norden] auf dem Hauptweg von der Mündung bis an den Fuß des Weltenpilzes? */
 export const wayAt = (u: number, v: number) => u >= PILZE.way.x0 && u <= PILZE.way.x1 && v <= PILZE.way.y1;
 
+/** Liegt [quer, nach Norden] auf dem Antritt, dem Erdpfad vom Hauptweg um die Hutklappe an die Rampe (#352 F3)? */
+export const antrittAt = (u: number, v: number) => PILZE.weltenpilz.antritt.some(([au, av]) => au === u && av === v);
+
 /** Winkel von [quer, nach Norden] um die Mitte des Weltenpilzes in Grad gegen den Uhrzeiger (Osten 0°, Norden 90°), ab `from` */
 function angleAt(u: number, v: number, from: number): number {
   const [cu, cv] = PILZE.stem.at;
@@ -131,6 +134,72 @@ export function weltenpilzAt(u: number, v: number): { kind: 'hut' | 'rampe'; h: 
   return { kind: 'rampe', h: rampe.levels[Math.min(piece, rampe.levels.length - 1)]! };
 }
 
+/** Punkte entlang eines Wegs aus Ecken (`weg`) alle `step` Felder, dazu die letzte Ecke, je aufs nächste Feld gerundet */
+function along(weg: readonly Spot[], step: number): Spot[] {
+  const out: Spot[] = [];
+  const put = (u: number, v: number) => {
+    const p: Spot = [Math.round(u), Math.round(v)];
+    if (!out.some(([a, b]) => a === p[0] && b === p[1])) out.push(p);
+  };
+  let rest = 0; // so weit vor dem Anfang des Stücks liegt der nächste Punkt
+  for (let i = 1; i < weg.length; i++) {
+    const [a, b] = [weg[i - 1]!, weg[i]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let d = rest;
+    for (; d < len; d += step) put(a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len);
+    rest = d - len;
+  }
+  const last = weg.at(-1);
+  if (last) put(...last);
+  return out;
+}
+
+/**
+ * Die Glitzerpilze auf dem Moos je Weg der Spur hinauf [quer, nach Norden] (#352 F3, `PILZE.weltenpilz.glitzer.wege`):
+ * vom Ringweg alle `schritt` Felder bis an den Antritt oder das unterste Stück der Rampe
+ */
+export const glitzerWege = (): Spot[][] =>
+  PILZE.weltenpilz.glitzer.wege.map((weg) => along(weg, PILZE.weltenpilz.glitzer.schritt));
+
+/**
+ * Alle Glitzerpilze der Spur hinauf [quer, nach Norden] (#352 F3): zuerst die beiden am Antritt (`glitzer.an`), dann die
+ * der Wege (`glitzerWege`), jedes Feld einmal
+ */
+export function glitzerSpots(): Spot[] {
+  const out: Spot[] = [...PILZE.weltenpilz.glitzer.an];
+  for (const p of glitzerWege().flat()) if (!out.some(([u, v]) => u === p[0] && v === p[1])) out.push(p);
+  return out;
+}
+
+/** Die Felder, über die die Wege der Spur hinauf laufen ("u,v"): Sie bleiben freies Moos (`keep` in `pilzPlan`) */
+export const glitzerBahn = (): Set<string> =>
+  new Set(PILZE.weltenpilz.glitzer.wege.flatMap((weg) => along(weg, 0.5)).map(([u, v]) => key(u, v)));
+
+/**
+ * Die Glanzpunkte am Aufstieg auf den Weltenpilz [quer, nach Norden] (#352 F3, `PILZE.weltenpilz.glitzer`): auf dem
+ * äußeren Rand der Rampe alle `every` Grad von unten nach oben, je auf dem Feld der Rampe am nächsten am Halbmesser `r`,
+ * nicht unter der Hutrutsche (ihre Brücke über der Rampe). Flach: Man geht über sie hinweg
+ */
+export function aufstiegSpots(): Spot[] {
+  const { rampe, glitzer } = PILZE.weltenpilz;
+  const [cu, cv] = PILZE.stem.at;
+  const band = rutscheBand();
+  const out: Spot[] = [];
+  for (let a = glitzer.from; a < rampe.to; a += glitzer.every) {
+    const t = (a * Math.PI) / 180;
+    const want = [cu + Math.cos(t) * glitzer.r, cv + Math.sin(t) * glitzer.r] as const;
+    const near: Spot[] = [];
+    for (let v = Math.floor(want[1]) - 1; v <= Math.ceil(want[1]) + 1; v++)
+      for (let u = Math.floor(want[0]) - 1; u <= Math.ceil(want[0]) + 1; u++)
+        if (weltenpilzAt(u, v)?.kind === 'rampe' && !band.has(key(u, v))) near.push([u, v]);
+    const best = near.sort(
+      (p, q) => Math.hypot(p[0] - want[0], p[1] - want[1]) - Math.hypot(q[0] - want[0], q[1] - want[1]),
+    )[0];
+    if (best && !out.some(([u, v]) => u === best[0] && v === best[1])) out.push(best);
+  }
+  return out;
+}
+
 /** Platz an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
 export function placeAt(u: number, v: number): PilzPlace | undefined {
   return (Object.entries(PILZE.places) as [PilzPlace, Round][]).find(([, p]) => inRound(p, u, v))?.[0];
@@ -153,7 +222,7 @@ function baseCell(u: number, v: number): PlanCell {
   const pilz = weltenpilzAt(u, v);
   if (pilz) return { ...at, ...pilz, zone: 'mitte' };
   if (ringAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'ring' };
-  if (wayAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'weg' };
+  if (wayAt(u, v) || antrittAt(u, v)) return { ...at, kind: 'path', h: floor, zone: 'weg' };
   return { ...at, kind: 'floor', h: floor, zone: zoneAt(u, v) };
 }
 
@@ -186,8 +255,9 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
   };
   for (const c of out.values()) if (Math.hypot(c.u - PILZE.bed[0], c.v - PILZE.bed[1]) <= PILZE.home) keep([c.u, c.v]);
   keep(PILZE.gateStone);
-  // ein Band um die Hutrutsche (PZ8) bleibt freies Moos: kein Riesenpilz, keine kleinen Pilze im Weg der Rinne
-  for (const k of rutscheBand()) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
+  // ein Band um die Hutrutsche (PZ8) bleibt freies Moos: kein Riesenpilz, keine kleinen Pilze im Weg der Rinne; ebenso
+  // die Wege der Glitzerspur hinauf auf den Weltenpilz (#352 F3): kein Hut, kein kleiner Pilz darauf
+  for (const k of [...rutscheBand(), ...glitzerBahn()]) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
   // schmale Spitzen zwischen Teich und Pilzwall werden Pilzwall: keine Sackgasse, in der man umkehren muss
   for (let more = true; more;) {
     more = false;

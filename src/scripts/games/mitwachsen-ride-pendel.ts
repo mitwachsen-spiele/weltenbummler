@@ -90,6 +90,12 @@ export type PendelSpec = {
    * anderen. Ohne: alle Plätze nach der Regel (der Segler, wie bisher)
    */
   readonly open?: true;
+  /**
+   * Erst Bögen enger als so viele Felder (Halbmesser) fahren mit dem weichen Langsamer (`sharpAt`); weitere hält das
+   * Tempo je Feld (`paced`) unter der Drehung je Bild. Ohne: `WIDE` (Segler und Muschelboot, wie bisher). Schnirkel
+   * (#352 F1): wie der Schlitten
+   */
+  readonly sharp?: number;
 };
 
 /**
@@ -558,7 +564,7 @@ function routeOf(m: Memo, world: World, home: Point, out: Point, { curve, path, 
   if (path.length < 2) return undefined;
   const on = new Set(path.map((p) => key(...p)));
   const keep = new Set([...padOf(home), ...padOf(out), ...path].map((p) => key(...p)));
-  const slow = sharpAt(curve, arcs);
+  const slow = sharpAt(curve, arcs, m.p.sharp);
   const seen = paced(curve, arcs, slow, m.p.ease);
   // dreht es sich trotz `paced` und dem Langsamer an den engen Stellen hin oder heim je Bild mehr als `TURN` (eine
   // Treppe im engen Gang), dort langsamer, Bild für Bild abgetastet wie der Traktor (`settleBoth`)
