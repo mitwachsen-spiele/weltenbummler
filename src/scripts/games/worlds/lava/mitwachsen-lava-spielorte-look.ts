@@ -10,9 +10,9 @@
 // drei, die Ziffer erscheint kurz). Töne tief und warm in der C-Pentatonik. Kein Aktionsgold, nichts Begehbares glüht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Spielorte)
 
-import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
+import type { Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
-import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
 import { rollAt, type Roll } from '../../../../lib/games/track';
 import { LOOK, figureParts } from '../../../../data/games/mitwachsen';
@@ -25,8 +25,9 @@ import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { ridePos } from '../../../../lib/games/glide-clock';
+import { stairZ } from '../../mitwachsen-ride-slide';
+import { stairTrack } from '../../mitwachsen-ride-slide-look';
 import type { State } from '../../mitwachsen-state';
-import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
@@ -110,33 +111,25 @@ const RINNE_FINE: readonly (Fine | undefined)[] = [{ skin: 'eisblock' }, STEIN, 
 const rinnes = new WeakMap<object, Map<string, Box[]>>();
 /**
  * Die Rinne je Feld der Bahn (als "x,y"): glatte Bänder genau längs des Bogens (`bandSheets`, seit #188 F2 ohne Raster),
- * über den Rand eines Felds nur auf freien Boden gleicher Höhe (sonst endet sie dort kürzer); je Strecke einmal. Ohne
- * Bogen leer
+ * seit #352 F4 auf der glatten Höhe der Fahrt als Rampe über die Stufen der Terrassen, darunter ein Keil aus grauem
+ * Basalt bis auf die Stufe (`stairTrack`; bis dahin lag sie auf jedem Feld auf seiner Höhe und endete an jeder Stufe);
+ * über den Rand eines Felds nur auf freien Boden, der nicht höher liegt; je Strecke einmal. Ohne Bogen leer
  */
 export function obsidianRinne(world: World): Map<string, Box[]> {
   const r = obsidianRoute(world);
   if (!r) return new Map();
   let out = rinnes.get(r);
   if (out) return out;
-  out = new Map();
-  const b = bendFor(r);
-  if (b) {
-    const h = (x: number, y: number) => world.cell(x, y).h;
-    const clip = (x: number, y: number, own: readonly [number, number]) => {
-      const c = world.cell(x, y);
-      return !c.solid && (!c.deco || c.deco === 'obsidian') && c.ground !== 'lava' && c.h === h(...own);
-    };
-    bandSheets(b.curve, OBSIDIAN_RINNE, r.path, clip).forEach((list, i) => {
-      const [x, y] = r.path[i]!;
-      out.set(
-        `${x},${y}`,
-        list.map(({ kind, pts, caps }) => {
-          const [side, top] = kind === 2 ? ([C.gloss, C.gloss] as const) : kind === 1 ? C.pebble : C.obsidian;
-          return sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H[kind] ?? 0.04, side, top, undefined, RINNE_FINE[kind]);
-        }),
-      );
-    });
-  }
+  out = stairTrack(r, world, r.path, {
+    strips: OBSIDIAN_RINNE,
+    kind: (kind) => ({
+      h: RINNE_H[kind] ?? 0.04,
+      colors: kind === 2 ? ([C.gloss, C.gloss] as const) : kind === 1 ? C.pebble : C.obsidian,
+      fine: RINNE_FINE[kind],
+    }),
+    fill: { half: 0.46, colors: C.pebble, fine: STEIN },
+    free: (c) => !c.solid && (!c.deco || c.deco === 'obsidian') && c.ground !== 'lava',
+  });
   rinnes.set(r, out);
   return out;
 }
@@ -295,7 +288,8 @@ const PAD: readonly Part[] = dress(
 
 /**
  * Punkt bei Fortschritt `p` auf der Bahn, genau auf ihrem Bogen (#175 Aufgabe D5: dem gemeinsamen Bogen-Modul,
- * `poseOnBend`), Höhe aus dem Boden darunter (`heightUnder`, weich über die Stufen der Terrassen); mit der Figur
+ * `poseOnBend`), Höhe auf der glatten Bahn über die Stufen der Terrassen (`stairZ`, #352 F4; bis dahin Stufe für
+ * Stufe); mit der Figur
  * (`riding`) in Fahrtrichtung mit stufenlosem Kurs (nicht bei reduzierter Bewegung), sonst nach Süden. Ohne Bogen (gibt
  * es nicht) von Feld zu Feld
  */
@@ -303,7 +297,7 @@ function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: 
   const q = Math.max(0, Math.min(r.path.length - 1, p));
   const b = bendFor(r);
   const pose: Roll & { yaw?: number } = b ? poseOnBend(b, q) : rollAt(r.path, q);
-  const z = heightUnder((x, y) => world.cell(x, y).h, pose.x, pose.y);
+  const z = stairZ(r, world, q);
   if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' as const };
   return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
 }

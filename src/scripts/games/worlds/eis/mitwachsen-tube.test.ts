@@ -274,11 +274,24 @@ describe('Rodelreifen: Bild und Ton', () => {
     const ctx = { packs: {}, reduced: false };
     const rinne = rinneRails(run, rx, ry, ctx, world)!;
     expect(rinne.length).toBeGreaterThan(0);
-    for (const [, , z, , , h, side, top] of rinne) {
-      expect(h).toBeLessThan(0.1);
-      expect(z).toBe(run.h);
+    // seit #352 F4 liegen die Bänder auf der glatten Rampe (`stairSlope`), dünn (`RINNE_H`) und nie im Boden, darunter
+    // der Keil genau bis auf das Feld (bis dahin lag die Rinne flach auf dem Feld, jedes Stück dünn auf z = run.h)
+    let keil = 0;
+    for (const [, , z, , , , side, top, , , band] of rinne) {
       expect([side, top]).not.toContain(GOLD.top);
+      if (band!.h < 0.1) {
+        // (am Rand des Felds, wo die Mitte schon über der nächsten Stufe liegt, höchstens ein Tausendstel darunter)
+        expect(z).toBeGreaterThanOrEqual(run.h - 1e-3);
+        expect(z).toBeLessThanOrEqual(run.h + 2);
+      } else {
+        keil++;
+        // bis auf den Boden: dieses Feld oder ein tieferes daneben, über das der Keil reicht
+        expect(Number.isInteger(z)).toBe(true);
+        expect(z).toBeLessThanOrEqual(run.h);
+        expect(side).toBe(TUBE_COLORS.bank[0]);
+      }
     }
+    expect(rinne.length - keil).toBeGreaterThan(0);
     expect(new Set(rinne.map((b) => b[6]))).toEqual(new Set([TUBE_COLORS.run[0], TUBE_COLORS.bank[0]]));
     expect(view.rails!(run, rx, ry, ctx, world)).toBe(rinne);
     expect(view3d.rails!(run, rx, ry, ctx, world)).toBe(rinne);

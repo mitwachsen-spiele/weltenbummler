@@ -6,19 +6,20 @@
 // Stufen der Treppe und die Töne: sein Signal E6 → C6 → A5, hell und abwärts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
-import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
+import type { Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
-import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir } from '../../../../lib/games/front';
 import { rollAt, type Roll } from '../../../../lib/games/track';
 import { HILL_FLAG, TUBE_COLORS, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { ridden } from '../../mitwachsen-ride-save';
+import { stairZ } from '../../mitwachsen-ride-slide';
+import { stairTrack } from '../../mitwachsen-ride-slide-look';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
-import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawRails } from '../../mitwachsen-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
@@ -41,17 +42,17 @@ type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
 
 /**
  * Punkt bei Fortschritt `p` auf der Bahn, genau auf ihrem Bogen (#175 Aufgabe D4: dem gemeinsamen Bogen-Modul,
- * `poseOnBend`), Höhe aus dem Boden darunter (`heightUnder`, weich über die Stufen des Bergs); mit der Figur (`riding`)
+ * `poseOnBend`), Höhe auf der glatten Bahn über die Stufen des Bergs (`stairZ`, #352 F4; bis dahin Stufe für Stufe);
+ * mit der Figur (`riding`)
  * in Fahrtrichtung mit stufenlosem Kurs (nicht bei reduzierter Bewegung), sonst (oben, am Seil zurück) nach Süden. Ohne
  * Bogen (gibt es nicht) von Feld zu Feld
  */
 function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: boolean): Spot {
   const len = r.path.length - 1;
   const q = Math.max(0, Math.min(len, p));
-  const h = (x: number, y: number) => world.cell(x, y).h;
   const b = bendFor(r);
   const pose: Roll & { yaw?: number } = b ? poseOnBend(b, q) : rollAt(r.path, q);
-  const z = heightUnder(h, pose.x, pose.y);
+  const z = stairZ(r, world, q);
   if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' };
   return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
 }
@@ -119,11 +120,16 @@ export const RINNE: readonly Strip[] = [
 /** Höhe von Eis und Wall über dem Schnee */
 const RINNE_H = [0.02, 0.07] as const;
 
+/** Der Keil unter der Rinne bis auf die Stufen des Bergs: so breit wie die Wälle, aus Schnee */
+const KEIL = { half: 0.44, colors: TUBE_COLORS.bank } as const;
+
 const rinnes = new WeakMap<object, Map<string, Box[]>>();
 /**
  * Die Rinne je Feld der Bahn (`Cell.ride` `'rodel'`, als "x,y"): glatte Bänder genau längs des Bogens (`bandSheets`,
- * seit #188 F2 ohne Raster), über den Rand eines Felds nur auf Schnee gleicher Höhe ohne etwas darauf (an den Stufen des
- * Bergs endet sie kürzer, auf jedem Feld der Bahn liegt sie auf seiner Höhe); je Strecke einmal. Ohne Bogen leer
+ * seit #188 F2 ohne Raster), seit #352 F4 auf der glatten Höhe der Fahrt als Rampe über die Stufen des Bergs, darunter
+ * ein Keil aus Schnee bis auf die Stufe (`stairTrack`; bis dahin lag sie auf jedem Feld auf seiner Höhe und endete an
+ * jeder Stufe); über den Rand eines Felds nur auf Schnee ohne etwas darauf, der nicht höher liegt; je Strecke einmal.
+ * Ohne Bogen leer
  */
 export function rinneOf(world: World): Map<string, Box[]> {
   const r = tubeRoute(world);
@@ -131,25 +137,12 @@ export function rinneOf(world: World): Map<string, Box[]> {
   if (!r || !hill) return new Map();
   let out = rinnes.get(r);
   if (out) return out;
-  out = new Map();
-  const b = bendFor(r);
-  if (b) {
-    const h = (x: number, y: number) => world.cell(x, y).h;
-    const clip = (x: number, y: number, own: readonly [number, number]) => {
-      const c = world.cell(x, y);
-      return !c.solid && !c.deco && c.h === h(...own);
-    };
-    bandSheets(b.curve, RINNE, hill.run, clip).forEach((list, i) => {
-      const [x, y] = hill.run[i]!;
-      out.set(
-        `${x},${y}`,
-        list.map(({ kind, pts, caps }): Box => {
-          const [side, top] = kind ? TUBE_COLORS.bank : TUBE_COLORS.run;
-          return sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H[kind ? 1 : 0], side, top);
-        }),
-      );
-    });
-  }
+  out = stairTrack(r, world, hill.run, {
+    strips: RINNE,
+    kind: (kind) => ({ h: RINNE_H[kind ? 1 : 0], colors: kind ? TUBE_COLORS.bank : TUBE_COLORS.run }),
+    fill: KEIL,
+    free: (c) => !c.solid && !c.deco,
+  });
   rinnes.set(r, out);
   return out;
 }

@@ -45,18 +45,15 @@ export const PLATE = { length: 0.9, gap: 0.04 } as const;
 const PLAIN: Fine = {};
 /** Moos des Rückens und des Polsters */
 const MOSS: Fine = { plain: true };
-/**
- * Rücken aus Moos unter der Rinne: so weit tritt er je Seite hinter den Boden der Rinne in seinem Feld zurück, bis zu so
- * viel mehr, wo sie schräg läuft (45°), und so schmal (halbe Breite) wird er höchstens
- */
-export const RIDGE = { inset: 0.04, slant: 0.24, min: 0.16 } as const;
+/** Rücken aus Moos unter der Rinne, ein glatter Keil längs ihres Bogens: so weit tritt er je Seite hinter ihren Boden zurück */
+export const RIDGE = { inset: 0.04 } as const;
 
 /**
  * Die Rinne je Feld der Bahn zwischen Startplatz und Moospolster (als "x,y"), auf dem gemeinsamen Bild der Rutschen
  * (`slideTrough`, wie die Muschelrutsche): glatte Bänder genau längs des Bogens, jede Ecke auf der Höhe der Kurve an
- * ihrer Stelle (`HUT_RUN.zAt`): orange Platten im Wechsel heller, `BED` dick, mit Fugen; die Ränder etwas höher; auf den
- * festen Feldern darunter der Rücken aus Moos vom Feld bis knapp unter den tiefsten Punkt des Bodens über dem Feld, über
- * der Rampe nichts (eine Brücke, das Feld ist nicht fest). Rinne und Rücken scheinen überall vor Figur und Tieren durch
+ * ihrer Stelle (`HUT_RUN.zAt`): orange Platten im Wechsel heller, `BED` dick, mit Fugen; die Ränder etwas höher; über den
+ * festen Feldern darunter der Rücken aus Moos als glatter Keil vom Feld bis an den Boden der Rinne (seit #352 F4 ohne
+ * Stufe oben), über der Rampe nichts (eine Brücke, das Feld ist nicht fest). Rinne und Rücken scheinen überall vor Figur und Tieren durch
  * wie Hüte und Stiele der Pilze (`see`): So sieht man die Figur unter der Brücke auch in 3D, wo die Rinne des nächsten
  * Felds (fest, schon auf dem Rücken) vor ihr liegt. Je Welt einmal; leer ohne Rutsche
  */

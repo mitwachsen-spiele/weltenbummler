@@ -858,6 +858,12 @@ function pictureOf(v: Vehicle, r: RideRoute, to: End, w: World, at: readonly num
 }
 
 /**
+ * Fortschritt je Bild (1/60 s) einer Fahrt auf der Strecke `r` nach `to`, wie die Spielseite ihn zeichnet (`pictureOf`
+ * ohne Tiere): für Tests, die das Bild einer Fahrt Bild für Bild lesen (die Rutschen, #352 F4)
+ */
+export const pictureFrames = (v: Vehicle, r: RideRoute, to: End, w: World): number[] => pictureOf(v, r, to, w, []).fine;
+
+/**
  * Stillstand und Ruck im Bild (`Picture.fine` auf dem Bogen `b`, Weg und Höhe): `still` die längste Folge von Bildern
  * ohne Weg zwischen dem ersten Bild mit Weg und dem Ziel, `jerk` die größte Änderung des Wegs je Bild von einem Bild zum
  * nächsten (Felder je Bild, je Bild). Der senkrechte Aufstieg eines Flugs (`hover`) zählt nicht: Er hat keine Stelle auf

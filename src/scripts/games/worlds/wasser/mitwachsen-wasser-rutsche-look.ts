@@ -48,17 +48,14 @@ export const TROUGH = { half: 0.32, lip: 0.08, lipH: 0.09 } as const;
 export const PLATE = { length: 0.86, gap: 0.04 } as const;
 
 const STONE: Fine = {};
-/**
- * Sims unter der Rinne: so weit tritt er je Seite hinter den Boden der Rinne in seinem Feld zurück, bis zu so viel mehr,
- * wo sie schräg läuft (45°), und so schmal (halbe Breite) wird er höchstens
- */
-export const LEDGE = { inset: 0.04, slant: 0.24, min: 0.14 } as const;
+/** Sims unter der Rinne, ein glatter Keil längs ihres Bogens (#352 F4): so weit tritt er je Seite hinter ihren Boden zurück */
+export const LEDGE = { inset: 0.04 } as const;
 
 /**
  * Die Rinne je Feld der Bahn zwischen Startplatz und Planschbecken (als "x,y"), auf dem gemeinsamen Bild der Rutschen
  * (`slideTrough`, seit #298 PZ8 mit der Hutrutsche geteilt): glatte Bänder genau längs des Bogens, jede Ecke auf der Höhe
  * der Kurve an ihrer Stelle (`MUSCHEL_RUN.zAt`): Muschelplatten im Wechsel rosa und hell, `BED` dick, mit Fugen; die
- * Ränder etwas höher; darunter der Sims aus Fels vom Feld bis knapp unter den tiefsten Punkt des Bodens über dem Feld. Je
+ * Ränder etwas höher; darunter der Sims aus Fels als glatter Keil vom Feld bis an den Boden der Rinne (#352 F4). Je
  * Welt einmal; leer ohne Rutsche
  */
 export const troughOf = slideTrough(MUSCHEL_RUN, {
