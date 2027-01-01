@@ -77,7 +77,9 @@ export const fineSinks = (): FineSinks => ({
 export function sinkOf(s: FineSinks, b: Box): Geo {
   const [, , , w, d, h, , , kind, fine, band] = b;
   if (kind === 'see') return fine?.noShadow ? s.seeFlat : s.see;
-  return fine?.plain || Math.min(w, d, band?.h ?? h) < TINY ? s.tiny : s.solid;
+  // ein Band ist so dick wie `h`, mit ebenem Boden (`Ribbon.base`, der Keil unter einer Rutsche) so hoch wie sein Quader
+  const thick = band && band.base === undefined ? band.h : h;
+  return fine?.plain || Math.min(w, d, thick) < TINY ? s.tiny : s.solid;
 }
 
 /** Ein Quader eines Dings (x, y nach vorn, z Höhe wie `Box`) fein in die Geometrie `g` */

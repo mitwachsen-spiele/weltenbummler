@@ -278,6 +278,17 @@ describe('glatte Bänder von vorn (#188 F2)', () => {
     expect(ops.find((o) => o.op === 'stroke')).toMatchObject({ style: '#eeeeee', width: 0.75 });
   });
 
+  it('mit ebenem Boden (`base`, der Keil unter einer Rutsche, #352 F4): die Seite vorn reicht von ihm bis zur schrägen Oberseite', () => {
+    // oben von 0,8 auf 0,3 fallend, unten eben auf 0
+    const keil: Ribbon = { pts: [0, 0.4, 0.8, 0, 0.6, 0.8, 1, 0.4, 0.3, 1, 0.6, 0.3], h: 0, base: 0 };
+    const { ctx, ops } = pathRecorder();
+    ribbon(ctx, P, 2, 3, 1, keil, '#111111', '#eeeeee', undefined, null);
+    const side = ops.find((o) => o.op === 'fill' && o.style === '#111111')!;
+    expect(side.paths).toHaveLength(1);
+    const at = (x: number, z: number) => P(2 + x, 3.6, 1 + z);
+    expect(round(side.paths[0]!)).toEqual(round([at(0, 0), at(1, 0), at(1, 0.3), at(0, 0.8)]));
+  });
+
   it('zeigt die lange Kante vorn einer Schwelle auf einem Gleis von Nord nach Süd (echte Enden, `caps`)', () => {
     // Schwelle quer zu einem Gleis längs y: halb 0,06 längs, halb 0,4 quer; ihre lange Kante vorn liegt bei y + 0,06
     const [piece] = rectSheets({ x: 0, y: 0, yaw: Math.PI / 2, along: 0.06, across: 0.4 }, 0, 0, [[0, 0]], {});

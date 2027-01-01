@@ -293,13 +293,15 @@ export function ribbon(
   const pen = painter === undefined ? PAINTERS.get(ctx) : (painter ?? undefined);
   const skin = fine?.skin && pen?.cover ? pen : undefined;
   const at = (k: number, up: number) => P(x0 + p[k]!, y0 + p[k + 1]!, z0 + p[k + 2]! + up);
+  // unten: an den Ecken, oder mit ebenem Boden (`r.base`, der Keil unter einer Rutsche) auf ihm
+  const foot = (k: number) => (r.base === undefined ? at(k, 0) : P(x0 + p[k]!, y0 + p[k + 1]!, z0 + r.base));
   // Seiten zur Kamera als ein Pfad: links und rechts, Anfang und Ende nur, wo sie echt sind (`r.caps`). Sonst grenzt dort
   // das nächste Stück desselben Bands an (die Seite zeigte eine Fuge quer über das Band)
   const sides = ribbonEdges(p).filter((e) => facesFront(p, e) && (!e.cap || (e.a === 0 ? r.caps?.[0] : r.caps?.[1])));
   if (sides.length) {
     ctx.beginPath();
     for (const e of sides) {
-      const q = [at(e.a, 0), at(e.b, 0), at(e.b, r.h), at(e.a, r.h)];
+      const q = [foot(e.a), foot(e.b), at(e.b, r.h), at(e.a, r.h)];
       ctx.moveTo(...q[0]!);
       for (const v of q.slice(1)) ctx.lineTo(...v);
       ctx.closePath();

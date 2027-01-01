@@ -3,15 +3,23 @@
 // Pilzwalds sie ohne Kopie nutzt). Zwei Stücke, die jede Rutsche nur mit ihren Maßen, Farben und Modellen füllt:
 // - `slideTrough`: die Rinne als feines Modell genau längs ihres Bogens (glatte Bänder, `bandSheets`, jede Ecke auf der
 //   Höhe, die auch die Fahrt liest): ein Boden aus Platten im Wechsel zweier Farben mit schmalen Fugen, zwei Ränder,
-//   darunter auf jedem festen Feld ein schlichter Block bis auf das Feld (Sims aus Fels, Rücken aus Moos). Wo das Feld
-//   unter ihr nicht fest ist, ist sie eine Brücke (kein Block darunter). Auf Wunsch scheint sie vor der Figur durch (`see`).
+//   darunter über jedem festen Feld ein glatter Keil bis auf das Feld (Sims aus Fels, Rücken aus Moos; `keilBoxes`, seit
+//   #352 F4, bis dahin ein Block je Feld mit einer Stufe oben). Wo das Feld unter ihr nicht fest ist, ist sie eine Brücke
+//   (kein Keil darunter). Auf Wunsch scheint sie vor der Figur durch (`see`). In 2D zeichnet `slideOrder` den Keil zuerst.
 // - `slideBoat`: das Fahrzeug der Rutsche (Schale, Blatt) im Bild: oben am Startplatz (bis zur ersten Fahrt mit goldenem
 //   Rand) oder mit dem Kind unterwegs und dem Platz für Glitzi (`spare`); Fortschritt nach der glatten Uhr (`ridePos`),
 //   Höhe aus derselben Kurve wie die Rinne, bei reduzierter Bewegung in festen Bildern (alle `jump` Felder).
+// - `stairTrack` (#352 F4): die Bahn einer Rutsche über Stufen des Geländes (Rodelreifen, Regenbogen- und
+//   Obsidianrutsche) auf ihrer glatten Höhe (`stairSlopeOf`), darunter ein Keil bis auf die Stufen: Die Bahn gleitet als
+//   Rampe über die Stufen, statt an jeder Kante abzubrechen.
 // Die Dünenrutsche der Wüste hat eine eigene Rinne (in die Düne gegraben), fährt ihre Schale aber hiermit.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wasserwelt“, Muschelrutsche, und „Der Pilzwald“, Hutrutsche)
 
-import { bandSheets, type Strip } from '../../lib/games/band-fine';
+import { BAND_PROBE, bandSheets, type Sheet, type Strip } from '../../lib/games/band-fine';
+import { cellStrips, PAIR } from '../../lib/games/cell-strip';
+import { REACH, simplify } from '../../lib/games/ribbon';
+import { bendFor } from '../../lib/games/bend';
+import type { Curve } from '../../lib/games/curve';
 import type { Dir, Fine, Part } from '../../lib/games/front';
 import { ridePos } from '../../lib/games/glide-clock';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
@@ -19,15 +27,22 @@ import type { RideId, RideSpec } from '../../data/games/mitwachsen-rides';
 import type { Cell } from './mitwachsen-cell';
 import { parked } from './mitwachsen-ride-kit';
 import { ridden } from './mitwachsen-ride-save';
-import type { SlideRun } from './mitwachsen-ride-slide';
+import { stairSlopeOf, type SlideRun } from './mitwachsen-ride-slide';
+import type { RideRoute } from './mitwachsen-rider';
 import type { RideAt, RideBody, Spare } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
+import { sortBoxes } from './mitwachsen-row';
 import { sheetBox } from './mitwachsen-sheet';
 import type { Box } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
 
 /** Seiten- und Oberfarbe */
 type Pair = readonly [string, string];
+
+/** So weit reicht der Keil unter einer Rinne in ihren Boden hinein (keine Fuge dazwischen) */
+export const KEIL_IN = 0.04;
+/** So dünn darf ein Stück des Keils unter der Bahn an seiner höchsten Stelle höchstens sein, sonst fehlt es (dort liegt sie auf der Stufe) */
+const THIN = 0.01;
 
 /** Wie eine Rinne aussieht: Maße quer und längs zu ihrem Bogen, Farben, Flächen */
 export type TroughLook = {
@@ -37,16 +52,13 @@ export type TroughLook = {
   plate: { readonly length: number; readonly gap: number };
   /** so dick ist der Boden der Rinne */
   bed: number;
-  /**
-   * Block unter der Rinne: so weit tritt er je Seite hinter den Boden der Rinne in seinem Feld zurück, bis zu so viel
-   * mehr, wo sie schräg läuft (45°), und so schmal (halbe Breite) wird er höchstens
-   */
-  ledge: { readonly inset: number; readonly slant: number; readonly min: number };
-  /** Platten im Wechsel, Ränder, Block darunter */
+  /** Keil unter der Rinne (`keilBoxes`): so weit tritt er je Seite hinter den Boden der Rinne zurück */
+  ledge: { readonly inset: number };
+  /** Platten im Wechsel, Ränder, Keil darunter */
   colors: { plate: Pair; plateLight: Pair; lip: Pair; ledge: Pair };
-  /** Flächen der Rinne (Platten und Ränder) und des Blocks darunter */
+  /** Flächen der Rinne (Platten und Ränder) und des Keils darunter */
   fine: { trough: Fine; ledge: Fine };
-  /** Scheint die Rinne über diesem Feld samt Block darunter vor Figur und Tieren durch (`see`)? Ohne: nirgends */
+  /** Scheint die Rinne über diesem Feld samt Keil darunter vor Figur und Tieren durch (`see`)? Ohne: nirgends */
   see?: (c: Cell) => boolean;
 };
 
@@ -54,11 +66,10 @@ export type TroughLook = {
  * Die Rinne je Feld der Bahn zwischen Startplatz und Landeplatz (als "x,y"), je Welt einmal gemerkt; leer ohne Rutsche:
  * glatte Bänder genau längs des Bogens vom Rand des Startplatzes bis an den Rand des Landeplatzes, jede Ecke auf der Höhe
  * der Kurve an ihrer Stelle (`run.zAt`): Platten im Wechsel zweier Farben, `bed` dick, mit Fugen; die Ränder etwas höher;
- * auf jedem festen Feld darunter ein Block vom Feld bis knapp unter den tiefsten Punkt des Bodens über dem Feld (ein
- * Quader je Feld statt eines Bands längs des Bogens: in 3D weit billiger), so groß wie der Boden der Rinne in diesem
- * Feld, damit er auch in Kurven unter ihr bleibt; läuft sie dort schräg, schrumpft er zur Mitte (sein Grundriss ist
- * gerade, der Bogen nicht). Auf einem Feld, das nicht fest ist, ist sie eine Brücke (kein Block). Nur über den Feldern
- * der Bahn (an ihren Kanten genau geschnitten)
+ * über jedem festen Feld darunter ein glatter Keil längs des Bogens vom Feld bis knapp in den Boden der Rinne (`keilBoxes`,
+ * #352 F4: oben ohne Stufe; bis dahin ein Quader je Feld bis unter den tiefsten Punkt des Bodens, oben treppig). Auf
+ * einem Feld, das nicht fest ist, ist sie eine Brücke (kein Keil). Nur über den Feldern der Bahn (an ihren Kanten genau
+ * geschnitten)
  */
 export function slideTrough(run: SlideRun, look: TroughLook): (world: World) => Map<string, Box[]> {
   const { trough, plate, bed, ledge, colors, fine } = look;
@@ -93,9 +104,21 @@ export function slideTrough(run: SlideRun, look: TroughLook): (world: World) => 
     };
     const zAt = (s: number) => run.zAt(world, s);
     const see = inner.map(([x, y]) => (look.see?.(world.cell(x, y)) ? ('see' as const) : undefined));
-    const low = inner.map(() => Infinity);
-    // Grundriss des Bodens je Feld [x0, y0, x1, y1]: Darunter liegt der Block
-    const foot = inner.map((): [number, number, number, number] => [Infinity, Infinity, -Infinity, -Infinity]);
+    // der Keil unter der Rinne, nur über festen Feldern (sonst ist sie dort eine Brücke), zuerst gezeichnet
+    keilBoxes(
+      world,
+      part(a, b - a),
+      inner,
+      clip,
+      (s) => zAt(a + s) - bed + KEIL_IN,
+      (c) => (c.solid ? c.h : undefined),
+      {
+        half: trough.half - ledge.inset,
+        colors: colors.ledge,
+        fine: fine.ledge,
+        ...(look.see && { see: look.see }),
+      },
+    ).forEach((list, i) => list.forEach((box) => push(i, box)));
     // die Platten, im Wechsel
     let n = 0;
     for (let s = a; s < b - 0.02; s += plate.length + plate.gap, n++) {
@@ -104,16 +127,7 @@ export function slideTrough(run: SlideRun, look: TroughLook): (world: World) => 
       bandSheets(part(s, len), floor, inner, clip, undefined, (t) => zAt(s + t)).forEach((list, i) =>
         list.forEach(({ pts, caps }) => {
           const [x, y] = inner[i]!;
-          const box = sheetBox(x, y, -bed, { pts, caps }, bed, side, top, see[i], fine.trough);
-          low[i] = Math.min(low[i]!, box[2]);
-          const f = foot[i]!;
-          foot[i] = [
-            Math.min(f[0], box[0]),
-            Math.min(f[1], box[1]),
-            Math.max(f[2], box[0] + box[3]),
-            Math.max(f[3], box[1] + box[4]),
-          ];
-          push(i, box);
+          push(i, sheetBox(x, y, -bed, { pts, caps }, bed, side, top, see[i], fine.trough));
         }),
       );
     }
@@ -121,26 +135,21 @@ export function slideTrough(run: SlideRun, look: TroughLook): (world: World) => 
     bandSheets(part(a, b - a), lips, inner, clip, undefined, (s) => zAt(a + s)).forEach((list, i) =>
       list.forEach(({ pts, caps }) => {
         const [x, y] = inner[i]!;
-        const box = sheetBox(x, y, -bed, { pts, caps }, bed + trough.lipH, ...colors.lip, see[i], fine.trough);
-        low[i] = Math.min(low[i]!, box[2]);
-        push(i, box);
+        push(i, sheetBox(x, y, -bed, { pts, caps }, bed + trough.lipH, ...colors.lip, see[i], fine.trough));
       }),
     );
-    // der Block unter der Rinne, nur auf festen Feldern (sonst ist sie dort eine Brücke)
-    inner.forEach(([x, y], i) => {
-      const c = world.cell(x, y);
-      if (!c.solid) return;
-      const up = low[i]! + 0.04 - c.h;
-      const [x0, y0, x1, y1] = foot[i]!;
-      if (!(up > 0.01 && up < 20 && x1 > x0 && y1 > y0)) return;
-      const slant = Math.abs(Math.sin(2 * laid.curve.at(laid.arcs[i + 1] ?? a).yaw)) * ledge.slant;
-      const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-      const hw = Math.max(ledge.min, (x1 - x0) / 2 - ledge.inset - slant);
-      const hd = Math.max(ledge.min, (y1 - y0) / 2 - ledge.inset - slant);
-      push(i, [cx - hw, cy - hd, c.h, 2 * hw, 2 * hd, up, ...colors.ledge, see[i], fine.ledge]);
-    });
     return made;
   };
+}
+
+/**
+ * Die Quader einer Rinne über einem Feld in Zeichenreihenfolge für 2D: zuerst der Keil darunter (`keilBoxes`, er liegt
+ * unter allem), dann die übrigen nach `sortBoxes`. Nach seinem Quader allein (vom Boden bis unter die Rinne, so breit wie
+ * das Feld) hielte `sortBoxes` den Keil oft für vorn und malte seine Oberseite über die Platten (Löcher in der Rinne)
+ */
+export function slideOrder(boxes: readonly Box[]): Box[] {
+  const keil = (b: Box) => b[10]?.base !== undefined;
+  return [...boxes.filter(keil), ...sortBoxes(boxes.filter((b) => !keil(b)))];
 }
 
 /** Blickrichtung die Rinne hinab (oben am Startplatz, der gerade liegt) */
@@ -264,5 +273,115 @@ export function padBoxes(world: World, c: Cell, x: number, y: number, look: PadL
   if (open[2]) out.push(box(x, y + 1 - rim, 1, rim, rimH, look.edge));
   if (open[3]) out.push(box(x, y + n, rim, 1 - n - s, rimH, look.edge));
   if (open[1]) out.push(box(x + 1 - rim, y + n, rim, 1 - n - s, rimH, look.edge));
+  return out;
+}
+
+/** Wie die Bahn einer Rutsche über Stufen aussieht (`stairTrack`) */
+export type StairLook = {
+  /** die Streifen quer zur Mitte des Bogens */
+  strips: readonly Strip[];
+  /** je Art eines Streifens (`Strip.kind`): so dick über der Bahn, Seiten- und Oberfarbe, Fläche */
+  kind: (kind: number) => { h: number; colors: Pair; fine?: Fine };
+  /** der Keil unter der Bahn bis auf die Stufen (`keilBoxes`) */
+  fill: KeilLook;
+  /** darf die Bahn über dieses Feld (nichts darauf, kein Fels …)? Dass es nicht höher liegt als ihr Feld, prüft `stairTrack` */
+  free: (c: Cell, x: number, y: number) => boolean;
+};
+
+/** Wie ein Keil unter einer Rinne aussieht: halbe Breite, Seiten- und Oberfarbe, Fläche, scheint durch (`see`) */
+export type KeilLook = { half: number; colors: Pair; fine?: Fine; see?: (c: Cell) => boolean };
+
+/**
+ * Ein Keil unter einer Rinne (#352 F4, gemeinsam für alle Rutschen): je Feld, über das er läuft, ein glattes Band genau
+ * längs des Bogens `curve` (`cellStrips`, halbe Breite `look.half`, an den Kanten des Felds geschnitten), oben genau
+ * unter der Rinne (`zAt`, Höhe an der Stelle längs des Bogens), unten eben auf dem Boden dieses Felds (`floor`;
+ * undefined: dort keiner, etwa unter einer Brücke; `Ribbon.base`). So hat er oben keine Stufe von Feld zu Feld wie ein
+ * Block je Feld, und seine Seite ist je Feld eine Fläche, die unten genau auf dem Boden endet (ohne Kamm aus Streifen
+ * gleicher Dicke, Rückschau zu #352 F4). Wo die Rinne auf dem Boden liegt, ist er flach (ein Stück ganz darauf fehlt).
+ * Ein Stück über einem Feld außerhalb von `cells` zeichnet ein Feld aus `cells`, von dem aus es dort liegen darf (`clip`
+ * wie `bandSheets`), und zwar das, das 2D zuerst zeichnet; sonst fehlt es. Je Feld von `cells` seine Stücke
+ */
+export function keilBoxes(
+  world: World,
+  curve: Curve,
+  cells: readonly Point[],
+  clip: (x: number, y: number, own: readonly [number, number]) => boolean,
+  zAt: (s: number) => number,
+  floor: (c: Cell) => number | undefined,
+  look: KeilLook,
+): Box[][] {
+  const out: Box[][] = cells.map(() => []);
+  const see = cells.map(([x, y]) => (look.see?.(world.cell(x, y)) ? ('see' as const) : undefined));
+  const index = new Map(cells.map(([x, y], i) => [`${x},${y}`, i]));
+  /**
+   * Wer das Stück über dem Feld (x, y) zeichnet: das Feld selbst, sonst von den Feldern aus `cells`, die dort zeichnen
+   * dürfen (`clip`, so weit wie `bandSheets` sucht, `REACH`), das, das 2D zuerst zeichnet (hinterste Reihe, dann von
+   * links). 2D zeichnet Stücke in der Reihe ihrer Vorderkante in der Reihenfolge, in der die Felder sie bringen, und das
+   * Feld bringt den Keil vor seinen Bändern: So liegt jedes Band über diesem Feld darüber, auch eins, das ein anderes
+   * Feld zeichnet (sonst malte der Keil dort über die Rinne, eine weiße Zacke im Eis)
+   */
+  const ownerOf = (x: number, y: number): number | undefined => {
+    const here = index.get(`${x},${y}`);
+    if (here !== undefined) return here;
+    for (let dy = -REACH; dy <= REACH; dy++)
+      for (let dx = -REACH; dx <= REACH; dx++) {
+        const i = index.get(`${x + dx},${y + dy}`);
+        if (i !== undefined && clip(x, y, cells[i]!)) return i;
+      }
+    return undefined;
+  };
+  for (const { cell, pairs } of cellStrips(curve, -look.half, look.half, BAND_PROBE)) {
+    const [x, y] = cell;
+    const ground = floor(world.cell(x, y));
+    if (ground === undefined) continue;
+    const i = ownerOf(x, y);
+    if (i === undefined) continue;
+    const [ox, oy] = cells[i]!;
+    const pts: number[] = [];
+    let high = -Infinity;
+    for (let k = 0; k + PAIR - 1 < pairs.length; k += PAIR) {
+      const z = Math.max(ground, zAt(pairs[k + 4]!));
+      high = Math.max(high, z);
+      pts.push(
+        pairs[k]! + 0.5 - ox,
+        pairs[k + 1]! + 0.5 - oy,
+        z,
+        pairs[k + 2]! + 0.5 - ox,
+        pairs[k + 3]! + 0.5 - oy,
+        z,
+      );
+    }
+    if (high - ground <= THIN) continue;
+    const sheet = { pts: simplify(pts), caps: [true, true] as const, base: ground };
+    out[i]!.push(sheetBox(ox, oy, 0, sheet, 0, ...look.colors, see[i], look.fine));
+  }
+  return out;
+}
+
+/**
+ * Die Bahn einer Rutsche über Stufen je Feld von `cells` (als "x,y"; #352 F4): die Streifen genau längs des Bogens der
+ * Strecke `r` (`bandSheets`), jede Ecke auf der glatten Höhe der Fahrt (`stairSlopeOf`, die Rampe über die Stufen), über
+ * den Rand eines Felds nur über freien Boden (`look.free`), der nicht höher liegt als ihr Feld; darunter ein Keil (`fill`)
+ * von der Bahn bis auf die Stufe unter ihm (wo sie auf der Stufe liegt, keiner). Ohne Bogen leer
+ */
+export function stairTrack(r: RideRoute, world: World, cells: readonly Point[], look: StairLook): Map<string, Box[]> {
+  const out = new Map<string, Box[]>();
+  const b = bendFor(r);
+  const slope = stairSlopeOf(r, world);
+  if (!b || !slope) return out;
+  const h = (x: number, y: number) => world.cell(x, y).h;
+  const clip = (x: number, y: number, own: readonly [number, number]) =>
+    look.free(world.cell(x, y), x, y) && h(x, y) <= h(...own);
+  const zAt = (s: number) => slope.at(s);
+  const keil = keilBoxes(world, b.curve, cells, clip, zAt, (c) => c.h, look.fill);
+  const bands = bandSheets(b.curve, look.strips, cells, clip, undefined, zAt);
+  cells.forEach(([x, y], i) => {
+    const boxes: Box[] = [...(keil[i] ?? [])];
+    (bands[i] ?? []).forEach(({ kind, pts, caps }: Sheet) => {
+      const k = look.kind(kind);
+      boxes.push(sheetBox(x, y, 0, { pts, caps }, k.h, ...k.colors, undefined, k.fine));
+    });
+    if (boxes.length) out.set(`${x},${y}`, boxes);
+  });
   return out;
 }

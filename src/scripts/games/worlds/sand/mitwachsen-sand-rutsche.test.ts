@@ -47,6 +47,7 @@ import {
   slideZAt,
 } from './mitwachsen-sand-rutsche';
 import { BED, CUSHION, SLAB, slideLaid, slideSpots } from './mitwachsen-sand-rutsche-place';
+import type { Box } from '../../mitwachsen-view';
 import {
   DUENEN_DECOS,
   GRAINS,
@@ -588,10 +589,20 @@ describe('Dünenrutsche: Glitzi', () => {
   });
 });
 
+/** Die Ecken eines Stücks mit Band (Lage und Höhe oben): aus `Box` samt seinen Ecken relativ zu seiner Ecke */
+function cornersOf(bx: Box): [number, number, number][] {
+  const band = bx[10]!;
+  const out: [number, number, number][] = [];
+  for (let k = 0; k + 2 < band.pts.length; k += 3)
+    out.push([bx[0] + band.pts[k]!, bx[1] + band.pts[k + 1]!, bx[2] + band.pts[k + 2]! + band.h]);
+  return out;
+}
+
 /**
- * Unter der Rinne ein Sandrücken, kein Brett auf Blöcken: Der Sand unter ihr liegt in ihrem Boden (man sieht ihn nicht),
- * und die Flanken fallen von den Wällen schräg ab, bis aufs Feld oder, wo das Feld vorher endet, deutlich unter die
- * Wälle. Liefert, was nicht stimmt
+ * Unter der Rinne ein Sandrücken, kein Brett auf Blöcken: Der Sand unter ihr liegt in ihrem Boden (man sieht ihn nicht:
+ * jede Ecke oben höchstens knapp über der Unterseite des Bodens an ihrer Stelle längs des Bogens, seit #352 F4 ein glatter Keil, bis
+ * dahin je Feld ein Block bis unter den tiefsten Punkt des Bodens), und die Flanken fallen von den Wällen schräg ab, bis
+ * aufs Feld oder, wo das Feld vorher endet, deutlich unter die Wälle. Liefert, was nicht stimmt
  */
 function underTrough(w: World): string[] {
   const bad: string[] = [];
@@ -601,7 +612,12 @@ function underTrough(w: World): string[] {
     if (!beds.length) continue;
     const bottom = Math.min(...beds.map((bx) => bx[2]));
     for (const bx of list.filter((b) => b[6] === DUENEN_COLORS.fill[0]))
-      if (bx[2] + bx[5] > bottom + 0.05) bad.push(`${k}: Sand über dem Boden`);
+      for (const [x, y, z] of cornersOf(bx)) {
+        // die Stelle längs des Bogens (Ecken des Bands liegen am Rand des Felds, der Bogen in seiner Mitte)
+        const at = nearestArc(w, x - 0.5, y - 0.5);
+        if (z > slideZAt(w, at.s) - BED + 0.05 || bx[2] < w.cell(fx, fy).h - 1e-9)
+          bad.push(`${k}: Sand über dem Boden`);
+      }
     const flanks = list.filter((bx) => bx[6] === DUENEN_COLORS.wall[0] && bx[10]!.h === TROUGH.skin);
     const lowest = Math.min(...flanks.map((bx) => bx[2]));
     if (flanks.length && lowest >= Math.max(w.cell(fx, fy).h + 0.01, bottom + BED + TROUGH.wallH - 0.15))

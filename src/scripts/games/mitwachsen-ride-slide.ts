@@ -7,13 +7,16 @@
 // unterscheidet, sagt ihr Paket in `SlideSpec` (Kennung, Welt, Bahn, Felder, Höhe oben und unten, was ein Platz zum
 // Aussteigen sein darf). Pakete importieren einander nicht, darum liegt das hier: Die Dünenrutsche der Wüste
 // (worlds/sand/mitwachsen-sand-rutsche.ts) und die Muschelrutsche der Wasserwelt
-// (worlds/wasser/mitwachsen-wasser-rutsche.ts) fahren darauf.
+// (worlds/wasser/mitwachsen-wasser-rutsche.ts) fahren darauf. Die Höhe kommt aus dem gemeinsamen Glätte-Baustein der
+// Rutschen (src/lib/games/slide-slope.ts, #352 F4): `easeSlope` hier, `stairSlope` für die Rutschen über Stufen des
+// Geländes (`stairSlopeOf`: Rodelreifen, Regenbogen- und Obsidianrutsche).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wüstenwelt“, Dünenrutsche, und „Die Wasserwelt“, Muschelrutsche)
 
-import { bendFor, rememberBend, type Laid } from '../../lib/games/bend';
+import { arcOfBend, bendFor, rememberBend, type Laid } from '../../lib/games/bend';
 import { poseOnBend } from '../../lib/games/bend-pose';
 import { arcAt, cellsAlong, roundPath } from '../../lib/games/curve';
 import type { Dir } from '../../lib/games/front';
+import { easeSlope, stairSlope, type Slope } from '../../lib/games/slide-slope';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { Cell } from './mitwachsen-cell';
@@ -21,19 +24,45 @@ import { key } from './mitwachsen-ride-kit';
 import type { RideRoute } from './mitwachsen-rider';
 import { standHeight, type World } from './mitwachsen-world';
 
-/** Weich von 0 nach 1, an beiden Enden flach */
-const smooth = (t: number) => {
-  const q = Math.max(0, Math.min(1, t));
-  return q * q * (3 - 2 * q);
-};
-
 /**
  * Höhe der Rinne (Oberseite, Blöcke wie `Cell.h`) an der Stelle `s` eines Bogens der Länge `length`: oben `top` (der
  * Startplatz), unten `foot` (der Landeplatz), dazwischen geschwungen (oben fast eben, in der Mitte am steilsten, unten
- * flach auslaufend)
+ * flach auslaufend); der gemeinsame Glätte-Baustein der Rutschen (`easeSlope`)
  */
-export const profileAt = (top: number, foot: number, length: number, s: number): number =>
-  foot + (top - foot) * (1 - smooth(length > 0 ? s / length : 1));
+export const profileAt = easeSlope;
+
+const slopes = new WeakMap<World, WeakMap<RideRoute, Slope | null>>();
+/**
+ * Die glatte Bahn einer Rutsche über Stufen des Geländes (#352 F4: Rodelreifen, Regenbogen- und Obsidianrutsche, bis
+ * dahin Stufe für Stufe `heightUnder`): `stairSlope` längs des Bogens der Strecke `r` über die Höhen der Felder der Welt
+ * `world`, oben auf dem Startfeld, unten auf dem Landeplatz; je Welt und Strecke einmal (dieselbe Strecke in einer
+ * anderen Welt liest deren Höhen). Undefined ohne Bogen
+ */
+export function stairSlopeOf(r: RideRoute, world: World): Slope | undefined {
+  let mine = slopes.get(world);
+  if (!mine) slopes.set(world, (mine = new WeakMap()));
+  if (!mine.has(r)) {
+    const b = bendFor(r);
+    mine.set(r, b ? stairSlope(b.curve, (x, y) => world.cell(x, y).h) : null);
+  }
+  return mine.get(r) ?? undefined;
+}
+
+/**
+ * Höhe einer Rutsche über Stufen bei Fortschritt `p` ihrer Fahrt (Felder der Strecke `r`, rückwärts mit `back`): die
+ * glatte Bahn (`stairSlopeOf`) an der Stelle des Bogens, an der auch die Lage liegt (`arcOfBend`, wie `poseOnBend`).
+ * Ohne Bogen die Höhe des Felds
+ */
+export function stairZ(r: RideRoute, world: World, p: number, back = false): number {
+  const b = bendFor(r);
+  const slope = stairSlopeOf(r, world);
+  const q = Math.max(0, Math.min(r.path.length - 1, p));
+  if (!b || !slope) {
+    const [x, y] = r.path[Math.round(q)] ?? [0, 0];
+    return world.cell(x, y).h;
+  }
+  return slope.at(arcOfBend(b, q, back));
+}
 
 /**
  * Die Bahn auf dem Bogen in Feldern der Welt (`at`): die Wegpunkte `pts` [quer, nach Norden] abgebildet, jede Ecke ein

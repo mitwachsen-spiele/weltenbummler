@@ -12,9 +12,9 @@
 // und wieder zu, dazu ein Rascheln und leise sein Akkord C–E–G. Kein Aktionsgold, kein Rot.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
-import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
+import type { Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
-import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
 import { rollAt, type Roll } from '../../../../lib/games/track';
 import { LOOK, figureParts } from '../../../../data/games/mitwachsen';
@@ -25,8 +25,9 @@ import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
+import { stairZ } from '../../mitwachsen-ride-slide';
+import { stairTrack } from '../../mitwachsen-ride-slide-look';
 import type { State } from '../../mitwachsen-state';
-import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco, DrawRails } from '../../mitwachsen-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
@@ -147,7 +148,8 @@ const MODELS = { leer: cushion(false), figur: cushion(true) } as const;
 
 /**
  * Punkt bei Fortschritt `p` auf der Bahn, genau auf ihrem Bogen (#175 Aufgabe D5: dem gemeinsamen Bogen-Modul,
- * `poseOnBend`), Höhe aus dem Boden darunter (`heightUnder`, weich über die Ringe des Bergs); mit der Figur (`riding`)
+ * `poseOnBend`), Höhe auf der glatten Bahn über die Ringe des Bergs (`stairZ`, #352 F4; bis dahin Stufe für Stufe); mit
+ * der Figur (`riding`)
  * in Fahrtrichtung mit stufenlosem Kurs (nicht bei reduzierter Bewegung), sonst nach Süden. Ohne Bogen (gibt es nicht)
  * von Feld zu Feld
  */
@@ -155,7 +157,7 @@ function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: 
   const q = Math.max(0, Math.min(r.path.length - 1, p));
   const b = bendFor(r);
   const pose: Roll & { yaw?: number } = b ? poseOnBend(b, q) : rollAt(r.path, q);
-  const z = heightUnder((x, y) => world.cell(x, y).h, pose.x, pose.y);
+  const z = stairZ(r, world, q);
   if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' as const };
   return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
 }
@@ -175,35 +177,26 @@ const RINNE_H = { band: 0.02, bank: 0.08 } as const;
 const rinnes = new WeakMap<object, Map<string, Box[]>>();
 /**
  * Die Rinne je Feld der Bahn (als "x,y"): glatte Bänder genau längs des Bogens (`bandSheets`, seit #188 F2 ohne Raster),
- * über den Rand eines Felds nur auf blanke Wolke gleicher Höhe (sonst endet sie dort kürzer); je Strecke einmal. Ohne
- * Bogen leer
+ * seit #352 F4 auf der glatten Höhe der Fahrt als Rampe über die Ringe des Bergs, darunter ein Keil aus Wolke bis auf den
+ * Ring (`stairTrack`; bis dahin lag sie auf jedem Feld auf seiner Höhe und endete an jedem Ring); über den Rand eines
+ * Felds nur auf blanke Wolke, die nicht höher liegt; je Strecke einmal. Ohne Bogen leer
  */
 export function slideRinne(world: World): Map<string, Box[]> {
   const r = slideRoute(world);
   if (!r) return new Map();
   let out = rinnes.get(r);
   if (out) return out;
-  out = new Map();
-  const b = bendFor(r);
-  if (b) {
-    const h = (x: number, y: number) => world.cell(x, y).h;
-    const clip = (x: number, y: number, own: readonly [number, number]) => {
-      const c = world.cell(x, y);
-      return !c.solid && !c.deco && (c.ground === 'cloud' || r.on.has(`${x},${y}`)) && c.h === h(...own);
-    };
-    bandSheets(b.curve, SLIDE_RINNE, r.path, clip).forEach((list, i) => {
-      const [x, y] = r.path[i]!;
-      out.set(
-        `${x},${y}`,
-        list.map(({ kind, pts, caps }) => {
-          const band = RAINBOW_SOFT[kind];
-          return kind < 5 && band
-            ? sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H.band, band, band)
-            : sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H.bank, ...C.cloud, undefined, WOLKE);
-        }),
-      );
-    });
-  }
+  out = stairTrack(r, world, r.path, {
+    strips: SLIDE_RINNE,
+    kind: (kind) => {
+      const band = RAINBOW_SOFT[kind];
+      return kind < 5 && band
+        ? { h: RINNE_H.band, colors: [band, band] as const }
+        : { h: RINNE_H.bank, colors: C.cloud, fine: WOLKE };
+    },
+    fill: { half: 0.44, colors: C.cloud, fine: WOLKE },
+    free: (c, x, y) => !c.solid && !c.deco && (c.ground === 'cloud' || r.on.has(`${x},${y}`)),
+  });
   rinnes.set(r, out);
   return out;
 }

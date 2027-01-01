@@ -9,13 +9,15 @@ import type { Box } from './mitwachsen-view';
 
 /**
  * Ein glattes Feinteil als Quader (`Box` mit Band): die Ecken des Stücks (Paare links, rechts je x, y, z wie `Sheet.pts`)
- * relativ zu (x, y, z) mit seinen echten Enden (`Sheet.caps`), Dicke `h`; der Quader umschließt das Band
+ * relativ zu (x, y, z) mit seinen echten Enden (`Sheet.caps`), Dicke `h`; der Quader umschließt das Band. `base`: ein
+ * ebener Boden auf dieser Höhe (relativ wie die Ecken, `Ribbon.base`, der Keil unter einer Rutsche); der Quader reicht
+ * dann bis auf ihn
  */
 export function sheetBox(
   x: number,
   y: number,
   z: number,
-  { pts, caps }: Pick<Sheet, 'pts' | 'caps'>,
+  { pts, caps, base }: Pick<Sheet, 'pts' | 'caps'> & { base?: number },
   h: number,
   side: string,
   top: string,
@@ -23,17 +25,37 @@ export function sheetBox(
   fine?: Fine,
 ): Box {
   const { lo, size, rel } = bounds(pts);
+  if (base === undefined)
+    return [
+      x + lo[0],
+      y + lo[1],
+      z + lo[2],
+      size[0],
+      size[1],
+      size[2] + h,
+      side,
+      top,
+      kind,
+      fine,
+      { pts: rel, h, ...(caps && { caps }) },
+    ];
+  const low = Math.min(lo[2], base);
   return [
     x + lo[0],
     y + lo[1],
-    z + lo[2],
+    z + low,
     size[0],
     size[1],
-    size[2] + h,
+    lo[2] + size[2] + h - low,
     side,
     top,
     kind,
     fine,
-    { pts: rel, h, ...(caps && { caps }) },
+    {
+      pts: pts.map((v, i) => v - (i % 3 === 2 ? low : lo[i % 3]!)),
+      h,
+      base: base - low,
+      ...(caps && { caps }),
+    },
   ];
 }

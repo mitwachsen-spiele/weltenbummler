@@ -17,6 +17,7 @@
 
 import { rememberBend, type Laid } from '../../../../lib/games/bend';
 import { arcAt } from '../../../../lib/games/curve';
+import { easeSlope } from '../../../../lib/games/slide-slope';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { key } from '../../mitwachsen-ride-kit';
@@ -39,11 +40,6 @@ export const EASE = 3.5;
 const SEATS = 8;
 
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-/** Weich von 0 nach 1, an beiden Enden flach */
-const smooth = (t: number) => {
-  const q = Math.max(0, Math.min(1, t));
-  return q * q * (3 - 2 * q);
-};
 
 /** Die Bahn in dieser Welt auf dem Bogen (#175 D5): Felder unter ihm, oben zuerst; leer ohne Wald-Welt oder Rutsche */
 type Slide = { path: readonly Point[]; laid?: Laid };
@@ -93,14 +89,15 @@ export function rimOf(world: World): Point | null {
 /**
  * Höhe der Rinne (Oberseite, Blöcke wie `Cell.h`) an der Stelle `s` längs ihres Bogens (0 am Startbrett bis zur Länge
  * des Bogens am Laubkissen): oben auf der Höhe der Krone, unten auf dem Laubkissen, dazwischen geschwungen (oben fast
- * eben, in der Mitte am steilsten, unten flach auslaufend). 0 ohne Rutsche
+ * eben, in der Mitte am steilsten, unten flach auslaufend; der gemeinsame Glätte-Baustein der Rutschen `easeSlope`,
+ * #352 F4). 0 ohne Rutsche
  */
 export function slideZAt(world: World, s: number): number {
   const { path, laid } = slideOf(world);
   const deck = crownWalk(world);
   if (!laid || !deck) return 0;
   const foot = world.cell(...path.at(-1)!).h + CUSHION;
-  return foot + (deck.z - foot) * (1 - smooth(s / laid.curve.length));
+  return easeSlope(deck.z, foot, laid.curve.length, s);
 }
 
 /**

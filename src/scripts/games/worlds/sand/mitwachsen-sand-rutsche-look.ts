@@ -30,9 +30,8 @@ import { arcAt } from '../../../../lib/games/curve';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { slideBoat } from '../../mitwachsen-ride-slide-look';
+import { KEIL_IN, keilBoxes, slideBoat, slideOrder } from '../../mitwachsen-ride-slide-look';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
 import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
@@ -87,12 +86,11 @@ export const TROUGH_STRIPS: readonly Strip[] = [
   { from: -EDGE, to: -TROUGH.half, kind: 1 },
   { from: TROUGH.half, to: EDGE, kind: 1 },
 ];
-/** Beiderseits außen an den Wällen eine Flanke aus Sand (Streifen 3), darunter über die ganze Breite Sand (Streifen 4) */
+/** Beiderseits außen an den Wällen eine Flanke aus Sand (Streifen 3); darunter über die ganze Breite der Keil (`keilBoxes`) */
 const FLANK_STRIPS: readonly Strip[] = [
   { from: -EDGE - TROUGH.flank, to: -EDGE, kind: 3 },
   { from: EDGE, to: EDGE + TROUGH.flank, kind: 3 },
 ];
-const FILL_STRIPS: readonly Strip[] = [{ from: -EDGE, to: EDGE, kind: 4 }];
 /**
  * Die Riffel Nr. `n` quer über den Boden: kurz, reihum verschieden lang und zur Seite versetzt, in zwei Hälften; die
  * zweite liegt um `RIPPLE.wave` weiter (eine kleine Welle statt eines geraden Strichs)
@@ -116,8 +114,8 @@ const troughs = new WeakMap<World, Map<string, Box[]>>();
  * (`bandSheets`) vom Rand des Startplatzes bis an den Rand des Kissens, jede Ecke auf der Höhe der Kurve an ihrer Stelle
  * (`slideZAt`), der Boden `BED` dick, die Wälle etwas höher; quer darüber in weiten, ungleichen Abständen kurze, flache
  * Riffeln (`RIPPLE`); nur über den Feldern der Bahn (an ihren Kanten genau geschnitten). Darunter ist die Rinne ein
- * Sandrücken, kein Brett auf Blöcken: über die Breite von Boden und Wällen Sand bis knapp unter den tiefsten Punkt des
- * Bodens über dem Feld, und außen an den Wällen fällt beiderseits eine Flanke aus Sand schräg bis auf das Feld ab (sie
+ * Sandrücken, kein Brett auf Blöcken: über die Breite von Boden und Wällen ein glatter Keil aus Sand bis an den Boden
+ * (`keilBoxes`, #352 F4), und außen an den Wällen fällt beiderseits eine Flanke aus Sand schräg bis auf das Feld ab (sie
  * deckt die Seiten). Je Welt einmal; leer ohne Rutsche
  */
 export function troughOf(world: World): Map<string, Box[]> {
@@ -152,15 +150,20 @@ export function troughOf(world: World): Map<string, Box[]> {
       return sheetBox(x, y, -BED, { pts, caps }, h, color[0], color[1], undefined, fineOf(color));
     }),
   );
-  // der Sand unter Boden und Wällen: je Feld bis knapp unter den tiefsten Punkt des Bodens über dem Feld
-  bandSheets(lane, FILL_STRIPS, inner, clip).forEach((list, i) =>
-    list.forEach(({ pts, caps }) => {
-      const [x, y] = inner[i]!;
-      const h = world.cell(x, y).h;
-      const low = Math.min(...bed[i]!.map((bx) => bx[2])) + 0.04 - h;
-      if (low > 0.01) push(i, sheetBox(x, y, h, { pts, caps }, low, C.fill[0], C.fill[1]));
-    }),
-  );
+  // der Sand unter Boden und Wällen: ein glatter Keil vom Feld bis an den Boden der Rinne (#352 F4, bis dahin je Feld
+  // bis unter ihren tiefsten Punkt, oben treppig)
+  keilBoxes(
+    world,
+    lane,
+    inner,
+    clip,
+    (s) => top(s) - BED + KEIL_IN,
+    (c) => c.h,
+    {
+      half: EDGE,
+      colors: C.fill,
+    },
+  ).forEach((list, i) => list.forEach((bx) => push(i, bx)));
   // die Flanken: innen auf der Höhe der Wälle, außen auf dem Feld, dazwischen gerade schräg (eine dünne Haut aus Sand)
   const line = bandProbes(laid.curve);
   bandSheets(lane, FLANK_STRIPS, inner, clip, undefined, (s) => top(s) + TROUGH.wallH - TROUGH.skin).forEach(
@@ -255,7 +258,7 @@ const STAIR_THIN = 0.05;
 
 const cache = new WeakMap<World, Map<string, readonly Box[] | null>>();
 /**
- * Die feste Rutsche an einem Feld ihrer Bahn, schon in Zeichenreihenfolge (`sortBoxes`), je Welt und Feld gemerkt:
+ * Die feste Rutsche an einem Feld ihrer Bahn, schon in Zeichenreihenfolge (`slideOrder`: der Keil zuerst), je Welt und Feld gemerkt:
  * Startplatz, Rinne oder Sandkissen; sonst null
  */
 export function duenenBoxes(world: World, c: Cell, x: number, y: number): readonly Box[] | null {
@@ -269,7 +272,7 @@ export function duenenBoxes(world: World, c: Cell, x: number, y: number): readon
   if (slideCells(world).length > 2) {
     if (c.deco === 'duenenkissen') out = cushionBoxes(c, x, y);
     else if (c.note === 0) out = startBoxes(c, x, y);
-    else out = sortBoxes(troughOf(world).get(k) ?? []);
+    else out = slideOrder(troughOf(world).get(k) ?? []);
   }
   seen.set(k, out);
   return out;
