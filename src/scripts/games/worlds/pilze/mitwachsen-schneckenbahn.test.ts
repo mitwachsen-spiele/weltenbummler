@@ -14,7 +14,7 @@ import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { PILZE, PILZE_COLORS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
-import { WAGEN } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
+import { SCHNECKE_SCHILD, WAGEN } from '../../../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
 import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
 import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import type { RideEvent } from '../../mitwachsen-pack-types';
@@ -22,6 +22,7 @@ import { HALT_APART, haltsOf, loopOk } from '../../mitwachsen-ride-kit';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf } from '../../mitwachsen-rider';
+import { goalsOf, sightsOf } from '../../mitwachsen-sight';
 import { initialState, type State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import {
@@ -57,7 +58,7 @@ import {
   schneckeStops,
   schneckenbahn,
 } from './mitwachsen-schneckenbahn';
-import { bahnBand, bahnSpots } from './mitwachsen-schneckenbahn-place';
+import { bahnBand, bahnGap, bahnSpots } from './mitwachsen-schneckenbahn-place';
 import {
   BELL,
   JUMP,
@@ -72,6 +73,7 @@ import {
 } from './mitwachsen-schneckenbahn-look';
 import { viewWith } from './view-2d';
 import { view3d } from './view-3d';
+import { schnirkelRoute } from './mitwachsen-schnirkel';
 import { pack } from '.';
 
 const LIVE = ['lava', 'wald', 'sand', 'wasser', 'pilze'] as const;
@@ -93,7 +95,7 @@ const SAVED = { ...DUG, ...BUILT };
 const worldFor = (seed: number) => worldOf(seed, [...OTHERS, PILZE_PACK], SAVED);
 const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, 16]);
 /** Gemessene Länge der Runde (Felder, über die die Figur in den Regeln fährt) */
-const CELLS = 174;
+const CELLS = 178;
 
 /** Wach im Pilzwald mitten am Tag, beim ersten Besuch, die Figur auf `at`, alle Tore offen, ohne Tiere */
 function standing(w: World, at: readonly [number, number]): State {
@@ -133,6 +135,24 @@ describe('Schneckenbahn: Eintrag', () => {
   });
 });
 
+describe('Schneckenbahn: Glitzi führt hin', () => {
+  it.each([1, 7])(
+    'Seed %i: vom Pilzbett aus führt Glitzi zur Schneckenbahn vor Schnirkels Pendel, beide bis zur ersten Fahrt',
+    (seed) => {
+      const w = worldFor(seed);
+      const bed = w.homes.pilze.bed;
+      const s = standing(w, [bed[0], bed[1] + 1]);
+      const ids = goalsOf(s, w, sightsOf([pack])).map((g) => g.sight.id);
+      const [bahn, pendel] = [ids.indexOf(`halt:${SCHNECKENBAHN}`), ids.indexOf('halt:schnirkel')];
+      expect(bahn).toBeGreaterThanOrEqual(0);
+      expect(pendel).toBeGreaterThanOrEqual(0);
+      expect(bahn).toBeLessThan(pendel); // die Reihe macht der Abstand vom Bett (`goalsOf`), nicht die Liste im Paket
+      const after = { ...s, packs: withRiddenAlways(s.packs, SCHNECKENBAHN) };
+      expect(goalsOf(after, w, sightsOf([pack])).map((g) => g.sight.id)).not.toContain(`halt:${SCHNECKENBAHN}`);
+    },
+  );
+});
+
 describe('Schneckenbahn: Grundriss', () => {
   const plan = pilzPlan();
   const curve = roundPath(PILZE.bahn.loop, PILZE.bahn.bend);
@@ -153,7 +173,7 @@ describe('Schneckenbahn: Grundriss', () => {
     expect(new Set(ring.map(key)).size).toBe(ring.length); // kein Feld zweimal: keine Kreuzung
   });
 
-  it('nur über Moos und Erdpfad, nie ins Zuhause; auf der Runde kein kleiner Pilz, kein Riesenpilz näher als zwei Felder', () => {
+  it('nur über Moos und Erdpfad, nie ins Zuhause; auf der Runde kein kleiner Pilz, kein Stiel näher als `riesen.bahn` an ihrer Mittellinie', () => {
     const bad = ring.filter(
       (p) =>
         !walkable(at(p)) ||
@@ -169,7 +189,20 @@ describe('Schneckenbahn: Grundriss', () => {
       expect(at(p)!.klein).toBeUndefined();
     }
     const stems = [...plan.values()].filter((c) => c.kind === 'riese');
-    expect(stems.filter((c) => ring.some((p) => cheb(p, [c.u, c.v]) < 2)).map((c) => key([c.u, c.v]))).toEqual([]);
+    expect(stems.filter((c) => ring.some((p) => cheb(p, [c.u, c.v]) === 0)).map((c) => key([c.u, c.v]))).toEqual([]);
+    // die Mittellinie mindestens `riesen.bahn` vom Stiel, nachgemessen auf dem Bogen
+    const gap = (c: { u: number; v: number }) => {
+      let d = Infinity;
+      for (let t = 0; t <= curve.length; t += 0.02)
+        d = Math.min(d, Math.hypot(curve.at(t).x - c.u, curve.at(t).y - c.v));
+      return d;
+    };
+    const near = stems.filter((c) => ring.some((p) => cheb(p, [c.u, c.v]) < 2));
+    expect(near.length).toBeGreaterThan(0); // es gibt Stiele dicht an der Bahn (sonst fehlten Riesenpilze)
+    for (const c of near) {
+      expect(gap(c), key([c.u, c.v])).toBeGreaterThanOrEqual(PILZE.riesen.bahn);
+      expect(Math.abs(bahnGap()(c.u, c.v) - gap(c))).toBeLessThan(0.05);
+    }
   });
 
   it('nie über Karussell, Tanzkreis, Weltenpilz samt Rampe und Antritt, Hutrutsche, Glitzerspur, Tauteich, Erdbeeren, Orte und Lieblingsorte der Tiere', () => {
@@ -252,9 +285,10 @@ describe('Schneckenbahn: Grundriss', () => {
     expect(far('pilzbett', PILZE.bed)).toBeLessThanOrEqual(10);
     expect(Math.min(...PILZE.weltenpilz.antritt.map((a) => far('weltenpilz', a)))).toBeLessThanOrEqual(5);
     expect(pondAt(PILZE.bahn.seats.tauteich[0] + 1, PILZE.bahn.seats.tauteich[1])).toBe(true); // gleich am Ufer
-    expect(far('tanzkreis', PILZE.karussell.exit[0]!)).toBeLessThanOrEqual(7);
+    expect(far('tanzkreis', PILZE.karussell.exit[0]!)).toBeLessThanOrEqual(4); // am Scheitel des Ringwegs
     // der Halt am Pilzbett nicht neben Schnirkels Halt und nicht am Hauptweg (dort stiege man beim Vorbeigehen ein)
     expect(far('pilzbett', PILZE.places.halt.at)).toBeGreaterThan(10);
+    expect(cheb(PILZE.bahn.seats.pilzbett, PILZE.places.halt.at)).toBeGreaterThanOrEqual(12);
     for (const h of SCHNECKE_HALTS) {
       const [u] = PILZE.bahn.seats[h];
       expect(Math.min(Math.abs(u - PILZE.way.x0), Math.abs(u - PILZE.way.x1))).toBeGreaterThanOrEqual(2);
@@ -283,6 +317,17 @@ describe.each(SEEDS)('Schneckenbahn in der Welt, Seed %i', (seed) => {
       expect(cheb(exit[0]!, s.seat)).toBe(1); // gleich neben dem Sitz
       expect(r.on.has(key(exit[0]!))).toBe(false);
     }
+    // aussteigen am Ziel (#352 F5, Rückmeldung: Am Tanzkreis sah man das Karussell nicht): vom Halteplatz höchstens vier
+    // Felder zum Trittpilz vor dem Karussell und zum Antritt des Weltenpilzes, so liegt das Ziel im Bild
+    const exitOf = (h: (typeof SCHNECKE_HALTS)[number]) => schneckeExit(w, stops.find((s) => s.halt === h)!.at)[0]!;
+    expect(cheb(exitOf('tanzkreis'), field(...PILZE.karussell.exit[0]!))).toBeLessThanOrEqual(4);
+    expect(cheb(exitOf('weltenpilz'), field(...PILZE.bahn.toward.weltenpilz))).toBeLessThanOrEqual(4);
+    expect(antrittAt(...PILZE.bahn.toward.weltenpilz)).toBe(true);
+    // ihr Halt am Pilzbett weit weg von Schnirkels Halt für das Pendel: zwei Halteplätze, die man nicht verwechselt
+    const pendel = schnirkelRoute(w)!;
+    const home = pendel.path.find((p) => w.realm(...p) === 'pilze')!;
+    expect(cheb(home, r.path[0]!)).toBeGreaterThanOrEqual(12);
+    expect(cheb(home, exitOf('pilzbett'))).toBeGreaterThanOrEqual(12);
     expect(r.seats.home.length).toBeGreaterThanOrEqual(4);
     expect(r.seats.home.some((p) => r.on.has(key(p)))).toBe(false);
     expect(SCHNECKE_EASE).toBeGreaterThan(0);
@@ -312,6 +357,21 @@ describe('Schneckenbahn im Bild', () => {
     const pads = bodies.filter((b) => b.id.startsWith(`${SCHNECKENBAHN}:platz:`));
     expect(pads.map((b) => b.id.split(':').at(-1))).toEqual([...SCHNECKE_HALTS]);
     for (const [i, b] of pads.entries()) expect(key([b.x, b.y])).toBe(key(schneckeExit(w, stops[i]!.at)[0]!));
+    // an jedem Halteplatz ihr Schild (#352 F5: am Pilzbett nicht zu verwechseln mit Schnirkels Halt fürs Pendel, der keins
+    // hat): neben dem Blatt, auf der von der Moosbahn abgewandten Seite, nie über ihr
+    const signs = bodies.filter((b) => b.id.startsWith(`${SCHNECKENBAHN}:schild:`));
+    expect(signs.map((b) => b.id.split(':').at(-1))).toEqual([...SCHNECKE_HALTS]);
+    for (const [i, b] of signs.entries()) {
+      const pad = pads[i]!;
+      expect(b.parts).toBe(SCHNECKE_SCHILD);
+      expect(Math.hypot(b.x - pad.x, b.y - pad.y)).toBeLessThan(0.7);
+      expect(Math.abs(b.x - pad.x)).toBeGreaterThanOrEqual(0.5); // quer im Bild neben der Figur, verdeckt sie nicht
+      const seat = stops[i]!.seat;
+      expect(Math.hypot(b.x - seat[0], b.y - seat[1])).toBeGreaterThan(Math.hypot(pad.x - seat[0], pad.y - seat[1]));
+      expect(r.on.has(key([Math.round(b.x), Math.round(b.y)]))).toBe(false);
+    }
+    const pendelBodies = viewWith(null).bodies!(s, w, AT).filter((b) => b.id.startsWith('ride:schnirkel'));
+    expect(pendelBodies.some((b) => b.parts === SCHNECKE_SCHILD)).toBe(false);
     const snail = bodies.find((b) => b.id === SCHNECKE_ID)!;
     const wagen = bodies.find((b) => b.id === `${SCHNECKE_ID}:wagen`)!;
     expect(snail).toBeDefined();
@@ -336,7 +396,7 @@ describe('Schneckenbahn im Bild', () => {
     const gold = (list: readonly { parts: readonly (readonly unknown[])[] }[]) =>
       list.some((x) => x.parts.some((p) => p[6] === GOLD.side || p[7] === GOLD.top));
     expect(gold([snail])).toBe(true);
-    expect(gold([wagen, ...pads])).toBe(false);
+    expect(gold([wagen, ...pads, ...signs])).toBe(false);
     const after = schneckeBodies({ ...s, packs: withRiddenAlways(s.packs, SCHNECKENBAHN) }, w, AT);
     expect(gold(after)).toBe(false);
     // 2D und 3D: beide zeichnen die Körper aus `View2D.bodies` und die Moosbahn aus demselben Haken

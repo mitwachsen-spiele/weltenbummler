@@ -145,9 +145,9 @@ const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // 7ed9d0d0). #352 F2/F3: Glockenpilze um einen halben Schritt gedreht (Lücke vor dem Einstieg des Karussells), Antritt
   // zur Rampe des Weltenpilzes, kein Riesenpilz nah an ihr und auf den Wegen der Glitzerspur hinauf (vorher 6459b0c7;
   // davor mit der Hutklappe #255 X7, vorher a4729a89)
-  [1, '097af7bf'],
+  [1, '8ec3f0dd'],
   // #352 F5 wie oben (vorher 3b7bd440); #352 F2/F3 (vorher 78643ff4; davor mit der Hutklappe #255 X7, vorher 104bf926)
-  [309, '7381a140'],
+  [309, '7ed9835c'],
   // kein Platz, das Pilztor bleibt zu: auch mit dem Paket derselbe Abdruck wie ohne Schalter
   [672, '8d686cde'],
 ];
@@ -157,8 +157,8 @@ const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
  * geprüft, dass die Klappe sonst nichts ändert; was sie ändert, prüft mitwachsen-lichternetz-live.test.ts
  */
 const PILZ_OHNE_TUEREN: readonly (readonly [number, string])[] = [
-  [1, '98cb28b6'], // #352 F5: Moosbahn (vorher 18135a3b); #352 F2/F3: Glockenpilze, Antritt, Glitzerspur (vorher f64e2b3f)
-  [309, '6d7c2139'], // #352 F5 (vorher ef665abb); #352 F2/F3 (vorher 8bfd567d)
+  [1, '24a54d17'], // #352 F5: Moosbahn (vorher 18135a3b); #352 F2/F3: Glockenpilze, Antritt, Glitzerspur (vorher f64e2b3f)
+  [309, 'e6327c17'], // #352 F5 (vorher ef665abb); #352 F2/F3 (vorher 8bfd567d)
   [672, '16db29b1'],
 ];
 /**

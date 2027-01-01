@@ -7,7 +7,8 @@
 // (3D stufenlos), die Höhe weich über Stufen (gemeinsam mit der Dattelbahn: `loopSpot`). Ihr Fuß wellt mit dem Weg wie
 // beim Pendel (`waveAt`), am Halt ruht er. Bei reduzierter Bewegung steht sie in festen Bildern (alle `JUMP` Felder,
 // am Halt genau dort). Glitzi sitzt oben auf ihrem Haus (`spare`). An jedem Halt liegt neben der Moosbahn ein großes,
-// flaches Blatt (wie an Schnirkels Halten): Dort steigt man aus, dort wartet man. Bis zur ersten Fahrt hat das Blatt,
+// flaches Blatt (wie an Schnirkels Halten): Dort steigt man aus, dort wartet man. Daneben steht ihr Schild (ein Pfosten
+// mit lila Schneckenhaus auf einem Blatt), so unterscheidet man ihren Halt von dem des Pendels. Bis zur ersten Fahrt hat das Blatt,
 // in dem das Kind sitzt, den goldenen Saum (nur dort kann es etwas tun: einsteigen); sonst kein Gold.
 // Die Moosbahn: Blättchen quer, dicht an dicht, und zwei Moosstränge längs darauf, als glatte Stücke genau auf dem
 // Bogen (gemeinsam mit dem Bohlengleis der Dattelbahn: `loopTrack`), je Feld der Runde.
@@ -22,6 +23,7 @@ import type { RailGauge } from '../../../../lib/games/rail-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { PILZE_COLORS } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import {
+  SCHNECKE_SCHILD,
   SCHNIRKEL_PAD,
   SCHNIRKEL_SPARE,
   SEAT_BACK,
@@ -69,24 +71,51 @@ const model = (look: SchnirkelLook) => {
 const groundOf = (world: World) => (x: number, y: number) => world.cell(x, y).h;
 
 /**
+ * Wo das Schild neben der Mitte des Halteplatzes steht (Felder): quer im Bild neben der Figur (`beside`, zur Seite weg
+ * von der Moosbahn, liegt sie über oder unter dem Blatt, nach Osten) und ein Stück weg von ihr (`away`, liegt sie links
+ * oder rechts, ein Stück nach hinten: `back`). So verdeckt es die Figur nicht und steht nie über der Moosbahn
+ */
+export const SCHILD_OFF = { beside: 0.52, away: 0.3, back: 0.2 } as const;
+
+/** Lage des Schilds am Halteplatz `at` mit dem Sitz `seat` (`SCHILD_OFF`) */
+export function schildAt(at: Point, seat: Point): [number, number] {
+  const [ux, uy] = [Math.sign(at[0] - seat[0]), Math.sign(at[1] - seat[1])];
+  return [at[0] + (ux || 1) * SCHILD_OFF.beside, at[1] + (uy ? uy * SCHILD_OFF.away : -SCHILD_OFF.back)];
+}
+
+/**
  * Die Halteplätze: an jedem Halt ein großes, flaches Blatt auf dem Feld, auf das man dort aussteigt (wie an Schnirkels
- * Halten), flach, ohne Fleck am Boden
+ * Halten), flach, ohne Fleck am Boden; daneben das Schild der Schneckenbahn (`SCHNECKE_SCHILD`, #352 F5: So sieht man
+ * schon von weitem, dass hier die Bahn hält und nicht Schnirkels Pendel), neben der Figur auf der Seite weg von der
+ * Moosbahn (`schildAt`)
  */
 function pads(world: World): RideBody[] {
   return schneckeStops(world).flatMap((s): RideBody[] => {
     const at: Point | undefined = schneckeExit(world, s.at)[0];
     if (!at) return [];
+    const z = world.cell(...at).h;
+    const [sx, sy] = schildAt(at, s.seat);
     return [
       {
         id: `${SCHNECKENBAHN}:platz:${s.halt}`,
         key: `${SCHNECKENBAHN}:platz`,
         x: at[0],
         y: at[1],
-        z: world.cell(...at).h,
+        z,
         dir: 's',
         parts: SCHNIRKEL_PAD,
         foot: 0,
         flat: true,
+      },
+      {
+        id: `${SCHNECKENBAHN}:schild:${s.halt}`,
+        key: `${SCHNECKENBAHN}:schild`,
+        x: sx,
+        y: sy,
+        z,
+        dir: 's',
+        parts: SCHNECKE_SCHILD,
+        foot: 0.12,
       },
     ];
   });

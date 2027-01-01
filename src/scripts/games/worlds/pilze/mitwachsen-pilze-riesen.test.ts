@@ -69,11 +69,11 @@ const cellOf = (size: number, hut: HutFarbe, h = 1): Cell => ({
 });
 
 describe('Pilzwald, Riesenpilze im Grundriss', () => {
-  it('so dicht wie die Pilz-Probe aus PZ0, nicht dichter: gut 45 Stiele, je einer auf mindestens 36 begehbaren Feldern', () => {
-    // gemessen 45: 57 vor der Schneckenbahn (#352 F5; ihre Runde läuft drei, vier Felder neben dem Ringweg, dazwischen
-    // steht kein Stiel mehr, der zwei Felder von ihr und drei vom Weg bleibt; ein zweiter Gang auf versetztem Raster fand
-    // an ihr keinen Platz mehr), 58 vor dem freien Band um die Hutrutsche (PZ8), 59 vor dem freien Kreis ums Pilzbett
-    expect(riesen.length).toBeGreaterThanOrEqual(45);
+  it('so dicht wie die Pilz-Probe aus PZ0, nicht dichter: gut 50 Stiele, je einer auf mindestens 36 begehbaren Feldern', () => {
+    // gemessen 50, auch mit der Schneckenbahn (#352 F5: Sie liegt dicht an den Wegen, im Westen auf der äußeren Spur des
+    // Ringwegs; ihre erste Fassung drei, vier Felder neben dem Ringweg ließ nur 45); 50 seit dem freien Kreis um den
+    // Weltenpilz (#352 F3), 57 davor, 58 vor dem freien Band um die Hutrutsche (PZ8), 59 vor dem freien Kreis ums Pilzbett
+    expect(riesen.length).toBeGreaterThanOrEqual(50);
     expect(riesen.length).toBeLessThanOrEqual(75);
     const land = cells.filter(walkable).length;
     expect(land / riesen.length).toBeGreaterThanOrEqual(36);

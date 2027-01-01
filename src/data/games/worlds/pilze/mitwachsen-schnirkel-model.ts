@@ -371,6 +371,27 @@ export const SCHNIRKEL_PAD: readonly Part[] = dress(
   SCHNIRKEL_DRESS,
 );
 
+/**
+ * Das Schild an den Halteplätzen der Schneckenbahn (#352 F5, Rückmeldung zur ersten Fassung: Am Pilzbett sah ihr Halt
+ * aus wie Schnirkels Halt für das Pendel zur Lichtung): ein Pfosten aus Pilzstiel, oben eine runde Scheibe aus Blatt in
+ * den Farben der Moosbahn, darauf vorn ein lila Schneckenhaus aus Moos (eine offene Windung mit Punkt in der Mitte).
+ * Um den Fuß des Pfostens, vorn zur Kamera; kein Gold (es ist keine Aktion), in 2D und 3D dasselbe
+ */
+export const SCHNECKE_SCHILD: readonly Part[] = dress(
+  [
+    [-0.05, -0.05, 0, 0.1, 0.1, 0.95, ...C.wheel], // der Pfosten
+    [-0.03, -0.26, 0.9, 0.05, 0.52, 0.34, ...PILZE_COLORS.bahn.blatt], // die Scheibe, breit
+    [-0.03, -0.18, 0.82, 0.05, 0.36, 0.5, ...PILZE_COLORS.bahn.blatt], // die Scheibe, hoch
+    [-0.02, -0.04, 1.32, 0.03, 0.08, 0.08, ...PILZE_COLORS.bahn.blatt], // die Blattspitze oben
+    [0.02, -0.13, 1.16, 0.02, 0.26, 0.045, ...PILZE_COLORS.bahn.moos], // das Schneckenhaus: oben
+    [0.02, -0.13, 0.94, 0.02, 0.26, 0.045, ...PILZE_COLORS.bahn.moos], // unten
+    [0.02, -0.13, 0.94, 0.02, 0.045, 0.265, ...PILZE_COLORS.bahn.moos], // links
+    [0.02, 0.085, 0.94, 0.02, 0.045, 0.17, ...PILZE_COLORS.bahn.moos], // rechts, oben offen: eine Windung
+    [0.02, -0.04, 1.03, 0.02, 0.08, 0.08, ...PILZE_COLORS.bahn.moos], // der Punkt in der Mitte
+  ],
+  SCHNIRKEL_DRESS,
+);
+
 /** Ein Glanzpunkt der Glitzerspur hinter ihr (Größe 0 … 1, `pink`: Rosa statt Silber), flach auf dem Boden */
 export const spurParts = (size: number, pink: boolean): Part[] => {
   const [s, t] = pink ? PILZE_COLORS.orte.rosa : PILZE_COLORS.orte.silber;

@@ -41,7 +41,7 @@ import { placeOrte } from './mitwachsen-pilze-orte-place';
 import { placeHutrutsche, rutscheBand } from './mitwachsen-hutrutsche-place';
 import { placeKarussell } from './mitwachsen-karussell-place';
 import { hutklappeDoors } from './mitwachsen-lichternetz-tuer';
-import { SCHNECKENBAHN, bahnBand, placeSchneckenbahn } from './mitwachsen-schneckenbahn-place';
+import { SCHNECKENBAHN, bahnBand, bahnGap, placeSchneckenbahn } from './mitwachsen-schneckenbahn-place';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -78,7 +78,7 @@ export type PlanCell = {
   zone?: Zone;
   place?: PilzPlace;
   keep?: true;
-  /** auf der Runde der Schneckenbahn (#352 F5, `bahnBand`): kein kleiner Pilz, kein Riesenpilz näher als zwei Felder */
+  /** auf der Runde der Schneckenbahn (#352 F5, `bahnBand`): kein kleiner Pilz, kein Stiel näher als `PILZE.riesen.bahn` an ihr */
   bahn?: true;
   riese?: { size: number; hut: HutFarbe };
   klein?: Pick<Klein, 'count' | 'hut'>;
@@ -243,7 +243,7 @@ let plan: Map<string, PlanCell> | undefined;
  * Was im Grundriss `out` frei bleibt: Zuhause und Klangstein (`keep`); ein Band um die Hutrutsche (PZ8): kein
  * Riesenpilz, keine kleinen Pilze im Weg der Rinne; ebenso die Wege der Glitzerspur hinauf auf den Weltenpilz (#352
  * F3): kein Hut, kein kleiner Pilz darauf; die Runde der Schneckenbahn (#352 F5, `bahn`): kein kleiner Pilz darauf,
- * kein Stiel näher als zwei Felder (`riesenOf`)
+ * kein Stiel näher als `PILZE.riesen.bahn` an ihrer Mittellinie (`riesenOf` mit `bahnGap`)
  */
 function keepFree(out: Map<string, PlanCell>) {
   const keep = (p: Spot) => {
@@ -285,7 +285,7 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
       }
   }
   // Riesenpilze auf freiem Moos, dann kleine Pilze (PZ4): ringsum bleibt Moos, so entsteht keine Sackgasse
-  const riesen = riesenOf(out);
+  const riesen = riesenOf(out, bahnGap());
   for (const r of riesen)
     Object.assign(out.get(key(r.u, r.v))!, { kind: 'riese', riese: { size: r.size, hut: r.hut } });
   for (const k of kleinOf(out, riesen)) out.get(key(k.u, k.v))!.klein = { count: k.count, hut: k.hut };

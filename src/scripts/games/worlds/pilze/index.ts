@@ -100,7 +100,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // der Hutrutsche (PZ8), zu Schnirkel (PZ10) und zum Einstieg des Karussells
   // (PZ9, seit #352 F2 auf den Trittpilz vor dem Sitz am Halt), je bis zur ersten Fahrt;
   // während der Öffnung zuerst zu Schnirkel am Bett (PZ11); an den Fuß der Rampe des Weltenpilzes bis zum Rückblick (PZ13);
-  // zuletzt zum Blatt der Schneckenbahn am Pilzbett bis zur ersten Fahrt (#352 F5)
+  // zum Sitz der Schneckenbahn am Pilzbett bis zur ersten Fahrt (#352 F5). Die Reihe hier zählt nicht: Glitzi führt vom
+  // Bett nach hinten (`goalsOf`), und der Sitz der Schneckenbahn liegt näher am Bett als Schnirkels Halt am Vorplatz
   sights: [
     torSight(schnirkel),
     ...MEET_SIGHTS,

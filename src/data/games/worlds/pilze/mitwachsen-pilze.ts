@@ -283,6 +283,11 @@ export const PILZE = {
     every: 6,
     free: 2,
     apart: 4,
+    /**
+     * So weit (Felder) bleibt die Mittellinie der Schneckenbahn (#352 F5) mindestens von einem Stiel: sein halber Stiel
+     * (bis 0,29) und das halbe Blattwägelchen samt Rädern (0,48), dazu Luft; näher steht keiner an ihr
+     */
+    bahn: 1,
     bed: 12,
     sizes: [
       { base: 1.9, half: 1.25, stalk: 0.42 },
@@ -419,41 +424,44 @@ export const PILZE = {
    * Blattwägelchen auf einer festen Rundbahn durch den Pilzwald, eine Schleife mit Halten wie Dattelbahn und
    * Glasbodenboot (gemeinsam: mitwachsen-ride-loop.ts). Die Moosbahn läuft durch die Wegpunkte `loop` (der erste und der
    * letzte der Sitz am Pilzbett), jede Ecke ein Bogen mit Halbmesser `bend` je Wegpunkt: 3 nur an den drei Ecken vor dem
-   * Weltenpilz (zwischen Antritt, Hauptweg und Glitzerspur ist kein Platz für mehr), 4 gleich hinter dem Pilzbett, sonst
-   * 6. Weite Bögen halten das Tempo des Zugs (`paceOf`: erst Bögen enger als `WIDE` 4 bremsen; mit 4 überall fuhr sie
-   * im Mittel 4,5 Felder je s, so 6,2 wie Zug und Dattelbahn). Vom Halt am Pilzbett (links vom Hauptweg, Schnirkels Pendel steht rechts davon) nach Norden
-   * über den Ringweg, quer über den Hauptweg südlich des Antritts (Halt Weltenpilz), südlich um Hutrutsche, Moospolster
-   * und die östliche Glitzerspur herum ans Westufer des Tauteichs (Halt Tauteich), nach Norden, über den Ringweg und
-   * innen am Ringweg entlang unter dem Tanzkreis vorbei (Halt Tanzkreis: gerade nördlich über den Ringweg liegt der
-   * Einstieg des Karussells), im Nordwesten über den Ringweg, außen im Westen nach Süden und zwischen den Erdbeeren im
-   * Westen und dem Ringweg zurück ans Pilzbett. Sie kreuzt Karussell, Rampe, Rutsche, Glitzerspur und Wohnorte der
-   * Tiere nie; die Moosbahn bleibt begehbar wie ein Weg. `seats`: die Sitze der Halte je auf einem geraden Stück, in der
-   * Reihe der Runde
+   * Weltenpilz (zwischen Antritt, Hauptweg und Glitzerspur ist kein Platz für mehr), sonst 6 (`paceOf`: erst Bögen enger
+   * als `WIDE` 4 bremsen). Vom Halt am Pilzbett (links vom Hauptweg, Schnirkels Pendel steht rechts davon) nach Norden
+   * über den Ringweg, quer über den Hauptweg gleich südlich des Antritts (Halt Weltenpilz), südlich um Hutrutsche,
+   * Moospolster und die östliche Glitzerspur herum ans Westufer des Tauteichs (Halt Tauteich), nach Norden, über den
+   * Ringweg und innen an ihm entlang bis an seinen Scheitel vor dem Tanzkreis (Halt Tanzkreis: gleich nördlich über den
+   * Ringweg liegt der Einstieg des Karussells), im Nordwesten über den Ringweg, außen dicht am Ringweg nach Süden, im
+   * Südwesten zwischen Ringweg und Erdbeeren hinunter und zurück ans Pilzbett. Riesenpilze stehen bis dicht an ihr
+   * (`riesen.bahn`, ihr Hut ragt hoch über sie): Es bleiben 50 wie ohne Bahn (die erste Fassung mit zwei Feldern Abstand
+   * ließ nur 45). Sie kreuzt Karussell, Rampe, Rutsche, Glitzerspur und Wohnorte der Tiere nie; die Moosbahn bleibt
+   * begehbar wie ein Weg. `seats`: die Sitze der Halte je auf einem geraden Stück, in der Reihe der Runde
    */
   bahn: {
     loop: [
       [-8, -23],
       [-5, -23],
-      [-5, -11],
-      [2, -11],
+      [-5, -10],
+      [2, -10],
       [6, -14],
       [13, -14],
       [20, -7],
       [20, 11],
-      [13, 18],
-      [-17, 18],
-      [-23, 10],
-      [-23, -6],
-      [-15, -15],
-      [-11, -23],
+      [14, 17],
+      [7, 21],
+      [2, 21],
+      [-8, 19],
+      [-14, 18],
+      [-21, 11],
+      [-21, -6],
+      [-16, -12],
+      [-17, -23],
       [-8, -23],
     ] as readonly Spot[],
-    bend: [4, 3, 3, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6] as readonly number[],
+    bend: [4, 3, 3, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4] as readonly number[],
     seats: {
       pilzbett: [-8, -23] as Spot,
-      weltenpilz: [-2, -11] as Spot,
+      weltenpilz: [-2, -10] as Spot,
       tauteich: [20, 1] as Spot,
-      tanzkreis: [4, 18] as Spot,
+      tanzkreis: [4, 21] as Spot,
     },
     /**
      * Wohin man an jedem Halt am liebsten aussteigt (das Feld neben dem Sitz, das diesem Ziel am nächsten ist): zum

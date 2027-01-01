@@ -10,7 +10,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { animalId, type Point } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
-import { SCHNIRKEL_SPARE } from '../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
+import { PILZE } from '../../data/games/worlds/pilze/mitwachsen-pilze';
+import { SCHNIRKEL_SPARE, WAGEN, schnirkelParts } from '../../data/games/worlds/pilze/mitwachsen-schnirkel-model';
+import { dracheFly } from '../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { bendFor } from '../../lib/games/bend';
 import { glide, glideFrac, type Glide } from '../../lib/games/glide-clock';
 import { RIDES } from '../../data/games/mitwachsen-rides';
@@ -360,5 +362,22 @@ describe('Schneckenbahn: Glitzi sitzt oben auf Schnirkels Haus', () => {
     const g = glitzi()!;
     expect(g.aboard).toBeUndefined();
     expect(Math.max(Math.abs(g.x - s.player.x), Math.abs(g.y - s.player.y))).toBeLessThanOrEqual(3);
+  });
+});
+
+// Riesenpilze dürfen neben der Moosbahn stehen (`PILZE.riesen.bahn`, #352 F5 Review): Hier, weil Glitzi aus der
+// Wolkenwelt kommt (ein Paket importiert kein anderes)
+describe('Schneckenbahn: unter den Hüten der Riesenpilze', () => {
+  it('ein Hut über der Bahn ragt höher als Schnirkel mit Kind und Glitzi oben auf dem Haus; der Stiel bleibt neben dem Blattwägelchen', () => {
+    const top = (parts: readonly (readonly unknown[])[]) => Math.max(...parts.map((q) => Number(q[2]) + Number(q[5])));
+    const ride = top(schnirkelParts({ wave: 0, lit: false, rider: true, gold: false }));
+    const glitzi = SCHNIRKEL_SPARE.z + SCHNIRKEL_SPARE.scale * top(dracheFly(0));
+    const low = Math.min(...PILZE.riesen.sizes.map((x) => x.base));
+    expect(Math.max(ride, glitzi, top(WAGEN))).toBeLessThan(low - 0.1);
+    // Stiel (halb) und Blattwägelchen (halb, samt Rädern) haben neben der Mittellinie Platz
+    const half = (parts: readonly (readonly unknown[])[]) =>
+      Math.max(...parts.map((q) => Math.max(Math.abs(Number(q[1])), Math.abs(Number(q[1]) + Number(q[4])))));
+    const stalk = Math.max(...PILZE.riesen.sizes.map((x) => x.stalk / 2));
+    expect(stalk + half(WAGEN)).toBeLessThan(PILZE.riesen.bahn - 0.1);
   });
 });
