@@ -9,7 +9,7 @@ import { due } from './mitwachsen-waystone';
 import { waystoneSparks } from './mitwachsen-waystone-look';
 import { later } from '../../lib/games/later';
 import { chunkOf } from '../../lib/games/chunks';
-import { LEVEL_H, TILE_D, frameProjection, zoomFor } from '../../lib/games/front';
+import { frameProjection, zoomFor } from '../../lib/games/front';
 import { glide, glideFrac, type Glide } from '../../lib/games/glide-clock';
 import type { World3D as World3DType } from './mitwachsen-3d';
 import {
@@ -103,7 +103,16 @@ import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
 import { cheers, type InsideEvent, type PackEvent } from './mitwachsen-pack-types';
-import { CHORUS_MS, heard, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
+import {
+  CHORUS_MS,
+  heard,
+  ownSeat,
+  riseCamera,
+  seatOf,
+  withHop,
+  withPillion,
+  type RideBody,
+} from './mitwachsen-ride-view';
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
 import { asideIn, awayIn, nightsOf, packScore } from './mitwachsen-view';
 import { listenTap } from './mitwachsen-tap';
@@ -300,6 +309,7 @@ class LarmicMitwachsen extends HTMLElement {
   private rausBtn!: HTMLButtonElement; // goldener Raus-Knopf, nur drinnen (#234 P5)
   private mondBtn!: HTMLButtonElement; // goldener Mond-Knopf in der Bett-Blase, nur drinnen und spät (#234 P10)
   private fadeUi!: HTMLElement; // warmes Abblenden an Tür und Treppe drinnen (#234 P5)
+  private fadeKeys = new Map<string, string>(); // zuletzt gesehene Sprünge je Körper (`RideBody.fade`, #352 F6)
   private r3d: World3DType | null = null; // 3D-Ansicht, solange sie zeichnen kann
   private gl3d: World3DType | null = null; // die geladene 3D-Ansicht, auch wenn ihr Kontext gerade fehlt
   private guide?: GuideRules; // Regeln des verlaufenen Pinguins (aus dem Paket der Eis-Welt), sobald er fällig ist
@@ -1038,6 +1048,21 @@ class LarmicMitwachsen extends HTMLElement {
       wegweiserBodies(this.state, this.world), // der Wegweiser zu den Geheimorten auf der Lichtung (#255 K3)
       vorfeldBodies(this.world, this.state.packs, this.state.age ?? 3), // Stein vor jeder verschlossenen Tür (#327)
     );
+    this.fadeJumps(at.reduced);
+  }
+
+  /**
+   * #352 F6 Review: Springt ein Körper bei reduzierter Bewegung, statt sich zu bewegen (`RideBody.fade`, der
+   * Schirmchenflug), blendet die Seite in genau diesem Bild kurz warm ab; je neuem `key` einmal
+   */
+  private fadeJumps(reduced: boolean) {
+    const now = new Map<string, string>();
+    for (const r of this.rides) {
+      if (!r.fade) continue;
+      now.set(r.id, r.fade.key);
+      if (reduced && this.fadeKeys.get(r.id) !== r.fade.key) fadeWarm(this.fadeUi, r.fade.ms);
+    }
+    this.fadeKeys = now;
   }
 
   /** Kann das Tier des Abbaus hier gehen (erkundet, begehbar, kein Halt, keine Strecke, keine Platte; #187 E2)? */
@@ -1187,9 +1212,10 @@ class LarmicMitwachsen extends HTMLElement {
   private camera() {
     const b = this.bodies.get('player');
     if (!b) return { x: this.state.player.x, y: this.state.player.y };
-    if (this.r3d || !(this.state.deck || seatOf(this.rides)?.rise)) return b;
-    const lift = Math.max(0, b.z - this.world.cell(Math.round(b.x), Math.round(b.y)).h);
-    return { x: b.x, y: b.y - (lift * LEVEL_H) / TILE_D };
+    const seat = seatOf(this.rides);
+    if (this.r3d || !(this.state.deck || seat?.rise)) return b;
+    // vom Boden des Sitzes aus (`RideBody.base`, der Schirmchenflug über Rampe, Moos und Hut), sonst vom Feld darunter
+    return riseCamera(b, this.state.deck ? undefined : seat, this.world.cell(Math.round(b.x), Math.round(b.y)).h);
   }
 
   /**

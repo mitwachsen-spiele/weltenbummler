@@ -88,6 +88,7 @@ describe('Grubenbähnchen Funkel', () => {
       'schnirkel', // Schnecke Schnirkel mit dem Blattwägelchen des Pilzwalds (#298 PZ10)
       'karussell', // Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9)
       'schneckenbahn', // Schneckenbahn des Pilzwalds (#352 F5)
+      'schirmchen', // Schirmchenflug des Pilzwalds (#352 F6)
     ]);
     expect(funkel.spec).toBe(FUNKEL);
     expect('ready' in funkel).toBe(false); // es erscheint nie von selbst: der Maulwurf gräbt den Gang

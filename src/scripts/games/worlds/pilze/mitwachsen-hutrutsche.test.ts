@@ -199,7 +199,14 @@ describe('Hutrutsche: Eintrag', () => {
     expect(HUT_SPEC.signal.every(penta)).toBe(true);
     const signals = RIDES.map((r) => r.signal.join());
     expect(new Set(signals).size).toBe(signals.length);
-    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['schnirkel', HUTRUTSCHE, 'karussell', 'schneckenbahn']); // Schnirkel (PZ10) davor, das Karussell (PZ9) und die Schneckenbahn (#352 F5) danach
+    // Schnirkel (PZ10) davor, das Karussell (PZ9), die Schneckenbahn (#352 F5) und der Schirmchenflug (#352 F6) danach
+    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual([
+      'schnirkel',
+      HUTRUTSCHE,
+      'karussell',
+      'schneckenbahn',
+      'schirmchen',
+    ]);
     expect(pack.rules?.more).toContain(hutrutsche);
     expect([EASE, DEPART_SLIDE]).toEqual([2, 10]); // wie Dünen- und Muschelrutsche
     const w = pilzWorld(1);

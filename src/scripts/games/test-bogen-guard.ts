@@ -413,6 +413,8 @@ export const NO_TRACK: Readonly<Record<string, string>> = {
   'scripts/games/worlds/lava/mitwachsen-topf-look.ts': 'Topfboot schwimmt ohne Spur, Steg, Zahlensteine und Insel',
   'scripts/games/worlds/wasser/mitwachsen-wasser-boot-look.ts':
     'Glasbodenboot schwimmt ohne Spur; Möwenfelsen und Fenster unter Wasser liegen im Raster der Karte',
+  'scripts/games/worlds/pilze/mitwachsen-schirmchen-look.ts':
+    'Schirmchen fliegt ohne Spur (#352 F6); der große Pustepilz am Halt liegt im Raster der Karte',
 };
 /** Wo der Guard nach Quellen sucht, die Spuren zeichnen (relativ zu src) */
 export const TRACK_DIRS = ['scripts/games', 'data/games', 'lib/games'];

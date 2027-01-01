@@ -477,6 +477,44 @@ export const PILZE = {
       tanzkreis: [4, 25] as Spot,
     },
   },
+  // ——— Schirmchenflug (#352 F6, worlds/pilze/mitwachsen-schirmchen*.ts) ———
+  /**
+   * Der Schirmchenflug (Rückmeldung vom 31.12.2026, Entscheidung des Vaters: „Jonas schwebt an einem Schirmchen von einem
+   * großen Pustepilz über die Hüte zum Weltenpilz und zurück. Er lenkt nicht.“). Lagen [quer, nach Norden] wie alles hier:
+   * - `pilz`: der große Pustepilz am Südostrand des Pustepilzhains, gleich neben dem Ringweg (fest); auf ihm stecken die
+   *   Schirmchen wie bei einer Pusteblume. Schräg neben dem Halt (ein Feld quer und eins nach Norden, #352 F6 Review):
+   *   Je nach Seed liegt der Pilzwald gedreht, so steht er in 2D von vorn nie genau hinter dem Schirmchen (weiße Fasern vor
+   *   cremeweißer Kugel lasen sich als ein Fleck), immer daneben
+   * - `halt`: der Halt unten, das Feld neben ihm zum Weltenpilz hin (Moos, im Platz des Hains: dort sprießt nichts); dort
+   *   steht das Schirmchen, ein Schritt hinein oder Antippen hängt das Kind daran
+   * - `hut`: der Halt oben auf dem Hut des Weltenpilzes, im Nordwesten zwischen Fleck und Rand (kein Fleck, nicht die
+   *   Kuppe; vom Hut geht es weiter über die Rampe oder die Hutrutsche hinab)
+   * - `exit`: dort steigt das Kind aus, je Halt die besten zuerst (unten neben dem Halt zum Ringweg hin, oben auf den Hut
+   *   zur Mitte hin)
+   * - `ueber`: so hoch (Blöcke) schwebt es über dem Hut des Weltenpilzes (dem höchsten des Pilzwalds; die Riesenpilze
+   *   unter dem Bogen bleiben darunter, Test); `vorn`, `hinten`: über diesen Anteil der Länge seines Bogens steigt es am
+   *   Anfang und sinkt es am Ende
+   */
+  schirmchen: {
+    pilz: [-14, 21] as Spot,
+    halt: [-13, 20] as Spot,
+    hut: [-3, 4] as Spot,
+    exit: {
+      home: [
+        [-12, 20],
+        [-13, 19],
+        [-12, 21],
+      ] as readonly Spot[],
+      out: [
+        [-3, 3],
+        [-2, 3],
+        [-4, 3],
+      ] as readonly Spot[],
+    },
+    ueber: 1.2,
+    vorn: 0.55,
+    hinten: 0.3,
+  },
 } as const;
 
 /**
@@ -610,6 +648,18 @@ export const PILZE_COLORS = {
   bahn: {
     blatt: ['#4f8a4a', '#64a35c'] as const,
     moos: ['#7a62ad', '#8f74c4'] as const,
+  },
+  /**
+   * Der Schirmchenflug (#352 F6): der große Pustepilz rund und cremeweiß wie die kleinen (`orte.puste`, `orte.warze`),
+   * obenauf die Schirmchen wie bei einer Pusteblume; ein Schirmchen aus feinen weißen Fasern (`schirm`, fein mit dem
+   * Muster `haar`), in der Mitte ein hellerer Knopf (`knopf`), ein dünner heller Stiel (`stiel`) und unten das Samenkorn
+   * in Hellbraun (`korn`), an dem sich das Kind festhält. Kein Gold außer dem Ring am Halt bis zum ersten Flug
+   */
+  schirmchen: {
+    schirm: ['#ece8f3', '#ffffff'] as const,
+    knopf: ['#f3efe6', '#faf7f1'] as const,
+    stiel: ['#e6dccb', '#f3efe6'] as const,
+    korn: ['#a07a52', '#b88d60'] as const,
   },
   /**
    * Tag, Abend und Nacht (PZ12, Konzept Teil G): Leuchten der Hüte blau (`blau`, „nachts Leuchten #7fb0ff“) und lila

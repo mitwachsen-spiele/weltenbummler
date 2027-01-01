@@ -40,6 +40,7 @@ import { spawnsOf } from './mitwachsen-pilze-tiere';
 import { placeOrte } from './mitwachsen-pilze-orte-place';
 import { placeHutrutsche, rutscheBand } from './mitwachsen-hutrutsche-place';
 import { placeKarussell } from './mitwachsen-karussell-place';
+import { placeSchirmchen } from './mitwachsen-schirmchen-place';
 import { hutklappeDoors } from './mitwachsen-lichternetz-tuer';
 import { SCHNECKENBAHN, bahnBand, bahnGap, placeSchneckenbahn } from './mitwachsen-schneckenbahn-place';
 
@@ -366,7 +367,7 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
- * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten, seit PZ8 die Hutrutsche. Liefert Bett, Felder (`realm`), Wohnplätze,
+ * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten, seit PZ8 die Hutrutsche, seit #352 F6 der große Pustepilz des Schirmchenflugs. Liefert Bett, Felder (`realm`), Wohnplätze,
  * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal. Seit #352 F5 die Moosbahn der Schneckenbahn
  */
 export function buildPilze(
@@ -408,6 +409,8 @@ export function buildPilze(
   placeKarussell(map, at, put);
   // die Moosbahn der Schneckenbahn einmal rund durch den Pilzwald (#352 F5)
   placeSchneckenbahn(at, map, put);
+  // der große Pustepilz, von dem der Schirmchenflug abhebt (#352 F6)
+  placeSchirmchen(map, at, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {

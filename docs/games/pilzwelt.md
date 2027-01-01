@@ -268,6 +268,14 @@ Welt-Paket Pilze 11,2 KB (11 448 Bytes; PZ1: 7,9 KB), über der Grenze 8,7 KB, n
 5. **Hutfarben nach Gegend um die Mitte**, nicht je Feld gemischt (Konzept, Teil I „Risiken“: bunte Pilze wirken schnell unruhig). Am Tor links rot, rechts blau: Das Pilztor trägt Rot an der Seite und den blauen Pilzhut.
 6. **Antwort mit Sporen, ohne neuen Ton.** Das Konzept nennt für den Rand keinen Ton und will wenige Töne; der weiche Rand-Ton bleibt, dazu helle Flocken wie am Riff (Sporen; das Leuchten der Sporen kommt mit PZ12).
 
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
 ### Offen
 
 - Mit Jonas ansehen, ob er den Pilzwall auf den ersten Blick als Rand erkennt.
@@ -322,6 +330,14 @@ Welt-Paket Pilze 16,1 KB (16 441 Bytes; PZ2: 11,2 KB), über der Grenze 12,3 KB,
 4. **Acht Büsche:** zwei gleich am Vorplatz (kurzer Weg für die erste Fütterung, Regel „keine langen Wege“), je drei in den Plätzen der Walderdbeeren; keiner neben einem anderen oder am Pilzwall, jeder von Moos aus erreichbar.
 5. **Wasser nur aus dem Tauteich**, keine eigene Quelle: Er liegt nah am Vorplatz.
 6. **Hut rund durch abgeschnittene Ecken** statt Stufen in vielen Quadern: je Lage drei Quader, die einander nicht überlappen (sonst doppelte Deckkraft beim Durchscheinen).
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -379,6 +395,14 @@ Welt-Paket Pilze 20,7 KB (21 171 Bytes; PZ3: 16,1 KB), über der Grenze 17,8 KB,
 8. **Kein echter Schatten der Hüte** (`noShadow`, wie die Krone der Dattelpalme): Stiel und Knolle werfen ihn. Die Schattenkarte der großen Hüte kostete am Pilzbett das Maß des Zeltbetts (oben, gemessen).
 9. **Vorplatz ohne kleine Pilze, ums Pilzbett kein Riesenpilz** (bis 12 Felder): Beides liegt im Bild oder am Rand des Bilds am Pilzbett; dort ist der Schirmpilz der Riesenpilz. 58 statt 59 Stiele.
 10. **Rot beginnt bei 120°** (Review zu PZ4): Mit der Grenze bei 165° aus PZ2 lag die Hüpfhutwiese (151°) im Orangen, gegen das Konzept („rot an der Hüpfwiese“). Die neue Grenze liegt etwa mitten zwischen Tanzkreis und Hüpfhutwiese; der Pilzwall im Nordwesten wird damit rot statt orange.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -450,6 +474,14 @@ Welt-Paket Pilze 30,7 KB (PZ6: 28,0 KB; nach dem Review 30,6 KB), unter der Gren
 10. **Stiel dicker statt Hut kleiner** (Review): Der Hut muss jedes Feld tragen, auf dem man oben läuft (Rand 4,75), kleiner ging er nicht. Ein dicker Stiel (3,4) lässt nur 1,35 Felder Überstand; unter der Kamera mit 55° bleibt zwischen der Rampe (vorn auf Höhe 2) und dem Hut ein Streifen Stiel sichtbar. Glatt statt Muster `haar` und als Wand wie ein Rohr: der Bildrate wegen (oben); von außen sieht er gleich aus, und innen sieht man nie hinein (der Hut deckt ihn oben zu).
 11. **Bilder der freien Seite in Seed 2:** Die Kamera schaut immer von vorn; in Seed 1 liegt die freie Seite hinten. Von welcher Seite man den Weltenpilz sieht, hängt an der Lage des Tors; in Seed 2 liegt sie links, dort sieht man den Stiel unter dem Rand.
 
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
 ### Offen
 
 - Mit Jonas ansehen: Findet er die Rampe vom Hauptweg aus, und traut er sich auf den Hut? Stört das Anstoßen an der Kante?
@@ -513,6 +545,14 @@ Welt-Paket Pilze 28,0 KB (28 682 Bytes; PZ4: 20,7 KB), über der Grenze 22,8 KB,
 4. **Kröte in Schildkröte** als bewusst gleicher Wortteil (wie Kuh in Seekuh): Die Kröte ist entschieden, die Schildkröte der Lichtung bleibt.
 5. **Das Wölkchen des Pustlings** aus dem Wölkchen des Dampfs an der Lava (`cloudlet` in `mitwachsen-glyphs.ts`, aus `steamPuff` gelöst) statt eines neuen Bilds; doppelt so groß und rechts neben Herz und Note, damit es als Wölkchen zu lesen ist (die erste Fassung, fünf Flocken des Wolkenwulsts, sah im Bild wie Funken aus, Review); stumm, bei reduzierter Bewegung nicht.
 6. **Eigener Schlüssel für die Funken beim Einzug** (`pilzwald`) statt die Futter-Funken der Grotte umzubenennen: Die Grotte bleibt unberührt.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -578,6 +618,14 @@ Welt-Paket Pilze 41,6 KB (PZ5: 30,7 KB) über der Grenze 30,9 KB, nach der Regel
 5. **Sprießen als rollendes Fenster** von sieben Tagen, nicht gespeichert; das Nachwachsen der Pustepilze ebenso nicht (Spielstände dürfen verloren gehen, und nach dem Neuladen steht der Pilz wieder ganz da).
 6. **Orte beim Bau gesetzt,** nicht im Grundriss `pilzPlan`: Die Tests des Grundrisses aus PZ1 bleiben, wie sie sind.
 
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
 ### Offen
 
 - Mit Jonas ausprobieren, ob er die Hüpfhüte und den Krötenstein findet und ob der Sprung zu klein ist.
@@ -630,6 +678,14 @@ Welt-Paket Pilze 74,3 KB (PZ7: 41,6 KB) über der Grenze 45,8 KB, nach der Regel
 3. **Eigenes Blatt,** nicht die Palmblatt-Schale der Wüste: rund und grün wie ein Waldblatt, gleich groß; Glitzi vorn auf dem Rand neben der Spitze.
 4. **Glitzi lockt zum Blatt** (`haltSight`) wie bei den anderen Rutschen; die Regel aus PZ5 („kein Leitpunkt zum Weltenpilz“) meint den Pilz selbst.
 5. **Tiere meiden die Bahn** (Felder der Strecke, `RideRoute.on`), auch die Brücke über der Rampe; Glitzi landet nie unter der Rinne.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -687,6 +743,14 @@ Welt-Paket Pilze 115,7 KB (mit dem gemeinsamen `loopFx` aus der Review; vorher 1
 4. **Hut still, Sitze drehen:** Der Hut ist rund und sieht in jeder Drehung gleich aus; was man drehen sieht, sind Sitze, Tupfen, Spitze und das Kind. So braucht es keine Modelle je Winkel (3D merkt sich Modelle je Schlüssel).
 5. **Ton:** Das Konzept nennt für das Karussell keinen; nach der Regel „wenige, sanfte Töne, nur als Antwort“ eine ganz leise Spieluhr beim Anfahren und ein Ton beim Ankommen, eigenes Signal E5–G5–C6.
 6. **Goldener Ring** um den Fuß des Sitzes am Halt (dazu ein Rand unter seinem Hut), weil der Rand allein in 2D kaum zu sehen war.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -756,6 +820,14 @@ Welt-Paket Pilze 108,0 KB (PZ8: 74,3 KB) über der Grenze 81,7 KB, nach der Rege
 4. **Kurze Glitzerspur hinter ihr** beim Fahren (nur Bild, Silber und Rosa wie die des Vorplatzes, kein Gold).
 5. **Signal C5–D5–E5**: Das Konzept nennt „Blubb C5–E5“; C5–E5 allein war schon vergeben, darum mit D5 dazwischen.
 
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
 ### Offen
 
 - Mit Jonas ausprobieren, ob ihm das Tempo und der Halt am Vorplatz gefallen.
@@ -816,6 +888,14 @@ Welt-Paket Pilze 136,3 KB (PZ9 und PZ10 zusammen: 115,7 KB) über der Grenze 118
 4. **Morgens kein Herankommen**: Schnirkel steht schon da und wackelt mit den Fühlern (das Muschelboot rollt herauf); eine Schnecke, die zwanzig Felder herankriecht, wäre zu langsam für einen Morgen.
 5. **Die kleine Schnecke** ist Schnirkel selbst klein und leuchtend (gleiche Form), nicht eine der vier Kristallschnecken der Leiste.
 6. **Der Klangstein des Pilztors steht links am Hauptweg** bei (−2, −25), nicht mehr am Platz (4, −35) gleich hinter der Mündung, den PZ1 frei hielt: Jeder Klangstein hält mit seinen Nachbarn Bodenfahrzeuge fern (`stonesNear` in `mitwachsen-ride-ground.ts`). Dort rechts vom Hauptweg zwang er Schnirkels Pendel auf einen anderen Halt und engere Bögen (Seed 42: engster Halbmesser 2,06 statt 3,41; auch (2, −36) gab in Seeds 7, 233 und 287 noch unter 2,25). Links des Hauptwegs liegt das Pilzbett; der Stein bleibt außerhalb des Zuhauses (mehr als 7 Felder vom Bett) und ändert am Pendel nichts (ihr Halt bleibt wie in PZ10 fern vom Feld hinter der Mündung, `MOUTH`). Das Kind kommt auf dem Weg zum Weltenpilz daran vorbei.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -878,6 +958,14 @@ Gemessen nach dem Review auf `main` mit PZ11 und #341: Welt-Paket Pilze 146,7 KB
 6. **Sporen nur in der Nacht**, nicht am Abend (Konzept: Nacht).
 7. **Tau und Sporen ohne Schein, Flecken nur nah mit Schein** (Review): Der Review ließ die Wahl zwischen Flecken nach Abstand und keinem Schein für Sporen und Tau; beides genommen, weil der Schein eines Glanzpunkts von 0,07 kaum 0,1 Feld reicht und die Sporen sonst die Auswahl der Scheine durcheinanderbrachten. `HALO_LIMIT` bleibt 64.
 8. **Höhe aus den Quadern der Hüte** (`surfaceOf`) statt fester Versätze innerhalb der Kuppe: So liegen Flecken und Tau auf jeder Lage, auch auf dem Schirmpilz und dem Weltenpilz, und folgen jeder späteren Änderung am Hut.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -942,6 +1030,14 @@ Welt-Paket Pilze 156,9 KB von 161,4 KB (PZ12: 145,0 KB), knapp 12 KB für Rückb
 8. **`GoodNight.first` im Kern**: Die Geschichte kommt vor den Fahrzeugen, damit sie nie hinten abgeschnitten wird; die übrigen 4 s teilen sich die Fahrzeuge wie bisher.
 9. **Entwickler `&pilzfest=1`** neben `&schnecke=1` (nicht `&fest=1`: das ist die Laternenfahrt der Bahn).
 
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
 ### Offen
 
 - Text der Reise-Geschichte vom Vater freigeben lassen.
@@ -989,6 +1085,14 @@ Welt-Paket Pilze 159,8 KB von 174,9 KB (PZ13: 159,0 KB), Kern (index.html) 323,5
 1. **Reihe des Körpers statt `deck`**: Die Apfelnester auf der Krone nutzen `RideBody.deck` (Reihe des großen Dings, dessen Oberseite auf ihrer Höhe liegt). Im Pilzwald liegen viele Hüte auf denselben Höhen; `deck` nähme die Reihe des vordersten im Bild. Darum eine eigene, ausdrückliche Reihe (`row`), die nur der Pilzwald setzt; die anderen Welten ändern sich nicht.
 2. **Kern statt neuer Leuchtfarbe**: Das Konzept nennt die Farben des Leuchtens (#7fb0ff, #e08cff); sie bleiben am Fleck und am Schein, der helle Kern macht ihn auf jedem Hut lesbar.
 3. **Krötenstein und Moospolster bleiben Quader je Feld** in 2D und 3D wie alles im Pilzwald (Pakete dürfen die gerundeten Felsen der Wasserwelt nicht einbinden).
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -1053,6 +1157,14 @@ Am Pilzbett so schnell wie am Zeltbett der Wüste (die Messlatte des Konzepts), 
 3. **Kein neues Format, keine Migration** (Spielstände dürfen verloren gehen, sie gehen aber nicht).
 4. **Datum „live seit“** ist der Tag des Merges, hier 31.12.2026.
 
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
 ### Offen
 
 - Messen auf Jonas' Tablet (Vater) nach [pilzwelt-messen.md](pilzwelt-messen.md), dazu der Welt-Code seiner Welt.
@@ -1099,6 +1211,14 @@ Der Rest kostet Bögen, die enger sind, als die Drehung je Bild erlaubt (`paced`
 1. **Glitzerspur vom Ringweg** auch im Westen, Norden und Osten, nicht nur am Hauptweg: Nur im Süden zweigt ein Weg vom Ringweg zum Weltenpilz ab; wer anderswo auf dem Ringweg steht, sähe sonst keinen Hinweis.
 2. **Auf der Rampe flache Glanzpunkte statt Pilzen** (Review): Die Rampe ist zwei Felder breit, ein Pilz stünde im Weg.
 3. **Glitzerpilze ohne Gold** (sie sind Wegweiser, keine Aktion), still und ohne eigenen Ton (Regel: ruhig spielen).
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
 
 ### Offen
 
@@ -1160,8 +1280,63 @@ Mit der Bahn gut 1,5 Bilder je s weniger (5 bis 8 %), am Pilzbett jetzt unter de
 ### Offen
 
 - **Bildrate**: mit der Bahn am Pilzbett 24 statt 26 Bilder je s, unter dem Zeltbett (siehe Gemessen). Ob das auf Jonas' Tablet spürbar ist, zeigt erst das Tablet; sparen ließe sich an der Moosbahn (weniger Stücke) oder an den Körpern.
-- Schirmchenflug (F6).
 
 ### Tests
 
 `worlds/pilze/mitwachsen-schneckenbahn.test.ts` (Eintrag, Glitzi führt hin, Grundriss samt Riesenpilzen neben der Bahn und Höhe der Hüte, Lage je Seed samt Erreichbarkeit und Nähe der Halteplätze zum Ziel, Schild, Bild, Töne), `mitwachsen-schneckenbahn.test.ts` (fahren an jedem Halt, raus mit einem Antippen, Glocke nur beim Warten, Bild für Bild ab jedem Halt, Körper ohne Sprung, Tempo gegen Höhlen- und Dattelbahn, Glitzi auf dem Haus), Browser-Test „Spiel: Schneckenbahn vom Pilzbett zum Weltenpilz …“ (`e2e/smoke.spec.ts`), Bogen-Guard (`schneckenbahn`, `schneckenbahn-aussteigen`, Spur `TRACKS` und `PARTS`, Datei in `TRACK_FILES`, Halte `haltStops`), angepasste Listen der Fahrzeuge (Traktor, Funkel, Glutballon, Fahr-Engine, Hutrutsche, Tiere des Pilzwalds), Riesenpilze (wieder mindestens 50), Wohnplätze, Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (Moosbahn, Riesenpilze; sonst ändert sich kein Feld außerhalb des Pilzwalds).
+
+## #352 F6: Schirmchenflug (Rückmeldung vom 31.12.2026)
+
+Entscheidung des Vaters (Issue #352): „Jonas schwebt an einem Schirmchen von einem großen Pustepilz über die Hüte zum Weltenpilz und zurück. Er lenkt nicht. Ein- und Aussteigen klar, Flug glatt, Kamera ruhig. Bei ‚weniger Bewegung‘ wird der Flug kurz überblendet. Bild für Bild prüfen, Bildrate im Flug messen (der ganze Wald im Bild), bei Bedarf unterwegs weniger Einzelheiten.“ Im Artefakt gibt es zum Schirmchenflug keinen Entwurf; gebaut nach dem Issue und den Mustern von Seilzug und Glitzis Flügen. Regeln und Tests: docs/specs/mitwachsen.md, Abschnitt „Der Pilzwald (#352 F6: Schirmchenflug)“.
+
+### Gebaut
+
+- **Der große Pustepilz** am Südostrand des Pustepilzhains gleich neben dem Ringweg (`PILZE.schirmchen.pilz` (−14, 21), fest, `schirmchenpilz`): rund und cremeweiß wie die kleinen Pustepilze, gut doppelt so breit, obenauf fünf kleine Schirmchen wie bei einer Pusteblume. Schräg daneben zum Weltenpilz hin der Halt unten (−13, 20): Dort schwebt das Schirmchen, bis zum ersten Flug mit goldenem Ring auf dem Moos darunter. Beide Felder liegen im Platz des Hains, dort sprießt nichts und wächst kein Riesenpilz. Schräg statt genau daneben seit dem Review: Je nach Seed liegt der Pilzwald gedreht, und bei der Hälfte der Seeds stand die Kugel in 2D von vorn genau hinter dem Schirmchen (weiße Fasern vor cremeweißer Kugel, ein weißer Fleck); schräg steht das Schirmchen in jeder Drehung vor Moos, nur der Rand des Schirms reicht vor die Kugel.
+- **Das Schirmchen**: Samenkorn als Griff, dünner Stiel, Knopf, runder Schirm aus feinen weißen Fasern. Hineinlaufen oder Antippen, das Kind hängt sich mit beiden Händen an das Samenkorn (Arme über dem Kopf); nach 2 s hebt es ab, schwebt gerade über den Ringweg, das Moos und die Hüte der Riesenpilze hinauf, 1,2 über dem Hut des Weltenpilzes, und setzt im Nordwesten auf seinem Hut auf (−3, 4); das Kind steigt auf den Hut. Vom Hut zurück ebenso, oder über die Rampe und die Hutrutsche hinab. Gelenkt wird nie (ein Pfeil winkt nur).
+- **Leer herbei**: Das Schirmchen steht, wo es zuletzt ankam. Kommt das Kind an den leeren Halt (höchstens 4 Felder), schwebt es leer herbei, im Bild genau wie mit dem Kind; bis es da ist, steigt niemand ein. Dafür neu in der Fahr-Engine `RideRoute.fetch` (dasselbe Warten, das der Korb des Seilzugs mit `deck` schon hatte).
+- **Kamera in 2D**: Sie hebt sich mit dem Kind (`rise`), gemessen vom Boden des Sitzes (`RideBody.base`, neu für alle Pakete), der über den ganzen Bogen sanft vom Moos auf den Hut gleitet (`Lift.base`). Vorher maß sie vom Feld darunter und sprang über Rampe, Moos und Hut bei jedem Flug dreimal um 2,7 bis 3,7 Felder in einem Bild (Review).
+- **Schatten in der Luft**: ein weicher Fleck auf dem Boden senkrecht darunter (`RideBody.shade`, neu für alle Pakete), kleiner, je höher; in 2D so kräftig wie unter einem stehenden Körper, in 3D gemalt wie die Schatten in der Luft (`shadeSpot`). So liest man auch in 2D von vorn, dass das Kind fliegt (Review: es sah aus, als stünde es auf dem Moos).
+- **Weniger Bewegung**: kein Flug. Das Schirmchen bleibt mit dem Kind am Start, solange die Regeln fliegen, und springt erst 9 Takte vor der Ankunft ans Ziel (`FADE_TICKS`); in genau dem Bild blendet die Spielseite 0,9 s warm ab, danach setzt es auf, und das Kind steigt gleich aus. Geholt steht es am anderen Halt, bis man einsteigen kann, dann ebenso mit Abblenden am Halt. Dafür neu `RideBody.fade` (Schlüssel je Sprung: die Seite blendet im Bild des Sprungs ab, einmal je Schlüssel, wie beim Sprung im Wolkenschloss).
+- **Gemeinsame Bausteine, keine Kopien**: Strecke aus `flightPath` und `flyLine` (wie Glitzis Flüge und die Trage-Wölkchen), Höhe mit `easeSlope` der Rutschen, Tempo der Fahr-Engine (`pace`, `seen`, `ease`, `both`), Bild auf dem Bogen (`poseOnBend`) nach der glatten Uhr (`ridePos`, `spline`).
+
+### Töne
+
+Pentatonik, leise (höchstens 0,035), nichts im Takt: beim Abheben einmal das Signal D5 → A5 → D6 (weicher Sinus), beim Einhängen ein Ton und ein Herz, beim Aufsetzen ein Hauch abwärts, beim Aussteigen zwei Töne und ein Herz, leer herbei ein leises Gleiten. Unterwegs still.
+
+### Gemessen
+
+**Flug im Modell** (Seeds 1–20 und Regressions-Seeds, gleich in jeder Welt, der Pilzwald liegt im Plan fest): 27 Felder, Bogen 18,9 Felder, samt Höhe 20,4 Felder; 50 Takte in der Luft (5,0 s), hin wie zurück; leer herbei ebenso 50 Takte. Reisetempo 7,8 Felder je s samt Höhe (Browser-Test, oberes Zehntel der Bilder: über 6), wie Zug und Schlitten.
+
+**Bild für Bild** (Unit-Test, zwei Bilder je Takt nach der glatten Uhr, im Raum samt Höhe, hin und zurück und leer herbei): Weg je Bild höchstens 0,41 Felder (gerundete Takte, um 0,404), größte Änderung des Wegs 0,0255 (Grenze 0,028), Drehung der Flugrichtung unter `MAX_TURN` 0,12 des Bogen-Guards, der Kurs bleibt. Im Browser-Test (60 Bilder je s, 2D und 3D) kein Stillstand, nie zurück, Änderung des Wegs unter 0,022, Drehung unter 0,12.
+
+**Sanft an und ab, Versuche**: Im ersten Stand (`ease` 3 wie Glitzis Flüge, 1,6 über dem Hut, Steigen über 45 % und Sinken über 35 % des Bogens) ruckte es im Raum: größte Änderung des Wegs 0,058 je Bild, weil Steigen und Sinken auf das Tempo am Boden kamen. Mit `ease` 8, 1,2 über dem Hut, Steigen über 55 % und Sinken über 30 % 0,0255. Leer herbei zuerst zwischen den Takten gerade gezogen 0,042, mit `spline` über die letzten drei Takte wie die anderen Fahrten im Rahmen.
+
+**Bildrate im Flug** (`RIDE=schirmchen taskset -c 0,1 node scripts/measure-ride.ts`, Seed 1, der ganze Wald im Bild, Software-WebGL im Container): im Stand 23,5 Bilder je s, im Flug 21,9 und 23,6; in 2D (`TWO_D=1`) 60 im Stand wie im Flug (Bildmitte 50 ms in 3D, Zeichnen 1,5 ms). Die Bildrate sinkt im Flug nicht merklich, darum unterwegs keine Einzelheiten weniger.
+
+### Paketzeile
+
+`welt-pilze` + `welt-pilze-3d` 187,9 KB von 189,9 KB, im Budget. Zusammen mit der Schneckenbahn (F5) nach dem Rebase 197,1 KB, über der Grenze, darum nach der Regel gemessen + 10 % = 216,8 KB (`scripts/verify-bundles.ts`).
+
+### Selbst entschieden (nächst am Issue)
+
+1. **Halte**: unten neben dem großen Pustepilz am Ringweg (vom Pustepilzhain und vom Ringweg gleich zu sehen), oben im Nordwesten des Huts, wo unter dem Rand keine Rampe liegt (so ruft niemand es von der Rampe aus hinab an den Rand, und der Weg vom Hain ist gerade).
+2. **Über die Hüte**: Die gerade Linie vom Hain zum Weltenpilz führt über Riesenpilze im Westen; das Schirmchen schwebt 1,2 über dem Hut des Weltenpilzes (6,2), höher als jeder Riesenpilz (Test).
+3. **Leer herbei statt zweier Schirmchen**: Ein Schirmchen für beide Halte, wie Trage-Wölkchen, Hebekran und Seilzug; es kommt leer, wenn das Kind am anderen Halt steht.
+4. **Weniger Bewegung**: Statt des Flugs bleibt das Schirmchen mit dem Kind am Start, bis kurz vor der Ankunft, dann springt es unter dem Abblenden ans Ziel, und das Kind steigt gleich aus (die Regeln bleiben dieselben, gespeichert wird dasselbe). Im ersten Stand sprang es schon beim Abheben ans Ziel und hing dort gut 4 s ohne Regung, bis die Regeln es aussteigen ließen; für ein Kind von 3,5 Jahren sieht das aus, als sei das Spiel stehen geblieben (Review). Am Start, wo es eben eingestiegen ist und das Signal klingt, ist das Warten das Warten auf den Flug. Sprünge in Stufen wie Gondel und Seilzug (`JUMP`) zeigen in der Luft stehende Bilder; die Entscheidung des Vaters sagt „kurz überblendet“, darum nur ein Sprung unter dem Abblenden.
+5. **Sanft an und ab über 8 Felder** statt 3 wie bei Glitzi: Mit Steigen und Sinken ruckte es sonst im Raum (siehe Gemessen); der Flug dauert dadurch länger, das Tempo oben bleibt das von Zug und Schlitten.
+
+### Review (1.1.2027)
+
+- **Kamera in 2D sprang** beim Anflug auf den Hut (Seed 1: 2,76, 2,70 und 3,66 Felder in je einem Bild): jetzt vom gleitenden Boden aus (`Lift.base`). Gemessen im Unit-Test (Seeds 1 und 16, hin und zurück, zwei Bilder je Takt) höchstens 0,501 Felder je Bild und 0,0380 Ruck; mit festem Boden (nur die Höhe des Flugs) schon 0,427 und 0,0347. Mit dem Boden nur über das Sinken verteilt maß der Ruck bis 0,10, darum über den ganzen Bogen. Im echten Spiel (Browser-Test, Test-Uhr, 60 Bilder je s, 2D) höchstens 0,159 Felder je Bild, Ruck 0,0125; die alte Formel im selben Lauf 3,65.
+- **Weniger Bewegung**: geholt stand es gleich am Halt, einsteigen ging aber erst nach dem leeren Flug (5 s); im Flug hing es gut 4 s am Ziel (siehe Selbst entschieden 4). Jetzt: Bild und Regeln passen zusammen (Test Takt für Takt: am Halt im Bild genau dann, wenn Hineinlaufen einsteigt). Im Browser-Test (Seed 1, zurück): oben vom ersten Bild des Flugs an 41 Takte, Sprung mit Abblenden, 1,9 s später ausgestiegen.
+- **Schirmchen vor der Kugel** (2D, die Hälfte der Seeds): Kugel schräg hinter dem Halt, siehe Gebaut.
+- **Flug las sich in 2D nicht als Flug**: Schatten auf dem Boden darunter, siehe Gebaut.
+- **Bildrate im Flug** nach dem Review (3D im Browser des Containers, Seed 1): 49,6 und 52,3 Bilder je s hin und zurück, 2D 60; der Schatten kostet nichts Messbares.
+
+### Offen
+
+- Der Schirm ist flach aus Fasern gebaut; ob Jonas ihn als Schirmchen einer Pusteblume erkennt, zeigt das Spielen.
+
+### Tests
+
+`worlds/pilze/mitwachsen-schirmchen.test.ts` (Eintrag, Bau und Strecke über Seeds 1–20 und Regressions-Seeds, Höhe, fahren hin und zurück, Lenken, Antippen, leer herbei, Bild für Bild, Hände am Samenkorn, Gold, weniger Bewegung, 2D und 3D, Töne), Bogen-Guard (`schirmchen`, ohne weiteres Zutun dabei), Browser-Test „Spiel: Schirmchenflug vom großen Pustepilz auf den Weltenpilz …“ (`e2e/smoke.spec.ts`, @3d, 2D und 3D). Abdrücke in `mitwachsen-pilz-live.test.ts` und `mitwachsen-lichternetz-live.test.ts` bewusst neu gesetzt (das Feld des großen Pustepilzes ist fest); angepasst: `mitwachsen-pilze.test.ts`, `mitwachsen-pilze-tiere.test.ts`, `mitwachsen-pilze-orte.test.ts`, `mitwachsen-hutrutsche.test.ts`, `worlds/fahrt/mitwachsen-ride.test.ts`, `worlds/grube/mitwachsen-funkel.test.ts`.

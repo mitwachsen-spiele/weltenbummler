@@ -16207,6 +16207,172 @@ test(
   },
 );
 
+// Der Schirmchenflug des Pilzwalds (#352 F6): im echten Spiel, `?entwickler=pilze`, fester Seed 1, @3d. Am großen
+// Pustepilz schwebt das Schirmchen mit goldenem Ring; neben den Halt stellen und hineinlaufen, Bild für Bild wie auf
+// einem Tablet (60 Bilder je s, `smoothFrames`): hinauf über die Hüte auf den Hut des Weltenpilzes, im Raum samt Höhe nie
+// zurück, kein Ruck, kein Stillstand, die Flugrichtung dreht sich sanft, im Tempo von Schlitten und Zug, hoch über dem
+// Moos nach allen Reihen gezeichnet; die Figur steigt oben auf dem Hut aus. Zurück bei reduzierter Bewegung: kein Flug,
+// das Schirmchen bleibt mit dem Kind oben, solange die Regeln fliegen, und springt erst kurz vor der Ankunft nach unten;
+// genau dann blendet das Bild kurz ab (`.mw-fade`), gleich danach steigt das Kind aus. Gespeichert wird nichts.
+// Unterwegs gibt die 3D-Ansicht nur jedes 30. Bild an WebGL (`drawEvery`, wie bei Schnirkel)
+test(
+  'Spiel: Schirmchenflug vom großen Pustepilz auf den Weltenpilz, geschmeidig, zurück mit Abblenden, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { solid?: boolean; deco?: string | null; h: number };
+    type Game = {
+      world: { seed: number; cell(x: number, y: number): Cell; realm(x: number, y: number): string };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: unknown[];
+        ride?: { id: string; phase: string };
+      };
+      rides: { id: string; key: string; x: number; y: number; z: number; seat?: true; aloft?: true }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+      lift(): void;
+      r3d: unknown;
+    };
+    const SEAT = 'ride:schirmchen';
+    const game = await openGame(page, { clock: true, dev: 'pilze', seed: 1 });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    // neben den Halt stellen (freies Moos, nicht der große Pustepilz), zu ihm schauend, ohne Tiere
+    const beside = () =>
+      game.evaluate((node, id) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === id);
+        if (!b) return null;
+        const [x, y] = [Math.round(b.x), Math.round(b.y)];
+        const dirs: [string, number, number][] = [
+          ['w', -1, 0],
+          ['e', 1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ];
+        for (const [dir, dx, dy] of dirs) {
+          const [px, py] = [x - dx, y - dy];
+          const c = el.world.cell(px, py);
+          if (c.solid || (c.deco && c.deco !== 'weltenpilz') || c.h !== el.world.cell(x, y).h) continue;
+          el.state = { ...el.state, animals: [], player: { x: px, y: py, dir } };
+          el.lift();
+          return dir;
+        }
+        return null;
+      }, SEAT);
+    const key = () =>
+      game.evaluate((node, id) => (node as unknown as Game).rides.find((r) => r.id === id)?.key ?? null, SEAT);
+    // die Fahr-Engine lädt nach (bis dahin schläft es, ohne Gold): dann schwebt es am Halt, bis zur ersten Fahrt mit
+    // goldenem Ring (`:01` im Schlüssel: ohne Kind, mit Gold)
+    await expect
+      .poll(async () => {
+        await ticks(page, 1);
+        await render(page);
+        await beside();
+        return await key();
+      })
+      .toMatch(/:01$/);
+    const board = async () => {
+      const dir = await beside();
+      await ticks(page, 2);
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir!);
+      expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toMatchObject({
+        id: 'schirmchen',
+        phase: 'seated',
+      });
+    };
+    await board();
+    await drawEvery(page, 30);
+    const frames = await smoothFrames(page, SEAT, 60 * 60);
+    const run = frames.filter((f) => f.phase === 'go');
+    const v = run.slice(1).map((f, i) => [f.x - run[i]!.x, f.y - run[i]!.y, f.z - run[i]!.z] as const);
+    const d = v.map((q) => Math.hypot(...q));
+    const from = d.findIndex((x) => x > 1e-6);
+    const sorted = d.filter((x) => x > 1e-6).sort((a, b) => a - b);
+    // Reisetempo: das Tempo, das es unterwegs hält (ohne das lange sanfte Steigen und Sinken, `EASE` 8 Felder an jedem
+    // Ende: das obere Zehntel der Bilder)
+    const cruise = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
+    let [still, jerk, back, standing, turn] = [0, 0, 0, 0, 0];
+    for (let i = from; i < d.length; i++) {
+      standing = d[i]! < 1e-6 ? standing + 1 : 0;
+      still = Math.max(still, standing);
+      if (i > from + 1) jerk = Math.max(jerk, Math.abs(d[i]! - d[i - 1]!));
+      back = Math.max(back, (run[i]!.pos ?? 0) - (run[i + 1]!.pos ?? 0));
+      const [a, q] = [v[i - 1], v[i]!];
+      if (i > from && a && d[i]! > 1e-6 && d[i - 1]! > 1e-6) {
+        const cos = (a[0] * q[0] + a[1] * q[1] + a[2] * q[2]) / (d[i]! * d[i - 1]!);
+        turn = Math.max(turn, Math.acos(Math.max(-1, Math.min(1, cos))));
+      }
+    }
+    expect(run.length).toBeGreaterThan(150); // gut 2,5 s in der Luft und mehr (60 Bilder je s)
+    expect(back).toBeLessThanOrEqual(0); // nie zurück
+    expect(still).toBeLessThanOrEqual(2); // kein Stillstand
+    expect(jerk).toBeLessThan(0.022); // kein Ruck im Raum (`MAX_JERK` im Guard)
+    expect(turn).toBeLessThan(0.12); // die Flugrichtung dreht sich sanft (`MAX_TURN`)
+    expect(cruise * 60).toBeGreaterThan(6); // Reisetempo wie Schlitten und Zug (Felder je s, samt Höhe)
+    expect(cruise * 60).toBeLessThan(9.5);
+    const top = Math.max(...run.map((f) => f.z));
+    expect(top).toBeGreaterThan(6); // hoch über den Hüten
+    // die Kamera in 2D hebt sich mit, Bild für Bild ruhig (#352 F6 Review: mit dem Feld darunter sprang sie über Rampe,
+    // Moos und Hut 3,7 Felder in einem Bild); bei 60 Bildern je s höchstens ein Drittel der Grenze im Unit-Test (0,55)
+    const cams = run.flatMap((f) => (f.cam ? [f.cam] : []));
+    if (cams.length) {
+      const c = cams.slice(1).map((q, i) => Math.hypot(q.x - cams[i]!.x, q.y - cams[i]!.y));
+      expect(Math.max(...c)).toBeLessThan(0.55 / 3);
+      expect(Math.max(...c.slice(2).map((q, i) => Math.abs(q - c[i + 1]!)))).toBeLessThan(0.022);
+    }
+    await drawEvery(page, 1);
+    await ticks(page, 15); // aussteigen
+    await render(page, 2);
+    const off = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        return { ride: el.state.ride?.id ?? null, h: el.world.cell(x, y).h, deco: el.world.cell(x, y).deco ?? null };
+      });
+    expect(await off()).toEqual({ ride: null, h: 5, deco: 'weltenpilz' }); // oben auf dem Hut des Weltenpilzes
+    // zurück bei reduzierter Bewegung: kein Flug; oben, solange die Regeln fliegen, kurz vor der Ankunft mit Abblenden
+    // unten, gleich danach aussteigen
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await board();
+    const fades = () => game.evaluate((node) => node.querySelector<HTMLElement>('.mw-fade')!.getAnimations().length);
+    const spots: { at: string; z: number; i: number; fading: number }[] = [];
+    let [fadedBefore, end] = [0, -1];
+    for (let i = 0; i < 160; i++) {
+      await ticks(page, 1);
+      await render(page);
+      const fading = await fades();
+      const b = await game.evaluate((node, id) => (node as unknown as Game).rides.find((r) => r.id === id), SEAT);
+      const ride = await game.evaluate((node) => (node as unknown as Game).state.ride?.phase ?? null);
+      if (!ride) {
+        end = i;
+        break;
+      }
+      if (ride === 'seated' || !b) continue;
+      const at = `${b.x.toFixed(2)},${b.y.toFixed(2)},${b.z.toFixed(2)}`;
+      if (spots.at(-1)?.at !== at) spots.push({ at, z: b.z, i, fading });
+      if (spots.length === 1) fadedBefore = Math.max(fadedBefore, fading);
+    }
+    // zwei Stände: oben auf dem Hut (auch während die Regeln fliegen), dann unten am Halt; kein Flug dazwischen
+    expect(spots.map((x) => x.z)).toEqual([5, 1]);
+    expect(fadedBefore).toBe(0); // oben blendet nichts ab
+    expect(spots[1]!.fading).toBeGreaterThan(0); // im Bild des Sprungs blendet es ab
+    expect(end - spots[1]!.i).toBeGreaterThan(0);
+    expect(end - spots[1]!.i).toBeLessThanOrEqual(22); // aussteigen gleich danach (höchstens gut 2 s)
+    await ticks(page, 15);
+    await render(page, 2);
+    expect(await off()).toMatchObject({ ride: null, h: 1 });
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Spielorte im Eis (Issue 52, `?entwickler=eis`, fester Seed 1; @3d, weil Fähnchen und Laternen auch in 3D gezeichnet
 // werden): Neun Zahlen-Fähnchen stehen im Tal. Die Figur läuft in eine Laternen-Tanne: Ihre Laterne geht an und bleibt
 // an (im Zustand der Eis-Welt gemerkt), noch einmal hinein stößt sie nur an. Über die Test-Uhr; im Blick hinein wird

@@ -6,7 +6,7 @@
 // ist (`see`, `openRoof`), und das Pilzbett (`bedFrame`). PZ4: Riesenpilze mit Stiel und Hut (wie in 2D, dort der Hut als
 // großes Ding), Hüte und Stiele vor Figur und Tieren durchscheinend (`see`; für Tiere zählt die Hülle der Hüte, `canopy`),
 // und die kleinen Pilze. PZ8: die Hutrutsche wie in 2D (mitwachsen-hutrutsche-look.ts). #352 F5: die Moosbahn der Schneckenbahn wie in 2D
-// (`rails`, mitwachsen-schneckenbahn-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
+// (`rails`, mitwachsen-schneckenbahn-look.ts). #352 F6: der große Pustepilz des Schirmchenflugs wie in 2D (mitwachsen-schirmchen-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
 // index.ts): im Build `_astro/welt-pilze-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Pilzwald“)
 
@@ -21,6 +21,7 @@ import { ORTE_DECOS, orteBoxes } from './mitwachsen-pilze-orte-bild';
 import { HUTRUTSCHE_DECOS, hutrutscheBoxes, startBoxes } from './mitwachsen-hutrutsche-look';
 import { KARUSSELL_DECOS, karussellBoxes } from './mitwachsen-karussell-look';
 import { schneckeRails } from './mitwachsen-schneckenbahn-look';
+import { SCHIRMCHEN_DECOS, schirmchenBoxes } from './mitwachsen-schirmchen-look';
 
 /** Der Weltenpilz (PZ5) wie in 2D, auf dem Startplatz der Hutrutsche ihr Moospolster (PZ8) */
 const look: DrawDeco = (world, c, x, y) => [...weltenpilzBoxes(world, c, x, y), ...startBoxes(world, c, x, y)];
@@ -42,6 +43,8 @@ export const view3d: View3D = {
     ...Object.fromEntries(HUTRUTSCHE_DECOS.map((d) => [d, rutsche])), // Hutrutsche und Moospolster wie in 2D (PZ8)
     // das Karussell (PZ9): die Felder zeichnen nichts, Hut, Sitze und Spitze sind Körper aus `View2D.bodies`
     ...Object.fromEntries(KARUSSELL_DECOS.map((d) => [d, karussellBoxes])),
+    // der große Pustepilz des Schirmchenflugs wie in 2D (#352 F6); das Schirmchen ist ein Körper aus `View2D.bodies`
+    ...Object.fromEntries(SCHIRMCHEN_DECOS.map((d) => [d, schirmchenBoxes])),
   },
   rails: schneckeRails, // die Moosbahn der Schneckenbahn wie in 2D (#352 F5); die Bahn kommt aus `View2D.bodies`
   canopy: riesenCanopy, // Hüte der Riesenpilze: ein Tier dahinter bekommt den Durchblick zuerst (PZ4)

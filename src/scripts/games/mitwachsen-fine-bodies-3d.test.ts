@@ -20,6 +20,7 @@ import {
   contactQuads,
   contactSpots,
   placeHalos,
+  shadeSpot,
   softDisc,
   spotQuads,
 } from './mitwachsen-fine-bodies-3d';
@@ -166,6 +167,21 @@ describe('Gemalte Schatten in Sonnenrichtung', () => {
     expect(c.mesh.geometry.drawRange.count).toBe(6);
     expect(c.mesh.castShadow).toBe(false);
     c.dispose();
+  });
+
+  it('senkrecht darunter, wenn der Körper den Boden selbst kennt (#352 F6 Review): groß und blass nach der Höhe wie airSpot', () => {
+    const b = { x: 3.5, y: 4.5, z: 6, half: 0.6 };
+    const s = shadeSpot(b, 1)!;
+    expect([s.x, s.y, s.z]).toEqual([3.5, 4.5, 1]);
+    expect(s.r).toBeCloseTo(airRadius(0.6, 5), 9);
+    expect(s.a).toBeCloseTo(airAlpha(5), 9);
+    expect(s.solo).toBe(true);
+    // knapp über dem Boden noch ausgeblendet (dort wirft er seinen echten Schatten), höher kleiner
+    const low = shadeSpot({ ...b, z: 1 + AIR_FROM / 2 }, 1)!;
+    expect([low.a, low.solo]).toEqual([0, false]);
+    expect(shadeSpot({ ...b, z: 9 }, 1)!.r).toBeLessThan(s.r);
+    expect(shadeSpot({ ...b, half: AIR_MIN - 0.01 }, 1)).toBeNull();
+    expect(shadeSpot({ ...b, z: 1 + AIR_SOLO }, 1)!.solo).toBe(true);
   });
 });
 

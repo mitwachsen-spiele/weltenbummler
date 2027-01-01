@@ -7,7 +7,8 @@
 // neben dem Pfahlhaus durch das Muscheltor auf die Lichtung), seit #298 PZ10 Schnecke Schnirkel
 // (`?entwickler=pilze&tor=1`: vom Halt am Vorplatz neben dem Pilzbett durch das Pilztor auf die Lichtung), seit #352 F5
 // die Schneckenbahn (`?entwickler=pilze`: vom Halt am Pilzbett einmal herum mit den Halten am Weltenpilz, am Tauteich und
-// am Tanzkreis).
+// am Tanzkreis), seit #352 F6 der Schirmchenflug (`?entwickler=pilze`: vom großen Pustepilz auf den Hut des Weltenpilzes,
+// der ganze Wald im Bild).
 import type { Page } from '@playwright/test';
 
 /** Ein Fahrzeug: Entwickler-Schalter, Kennung des Sitzes, Vorbereitung im Spielstand, Felder, die nicht gehen, Name */
@@ -75,6 +76,13 @@ export const BOARD: Record<string, Board> = {
     avoid: ['ride:schneckenbahn:wagen'],
     decos: [],
     name: 'Schneckenbahn, eine Runde mit Halten',
+  },
+  schirmchen: {
+    dev: 'pilze',
+    seat: 'ride:schirmchen',
+    avoid: [],
+    decos: [],
+    name: 'Schirmchenflug Pustepilz → Weltenpilz',
   },
 };
 

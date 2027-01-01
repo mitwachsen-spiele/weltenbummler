@@ -141,13 +141,14 @@ const CHILD_LIVE: readonly (readonly [number, string])[] = [
 ];
 /** Dieselbe Welt samt dem Paket des Pilzwalds (seine ganze Welt): 1, 309 (die Grotte rückt) und 672 (bleibt zu) */
 const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
-  // #352 F5 (auf x64 und arm64 gleich): die Moosbahn der Schneckenbahn (`Cell.ride`), kein Riesenpilz nah an ihr, kein
+  // #352 F6: der große Pustepilz des Schirmchenflugs am Pustepilzhain, ein festes Feld (vorher 684b1b6c). #352 F5 (auf
+  // x64 und arm64 gleich): die Moosbahn der Schneckenbahn (`Cell.ride`), kein Riesenpilz nah an ihr, kein
   // kleiner Pilz auf ihr (vorher 7ed9d0d0). #352 F2/F3: Glockenpilze um einen halben Schritt gedreht (Lücke vor dem Einstieg des Karussells), Antritt
   // zur Rampe des Weltenpilzes, kein Riesenpilz nah an ihr und auf den Wegen der Glitzerspur hinauf (vorher 6459b0c7;
   // davor mit der Hutklappe #255 X7, vorher a4729a89)
-  [1, '684b1b6c'],
-  // #352 F5 wie oben (vorher 3b7bd440); #352 F2/F3 (vorher 78643ff4; davor mit der Hutklappe #255 X7, vorher 104bf926)
-  [309, '42b31a1d'],
+  [1, '952c891e'],
+  // #352 F6 wie oben (vorher 42b31a1d); #352 F5 wie oben (vorher 3b7bd440); #352 F2/F3 (vorher 78643ff4; davor mit der Hutklappe #255 X7, vorher 104bf926)
+  [309, 'fea5b379'],
   // kein Platz, das Pilztor bleibt zu: auch mit dem Paket derselbe Abdruck wie ohne Schalter
   [672, '8d686cde'],
 ];
@@ -157,8 +158,8 @@ const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
  * geprüft, dass die Klappe sonst nichts ändert; was sie ändert, prüft mitwachsen-lichternetz-live.test.ts
  */
 const PILZ_OHNE_TUEREN: readonly (readonly [number, string])[] = [
-  [1, '5d812a92'], // #352 F5: Moosbahn (vorher 18135a3b); #352 F2/F3: Glockenpilze, Antritt, Glitzerspur (vorher f64e2b3f)
-  [309, 'c4965f4a'], // #352 F5 (vorher ef665abb); #352 F2/F3 (vorher 8bfd567d)
+  [1, '88fe5e1c'], // #352 F6: der große Pustepilz (vorher 5d812a92); #352 F5: Moosbahn (vorher 18135a3b); #352 F2/F3: Glockenpilze, Antritt, Glitzerspur (vorher f64e2b3f)
+  [309, '9e3a54f2'], // #352 F6 (vorher c4965f4a); #352 F5 (vorher ef665abb); #352 F2/F3 (vorher 8bfd567d)
   [672, '16db29b1'],
 ];
 /**

@@ -6,7 +6,7 @@
 // #74) kommt als Körper mit `pillion` aus seinem Paket und sitzt im Körper, der Platz für ihn hat (`spare`, `withPillion`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
-import { drawModel, type Dir, type Fine, type Part, type Projection } from '../../lib/games/front';
+import { LEVEL_H, TILE_D, drawModel, type Dir, type Fine, type Part, type Projection } from '../../lib/games/front';
 import type { Ribbon } from '../../lib/games/ribbon';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import { dirTo } from './mitwachsen-free';
@@ -38,6 +38,24 @@ export type RideBody = {
   landmark?: true; // hohes Wegzeichen (Lava-Welt, #125): auch über dem Nebel gezeichnet, so sieht man es von weitem
   aloft?: true; // hoch in der Luft (Glitzi im Flug): 2D zeichnet ihn nach allen Reihen, sonst verdeckten ihn Bäume weiter vorn
   rise?: true; // mit `seat`: Die Kamera in 2D hebt sich mit dem Sitz über den Boden (der Seilzug auf die Krone, #161 Aufgabe B3)
+  /**
+   * #352 F6 Review: mit `rise` der Boden (Blöcke), von dem aus die Kamera in 2D den Hub misst (`riseCamera`), statt des
+   * Felds darunter: Ein Flug über Stufen (Rampe, Moos, Hut) hebt die Kamera sonst in Sprüngen. Der Schirmchenflug gleitet
+   * ihn stetig vom Boden am Start auf den am Ziel
+   */
+  base?: number;
+  /**
+   * #352 F6 Review: in der Luft die Höhe (Blöcke) des Bodens darunter: Dort liegt ein weicher Fleck, kleiner, je höher
+   * der Körper schwebt (2D `contactShadow` so kräftig wie unter einem stehenden Körper, 3D gemalt senkrecht darunter,
+   * groß und blass wie `airSpot`). So liest man auch von vorn in 2D, dass er fliegt
+   */
+  shade?: number;
+  /**
+   * #352 F6 Review: bei reduzierter Bewegung springt der Körper hier, statt zu fliegen (der Schirmchenflug kurz vor dem
+   * Ziel, das Schirmchen am Ende des leeren Flugs): Kommt ein neuer `key`, blendet die Spielseite `ms` lang warm ab
+   * (`fadeWarm`), genau in dem Bild, in dem er springt
+   */
+  fade?: { readonly key: string; readonly ms: number };
   deck?: true; // liegt oben auf einer begehbaren Ebene (die Apfelnester auf der Krone, #161 Aufgabe B4): 2D zeichnet es wie die Figur dort (`deckOrder`), kein Durchblick
   fixed?: true; // gehört zu einem festen Ding (Köpfe der Pharaonenkatzen, Sonne auf der Tür der Pyramide, #217 Aufgabe 11c): macht Laub (`see`) nicht durchsichtig, weder in 2D noch in 3D
   row?: number; // 2D zeichnet ihn in dieser Reihe statt in der seines Felds: oben auf einem großen Ding (`View2D.wide`), das erst in der Reihe seiner Vorderkante kommt (#298 PZ14: Leuchtflecken und Tau auf den Hüten der Riesenpilze, sonst malte der Hut darüber)
@@ -190,6 +208,20 @@ export type CoverBox = readonly [
 
 /** Der Körper, in dem die Figur sitzt (nur während der Fahrt) */
 export const seatOf = (rides: readonly RideBody[]) => rides.find((r) => r.seat);
+
+/**
+ * Mitte der Kamera in 2D, wenn sie sich mit der Figur hebt (`RideBody.rise`, `State.deck`): die Figur `b`, um ihren Hub
+ * über dem Boden nach oben verschoben (so bleibt sie in der Mitte des Bilds wie in 3D, ohne Zoom). Der Boden ist `base`
+ * des Sitzes, sonst das Feld darunter (`cellH`)
+ */
+export function riseCamera(
+  b: { readonly x: number; readonly y: number; readonly z: number },
+  seat: Pick<RideBody, 'base'> | undefined,
+  cellH: number,
+): { x: number; y: number } {
+  const lift = Math.max(0, b.z - (seat?.base ?? cellH));
+  return { x: b.x, y: b.y - (lift * LEVEL_H) / TILE_D };
+}
 /** Sitzt die Figur ohne Fahrt in einem Körper, dessen Modell sie zeigt (`RideBody.sits`, #336 R3a: das Tretboot)? */
 export const sitsIn = (rides: readonly RideBody[]) => !!seatOf(rides)?.sits;
 
