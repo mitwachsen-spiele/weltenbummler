@@ -79,6 +79,8 @@ import { muschelBoxes } from './worlds/wasser/mitwachsen-wasser-rutsche-look';
 import { hutrutscheBoxes, startBoxes } from './worlds/pilze/mitwachsen-hutrutsche-look';
 import { BAHN_GAUGE, trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
 import { BAHN_TRACK } from '../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
+import { SCHNECKE_GAUGE, trackOf as schneckeTrack } from './worlds/pilze/mitwachsen-schneckenbahn-look';
+import { PILZE_COLORS } from '../../data/games/worlds/pilze/mitwachsen-pilze';
 import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
 
 /** Betten außerhalb einer Gegend in einer Gegend (`Region.within`, #234 P3): die, an denen Glitzi liegen kann */
@@ -151,6 +153,7 @@ export const TRACKED: ReadonlySet<string> = new Set([
   'muschelrutsche',
   'hutrutsche',
   'dattelbahn',
+  'schneckenbahn',
   'krone',
   'seilzug',
 ]);
@@ -252,6 +255,23 @@ export const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: R
       }
     return best;
   },
+  // Schneckenbahn (#352 F5): die Moosbahn (`trackOf`, Blättchen quer und Moosstränge längs als glatte Stücke je Feld der
+  // Runde), gemessen wie das Bohlengleis der Dattelbahn: wie weit der nächste Moosstrang vom Abstand
+  // `SCHNECKE_GAUGE.gauge` neben dem Bogen abweicht
+  schneckenbahn: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const track = schneckeTrack(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const rails = (track.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []).filter(
+          (q) => q[6] === PILZE_COLORS.bahn.moos[0],
+        );
+        for (const [x, y] of boxCentres(rails))
+          best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - SCHNECKE_GAUGE.gauge));
+      }
+    return best;
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -317,6 +337,7 @@ export const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>
   muschelrutsche: (w, r) => r.path.flatMap(([x, y]) => (muschelBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   hutrutsche: (w, r) => r.path.flatMap(([x, y]) => hutBoxes(w, x, y).map(boxPiece)),
   dattelbahn: (w) => mapPieces(bahnTrack(w)),
+  schneckenbahn: (w) => mapPieces(schneckeTrack(w)),
   krone: (w) => ropeBoxes(w).map(boxPiece),
   seilzug: () => [],
 };
@@ -374,6 +395,9 @@ export const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
   'scripts/games/worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
   'scripts/games/worlds/sand/mitwachsen-sand-rutsche-look.ts': ['duenenrutsche'],
   'scripts/games/worlds/sand/mitwachsen-dattelbahn-look.ts': ['dattelbahn'],
+  'scripts/games/worlds/pilze/mitwachsen-schneckenbahn-look.ts': ['schneckenbahn'],
+  // das gemeinsame Gleis der Rundbahnen mit Halten (#352 F5): Bohlengleis der Dattelbahn, Moosbahn der Schneckenbahn
+  'scripts/games/mitwachsen-ride-loop-look.ts': ['dattelbahn', 'schneckenbahn'],
   'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
   // das gemeinsame Bild der Rutschen (#298 PZ8): Rinne der Muschel- und der Hutrutsche (`slideTrough`)
   'scripts/games/mitwachsen-ride-slide-look.ts': ['muschelrutsche', 'hutrutsche'],
@@ -719,6 +743,7 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
   },
   dattelbahn: haltStops,
   glasboot: haltStops,
+  schneckenbahn: haltStops,
 };
 const offStops: NonNullable<Journey['stops']> = (r, v) => {
   const len = r.path.length - 1;

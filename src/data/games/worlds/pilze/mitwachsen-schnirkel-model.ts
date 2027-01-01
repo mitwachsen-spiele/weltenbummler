@@ -271,6 +271,20 @@ export const schnirkelParts = (k: SchnirkelLook): Part[] => [
   ...(k.rider ? FIGURE : []),
 ];
 
+/**
+ * Das zweite Blattwägelchen der Schneckenbahn (#352 F5), um seine Mitte: Blatt mit Rand, Adern, Moospolster und den
+ * Ranken nach vorn, auf vier Rädern, ohne Wimpel und ohne Goldsaum (einsteigen kann man nur vorn bei Schnirkel). Es
+ * hängt hinter dem ersten Blatt, so liest man die Runde als kleine Bahn
+ */
+export const WAGEN: readonly Part[] = [...dress(WHEELS, SCHNIRKEL_DRESS), ...leaf(false)].map(([f, ...rest]): Part => [
+  f - LEAF_MID,
+  ...rest,
+]);
+/** So weit (Felder) liegt die Mitte des Blatts, in dem das Kind sitzt, hinter dem Ursprung von Schnirkels Modell */
+export const SEAT_BACK = -LEAF_MID;
+/** So lang (Felder) ist das Blatt von hinten bis vorn */
+export const LEAF_LEN = LEAF_F - LEAF_B;
+
 /** Teile um `k` vergrößert (vorn, quer und Höhe; Farben bleiben) */
 const scaled = (parts: readonly Part[], k: number): Part[] =>
   parts.map(([f, r, z, l, w, h, ...rest]): Part => [f * k, r * k, z * k, l * k, w * k, h * k, ...rest]);

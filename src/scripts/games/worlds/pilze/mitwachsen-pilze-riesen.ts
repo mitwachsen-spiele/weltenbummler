@@ -20,6 +20,7 @@ export type FillCell = {
   zone?: string;
   place?: string;
   keep?: true;
+  bahn?: true;
 };
 
 /** Ein Riesenpilz im Grundriss: Lage seines Stiels, Größe (Index in `PILZE.riesen.sizes`), Hutfarbe */
@@ -32,13 +33,19 @@ const SALT = 2984;
 const key = (u: number, v: number) => `${u},${v}`;
 const EIGHT = [-1, 0, 1].flatMap((dv) => [-1, 0, 1].map((du) => [du, dv] as const)).filter(([du, dv]) => du || dv);
 
-/** Ist ringsum um (u, v) bis `free` Felder (auch schräg) freies Moos des Grundrisses, ohne Platz und ohne Zuhause? */
+/**
+ * Ist ringsum um (u, v) bis `free` Felder (auch schräg) freies Moos des Grundrisses, ohne Platz und ohne Zuhause? Die
+ * Runde der Schneckenbahn (`bahn`, #352 F5) darf am Rand liegen, zwei Felder vom Stiel: Der Hut ragt hoch über ihr
+ * (`base` ab 1,9) höchstens bis an ihren Rand, Schnirkel fährt darunter hindurch. Auch dann liegt die Runde in jeder
+ * Lage (ein Feld daneben an einer Ecke, `placeSchneckenbahn`) nie auf einem Stiel
+ */
 function roomy(plan: ReadonlyMap<string, FillCell>, u: number, v: number): boolean {
   const { free } = PILZE.riesen;
   for (let dv = -free; dv <= free; dv++)
     for (let du = -free; du <= free; du++) {
       const c = plan.get(key(u + du, v + dv));
       if (!c || c.kind !== 'floor' || c.place || c.keep) return false;
+      if (c.bahn && Math.max(Math.abs(du), Math.abs(dv)) < free) return false;
     }
   return true;
 }
@@ -87,7 +94,7 @@ export function kleinOf(plan: ReadonlyMap<string, FillCell>, riesen: readonly Ri
   const stems = new Map(riesen.map((r) => [key(r.u, r.v), r]));
   const out: Klein[] = [];
   for (const c of plan.values()) {
-    if (c.kind !== 'floor' || c.place || c.keep || c.zone === bare || stems.has(key(c.u, c.v))) continue;
+    if (c.kind !== 'floor' || c.place || c.keep || c.bahn || c.zone === bare || stems.has(key(c.u, c.v))) continue;
     const around = EIGHT.map(([du, dv]) => plan.get(key(c.u + du, c.v + dv)));
     if (around.some((n) => n?.kind === 'beere')) continue;
     const foot = riesen.find((r) => Math.max(Math.abs(r.u - c.u), Math.abs(r.v - c.v)) <= near);

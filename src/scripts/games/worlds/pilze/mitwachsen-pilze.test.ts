@@ -158,7 +158,7 @@ describe('Pilzwald: gebaut hinter dem Pilztor', () => {
     (seed) => {
       const w = pilzWorld(seed);
       const spots = w.spotsOf('pilze');
-      expect(spots.length).toBeGreaterThan(3000);
+      expect(spots.length).toBeGreaterThan(2900); // gemessen 2 973 (#352 F5: auf der Moosbahn wohnt niemand; vorher über 3 000)
       const bad = spots.filter(([x, y]) => {
         const c = w.cell(x, y);
         // die kleinen Pilze (PZ4) liegen flach und begehbar zuletzt auch auf Wohnplätzen, wie die Fülle der Lava-Welt

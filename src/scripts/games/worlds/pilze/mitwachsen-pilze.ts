@@ -41,6 +41,7 @@ import { placeOrte } from './mitwachsen-pilze-orte-place';
 import { placeHutrutsche, rutscheBand } from './mitwachsen-hutrutsche-place';
 import { placeKarussell } from './mitwachsen-karussell-place';
 import { hutklappeDoors } from './mitwachsen-lichternetz-tuer';
+import { SCHNECKENBAHN, bahnBand, placeSchneckenbahn } from './mitwachsen-schneckenbahn-place';
 
 const [CX, CY] = PILZE.centre;
 const { rx, ry } = PILZE.shape;
@@ -77,6 +78,8 @@ export type PlanCell = {
   zone?: Zone;
   place?: PilzPlace;
   keep?: true;
+  /** auf der Runde der Schneckenbahn (#352 F5, `bahnBand`): kein kleiner Pilz, kein Riesenpilz näher als zwei Felder */
+  bahn?: true;
   riese?: { size: number; hut: HutFarbe };
   klein?: Pick<Klein, 'count' | 'hut'>;
   /** auf einem Feld des Huts des Weltenpilzes: der Fleck darauf (Stelle in `FLECKEN`, PZ5) */
@@ -236,6 +239,23 @@ let plan: Map<string, PlanCell> | undefined;
  * Vorplatz und Zonen, Hauptweg und Ringweg aus Erdpfad, der Tauteich, der Weltenpilz mit Rampe und Hut, Pilzwall ringsum. Das
  * Zuhause und der Weg vom Gang kommen erst beim Bau dazu (ihr Platz bleibt hier frei: `keep`)
  */
+/**
+ * Was im Grundriss `out` frei bleibt: Zuhause und Klangstein (`keep`); ein Band um die Hutrutsche (PZ8): kein
+ * Riesenpilz, keine kleinen Pilze im Weg der Rinne; ebenso die Wege der Glitzerspur hinauf auf den Weltenpilz (#352
+ * F3): kein Hut, kein kleiner Pilz darauf; die Runde der Schneckenbahn (#352 F5, `bahn`): kein kleiner Pilz darauf,
+ * kein Stiel näher als zwei Felder (`riesenOf`)
+ */
+function keepFree(out: Map<string, PlanCell>) {
+  const keep = (p: Spot) => {
+    const c = out.get(key(...p));
+    if (walkable(c)) c.keep = true;
+  };
+  for (const c of out.values()) if (Math.hypot(c.u - PILZE.bed[0], c.v - PILZE.bed[1]) <= PILZE.home) keep([c.u, c.v]);
+  keep(PILZE.gateStone);
+  for (const k of [...rutscheBand(), ...glitzerBahn()]) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
+  for (const k of bahnBand()) if (walkable(out.get(k))) out.get(k)!.bahn = true;
+}
+
 export function pilzPlan(): ReadonlyMap<string, PlanCell> {
   if (plan) return plan;
   const out = new Map<string, PlanCell>();
@@ -249,15 +269,7 @@ export function pilzPlan(): ReadonlyMap<string, PlanCell> {
     const c = out.get(key(...p));
     if (c?.kind === 'floor') c.kind = 'beere';
   }
-  const keep = (p: Spot) => {
-    const c = out.get(key(...p));
-    if (walkable(c)) c.keep = true;
-  };
-  for (const c of out.values()) if (Math.hypot(c.u - PILZE.bed[0], c.v - PILZE.bed[1]) <= PILZE.home) keep([c.u, c.v]);
-  keep(PILZE.gateStone);
-  // ein Band um die Hutrutsche (PZ8) bleibt freies Moos: kein Riesenpilz, keine kleinen Pilze im Weg der Rinne; ebenso
-  // die Wege der Glitzerspur hinauf auf den Weltenpilz (#352 F3): kein Hut, kein kleiner Pilz darauf
-  for (const k of [...rutscheBand(), ...glitzerBahn()]) if (out.get(k)?.kind === 'floor') out.get(k)!.keep = true;
+  keepFree(out);
   // schmale Spitzen zwischen Teich und Pilzwall werden Pilzwall: keine Sackgasse, in der man umkehren muss
   for (let more = true; more;) {
     more = false;
@@ -355,7 +367,7 @@ export function cellOf(c: PlanCell): Cell {
 /**
  * Den Pilzwald in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Erdpfad vom Gang auf
  * den Vorplatz, Zuhause am Pilzbett (seit PZ3 unter dem Schirmpilz), seit PZ7 die Orte, die antworten, seit PZ8 die Hutrutsche. Liefert Bett, Felder (`realm`), Wohnplätze,
- * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal
+ * Wohnorte der acht Arten (PZ6, `spawnsOf`) und den Platz des Klangsteins des Tors; noch ohne Portal. Seit #352 F5 die Moosbahn der Schneckenbahn
  */
 export function buildPilze(
   seed: number,
@@ -394,6 +406,8 @@ export function buildPilze(
   placeHutrutsche(at, map, put);
   // das Pilzkarussell mitten im Tanzkreis (PZ9)
   placeKarussell(map, at, put);
+  // die Moosbahn der Schneckenbahn einmal rund durch den Pilzwald (#352 F5)
+  placeSchneckenbahn(at, map, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Pilzwall: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
@@ -405,7 +419,10 @@ export function buildPilze(
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
     const [x, y] = k.split(',').map(Number) as [number, number];
-    return c.region === 'pilze' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
+    // auf der Moosbahn der Schneckenbahn wohnt niemand (#352 F5)
+    return c.region === 'pilze' && !c.garden && !c.deco && c.ride !== SCHNECKENBAHN && !onWay.has(k)
+      ? [[x, y] as Point]
+      : [];
   });
   const spawns = spawnsOf(seed, at, bed, spots); // die acht Arten (PZ6): Lieblingsorte, die anderen verteilt
   adornPilze(map, at, put);
@@ -419,7 +436,8 @@ export function buildPilze(
 /**
  * Kleine Pilze auf das Moos legen (PZ4; wie die flache Fülle der Lava-Welt ganz zuletzt, nach den Wohnplätzen: Sie sind
  * begehbar und nehmen keinem Tier den Platz): auf jedes Feld des Grundrisses mit `klein`, das in der gebauten Welt noch
- * freies Moos ist (nicht die Wiese am Bett, nicht der Weg vom Gang). Das übrige freie Moos, wo kleine Pilze stehen
+ * freies Moos ist (nicht die Wiese am Bett, nicht der Weg vom Gang, nicht die Moosbahn der Schneckenbahn: Die Runde
+ * liegt in einer gedrehten Lage an einer Ecke auch ein Feld neben der im Grundriss, #352 F5). Das übrige freie Moos, wo kleine Pilze stehen
  * dürften (`kleinOf`: kein Platz, nicht der Vorplatz), bekommt die Hutfarbe seiner Gegend (`color`): Dort sprießen mit
  * den Tagen weitere (`grown` in mitwachsen-growth.ts, PZ7)
  */
@@ -427,10 +445,19 @@ function adornPilze(map: ReadonlyMap<string, Cell>, at: Place['at'], put: (p: Po
   for (const c of pilzPlan().values()) {
     const p = at(c.u, c.v);
     const cell = map.get(key(...p));
-    if (!cell || cell.region !== 'pilze' || cell.deco || cell.solid || cell.garden || cell.ground !== 'moss') continue;
+    if (
+      !cell ||
+      cell.region !== 'pilze' ||
+      cell.deco ||
+      cell.solid ||
+      cell.garden ||
+      cell.ride ||
+      cell.ground !== 'moss'
+    )
+      continue;
     if (c.klein)
       put(p, { ...cell, deco: 'pilzchen', note: c.klein.count, color: PILZE_COLORS.hut[c.klein.hut].cap[0] });
-    else if (c.kind === 'floor' && !c.place && !c.keep && c.zone !== PILZE.klein.bare)
+    else if (c.kind === 'floor' && !c.place && !c.keep && !c.bahn && c.zone !== PILZE.klein.bare)
       put(p, { ...cell, color: PILZE_COLORS.hut[hutAt([c.u, c.v], c.u, c.v)].cap[0] });
   }
 }

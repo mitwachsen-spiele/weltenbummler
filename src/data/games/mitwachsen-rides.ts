@@ -50,7 +50,8 @@ export type RideId =
   | 'muschelboot' // Muschelboot, das Pendel der Wasserwelt zur Lichtung (#235 W10b): rollt nur an Land
   | 'hutrutsche' // Hutrutsche des Pilzwalds (#298 PZ8): nur bergab vom Hut des Weltenpilzes ins Moospolster
   | 'schnirkel' // Schnecke Schnirkel mit dem Blattwägelchen, das Pendel des Pilzwalds zur Lichtung (#298 PZ10): gleitet nur an Land
-  | 'karussell'; // Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9): dreht sich am Ort, eine Runde in etwa 20 s
+  | 'karussell' // Pilzkarussell im Tanzkreis des Pilzwalds (#298 PZ9): dreht sich am Ort, eine Runde in etwa 20 s
+  | 'schneckenbahn'; // Schneckenbahn des Pilzwalds (#352 F5): Schnirkel zieht das Blattwägelchen, eine Schleife mit vier Halten
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -643,6 +644,25 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.075,
     signal: [659.25, 783.99, 1046.5],
     color: '#f3a676',
+    loop: true,
+    always: true,
+    perch: true,
+  },
+  // Schneckenbahn des Pilzwalds (#352 F5, Rückmeldung des Vaters vom 31.12.2026: ohne Bahn „eher lahm“): Schnirkel zieht
+  // das Blattwägelchen mit einem zweiten Blatt dahinter auf einer festen Moosbahn einmal rund durch den Pilzwald, eine
+  // Schleife mit Halten wie Dattelbahn und Glasbodenboot (`loop`, `RideRoute.halts`): Pilzbett (der erste), Weltenpilz,
+  // Tauteich und Tanzkreis. Vom ersten Besuch an da (`always`), Glitzi oben auf ihrem Haus (`perch`). Tempo des Zugs
+  // (`pace` 0,8 wie Zug, Schlitten und Dattelbahn, längs des Bogens, sanft an jedem Halt, in engen Bögen langsamer),
+  // keine feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Gelenkt wird nie. Signal A4 → C5 → D5 (eigene Töne,
+  // nah an Schnirkels „blubb“): ein weiches „blubb“ beim Anfahren, ein Ton beim Ankommen, die Glocke am Halt nur, wenn
+  // das Kind dort wartet
+  {
+    id: 'schneckenbahn',
+    gate: 'pilze',
+    ticks: [20, 600],
+    pace: 0.8,
+    signal: [440, 523.25, 587.33],
+    color: '#64a35c',
     loop: true,
     always: true,
     perch: true,

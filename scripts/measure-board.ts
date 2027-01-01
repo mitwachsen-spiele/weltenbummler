@@ -5,7 +5,9 @@
 // der Rutsche und auf dem Vorplatz), seit Aufgabe 9 der Sandsegler (`?entwickler=sand&tor=1`: vom Halt in der Oase durch
 // den Sandsteinbogen auf die Lichtung), seit #235 W10b das Muschelboot (`?entwickler=wasser&tor=1`: vom Halt am Strand
 // neben dem Pfahlhaus durch das Muscheltor auf die Lichtung), seit #298 PZ10 Schnecke Schnirkel
-// (`?entwickler=pilze&tor=1`: vom Halt am Vorplatz neben dem Pilzbett durch das Pilztor auf die Lichtung).
+// (`?entwickler=pilze&tor=1`: vom Halt am Vorplatz neben dem Pilzbett durch das Pilztor auf die Lichtung), seit #352 F5
+// die Schneckenbahn (`?entwickler=pilze`: vom Halt am Pilzbett einmal herum mit den Halten am Weltenpilz, am Tauteich und
+// am Tanzkreis).
 import type { Page } from '@playwright/test';
 
 /** Ein Fahrzeug: Entwickler-Schalter, Kennung des Sitzes, Vorbereitung im Spielstand, Felder, die nicht gehen, Name */
@@ -66,6 +68,13 @@ export const BOARD: Record<string, Board> = {
     avoid: [],
     decos: [],
     name: 'Schnirkel Vorplatz → Lichtung',
+  },
+  schneckenbahn: {
+    dev: 'pilze',
+    seat: 'ride:schneckenbahn',
+    avoid: ['ride:schneckenbahn:wagen'],
+    decos: [],
+    name: 'Schneckenbahn, eine Runde mit Halten',
   },
 };
 
