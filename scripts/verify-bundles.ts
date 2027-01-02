@@ -356,17 +356,19 @@ export const RULES: Rule[] = [
     // Das Lichternetz (#255 X7, der Geheimort der Pilzwelt an der Stelle weit weg): seit Schritt b die Fadengänge mit
     // Aussehen, Regeln drinnen und Glimmer, der vorausgeht (das Neutrale aus mitwachsen-inside*.ts teilt es mit den
     // anderen Geheimorten), nur mit `LICHTERNETZ_LIVE` oder `?entwickler=pilze&innen=1`; kein Bedarf holt es; seit
-    // Schritt c Knollenkeller und Lamellensaal mit den Knollos. Die Hutklappe draußen liegt im Paket der Pilzwelt
+    // Schritt c Knollenkeller und Lamellensaal mit den Knollos; seit Schritt d das Herz mit der Schleierdame, die
+    // Geschichte (Knoten, Fäden, Herzknoten, Sporen) und der Fadenvorhang. Die Hutklappe draußen liegt im Paket der
+    // Pilzwelt, auch das Andenken (der Fadenring am Weltenpilz)
     parts: [
       { chunks: /\/welt-lichternetz\.[\w-]+\.js$/ },
       // 3D-Teil: die eigene Ansicht drinnen über der Schulter und von oben (neutral aus mitwachsen-inside-3d.ts); kommt
       // erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-lichternetz-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-lichternetz)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 71,4 KB (31.12.2026, #255 X7b: die Fadengänge mit Aussehen, Regeln drinnen und Glimmer, samt dem
-    // Neutralen drinnen), Grenze gemessen + 10 % (Plan: das ganze Lichternetz 55 bis 90 KB); seit #255 X7c gemessen
-    // 79,5 KB (01.01.2027: Knollenkeller und Lamellensaal, Dinge, Knollos), Grenze wieder gemessen + 10 % (vorher 78,5)
-    budget: 87.5 * 1024,
+    // Gemessen 95,4 KB (02.01.2027, #255 X7d: Herz, Schleierdame, Geschichte und Fadenvorhang): über der Grenze von
+    // 87,5 KB, darum gemessen + 10 %. Plan: das ganze Lichternetz 55 bis 90 KB; es liegt damit gut 5 KB darüber, wie die
+    // Wasserwelt und der Pilzwald über ihrem Plan
+    budget: 105.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

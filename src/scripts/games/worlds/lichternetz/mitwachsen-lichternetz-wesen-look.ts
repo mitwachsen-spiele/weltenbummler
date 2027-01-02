@@ -9,11 +9,14 @@
 //   voraus. Läuft Jonas zu ihr: Sie blinzelt, hüpft einmal auf der Stelle und macht ein leises, helles „pling“.
 // - Seit Schritt c (#255 X7c) die Knollos in ihren Mulden (Bild in mitwachsen-lichternetz-knollo-look.ts): Sie dösen,
 //   rollen sich um, wenn Jonas vorbeigeht, und kichern, wenn er in die Mulde läuft (ein leises „hihi“).
+// - Seit Schritt d (#255 X7d) die Schleierdame im Herz (Bild in mitwachsen-lichternetz-dame-look.ts): Sie döst, gähnt,
+//   wenn Jonas nah kommt, nickt und summt leise („hmm“), wenn er in sie hineinläuft, und öffnet am Ende der Geschichte
+//   ihren Schleier.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand: sie ist schon
 // am Halt), der Ton bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne im Lichternetz“ in
 // docs/games/lichternetz.md).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
-// Zonen 2 und 3 (#255 X7c)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“, „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“ und „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import { dirTo } from '../../mitwachsen-free';
@@ -24,6 +27,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
+import { dameBody } from './mitwachsen-lichternetz-dame-look';
 import { knolloBody } from './mitwachsen-lichternetz-knollo-look';
 import { LICHTERNETZ_ARTEN, LICHTERNETZ_WESEN, type LichternetzArt } from './mitwachsen-lichternetz-wesen';
 
@@ -140,7 +144,11 @@ function glimmer(b: BeingShown, world: World, state: State, at: RideAt): RideBod
 export function lichternetzWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('lichternetz') || world.realm(state.player.x, state.player.y) !== 'lichternetz') return [];
   return beingsShown(LICHTERNETZ_WESEN, world, state.packs, state.tick).map((b) =>
-    b.plan.kind === 'knollo' ? knolloBody(b, world, state, at) : glimmer(b, world, state, at),
+    b.plan.kind === 'knollo'
+      ? knolloBody(b, world, state, at)
+      : b.plan.kind === 'schleierdame'
+        ? dameBody(b, world, state, at)
+        : glimmer(b, world, state, at),
   );
 }
 
@@ -148,7 +156,9 @@ export function lichternetzWesenBodies(state: State, world: World, at: RideAt): 
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne im Lichternetz“ in docs/games/lichternetz.md): nur als Antwort.
  * Glimmer macht ein leises, helles „pling“: G5 kurz, gleich darauf ein leiseres C6, zusammen unter 0,3 s (C-Pentatonik
  * wie in Eisgrotte und Biberbau). Das Hüpfen zum nächsten Halt ist stumm. Ein Knollo kichert „hihi“: zweimal kurz E5,
- * das zweite leiser, zusammen unter 0,25 s (seit Schritt c). Das Umrollen ist stumm. Ein anderes Ereignis: undefined
+ * das zweite leiser, zusammen unter 0,25 s (seit Schritt c). Das Umrollen ist stumm. Die Schleierdame summt leise
+ * „hmm“: ein tiefes G3, gleich darauf C4, sehr leise (seit Schritt d); ihr Gähnen ist stumm. Ein anderes Ereignis:
+ * undefined
  */
 export const LICHTERNETZ_WESEN_TOENE: Readonly<Record<LichternetzArt, readonly Scored[]>> = {
   glimmer: [
@@ -158,6 +168,10 @@ export const LICHTERNETZ_WESEN_TOENE: Readonly<Record<LichternetzArt, readonly S
   knollo: [
     [659.25, 0.05, 'sine', 0.01, 1, 0],
     [659.25, 0.05, 'sine', 0.006, 1, 0.12],
+  ],
+  schleierdame: [
+    [196.0, 0.3, 'sine', 0.01, 1, 0],
+    [261.63, 0.4, 'sine', 0.008, 1, 0.22],
   ],
 };
 

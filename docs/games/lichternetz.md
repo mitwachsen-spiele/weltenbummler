@@ -2,7 +2,7 @@
 
 Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“ (aus #298 dorthin umgezogen), der achte und letzte Ort der Kette. Konzept mit Skizzen: Hub-Seite „Pilzwelt öffnen“ (`pilzwelt.html` im Artefakt „larmic.de und Mitwachsen“), Teil H „Das Lichternetz“ (Skizzen 8 und 9). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Die Welt darüber: [pilzwelt.md](pilzwelt.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und die gebauten Orte, zuletzt der Biberbau ([biberbau.md](biberbau.md), X6).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung), Schritt c gebaut (Knollenkeller mit den Knollos und Lamellensaal, offene Löcher `U` und `V`, Glimmer je Zone). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgen d bis f wie bei allen Orten.
+**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung), Schritt c gebaut (Knollenkeller mit den Knollos und Lamellensaal, offene Löcher `U` und `V`, Glimmer je Zone), Schritt d gebaut (das Herz mit Fadenknoten und Schleierdame, die Geschichte, der Fadenvorhang mit dem Wegweiser, das Andenken draußen). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgen e und f wie bei allen Orten.
 
 ## Aus der Hub-Seite
 
@@ -18,6 +18,49 @@ Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder k
 - Andenken draußen: Ist das Herz wach, liegt ein Ring aus leuchtenden Fäden im Moos um den Fuß des Weltenpilzes; er glimmt jede Nacht. Kein Gold.
 - Platz: `FERNE` wächst nach Osten um eine Spalte (x 1390 bis 1509), dann ist auch ein achter Platz frei. Nach Westen rückt nichts, kein Tal wird kürzer.
 - Größe: XL, vier Zonen, zusammen etwa 1 800 bis 2 400 begehbare Felder, neun Räume am Hauptweg, vier Nebenräume; etwa 55 bis 90 KB im eigenen Paket.
+
+## Schritt d: Zone 4 mit der Geschichte (#255 X7d)
+
+Gebaut am 02.01.2027. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“.
+
+- **Herz** (Zone 4): Das Loch `W` aus dem Lamellensaal ist offen (in beiden Zonen, zwölf Treppen-Felder). Von der Ankunft führt der Gang (8) durch einen Block aus Erde hinauf in den runden Schlussraum (9). Wände in dämmrigem Lila, ein Viertel höher gehoben (`LICHTERNETZ_LIFT` 0,25). In der Mitte der große Fadenknoten (`G`, 4 × 4, fest auf der Höhe des Raums): eine Kuppel aus Fäden mit drei Ringen, schräg rechts dahinter die Schleierdame (`Q`, 2 × 2, fest), so dass man sie vom Gang aus am Knoten vorbei sieht (genau dahinter verdeckte er sie ganz). Im Nebenraum Sporenkammer (E) schweben neun Sporen langsam auf (still: ein festes Bild).
+- **Die Geschichte** (`-geschichte.ts`, Bild und Ton `-geschichte-look.ts`): In jeder der ersten drei Zonen schläft ein Knoten; von ihm läuft ein matter Faden am Boden bis zum Loch tiefer hinein. Läuft Jonas in einen Knoten, wacht er auf (leuchtet, „pling“), dann leuchtet sein Faden Feld für Feld bis zum Loch (in 3 s, nach 1,5 s Aufwachen). Im Herz kommt je wachen Knoten einer der drei Fäden von der Ankunft bis an den Fadenknoten an, und ein Ring des Knotens leuchtet. Keine Reihenfolge, kein Zeitdruck; ein wacher Knoten tut nichts mehr. Nach dem dritten wartet die Geschichte, bis Jonas im Herz steht: Dann öffnet die Schleierdame ihren Schleier wie einen Vorhang, der Fadenknoten leuchtet ganz, acht Fäden laufen nacheinander vom Knoten zu den Wänden, ein leiser Aufklang. Gespeichert in `packs.lichternetz.geschichte` (`knoten`, `fertig`, `herz`); nach dem Laden läuft nichts noch einmal ab (`lichternetzSettle`).
+- **Schleierdame** (`-dame-look.ts`, Wesen `schleierdame` in `LICHTERNETZ_WESEN`): ein großer, alter Pilz mit Fuß aus Moos, hellem Stiel und Gesicht, einem breiten Hut in altem Rosé mit hellen Tupfen und Lamellen und einem Schleier ringsum wie ein Fransensaum: feine, helle Fäden, verschieden lang und leicht gewellt, weit über dem Boden zu Ende, vorn vor dem Gesicht eine Lücke (lange gerade Fäden bis zum Boden sahen über der Schulter aus wie ein Käfig). Sie döst (Augen zu), gähnt, wenn Jonas näher kommt (`DAME_NAH` 5, stumm), nickt und summt „hmm“, wenn er zu ihr läuft, und bleibt immer an ihrem Platz. Nach der Geschichte bleibt der Schleier vorn offen und leuchtet.
+- **Geheimweg** (F): Im Herz am Westende der Fadenvorhang (`FADENVORHANG`, über das Neutrale `geheimWalls`): Läuft Jonas hinein, rollen sich die Fäden zur Seite, dahinter die kurze Fadenröhre mit dem Licht der Klappe am Ende; hindurch steht er in den Fadengängen gleich am Raum an der Klappe, nah am Moosnest. Davor steht derselbe Wegweiser wie auf der Lichtung, mit dem Bild des Betts (hinter `WEGWEISER_LIVE`). Immer offen, wie die Hintertür im Biberbau.
+- **Andenken draußen** (Paket des Pilzwalds, `ringBodies` in `worlds/pilze/mitwachsen-lichternetz-tuer-look.ts`): Ist das Herz wach, liegt ein Ring aus Fäden im Moos um den Fuß des Weltenpilzes (um Hut und Rampe), nicht auf Klappe und Feld davor. Tags blass, fast weiß; abends, nachts und im Schlaf leuchtend lila, auf jedem zweiten Feld ein kleiner Knoten mit Schein. Kein Gold, kein Ton. Nur mit `LICHTERNETZ_LIVE`.
+- **Kein neues Tier:** Glimmer geht auch im Herz voraus (von der Ankunft den Gang hinauf zum Schlussraum), sonst nur die Schleierdame.
+
+### Wo der Plan offen war, nächstliegend gewählt (Schritt d)
+
+- **Das Herz wacht, wenn Jonas es sieht:** „Beim dritten öffnet die Schleierdame ihren Schleier“: Der dritte Knoten liegt in einer anderen Zone als das Herz, jede Zone ist eine eigene Karte. Der dritte Knoten macht die Geschichte bereit (`fertig`); Schleier, Licht und Andenken kommen, sobald Jonas danach im Herz steht, sonst verpasste er den Moment.
+- **Mehr Licht mit jedem Knoten über Körper:** „Die Fäden geben Licht, mehr mit jedem geweckten Knoten“: Die Helligkeit einer Zone (`lift`) hängt nicht am Spielstand. Das Licht kommt darum von den Körpern: wache Knoten, leuchtende Fäden und Ringe glimmen (Schein, Lichtinsel von oben).
+- **„Alle Fäden glimmen“** als die acht Fäden vom Knoten zu den Wänden, die drei Fäden von der Ankunft, der ganz leuchtende Knoten und der leuchtende Schleier; die Fäden der ersten drei Zonen leuchten schon seit ihrem Knoten.
+- **Matte Fäden vorher:** Damit Jonas sieht, wohin ein Knoten führt, liegt jeder Faden schon matt am Boden, bevor sein Knoten wacht.
+- **Farbe des Herzens:** Die Hub-Seite nennt keine Wandfarbe. Dämmriges Lila, wie das Licht der Fäden, dunkler als der Lamellensaal.
+- **Der Ring liegt um Hut und Rampe:** „Im Moos um den Fuß des Weltenpilzes“: Gleich neben dem Hut liegt die Rampe aus Erdpfad; dort läge der Ring unter ihr und wäre in keinem Bild zu sehen (geprüft). Er liegt darum auf dem Moos rund um Hut und Rampe. Tags blass rosa-lila, heller als das Moos (ein lila Faden verschwand darauf) und doch anders als die weißen Kanten des Wegs (fast weiß sah er aus wie sie), breit und hoch genug, um als Ring zu lesen; nachts leuchtend; weil in 3D nur kleine Stücke einen Schein bekommen, trägt er nachts auf jedem Feld einen kleinen Knoten.
+- **Der Vorhang ist immer offen:** wie die Hintertür im Biberbau; kein Teil der Geschichte, damit der kurze Weg zurück nie fehlt.
+
+### Messung Schritt d
+
+Kein Gate, wie in b und c: Chromium mit Software-WebGL, Seed 1, `taskset -c 0,1`, im caige-Container am 02.01.2027.
+
+`ORT=lichternetz SPOTS=herz,saal STORY=1 node scripts/measure-inside.ts` (3D über der Schulter, feine Wände):
+
+| Stelle | fps Stand | fps Gehen | Aufrufe je Bild |
+| --- | --- | --- | --- |
+| Herz vor dem Fadenknoten, Geschichte erzählt | 8,0 | 8,4 | 49 (höchstens 122) |
+| Herz vor dem Fadenknoten, ohne Geschichte | 12,7 | 8,1 | 33 (88) |
+| Lamellensaal (zum Vergleich, Geschichte erzählt) | 17,2 | 8,2 | 30 (88) |
+
+Gleichauf mit dem Lamellensaal aus Schritt c (7,9 / 7,0) und dem Biberbau. In 2D (`TWO_D=1`) im Herz mit erzählter Geschichte 57,1 / 59,9 fps, 1,7 bis 2,1 ms je Bild.
+
+Nach dem Review (Schleierdame schräg hinter dem Knoten, Schleier als Fransensaum) gemessen; `STORY=1` wirkt im Herz erst, wenn vorher eine andere Stelle gemessen wurde (`SPOTS=herz,saal`), mit `SPOTS=herz` allein stehen die Zahlen ohne Geschichte da.
+
+Der Pilzwald am Weltenpilz (`PROBES=weltenpilz RUNS=2 node scripts/measure-pilze.ts`, 3D, Schalter aus), auf dem Stand mit Schneckenbahn und Schirmchenflug (#368): vorher (feat/255-lichternetz-c) 24,7 und 24,7 fps, nachher 24,7 und 24,7 fps, p95 jeweils 50 ms; unverändert (ohne Schalter gibt es keinen Ring).
+
+Der Ring, wie Jonas ihn sehen wird (`PROBES=weltenpilz,ring RUNS=2`: Schalter an, Geschichte erzählt, Nacht, die Figur schläft auf der Rampe, der Ring leuchtet mit einem Knoten auf jedem Feld): 24,0 und 24,1 fps, p95 50 ms. Dieselbe Nacht ohne Ring 24,7 und 24,5 fps; der Ring kostet also gut ein halbes Bild je Sekunde. Mit einem Knoten nur auf jedem zweiten Feld 24,3 und 24,2 fps, kaum mehr; das Review wollte mehr Knoten, darum auf jedem Feld.
+
+Bundle: „Welt-Paket Lichternetz“ 95,4 KB, über der Grenze von 87,5 KB; nach der Regel gemessen + 10 %: 105,0 KB (Plan: 55 bis 90 KB; das Herz, die Geschichte und die Schleierdame brauchen gut 16 KB; nach dem Review 95,6 KB). „Welt-Paket Pilze“ mit dem Ring 199,6 KB unter der Grenze von 216,8 KB (8 % Luft), nichts angehoben.
 
 ## Schritt c: Zonen 2 und 3 (#255 X7c)
 
@@ -78,8 +121,12 @@ Gebaut am 31.12.2026. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: 
 | --- | --- | --- |
 | Glimmer „pling“ | Jonas läuft zu ihm (Antwort) | G5 kurz, gleich darauf leiser C6, Sinus, zusammen unter 0,3 s |
 | Knollo „hihi“ (seit Schritt c) | Jonas läuft in seine Mulde (Antwort) | E5 zweimal kurz, das zweite leiser, Sinus, zusammen unter 0,2 s |
+| Knoten wacht (seit Schritt d) | Jonas läuft in einen schlafenden Knoten (Antwort) | E5 kurz mit leisem E4 darunter, gleich darauf A5, Sinus, zusammen unter 0,5 s |
+| Herz wacht (seit Schritt d) | Jonas steht nach dem dritten Knoten im Herz, einmal | weiches Rauschen, darauf C5, E5, G5, A5 nacheinander, leise, zusammen unter 1,4 s |
+| Fadenvorhang (seit Schritt d) | Jonas läuft in den Vorhang (Antwort) | leises Rauschen, darauf G4, zusammen unter 0,5 s |
+| Schleierdame „hmm“ (seit Schritt d) | Jonas läuft zu ihr (Antwort) | G3, gleich darauf C4, Sinus, tief und leise, zusammen unter 0,7 s |
 
-Das Hüpfen zum nächsten Halt und das Umrollen der Knollos sind stumm. Nichts im Takt. Die Klappe selbst ist stumm; was beim Hineingehen klingt, spielt der Kern wie an jeder Tür.
+Das Hüpfen zum nächsten Halt, das Umrollen der Knollos, das Gähnen der Schleierdame und das Leuchten der Fäden sind stumm. Nichts im Takt. Die Klappe selbst ist stumm; was beim Hineingehen klingt, spielt der Kern wie an jeder Tür.
 
 ### Messung Schritt b
 
@@ -166,7 +213,7 @@ Weitere Daten für die späteren Schritte: `KNOTEN_RAUM` (in welchem Raum jeder 
 | Glimmer | wartet an jedem Raum des Hauptwegs (`GLIMMER_HALTE`), der Reihe nach weiter weg; vom Absatz jedes Eingangs sieht Jonas den ersten Halt, von jedem Halt den nächsten (höchstens 16 Schritte weiter), vom letzten das Loch tiefer hinein. So ist Glimmer immer in Sicht, und Jonas kann ihm folgen |
 | Knollos | sechs Mulden `o` in der Wand der zwei runden Kammern, je drei, jede nur von einer Seite mit Boden davor (`inWallProblems`), mindestens 6 Felder neben dem Hauptweg: Jonas geht an den Knollos vorbei |
 | Lamellen | acht dünne Wände (1 breit, mindestens 4 lang) frei im Saal (`leansOnWall` nein), nebeneinander je 2 Felder Gang dazwischen, in der Mitte 4 (dort der Weg geradeaus von 6 zu 7), nach außen kürzer, links und rechts gleich |
-| Herz | der große Fadenknoten 4 × 4 frei im Raum, die 9 gleich davor, vom Absatz des Lochs zu sehen; die Schleierdame 2 × 2 frei dahinter, nah am Knoten |
+| Herz | der große Fadenknoten 4 × 4 frei im Raum, die 9 gleich davor, vom Absatz des Lochs zu sehen; die Schleierdame 2 × 2 frei schräg dahinter, nah am Knoten, vom Gang (8) aus am Knoten vorbei zu sehen |
 | Wesen | drei (`WESEN`: Glimmer, die Knollos, die Schleierdame), jedes mit seinen Plätzen im Plan; nur Glimmer folgt man |
 
 ### Wo der Plan offen war, nächstliegend gewählt
@@ -183,7 +230,7 @@ Weitere Daten für die späteren Schritte: `KNOTEN_RAUM` (in welchem Raum jeder 
 - **Die Knollos in Mulden der Wand:** „runde Kammern, in denen die Knollos dösen“: zwei runde Kammern links und rechts, breit offen zum Raum (4), je drei Mulden in ihrer Wand; der Knoten (5) liegt in einer dritten, kleineren Kammer „zwischen ihnen“ im Norden. So liegen die Knollos nicht im Weg und rollen sich um, wenn Jonas vorbeigeht.
 - **Die Lamellen als Reihe:** „hohe, dünne Wände wie die Lamellen unter einem Pilzhut“: acht Lamellen nebeneinander, je 2 Felder Gang dazwischen, in der Mitte ein breiterer Weg geradeaus, nach außen kürzer wie der Rand eines Huts. Strahlenförmig ginge auf dem Raster nur in Stufen, und schräge Wände sperren Gänge von 2 Feldern.
 - **Das Herz um einen Block:** Ein runder Raum, in den man vom Rand kommt, hält in 30 Schritten nur etwa 400 Felder. Wie im Wohnkessel des Biberbaus kommt das Loch `W` darum in einem Block unter der Mitte an; der Gang (8) führt aus dem Block gerade auf den großen Fadenknoten zu, der Raum liegt rings um den Block.
-- **Die Schleierdame hinter dem Knoten:** „mit dem großen Fadenknoten und der alten Schleierdame“, „bleibt immer an ihrem Platz“: frei im Raum gleich nördlich hinter dem Knoten, vom Gang aus hinter ihm zu sehen.
+- **Die Schleierdame hinter dem Knoten:** „mit dem großen Fadenknoten und der alten Schleierdame“, „bleibt immer an ihrem Platz“: frei im Raum schräg nördlich hinter dem Knoten, vom Gang aus an ihm vorbei zu sehen.
 - **Der Fadenvorhang in der geraden Westwand:** Ein Stück in der Wand braucht eine gerade Wand mit Boden davor; die Westwand des Herzens ist dafür ein Stück gerade. Die Röhre endet „zurück zur Hutklappe“ wörtlich gleich links neben der Klappe.
 - **Das Lichtfenster als Fund:** Im Plan ist es das Ende eines kurzen Gangs; dass man durch es den Tauteich von unten sieht, ist Bild (Schritt c).
 - **Die Hutklappe draußen:** Wo sie am Weltenpilz liegt, entscheidet Schritt b (entschieden: auf dem Platz `hutklappe`, siehe oben). Der Grundriss des Pilzwalds hat dafür schon einen Platz (`hutklappe`, 30 Schritte vom Bett, siehe [pilzwelt.md](pilzwelt.md), „Hutklappe weiter vom Bett als in der Skizze“).

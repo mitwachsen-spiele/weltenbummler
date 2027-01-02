@@ -100,22 +100,21 @@ const laneAt = (s: State, id: string) =>
   (s.packs.lichternetz as { wesen?: { roll?: Record<string, { i: number }> } } | undefined)?.wesen?.roll?.[id]?.i ?? 0;
 
 describe('Bau: Knollenkeller und Lamellensaal (#255 X7c)', () => {
-  it('gebaut sind seit Schritt c drei Zonen; U und V offen, W ins Herz zu und fest', () => {
-    expect(LICHTERNETZ_BUILT.map((f) => f.id)).toEqual(['fadengaenge', 'knollenkeller', 'lamellensaal']);
+  it('gebaut sind seit Schritt c Knollenkeller und Lamellensaal; U und V offen (seit Schritt d auch W)', () => {
+    // #255 X7d: vier Zonen (vorher drei, ohne das Herz)
+    expect(LICHTERNETZ_BUILT.map((f) => f.id)).toEqual(['fadengaenge', 'knollenkeller', 'lamellensaal', 'herz']);
     const w = world();
     const way = w.insides!.get('lichternetz')!;
-    expect(way.stairs.size).toBe(8); // U und V, je 2 Felder in beiden Zonen
-    for (const ch of ['U', 'V']) {
+    expect(way.stairs.size).toBe(12); // #255 X7d: U, V und W, je 2 Felder in beiden Zonen (vorher 8, ohne W)
+    for (const ch of ['U', 'V', 'W']) {
+      // #255 X7d: auch W (vorher nur U und V; W lag zu und fest nur im Lamellensaal)
       expect(lichternetzCells(w, ch), ch).toHaveLength(4);
       for (const p of lichternetzCells(w, ch)) expect(way.stairs.has(key(p)), `${ch} ${key(p)}`).toBe(true);
     }
-    const holes = lichternetzCells(w, 'W');
-    expect(holes).toHaveLength(2); // nur im Lamellensaal, das Herz ist noch nicht gebaut
-    for (const p of holes) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'lichternetz' });
-    // begehbar wie im Plan (ohne das Loch W), gezählt über Knollenkeller und Lamellensaal
+    // begehbar wie im Plan, gezählt über Knollenkeller und Lamellensaal
     const grid = insideGrid(w, way);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    const walk = (ch: string) => WALK.has(ch) && ch !== BED && ch !== 'W';
+    const walk = (ch: string) => WALK.has(ch) && ch !== BED; // #255 X7d: mit W (vorher ohne W)
     const inZone = (id: string) => open.filter((p) => zone(w, p) === id).length;
     expect(inZone('knollenkeller')).toBe(planArea(KNOLLENKELLER, walk));
     expect(inZone('lamellensaal')).toBe(planArea(LAMELLENSAAL, walk));
@@ -139,7 +138,8 @@ describe('Bau: Knollenkeller und Lamellensaal (#255 X7c)', () => {
       expect(zone(w, arrival.to)).not.toBe(zone(w, front!.to));
       zones.add(zone(w, arrival.to)!);
     }
-    expect([...zones].sort()).toEqual(['fadengaenge', 'knollenkeller', 'lamellensaal']);
+    // #255 X7d: bis ins Herz (vorher ['fadengaenge', 'knollenkeller', 'lamellensaal'])
+    expect([...zones].sort()).toEqual(['fadengaenge', 'herz', 'knollenkeller', 'lamellensaal']);
   });
 
   it('Mulden fest auf der Höhe des Bodens davor (eine Nische), Lamellen Wand, Knoten und Funde Boden', () => {
@@ -424,6 +424,8 @@ describe('Wesen in Knollenkeller und Lamellensaal (#255 X7c)', () => {
       'knollo-5',
       'knollo-6',
       'glimmer-lamellensaal',
+      'glimmer-herz', // #255 X7d (vorher nicht da)
+      'schleierdame', // #255 X7d (vorher nicht da)
     ]);
     expect(glimmerHalte('knollenkeller')).toEqual([
       [19, 19],
@@ -434,7 +436,7 @@ describe('Wesen in Knollenkeller und Lamellensaal (#255 X7c)', () => {
       [21, 8],
     ]);
     const all = lichternetzWesenOf(w);
-    expect(all).toHaveLength(9);
+    expect(all).toHaveLength(11); // #255 X7d: mit Glimmer im Herz und der Schleierdame (vorher 9)
     const mulden = new Set(lichternetzCells(w, MULDE).map(key));
     const grid = insideGrid(w, w.insides!.get('lichternetz')!);
     const knollos = all.filter((b) => b.kind === 'knollo');
@@ -594,11 +596,11 @@ describe('Wesen in Knollenkeller und Lamellensaal (#255 X7c)', () => {
     expect(knolloLage({ near: 5 }, { tick: 5 }, { ...AT, reduced: true })).toBe('um');
   });
 
-  it('im Bild: alle neun Wesen, die Knollos in ihren Mulden auf dem Polster, Glimmer glimmt', () => {
+  it('im Bild: alle Wesen, die Knollos in ihren Mulden auf dem Polster, Glimmer glimmt', () => {
     const w = world();
     const s = at(w, lichternetzCells(w, '4')[0]!);
     const bodies = lichternetzWesenBodies(s, w, AT);
-    expect(bodies).toHaveLength(9);
+    expect(bodies).toHaveLength(11); // #255 X7d: mit Glimmer im Herz und der Schleierdame (vorher 9)
     for (const b of bodies.filter((x) => x.id.startsWith('innen:knollo'))) {
       const plan = being(w, b.id.slice('innen:'.length));
       expect([b.x, b.y]).toEqual([...plan.cells[0]!]);

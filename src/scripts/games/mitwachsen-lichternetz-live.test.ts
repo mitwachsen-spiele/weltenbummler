@@ -6,6 +6,7 @@
 // verschlossene Tür im Ganzen ändert, mitwachsen-tueren-live.test.ts. Mit dem Schalter ändert sich draußen auch nichts
 // weiter; das Netz liegt im Platz weit weg.
 import { afterEach, describe, expect, it } from 'vitest';
+import { HALO_MAX } from '../../lib/games/shade';
 import { REGIONS, gateOfRegion, roomOf, type Region } from '../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../data/games/mitwachsen-geheimorte';
 import { LICHTERNETZ_LIVE, insideOn, tryInside, withoutTueren } from '../../data/games/mitwachsen-live';
@@ -32,9 +33,13 @@ import { pilzPlan } from './worlds/pilze/mitwachsen-pilze';
 import { HUTKLAPPE, HUTKLAPPE_CELL } from './worlds/pilze/mitwachsen-lichternetz-tuer';
 import {
   HUTKLAPPE_COLORS,
+  RING_COLORS,
   hutklappeBodies as hutklappeBodiesAll,
   hutklappeOf,
+  ringBodies,
+  ringCells,
 } from './worlds/pilze/mitwachsen-lichternetz-tuer-look';
+import { weltenpilzOf } from './worlds/pilze/mitwachsen-weltenpilz';
 import { isTor } from './mitwachsen-inside-tor';
 
 /** Die Körper der kleinen Tür (seit #355 steht dazu das große Tor, `isTor`; geprüft in mitwachsen-tore-gross.test.ts) */
@@ -236,5 +241,86 @@ describe('mit dem Schalter: die Klappe, das Netz weit weg', () => {
     // gemerkt: dasselbe Objekt in jedem Bild, schlafend in 2D und 3D gleich
     expect(hutklappeBodies(wach, w, oben)[0]).toBe(awake2d);
     expect(hutklappeBodies(zu, w, AT)[0]).toBe(asleep);
+  });
+});
+
+describe('das Andenken: ein Ring leuchtender Fäden im Moos um den Fuß des Weltenpilzes (#255 X7d)', () => {
+  const told = { innen: { wach: ['lichternetz'], andenken: ['lichternetz'] } };
+  const ids = (bs: readonly { id: string }[]) => bs.map((b) => b.id).filter((id) => id.startsWith('pilze:faden-ring'));
+
+  it('erst nach der Geschichte und nur mit dem Schalter; im Moos rund um den Fuß (Hut und Rampe), nicht auf der Klappe', () => {
+    const shut = createWorld(1, [PILZE_PACK, LICHTERNETZ_PACK]);
+    expect(ringBodies(initialState(shut, { openGates: ['pilze'], packs: told }, 1, 4), shut, AT)).toEqual([]); // ohne Schalter
+    tryInside('lichternetz');
+    const w = createWorld(1, [PILZE_PACK, LICHTERNETZ_PACK]);
+    const k = hutklappeOf(w)!;
+    const without = initialState(w, { openGates: ['pilze'], packs: { innen: { wach: ['lichternetz'] } } }, 1, 4);
+    expect(ids(hutklappeBodiesAll(without, w, AT))).toEqual([]);
+    const s = initialState(w, { openGates: ['pilze'], packs: told }, 1, 4);
+    expect(ids(hutklappeBodiesAll(s, w, AT))).toEqual(['pilze:faden-ring']); // in 3D ein Körper
+    const cells = ringCells(w);
+    expect(cells.length).toBeGreaterThan(20); // rundherum, nicht nur ein paar Stücke
+    const hut = new Set(weltenpilzOf(w)!.cells.map(key));
+    const klappe = new Set([...k.gate, ...k.porch].map(key));
+    for (const { at, sides } of cells) {
+      expect(w.cell(...at)).toMatchObject({ solid: false, ground: 'moss', region: 'pilze' });
+      expect(w.cell(...at).deco ?? null).toBeNull();
+      expect(klappe.has(key(at)), key(at)).toBe(false);
+      expect(hut.has(key(at))).toBe(false);
+      expect(sides.length).toBeGreaterThan(0);
+      // jede Seite zeigt zum Fuß: Hut oder Rampe (kein Moos)
+      for (const [dx, dy] of sides) {
+        const p = [at[0] + dx, at[1] + dy] as const;
+        expect(hut.has(key(p)) || w.cell(...p).ground !== 'moss', key(p)).toBe(true);
+      }
+    }
+    // rundherum: auf allen vier Seiten des Huts liegen Fäden
+    const mid = weltenpilzOf(w)!.mid;
+    const quarter = new Set(
+      cells.map(
+        ({ at }) => `${Math.sign(Math.round(at[0] + 0.5 - mid[0]))}${Math.sign(Math.round(at[1] + 0.5 - mid[1]))}`,
+      ),
+    );
+    for (const q of ['-1-1', '1-1', '-11', '11']) expect(quarter.has(q), q).toBe(true);
+    // von oben in 2D je Feld ein flacher Körper
+    const plan = ringBodies(s, w, { ...AT, plan: true });
+    expect(plan).toHaveLength(cells.length);
+    for (const b of plan) expect(b.flat).toBe(true);
+  });
+
+  it('wer zuerst fragt, ist gleich: Der Ring sucht die Klappe selbst und liegt nie auf ihr oder dem Feld davor', () => {
+    tryInside('lichternetz');
+    const w = createWorld(1, [PILZE_PACK, LICHTERNETZ_PACK]);
+    const s = initialState(w, { openGates: ['pilze'], packs: told }, 1, 4);
+    // zuerst das Bild (wie der Farbtest), dann die Felder: dieselbe gemerkte Liste, ohne Klappe und Feld davor
+    const plan = ringBodies(s, w, { ...AT, plan: true });
+    const k = hutklappeOf(w)!;
+    const klappe = new Set([...k.gate, ...k.porch].map(key));
+    expect(plan.length).toBeGreaterThan(0);
+    for (const b of plan) expect(klappe.has(key([b.x, b.y])), key([b.x, b.y])).toBe(false);
+    expect(ringCells(w).map(({ at }) => key(at))).toEqual(plan.map((b) => key([b.x, b.y])));
+  });
+
+  it('tags blass, abends, nachts und im Schlaf leuchtend lila; nie Gold', () => {
+    tryInside('lichternetz');
+    const w = createWorld(1, [PILZE_PACK, LICHTERNETZ_PACK]);
+    const s = { ...initialState(w, { openGates: ['pilze'], packs: told }, 1, 4), sleeping: false }; // wach
+    const colors = (bs: readonly { parts: readonly (readonly unknown[])[] }[]) =>
+      new Set(bs.flatMap((b) => b.parts.flatMap((p) => [p[6], p[7]])));
+    const day = colors(ringBodies(s, w, AT));
+    const night = colors(ringBodies(s, w, { ...AT, night: 1 }));
+    const evening = colors(ringBodies(s, w, { ...AT, evening: 1 }));
+    const asleep = colors(ringBodies({ ...s, sleeping: true }, w, AT));
+    expect(day.has(RING_COLORS.day)).toBe(true);
+    expect(day.has(RING_COLORS.night)).toBe(false);
+    for (const c of [night, evening, asleep]) expect(c.has(RING_COLORS.night)).toBe(true);
+    for (const c of [...day, ...night]) expect(GOLDS).not.toContain(c);
+    expect(ringBodies(s, w, { ...AT, night: 1 })[0]!.shine).toBe(true);
+    // nachts kleine Knoten mit Schein (klein genug für `haloCompact`), tags keine
+    const compact = (p: readonly unknown[]) => Math.max(p[3] as number, p[4] as number) <= HALO_MAX;
+    const glowing = (b: { parts: readonly (readonly unknown[])[] }[]) =>
+      b.flatMap((x) => x.parts).filter((p) => (p[9] as { halo?: boolean } | undefined)?.halo && compact(p));
+    expect(glowing(ringBodies(s, w, { ...AT, night: 1 })).length).toBeGreaterThan(5);
+    expect(glowing(ringBodies(s, w, AT))).toHaveLength(0);
   });
 });

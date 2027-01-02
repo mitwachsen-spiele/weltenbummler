@@ -17,7 +17,10 @@
 // ersten ruhigen Bild (`laden`, ms); zum Vergleich `alle`: dieselben Pakete aller Welten am Lichtungsbett ohne Fest
 // (`&schnecke=1`); `PROBES=zelt,alle,fest` ist die Messung aus PZ13. Seit PZ15 (Schalter an) `fahrt`: die Figur steigt
 // neben Schnirkel ins Blattwägelchen (`&tor=1`), gemessen wird während der Fahrt (`RIDE_MS`, die Fahrt dauert länger);
-// `PROBES=,weltenpilz,fahrt` ist die Messung aus PZ15 (Pilzbett, Weltenpilz, Blattwägelchen).
+// `PROBES=,weltenpilz,fahrt` ist die Messung aus PZ15 (Pilzbett, Weltenpilz, Blattwägelchen). Seit #255 X7d (Review)
+// `ring`: die Stelle von `weltenpilz` mit dem Schalter des Lichternetzes (`&innen=1`), die Geschichte drinnen erzählt und
+// in der Nacht (die Figur schläft auf der Rampe): Der Fadenring des Andenkens leuchtet mit seinen Knoten um den Fuß;
+// `PROBES=weltenpilz,ring` vergleicht ihn mit dem Pilzwald ohne Schalter.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan. Mit `SHOTS=<ordner>` ein Bild je Probe. Muster: die See-Probe der
 // Wasserwelt (scripts/measure-wasser.ts, #235 W0).
 import { chromium, type Page } from '@playwright/test';
@@ -38,7 +41,7 @@ const STILL_MS = 12_000;
 const RIDE_MS = 8_000;
 
 /** Stellen in der Fläche des Pilzwalds (PZ4, `weltenpilz` PZ5): Dort steht die Figur beim Messen statt am Bett */
-const SPOTS = ['dicht-echt', 'unter', 'weltenpilz', 'abend', 'nacht'];
+const SPOTS = ['dicht-echt', 'unter', 'weltenpilz', 'abend', 'nacht', 'ring'];
 
 /** Die Adresse je Probe */
 const urlOf = (probe: string) =>
@@ -50,7 +53,9 @@ const urlOf = (probe: string) =>
         ? `${BASE}/?entwickler=pilze&schnecke=1`
         : probe === 'fahrt'
           ? `${BASE}/?entwickler=pilze&tor=1`
-          : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
+          : probe === 'ring'
+            ? `${BASE}/?entwickler=pilze&innen=1`
+            : `${BASE}/?entwickler=pilze${probe && !SPOTS.includes(probe) ? `&probe=${probe}` : ''}`;
 
 type Game = {
   world: {
@@ -69,6 +74,24 @@ type Game = {
  */
 async function standAt(page: Page, spot: string): Promise<readonly number[]> {
   if (spot === 'weltenpilz') return standOnRamp(page);
+  if (spot === 'ring') {
+    const at = await standOnRamp(page);
+    await page.locator('larmic-mitwachsen').evaluate((node) => {
+      // die Geschichte drinnen erzählt (Takte aus „einem früheren Laden“), das Andenken gemerkt, Nacht: Die Figur schläft
+      const el = node as unknown as {
+        state: Record<string, unknown> & { tick: number; packs: Record<string, unknown> };
+        lift?: () => void;
+      };
+      const done = 1e9;
+      const innen = { ...(el.state.packs.innen as object), wach: ['lichternetz'], andenken: ['lichternetz'] };
+      const knoten = { 'knoten-1': done, 'knoten-2': done, 'knoten-3': done };
+      const lichternetz = { geschichte: { knoten, fertig: done, herz: done } };
+      const packs = { ...el.state.packs, innen, lichternetz };
+      el.state = { ...el.state, packs, sleeping: true, sleptAt: el.state.tick - 60 };
+      el.lift?.();
+    });
+    return at;
+  }
   if (spot === 'nacht') return sleepInBed(page);
   if (spot === 'abend') {
     const at = await standAt(page, 'dicht-echt');

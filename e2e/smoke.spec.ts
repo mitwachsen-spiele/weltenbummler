@@ -4527,7 +4527,8 @@ test(
 // Figur wacht im Moosnest in der Nische hinter der Hutklappe auf (das Bett steht drinnen), die Klappe am Fuß des
 // Weltenpilzes ist wach. Drinnen zeichnen die Fadengänge in 2D und 3D ohne Fehler; Glimmer wartet am Raum an der
 // Klappe und hüpft voraus, wenn Jonas den Hauptweg hinaufgeht; seit Schritt c (#255 X7c) über jedes offene Loch (`U`,
-// `V`, je 2 breit, in beiden Zonen) in die andere Zone, Knollenkeller und Lamellensaal zeichnen ohne Fehler; der goldene
+// `V`, je 2 breit, in beiden Zonen) in die andere Zone, Knollenkeller und Lamellensaal zeichnen ohne Fehler; seit Schritt
+// d (#255 X7d) auch über `W` ins Herz, dort stehen Fadenknoten, Schleierdame und Fadenvorhang im Bild; der goldene
 // Raus-Knopf bringt die Figur mit einem Tippen vor die Klappe in den Pilzwald, und von dort geht es wieder hinein;
 // gespeichert wird nichts
 test(
@@ -4644,10 +4645,34 @@ test(
       }
       return out;
     });
-    expect(holes).toHaveLength(8);
+    expect(holes).toHaveLength(12); // #255 X7d: U, V und W (vorher 8, ohne W)
     expect(holes.every((r) => r.realm === 'lichternetz' && r.there)).toBe(true);
-    // im Knollenkeller oder im Lamellensaal (die letzte Ankunft): zeichnet ohne Fehler
+    // in der Zone der letzten Ankunft: zeichnet ohne Fehler
     await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
+    // Schritt d (#255 X7d): an einer Ankunft im Herz stehen der große Fadenknoten und die Schleierdame im Bild
+    const arrivals = await game.evaluate((node) =>
+      [...(node as unknown as Game).world.insides.get('lichternetz')!.stairs.values()].map((v) => v.to),
+    );
+    let herz: string[] = [];
+    for (const [x, y] of arrivals) {
+      await game.evaluate(
+        (node, [x, y]) => {
+          const el = node as unknown as Game;
+          el.state = { ...el.state, player: { x, y, dir: 'n' } };
+        },
+        [x, y] as const,
+      );
+      await ticks(page, 2);
+      await render(page);
+      const ids = await game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.id));
+      if (ids.includes('innen:herzknoten')) {
+        herz = ids;
+        break;
+      }
+    }
+    expect(herz).toContain('innen:schleierdame');
+    expect(herz).toContain('innen:fadenvorhang');
     await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');
     const out = await game.evaluate((node) => {
