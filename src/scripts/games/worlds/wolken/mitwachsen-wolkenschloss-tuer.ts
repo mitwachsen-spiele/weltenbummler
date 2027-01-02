@@ -23,6 +23,7 @@ import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
+import { doorWach } from '../../mitwachsen-inside-tuer';
 import { doorAwake } from '../../mitwachsen-stage-door';
 
 /**
@@ -116,5 +117,4 @@ export function aufzugDoors(
 }
 
 /** Ist das Aufzug-Wölkchen wach (für das Bild)? */
-export const aufzugWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'wolkenschloss', age ?? 3);
+export const aufzugWach = doorWach('wolkenschloss');

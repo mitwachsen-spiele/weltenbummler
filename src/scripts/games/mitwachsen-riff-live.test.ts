@@ -18,11 +18,12 @@ import {
   RIFF_PACK,
   SAND_PACK,
   WASSER_PACK,
+  changedCells,
   printOf,
   reachable,
   seedsFor,
 } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld } from './mitwachsen-world';
 import { initialState } from './mitwachsen-state';
 import { isTor } from './mitwachsen-inside-tor';
 import { wasserPlan } from './worlds/wasser/mitwachsen-wasser';
@@ -86,15 +87,6 @@ describe('ohne RIFF_LIVE: kein Riff, draußen nur der verschlossene Tauchsteg', 
   });
 });
 
-/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
-function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
-  const out: string[] = [];
-  for (let y = at[1] - r; y <= at[1] + r; y++)
-    for (let x = at[0] - r; x <= at[0] + r; x++)
-      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
-  return out.sort();
-}
-
 describe('Grundriss: der Tauchsteg am Südufer der Bucht (in jedem Seed gleich)', () => {
   const plan = wasserPlan();
   const kind = (u: number, v: number) => plan.get(`${u},${v}`)?.kind;
@@ -126,7 +118,7 @@ describe('ohne Schalter: der Tauchsteg in der Wasserwelt, sonst nichts', () => {
     expect(bed).toEqual(before.homes.wasser.bed);
     const k = tauchstegOf(after)!;
     expect(k.gate).toHaveLength(2);
-    expect(changes(before, after, bed, 70)).toEqual(k.gate.map(key).sort());
+    expect(changedCells(before, after, bed, 70)).toEqual(k.gate.map(key).sort());
     for (const g of k.gate) expect({ ...after.cell(...g), note: 0 }).toMatchObject({ ...TAUCHSTEG_CELL, note: 0 });
     // davor Strand, vom Bett aus zu Fuß erreichbar, in wenigen Schritten
     const reach = new Set(reachable(after, ['wasser'], after.homes.wasser.wake[0]!).map(key));
@@ -178,6 +170,10 @@ describe('ohne Schalter: der Tauchsteg in der Wasserwelt, sonst nichts', () => {
       expect(w.cell(...p).solid).toBe(false);
       expect(Math.abs(g[0] - p[0]) + Math.abs(g[1] - p[1])).toBe(1);
     });
+    // kein Tier wohnt oder erscheint auf dem Steg oder davor (die Tiere würfelt die Welt vor dem Steg, Review X2b)
+    const taken = new Set([...k!.gate, ...k!.porch].map(key));
+    for (const s of w.spotsOf('wasser')) expect(taken.has(key(s)), `Wohnplatz ${key(s)}`).toBe(false);
+    for (const p of w.spawns.values()) expect(taken.has(key(p)), `Tier ${key(p)}`).toBe(false);
   });
 });
 
@@ -189,7 +185,7 @@ describe('mit dem Schalter: der Steg, das Riff weit weg', () => {
       tryInside('riff');
       const after = createWorld(seed, [WASSER_PACK, RIFF_PACK]);
       const bed = after.homes.wasser.bed;
-      expect(changes(shut, after, bed, 70)).toEqual([]);
+      expect(changedCells(shut, after, bed, 70)).toEqual([]);
       const way = after.insides!.get('riff')!;
       expect(way.gate).toEqual(tauchstegOf(shut)!.gate);
       const a = FAR_SLOTS.riff.area;

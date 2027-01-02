@@ -21,12 +21,11 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Riff: Tür und Zone 1 (#255 X2b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
+import { insideOn } from '../../../../data/games/mitwachsen-live';
 import { RUN_X, WASSER, type Spot } from '../../../../data/games/worlds/wasser/mitwachsen-wasser';
 import type { Cell } from '../../mitwachsen-cell';
-import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
-import { doorPairAt, type DoorPair } from '../../mitwachsen-inside-tuer';
-import { doorAwake } from '../../mitwachsen-stage-door';
+import type { Kessel } from '../../mitwachsen-pack-types';
+import { doorPairAt, doorWach, placeDoor, type DoorPair } from '../../mitwachsen-inside-tuer';
 
 /**
  * Wo der Tauchsteg sitzt [quer, nach Norden] im Grundriss der Wasserwelt (`wasserPlan`, in jedem Seed gleich): zwei
@@ -85,7 +84,7 @@ export const tauchstegOn = (): boolean => insideOn('riff');
 
 /**
  * Für den Bau der Wasserwelt (mitwachsen-wasser.ts): ganz zuletzt die zwei Felder des Tauchstegs fest legen
- * (`tauchstegCell`), die Felder davor aus den Wohnplätzen nehmen und die Tür melden. Immer (auch ohne Schalter, dann
+ * (`tauchstegCell`), die Felder davor aus den Wohnplätzen nehmen und die Tür melden (neutral `placeDoor`). Immer (auch ohne Schalter, dann
  * bleibt er verschlossen); nur im Vergleich mit dem Stand vor #327 (`withoutTueren`, Tests) nicht
  */
 export function tauchstegDoors(
@@ -93,20 +92,8 @@ export function tauchstegDoors(
   map: Map<string, Cell>,
   spots: readonly Point[],
 ): Pick<Kessel, 'doors' | 'spots'> {
-  if (!tuerShown('riff')) return { spots };
-  const k = tauchstegAt(at);
-  const cell = tauchstegCell(at);
-  for (const [x, y] of k.gate) map.set(`${x},${y}`, cell);
-  const taken = new Set([...k.gate, ...k.porch].map(([x, y]) => `${x},${y}`));
-  const riff: InsideDoor = {
-    door: k.gate[0]!,
-    gate: k.gate,
-    porch: k.porch,
-    open: (packs, age) => doorAwake(packs, 'riff', age),
-  };
-  return { doors: { riff }, spots: spots.filter(([x, y]) => !taken.has(`${x},${y}`)) };
+  return placeDoor('riff', tauchstegAt(at), tauchstegCell(at), map, spots);
 }
 
 /** Ist der Tauchsteg wach (für das Bild)? */
-export const tauchstegWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'riff', age ?? 3);
+export const tauchstegWach = doorWach('riff');

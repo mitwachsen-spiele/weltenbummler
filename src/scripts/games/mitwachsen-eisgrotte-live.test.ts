@@ -27,11 +27,12 @@ import {
   SAND_PACK,
   WALD_PACK,
   WOLKEN_PACK,
+  changedCells,
   printOf,
   reachable,
   seedsFor,
 } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld } from './mitwachsen-world';
 import { SPALT, SPALT_CELL, isFall, spaltAt } from './worlds/eis/mitwachsen-eisgrotte-tuer';
 import { spaltOf } from './worlds/eis/mitwachsen-eisgrotte-tuer-look';
 
@@ -121,15 +122,6 @@ describe('ohne EISGROTTE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)
   });
 });
 
-/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
-function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
-  const out: string[] = [];
-  for (let y = at[1] - r; y <= at[1] + r; y++)
-    for (let x = at[0] - r; x <= at[0] + r; x++)
-      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
-  return out.sort();
-}
-
 describe('mit dem Schalter: nur der Spalt im Eisfall, die Grotte weit weg', () => {
   it.each([1, 42, 96, 7])(
     'Seed %i: draußen ändern sich genau die zwei Felder des Spalts, im Fuß des Eisfalls, davor frei',
@@ -143,7 +135,7 @@ describe('mit dem Schalter: nur der Spalt im Eisfall, die Grotte weit weg', () =
       const way = after.insides!.get('eisgrotte')!;
       expect(way.gate).toHaveLength(2);
       // das ganze Tal samt Klippen liegt in 130 Feldern um das Portal am Talende
-      expect(changes(before, after, portal.gate, 130)).toEqual(way.gate.map(key).sort());
+      expect(changedCells(before, after, portal.gate, 130)).toEqual(way.gate.map(key).sort());
       for (const p of way.gate) {
         expect(after.cell(...p)).toMatchObject(SPALT_CELL); // dazu nur der Farbfleck `shade`, den der Kern jedem Boden gibt
         // vorher Eis des Falls oder Eis des gefrorenen Beckens an seinem Fuß

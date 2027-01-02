@@ -434,3 +434,15 @@ export function printOf(world: World, { fine = true }: { fine?: boolean } = {}):
  * Abfahren und dem Langsamer in engen Kurven)
  */
 export { emptyTicks, rideTicks } from './worlds/fahrt/mitwachsen-ride-pace';
+
+/**
+ * Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden, sortiert (für die Tests der Türen: was die
+ * Tür eines Geheimorts draußen ändert; #255 X2b Review, vorher in jedem *-live-Test eine Kopie)
+ */
+export function changedCells(a: World, b: World, at: readonly [number, number], r: number): string[] {
+  const out: string[] = [];
+  for (let y = at[1] - r; y <= at[1] + r; y++)
+    for (let x = at[0] - r; x <= at[0] + r; x++)
+      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
+  return out.sort();
+}

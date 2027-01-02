@@ -25,7 +25,7 @@ import type { Fine, Part } from '../../../../lib/games/front';
 import { placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
 import { BACK } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
-import { wachBodies, type WachLage } from '../../mitwachsen-inside-tuer-look';
+import { memoBody, wachBodies, type WachLage } from '../../mitwachsen-inside-tuer-look';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import { WATER_TOP, type World } from '../../mitwachsen-world';
@@ -263,32 +263,27 @@ export const tauchstegOf = (world: Pick<World, 'insides' | 'doors'>): Tauchsteg 
 const PARTS = { zu: stegParts(false), wach: stegParts(true) } as const;
 
 /**
- * Der Körper des Stegs je Welt und Zustand, gemerkt (wie die Hutklappe): Die Wasserwelt fragt ihn in jedem Bild ab, er
+ * Der Körper des Stegs je Welt und Zustand, gemerkt (neutral `memoBody`): Die Wasserwelt fragt ihn in jedem Bild ab, er
  * ändert sich aber nur mit der Welt und wach oder schlafend; je Bild entstehen nur Blasenring, Trittstein und Wach-Stern
  */
-const STEGE = new WeakMap<World, Map<string, RideBody>>();
-
 function stegBody(world: World, k: Tauchsteg, wach: boolean): RideBody {
   const art = wach ? 'wach' : 'zu';
-  let byArt = STEGE.get(world);
-  if (!byArt) STEGE.set(world, (byArt = new Map<string, RideBody>()));
-  const hit = byArt.get(art);
-  if (hit) return hit;
-  const [g0, g1] = k.gate as [Point, Point];
-  const body: RideBody = {
-    id: 'wasser:tauchsteg',
-    key: `wasser:tauchsteg:${art}`,
-    x: (g0[0] + g1[0]) / 2,
-    y: (g0[1] + g1[1]) / 2,
-    z: world.cell(...g0).h,
-    dir: BACK[k.inward], // der Steg schaut hinaus zum Strand
-    parts: PARTS[art],
-    foot: 0,
-    fixed: true,
-    landmark: true,
-  };
-  byArt.set(art, body);
-  return body;
+  const key = `wasser:tauchsteg:${art}`;
+  return memoBody(world, key, () => {
+    const [g0, g1] = k.gate as [Point, Point];
+    return {
+      id: 'wasser:tauchsteg',
+      key,
+      x: (g0[0] + g1[0]) / 2,
+      y: (g0[1] + g1[1]) / 2,
+      z: world.cell(...g0).h,
+      dir: BACK[k.inward], // der Steg schaut hinaus zum Strand
+      parts: PARTS[art],
+      foot: 0,
+      fixed: true,
+      landmark: true,
+    };
+  });
 }
 
 /** Der Blasenring über dem wachen Steg (je Bild seine Stelle in der Runde; still bei reduzierter Bewegung) */
