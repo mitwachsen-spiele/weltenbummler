@@ -26,11 +26,12 @@ import {
   WALD_PACK,
   WOLKENSCHLOSS_PACK,
   WOLKEN_PACK,
+  changedCells,
   printOf,
   reachable,
   seedsFor,
 } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld } from './mitwachsen-world';
 import { AUFZUG } from './worlds/wolken/mitwachsen-wolkenschloss-tuer';
 import { aufzugBodies as aufzugBodiesAll, aufzugOf } from './worlds/wolken/mitwachsen-wolkenschloss-tuer-look';
 import { isTor } from './mitwachsen-inside-tor';
@@ -145,15 +146,6 @@ describe('ohne WOLKENSCHLOSS_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdr
   });
 });
 
-/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
-function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
-  const out: string[] = [];
-  for (let y = at[1] - r; y <= at[1] + r; y++)
-    for (let x = at[0] - r; x <= at[0] + r; x++)
-      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
-  return out.sort();
-}
-
 describe('mit dem Schalter: das Aufzug-Wölkchen am Rand der Kuschelwolke, das Schloss weit weg', () => {
   it.each([1, 42, 96, 7])('Seed %i: draußen ändert sich kein Feld; die Tür liegt im Wulst, davor Wolke', (seed) => {
     const before = withoutTueren(() => createWorld(seed, [WOLKEN_PACK])); // wie vor #327: ohne Tür
@@ -161,7 +153,7 @@ describe('mit dem Schalter: das Aufzug-Wölkchen am Rand der Kuschelwolke, das S
     const after = createWorld(seed, [WOLKEN_PACK, WOLKENSCHLOSS_PACK]);
     const bed = after.homes.wolken.bed;
     expect(bed).toEqual(before.homes.wolken.bed);
-    expect(changes(before, after, bed, 40)).toEqual([]);
+    expect(changedCells(before, after, bed, 40)).toEqual([]);
     const way = after.insides!.get('wolkenschloss')!;
     expect(way.gate).toHaveLength(2);
     for (const g of way.gate) expect(after.cell(...g)).toMatchObject({ deco: 'cloudpuff', solid: true });

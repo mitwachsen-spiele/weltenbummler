@@ -27,7 +27,9 @@ import {
   LAVA_PACK,
   LICHTERNETZ_PACK,
   PILZE_PACK,
+  RIFF_PACK,
   WALD_PACK,
+  WASSER_PACK,
   BIBERBAU_PACK,
   WOLKENSCHLOSS_PACK,
   WOLKEN_PACK,
@@ -36,6 +38,7 @@ import { spaltBodies } from './worlds/eis/mitwachsen-eisgrotte-tuer-look';
 import { tuerBodies } from './worlds/hoehle/mitwachsen-garten-tuer-look';
 import { ofenklappeBodies } from './worlds/lava/mitwachsen-glutkueche-tuer-look';
 import { hutklappeBodies } from './worlds/pilze/mitwachsen-lichternetz-tuer-look';
+import { tauchstegBodies } from './worlds/wasser/mitwachsen-riff-tuer-look';
 import { eingangBodies } from './worlds/wald/mitwachsen-biberbau-tuer-look';
 import { aufzugBodies } from './worlds/wolken/mitwachsen-wolkenschloss-tuer-look';
 
@@ -75,6 +78,8 @@ const TUEREN: readonly Tuer[] = [
     gates: ['pilze'],
     bodies: hutklappeBodies,
   },
+  // seit #255 X2b: der Tauchsteg zum Riff am Südufer der Bucht, davor ein Korallentor im Wasser
+  { id: 'riff', realm: 'wasser', packs: [WASSER_PACK, RIFF_PACK], gates: ['wasser'], bodies: tauchstegBodies },
 ];
 const SEEDS = [1, 7, 42, 2026, 11];
 /** So weit dürfen Simse und Kanten über Kopfhöhe über die Reihe der Tür hinausragen (Felder) */

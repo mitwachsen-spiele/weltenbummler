@@ -33,6 +33,7 @@ import {
   liveOn,
   tryLive,
   withoutLive,
+  withoutTueren,
 } from '../../data/games/mitwachsen-live';
 import { WASSER, WASSER_ROOM } from '../../data/games/worlds/wasser/mitwachsen-wasser';
 import { OPENING, allMet } from './mitwachsen-guide';
@@ -145,17 +146,30 @@ const WASSER_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 976416e5)
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e814fef6)
-  [1, '0c112801'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 0c112801)
+  [1, 'c63c6d0c'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ae93ad73)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e314d703)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 12e70c78)
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e4b85c66)
-  [660, 'f79ea8d0'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher f79ea8d0)
+  [660, 'c0170163'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 089814e5)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 9524593a)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 12f2cbf4)
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e583eb76)
-  [209, 'f79c329f'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher f79c329f)
+  [209, 'a228cdcc'],
+];
+/**
+ * Dieselbe Welt ohne die Türen (`withoutTueren`: Türen wie vor #327 nur mit dem Schalter ihres Orts, so auch ohne den
+ * Tauchsteg von #255 X2b): gemessen vor dem Steg (feat/255-riff-a, 4d69f20a) und mit ihm gleich. So bleibt geprüft, dass
+ * der Steg sonst nichts ändert; was er ändert, prüft mitwachsen-riff-live.test.ts
+ */
+const WASSER_OHNE_TUEREN: readonly (readonly [number, string])[] = [
+  [1, '8e245dff'],
+  [660, 'e70f2655'],
+  [209, '72ab162c'],
 ];
 
 /**
@@ -203,6 +217,7 @@ describe('Schalter WASSER_LIVE (Freischaltung, W12)', () => {
       'wolkenschloss',
       'biberbau',
       'lichternetz', // seit #255 X7b
+      'riff', // seit #255 X2b
       'wasser',
       'pilze', // seit #298 PZ0
       'hoehle',
@@ -262,6 +277,13 @@ describe('mit WASSER_LIVE (Freischaltung, W12): die Welt des Kindes, bewusst neu
   it.each(WASSER_LIVE_PRINTS)('Seed %i mit allen Paketen samt dem der Wasserwelt', (seed, print) => {
     expect(printOf(createWorld(seed, WITH_WASSER, BUILT))).toBe(print);
   });
+
+  it.each(WASSER_OHNE_TUEREN)(
+    'Seed %i samt dem Paket der Wasserwelt, wie vor #255 X2b (`withoutTueren`)',
+    (seed, print) => {
+      expect(withoutTueren(() => printOf(createWorld(seed, WITH_WASSER, BUILT)))).toBe(print);
+    },
+  );
 });
 
 describe('ohne WASSER_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor der Freischaltung, Feld für Feld', () => {

@@ -160,7 +160,11 @@ export const PYRAMIDE_LIVE: boolean = true;
  * kein Feld. Im Menü für Eltern steht der Ort bis dahin mit „(noch im Bau)“
  */
 export const GARTEN_LIVE: boolean = false;
-/** Freigabe des Riffs (#255 X2, nach der Wasserwelt #235), aus */
+/**
+ * Freigabe des Riffs (#255 X2, nach der Wasserwelt #235), aus. Seine Tür, der Tauchsteg am Südufer der Bucht vor dem
+ * Pfahlhaus, steht seit X2b wie jede Tür von Anfang an verschlossen in der Wasserwelt (`tuerShown`); das Innere, sein
+ * Paket und der Platz weit weg nur mit diesem Schalter
+ */
 export const RIFF_LIVE: boolean = false;
 /** Freigabe der Eisgrotte (#255 X3), aus */
 export const EISGROTTE_LIVE: boolean = false;

@@ -68,3 +68,21 @@ export function wachBodies(
   };
   return [tritt, star];
 }
+
+/**
+ * Die Körper der Türen je Welt, gemerkt (#255 X2b Review, aus Hutklappe und Tauchsteg gezogen, wie `memo` in
+ * mitwachsen-vorfeld.ts): Die Welt fragt ihre Tür in jedem Bild ab, die ändert sich aber nur mit der Welt und ihrer
+ * Bild-Art (wach oder schlafend, 2D oder 3D). `key` nennt Tür und Bild-Art (am besten der `key` des Körpers, etwa
+ * `wasser:tauchsteg:zu`); `make` baut den Körper beim ersten Mal
+ */
+const DOOR_BODIES = new WeakMap<object, Map<string, RideBody>>();
+
+export function memoBody(world: object, key: string, make: () => RideBody): RideBody {
+  let byKey = DOOR_BODIES.get(world);
+  if (!byKey) DOOR_BODIES.set(world, (byKey = new Map<string, RideBody>()));
+  const hit = byKey.get(key);
+  if (hit) return hit;
+  const body = make();
+  byKey.set(key, body);
+  return body;
+}

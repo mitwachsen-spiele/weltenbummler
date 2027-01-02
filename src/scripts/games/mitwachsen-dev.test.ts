@@ -364,6 +364,7 @@ describe('Entwickler-Schalter', () => {
       'wolkenschloss',
       'biberbau',
       'lichternetz', // seit #255 X7b
+      'riff', // seit #255 X2b
       'wasser',
       'pilze',
     ]); // seit #235 W0 die Wasserwelt, seit #298 PZ0 der Pilzwald
@@ -748,6 +749,23 @@ describe('Lichternetz ansehen (#255 X7b, `?entwickler=pilze&innen=1`)', () => {
   });
 });
 
+describe('Riff ansehen (#255 X2b, `?entwickler=wasser&innen=1`)', () => {
+  it('holt Wasserwelt und Riff, die Figur wacht im Flachriff hinter dem Tauchsteg auf, der Steg ist wach', () => {
+    expect(insidesIn('?entwickler=wasser&innen=1')).toEqual(['riff']);
+    expect(awakeIn('?entwickler=wasser&innen=1')).toEqual(['riff']);
+    expect(glimpse('?entwickler=wasser&innen=1', PACK_IDS)).toMatchObject({
+      packs: ['wasser', 'riff'],
+      home: 'riff',
+    });
+  });
+
+  it('ohne `&innen=1` nichts davon', () => {
+    expect(insidesIn('?entwickler=wasser')).toEqual([]);
+    expect(awakeIn('?entwickler=wasser')).toEqual([]);
+    expect(glimpse('?entwickler=wasser', PACK_IDS)).toMatchObject({ packs: ['wasser'], home: 'wasser' });
+  });
+});
+
 describe('Innenraum ansehen (#234 P3b, `&innen=1`)', () => {
   it('`?entwickler=sand&innen=1` holt Wüste und Pyramide, die Figur wacht in der Bettkammer auf', () => {
     expect(insidesIn('?entwickler=sand&innen=1')).toEqual(['pyramide']);
@@ -757,7 +775,7 @@ describe('Innenraum ansehen (#234 P3b, `&innen=1`)', () => {
 
   it('ohne `&innen=1`, ohne die Wüste oder ohne Schalter nichts davon; `?entwickler=pyramide` bleibt der Test-Gang', () => {
     expect(insidesIn('?entwickler=sand')).toEqual([]);
-    expect(insidesIn('?entwickler=wasser&innen=1')).toEqual([]); // das Riff kommt erst (X2), seit X6b hat der Wald den Biberbau
+    expect(insidesIn('?entwickler=wasser')).toEqual([]); // seit #255 X2b holt `&innen=1` in der Wasserwelt das Riff
     expect(insidesIn('?innen=1')).toEqual([]);
     expect(insidesIn('?entwickler=pyramide&innen=1')).toEqual([]);
     expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });

@@ -19,6 +19,7 @@ describe('Gegenden und Tore', () => {
       'wolkenschloss',
       'biberbau',
       'lichternetz', // seit #255 X7b
+      'riff', // seit #255 X2b
       'wasser',
       'pilze', // seit #298 PZ0
       'hoehle',
@@ -42,6 +43,7 @@ describe('Gegenden und Tore', () => {
       ['wolkenschloss', 'wolken', undefined], // das Wolkenschloss (#255 X5b): an der Stelle weit weg, hinter dem Wolkentor
       ['biberbau', 'wald', undefined], // der Biberbau (#255 X6b): an der Stelle weit weg, hinter dem Waldtor
       ['lichternetz', 'pilze', undefined], // das Lichternetz (#255 X7b): an der Stelle weit weg, hinter dem Pilztor
+      ['riff', 'wasser', undefined], // das Riff (#255 X2b): an der Stelle weit weg, hinter dem Tor der Wasserwelt
     ]);
     // seit #298 PZ0 liegt hinter jedem großen Tor eine Gegend (der Pilzwald zuletzt); hinter den Toren der Lichtung
     // stehen nur Welten (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)

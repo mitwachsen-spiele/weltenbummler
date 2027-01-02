@@ -25,7 +25,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import type { Fine, Part } from '../../../../lib/games/front';
 import { BACK } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
-import { wachBodies, type WachLage } from '../../mitwachsen-inside-tuer-look';
+import { memoBody, wachBodies, type WachLage } from '../../mitwachsen-inside-tuer-look';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { joinBodies } from '../../mitwachsen-body-join';
 import { keepsakes } from '../../mitwachsen-stage-door';
@@ -249,33 +249,28 @@ const PARTS = {
 } as const;
 
 /**
- * Der Körper der Klappe je Welt und Bild-Art, gemerkt (Durchsicht X7b, wie `memo` in mitwachsen-vorfeld.ts): Der
- * Pilzwald fragt ihn in jedem Bild ab, er ändert sich aber nur mit der Welt, wach oder schlafend und 2D oder 3D; so
- * entsteht je Bild nichts Neues, neu gebaut werden nur Trittstein und der bewegte Wach-Stern
+ * Der Körper der Klappe je Welt und Bild-Art, gemerkt (Durchsicht X7b, neutral `memoBody`): Der Pilzwald fragt ihn in
+ * jedem Bild ab, er ändert sich aber nur mit der Welt, wach oder schlafend und 2D oder 3D; so entsteht je Bild nichts
+ * Neues, neu gebaut werden nur Trittstein und der bewegte Wach-Stern
  */
-const KLAPPEN = new WeakMap<World, Map<string, RideBody>>();
-
 function klappeBody(world: World, k: Hutklappe, wach: boolean, plan: boolean): RideBody {
   const art = wach ? (plan ? 'wachOben' : 'wach') : 'zu';
-  let byArt = KLAPPEN.get(world);
-  if (!byArt) KLAPPEN.set(world, (byArt = new Map<string, RideBody>()));
-  const hit = byArt.get(art);
-  if (hit) return hit;
-  const [g0, g1] = k.gate as [Point, Point];
-  const body: RideBody = {
-    id: 'pilze:hutklappe',
-    key: `pilze:hutklappe:${art}`,
-    x: (g0[0] + g1[0]) / 2,
-    y: (g0[1] + g1[1]) / 2,
-    z: world.cell(...g0).h,
-    dir: BACK[k.inward], // die Klappe schaut hinaus zum Hauptweg
-    parts: PARTS[art],
-    foot: 0,
-    fixed: true,
-    landmark: true,
-  };
-  byArt.set(art, body);
-  return body;
+  const key = `pilze:hutklappe:${art}`;
+  return memoBody(world, key, () => {
+    const [g0, g1] = k.gate as [Point, Point];
+    return {
+      id: 'pilze:hutklappe',
+      key,
+      x: (g0[0] + g1[0]) / 2,
+      y: (g0[1] + g1[1]) / 2,
+      z: world.cell(...g0).h,
+      dir: BACK[k.inward], // die Klappe schaut hinaus zum Hauptweg
+      parts: PARTS[art],
+      foot: 0,
+      fixed: true,
+      landmark: true,
+    };
+  });
 }
 
 /**

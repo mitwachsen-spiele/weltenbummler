@@ -27,11 +27,12 @@ import {
   WALD_PACK,
   WOLKENSCHLOSS_PACK,
   WOLKEN_PACK,
+  changedCells,
   printOf,
   reachable,
   seedsFor,
 } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld } from './mitwachsen-world';
 import { initialState } from './mitwachsen-state';
 import { waldPlan } from './worlds/wald/mitwachsen-wald';
 import { EINGANG, EINGANG_CELL } from './worlds/wald/mitwachsen-biberbau-tuer';
@@ -132,15 +133,6 @@ describe('ohne BIBERBAU_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)'
   });
 });
 
-/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
-function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
-  const out: string[] = [];
-  for (let y = at[1] - r; y <= at[1] + r; y++)
-    for (let x = at[0] - r; x <= at[0] + r; x++)
-      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
-  return out.sort();
-}
-
 describe('Grundriss: der Eingang am Ufer vor der Biberburg (in jedem Seed gleich)', () => {
   const plan = waldPlan();
   const kind = (u: number, v: number) => plan.get(`${u},${v}`)?.kind;
@@ -182,7 +174,7 @@ describe('mit dem Schalter: der runde Eingang am Ufer, der Bau weit weg', () => 
     expect(bed).toEqual(before.homes.wald.bed);
     const way = after.insides!.get('biberbau')!;
     expect(way.gate).toHaveLength(2);
-    expect(changes(before, after, bed, 60)).toEqual(way.gate.map(key).sort());
+    expect(changedCells(before, after, bed, 60)).toEqual(way.gate.map(key).sort());
     for (const g of way.gate) expect(after.cell(...g)).toMatchObject(EINGANG_CELL);
     // davor Waldboden, vom Waldbett aus zu Fuß erreichbar
     const reach = new Set(reachable(after, ['wald'], after.homes.wald.wake[0]!).map(key));

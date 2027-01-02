@@ -26,6 +26,9 @@
 // #336 R3a (Tretboot): das Boot und die Bojen (`bodies`, gleich in 2D und 3D, mitwachsen-tretboot-look.ts); der Bogen
 // der Brücke über dem Wasser bei den Planken (mitwachsen-wasser-look.ts). Seit R3b der Pelikankopf, Glitzi darauf, die
 // Seerosen und die Klippe (mitwachsen-tretboot-see-look.ts) und ein weiches „Plitsch“ beim Ein- und Aussteigen (`score`).
+// #255 X2b (Riff): der Tauchsteg am Südufer der Bucht mit Leiter, Algen oder Blasenring und das große Korallentor
+// (`bodies`, gleich in 2D und 3D, mitwachsen-riff-tuer-look.ts), seit der Regel des Vaters (#327) immer, verschlossen
+// ohne `RIFF_LIVE`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wasserwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -45,6 +48,7 @@ import { orteBodies, orteScore } from './mitwachsen-wasser-orte-bild';
 import { lacks, otterBodies, otterFx } from './mitwachsen-otter-look';
 import { wasserAjar } from './mitwachsen-wasser-ritual';
 import { tretBodies, tretScore } from './mitwachsen-tretboot-look';
+import { tauchstegBodies } from './mitwachsen-riff-tuer-look';
 
 /** Dinge der Wasserwelt: Quader wie in 3D */
 export const look: DrawDeco = (_world, c, x, y) => wasserBoxes(c, x, y);
@@ -81,6 +85,7 @@ export const viewWith = (probe: WasserProbe | null): View2D => ({
     ...orteBodies(state, world, at), // Leuchtturm, Wasserfall, Schilf, Fische, Flaschenpost (W6)
     ...otterBodies(state, world, at), // Muschel, Otter, Wellensteine und das Kind darauf (Öffnung, W11)
     ...tretBodies(state, world, at), // das Tretboot, seine Bojen (#336 R3a), Seerosen und Klippe (R3b)
+    ...tauchstegBodies(state, world, at), // der Tauchsteg zum Riff mit dem Korallentor (#255 X2b), verschlossen ohne `RIFF_LIVE`
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // eine Art, die noch niemand getroffen hat, ruft leise (W5); ein Schwimmer ist getroffen: seine Stimme, das erste

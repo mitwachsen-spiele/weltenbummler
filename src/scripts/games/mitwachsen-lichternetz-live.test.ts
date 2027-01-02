@@ -23,11 +23,12 @@ import {
   WALD_PACK,
   WASSER_PACK,
   WOLKEN_PACK,
+  changedCells,
   printOf,
   reachable,
   seedsFor,
 } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld } from './mitwachsen-world';
 import { initialState } from './mitwachsen-state';
 import { pilzPlan } from './worlds/pilze/mitwachsen-pilze';
 import { HUTKLAPPE, HUTKLAPPE_CELL } from './worlds/pilze/mitwachsen-lichternetz-tuer';
@@ -114,15 +115,6 @@ describe('ohne LICHTERNETZ_LIVE: kein Netz, draußen nur die verschlossene Hutkl
   });
 });
 
-/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
-function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
-  const out: string[] = [];
-  for (let y = at[1] - r; y <= at[1] + r; y++)
-    for (let x = at[0] - r; x <= at[0] + r; x++)
-      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
-  return out.sort();
-}
-
 describe('Grundriss: die Hutklappe am Fuß des Weltenpilzes (in jedem Seed gleich)', () => {
   const plan = pilzPlan();
   const kind = (u: number, v: number) => plan.get(`${u},${v}`)?.kind;
@@ -149,7 +141,7 @@ describe('ohne Schalter: die Hutklappe im Pilzwald, sonst nichts', () => {
     expect(bed).toEqual(before.homes.pilze.bed);
     const k = hutklappeOf(after)!;
     expect(k.gate).toHaveLength(2);
-    expect(changes(before, after, bed, 70)).toEqual(k.gate.map(key).sort());
+    expect(changedCells(before, after, bed, 70)).toEqual(k.gate.map(key).sort());
     for (const g of k.gate) expect(after.cell(...g)).toMatchObject(HUTKLAPPE_CELL);
     // davor der Hauptweg, vom Pilzbett aus zu Fuß erreichbar
     const reach = new Set(reachable(after, ['pilze'], after.homes.pilze.wake[0]!).map(key));
@@ -188,7 +180,7 @@ describe('mit dem Schalter: die Klappe, das Netz weit weg', () => {
       tryInside('lichternetz');
       const after = createWorld(seed, [PILZE_PACK, LICHTERNETZ_PACK]);
       const bed = after.homes.pilze.bed;
-      expect(changes(shut, after, bed, 70)).toEqual([]);
+      expect(changedCells(shut, after, bed, 70)).toEqual([]);
       const way = after.insides!.get('lichternetz')!;
       expect(way.gate).toEqual(hutklappeOf(shut)!.gate);
       const a = FAR_SLOTS.lichternetz.area;

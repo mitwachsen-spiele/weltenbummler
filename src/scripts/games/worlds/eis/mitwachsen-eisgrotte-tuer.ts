@@ -22,6 +22,7 @@ import { KESSEL_COLORS } from '../../../../data/games/worlds/eis/mitwachsen-kess
 import type { Dir } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
+import { doorWach } from '../../mitwachsen-inside-tuer';
 import { doorAwake } from '../../mitwachsen-stage-door';
 
 /**
@@ -114,5 +115,4 @@ export function spaltDoors(portal: Point, bed: Point, map: Map<string, Cell>): P
 }
 
 /** Ist der Spalt wach (für das Bild)? */
-export const spaltWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'eisgrotte', age ?? 3);
+export const spaltWach = doorWach('eisgrotte');

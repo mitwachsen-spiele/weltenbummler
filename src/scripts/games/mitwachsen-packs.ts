@@ -107,6 +107,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // das Lichternetz (#255 X7b), der Geheimort des Pilzwalds an der Stelle weit weg: ebenso nur der Entwickler-Schalter
   // `?entwickler=pilze&innen=1`
   lichternetz: () => import('./worlds/lichternetz').then((m) => m.pack),
+  // das Riff (#255 X2b), der Geheimort der Wasserwelt an der Stelle weit weg: ebenso nur der Entwickler-Schalter
+  // `?entwickler=wasser&innen=1`
+  riff: () => import('./worlds/riff').then((m) => m.pack),
   wasser: () => import('./worlds/wasser').then((m) => m.pack), // `WASSER_LIVE` (#235, seit W12 an); schon vor dem Tor, wenn die Otter kommen können (`wasserWanted`, W11)
   pilze: () => import('./worlds/pilze').then((m) => m.pack), // hinter `PILZ_LIVE` (#298, seit PZ15 an); schon vor dem Tor, wenn Schnirkel kommen kann (`pilzeWanted`, PZ11)
 };

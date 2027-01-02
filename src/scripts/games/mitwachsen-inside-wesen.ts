@@ -61,6 +61,14 @@ export type BeingKind = {
    * nächsten Besuch wieder am ersten Halt (wie `near`, je Besuch). Mit `steppedOn` hält es kein Feld (es schwebt)
    */
   readonly lead?: { readonly near: number };
+  /**
+   * #255 X2b: Das Wesen antwortet, wenn die Figur bei ihm stillsteht (Riff, die Lichterfische: „leuchten heller, wenn
+   * Jonas stillsteht, kommen nicht zu ihm“). Steht sie genau `ticks` Takte auf demselben Feld (`State.still`, jeder Schritt
+   * setzt es auf 0) und erreicht sie ein Feld des Wesens oder eins daneben in höchstens `near` Schritten zu Fuß, antwortet
+   * es einmal (nicht, solange es noch antwortet); erst nach dem nächsten Schritt und neuem Stehen wieder. Es bewegt sich
+   * dabei nicht. Dasselbe Muster wie die Pusteln des Wolkenschlosses, dort nur die nächste am Sims
+   */
+  readonly still?: { readonly near: number; readonly ticks: number };
 };
 
 /** Die Wesen eines Innenraums aus seinem Paket */
@@ -353,6 +361,30 @@ function leadsReset(b: Beings, world: World, roll: Readonly<Record<string, Roll>
 }
 
 /**
+ * #255 X2b: Antwort auf das Stillstehen (`BeingKind.still`): steht die Figur genau `still.ticks` Takte und erreicht sie ein
+ * Feld des Wesens oder eins daneben in höchstens `still.near` Schritten zu Fuß, antwortet es (nicht, solange es noch
+ * antwortet). Trägt die Zeit in `said` ein
+ */
+function stillAnswer(
+  being: BeingPlan,
+  still: NonNullable<BeingKind['still']>,
+  answer: number,
+  s: State,
+  st: BeingsState,
+  said: Record<string, number>,
+  walkOf: (far: number) => Set<string>,
+  events: GameEvent[],
+): void {
+  if (s.still !== still.ticks || s.tick - (said[being.id] ?? -Infinity) < answer) return;
+  const walk = walkOf(still.near);
+  const cells = cellsNow(being, st);
+  const at = (x: number, y: number) => walk.has(`${x},${y}`);
+  if (!cells.some(([x, y]) => at(x, y) || Object.values(DIRS).some(([dx, dy]) => at(x + dx, y + dy)))) return;
+  said[being.id] = s.tick;
+  events.push({ type: 'innenwesen', x: cells[0]![0], y: cells[0]![1], who: being.kind, act: 'antwort' });
+}
+
+/**
  * #255 X3c: Wer unter oder über der Figur ist (`steppedOn`), antwortet, sobald sie auf sein Feld tritt, einmal (dann
  * still in `quiet`, das hier ergänzt wird). Die Zeiten der Antworten danach
  */
@@ -418,6 +450,7 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
         events.push({ type: 'innenwesen', x: cells[0]![0], y: cells[0]![1], who: being.kind, act: 'nah' });
       }
     }
+    if (kind.still) stillAnswer(being, kind.still, kind.answer, s, st, said, walkOf, events); // #255 X2b
     const next = kind.lead
       ? led(being, kind, s, { ...st, said, roll }, walkOf(kind.lead.near)) // geht voraus (#255 X7b)
       : rolled(being, kind, s, { ...st, said }, all, roll);

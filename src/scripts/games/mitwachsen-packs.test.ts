@@ -254,9 +254,10 @@ describe('Welt-Pakete laden (Packs)', () => {
       'wolkenschloss',
       'biberbau',
       'lichternetz',
+      'riff',
       'wasser',
       'pilze',
-    ]); // seit #235 W0 die Wasserwelt, seit #298 PZ0 der Pilzwald, seit #255 X7b das Lichternetz
+    ]); // seit #235 W0 die Wasserwelt, seit #298 PZ0 der Pilzwald, seit #255 X7b das Lichternetz, seit X2b das Riff
     const asked: string[] = [];
     const hoehle = { ...pack, id: 'hoehle', gate: 'hoehle' } as LoadedPack;
     const packs = new Packs(
@@ -305,6 +306,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             wolkenschloss: { id: 'wolkenschloss' } as LoadedPack,
             biberbau: { id: 'biberbau' } as LoadedPack,
             lichternetz: { id: 'lichternetz' } as LoadedPack,
+            riff: { id: 'riff' } as LoadedPack,
             wasser: { id: 'wasser' } as LoadedPack,
             pilze: { id: 'pilze' } as LoadedPack,
           }[id],
@@ -341,6 +343,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             wolkenschloss: { id: 'wolkenschloss' } as LoadedPack,
             biberbau: { id: 'biberbau' } as LoadedPack,
             lichternetz: { id: 'lichternetz' } as LoadedPack,
+            riff: { id: 'riff' } as LoadedPack,
             wasser: { id: 'wasser' } as LoadedPack,
             pilze: { id: 'pilze' } as LoadedPack,
           }[id],

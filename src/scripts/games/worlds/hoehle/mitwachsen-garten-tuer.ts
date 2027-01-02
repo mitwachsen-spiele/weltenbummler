@@ -20,6 +20,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor } from '../../mitwachsen-pack-types';
+import { doorWach } from '../../mitwachsen-inside-tuer';
 import { doorAwake } from '../../mitwachsen-stage-door';
 
 /**
@@ -81,5 +82,4 @@ export function placeTuer(bed: Point, map: Map<string, Cell>): InsideDoor | unde
 }
 
 /** Ist die Tür zum Garten wach (für das Bild)? */
-export const tuerWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'garten', age ?? 3);
+export const tuerWach = doorWach('garten');

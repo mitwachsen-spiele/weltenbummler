@@ -25,7 +25,7 @@ import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
 import { WALD, type Spot } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
-import { doorPairAt, type DoorPair } from '../../mitwachsen-inside-tuer';
+import { doorPairAt, doorWach, type DoorPair } from '../../mitwachsen-inside-tuer';
 import { doorAwake } from '../../mitwachsen-stage-door';
 
 /**
@@ -93,5 +93,4 @@ export function eingangDoors(
 }
 
 /** Ist der Eingang wach (für das Bild)? */
-export const eingangWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'biberbau', age ?? 3);
+export const eingangWach = doorWach('biberbau');

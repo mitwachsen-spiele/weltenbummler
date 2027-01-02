@@ -25,11 +25,12 @@ import {
   SAND_PACK,
   WALD_PACK,
   WOLKEN_PACK,
+  changedCells,
   printOf,
   reachable,
   seedsFor,
 } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld } from './mitwachsen-world';
 import { lavaPlan } from './worlds/lava/mitwachsen-lava';
 import { lakeBubbles, lavaField } from './worlds/lava/mitwachsen-lava-wetter';
 import { frontBelow } from './mitwachsen-glut-2d';
@@ -126,15 +127,6 @@ describe('ohne GLUTKUECHE_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck
   });
 });
 
-/** Felder, die sich zwischen zwei Welten im Umkreis `r` um `at` unterscheiden */
-function changes(a: World, b: World, at: readonly [number, number], r: number): string[] {
-  const out: string[] = [];
-  for (let y = at[1] - r; y <= at[1] + r; y++)
-    for (let x = at[0] - r; x <= at[0] + r; x++)
-      if (JSON.stringify(a.cell(x, y)) !== JSON.stringify(b.cell(x, y))) out.push(`${x},${y}`);
-  return out.sort();
-}
-
 describe('Grundriss: Klappe am Westfuß der Insel, Platten über die Lava (in jedem Seed gleich)', () => {
   const plan = lavaPlan();
   const kind = (u: number, o: number) => plan.get(`${u},${o}`)?.kind;
@@ -182,7 +174,7 @@ describe('mit dem Schalter: nur Ofenklappe und Platten, die Küche weit weg', ()
       expect(way.gate).toHaveLength(2);
       const bed = after.homes.lava.bed;
       // die ganze Lava-Welt liegt in 60 Feldern um ihr Bett (Krater 33 × 40 samt Rand)
-      const changed = changes(before, after, bed, 70);
+      const changed = changedCells(before, after, bed, 70);
       expect(changed).toHaveLength(way.gate.length + PLATTEN.length);
       for (const p of way.gate) expect(changed).toContain(key(p));
       for (const p of way.gate) {

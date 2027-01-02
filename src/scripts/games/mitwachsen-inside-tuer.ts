@@ -1,12 +1,20 @@
 // Die Tür eines Geheimorts draußen in ihrer Welt, für jeden Ort gleich (#255 X6b Review) – rein, ohne DOM. Jede Welt
 // nennt im eigenen Grundriss nur, wo ihre Tür sitzt (Felder `gate`, Blick hinaus `out`); wo das auf der Karte liegt
-// (`doorPairAt`) und wie das Bild die gemeldete Tür wieder liest (`doorOf`), steht einmal hier, nicht in jedem Paket.
+// (`doorPairAt`), wie der Bau der Welt sie legt und meldet (`placeDoor`), wann sie wach ist (`doorWach`) und wie das Bild
+// die gemeldete Tür wieder liest (`doorOf`), steht einmal hier, nicht in jedem Paket.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Biberbau: Tür und Zone 1 (#255 X6b)“)
 
 import type { Point, RegionId } from '../../data/games/mitwachsen';
+import type { GeheimortId } from '../../data/games/mitwachsen-geheimorte';
+import { tuerShown, type InsideId } from '../../data/games/mitwachsen-live';
 import type { Dir } from '../../lib/games/front';
+import type { Cell } from './mitwachsen-cell';
 import { BACK } from './mitwachsen-inside-turn';
-import type { InsideWorld } from './mitwachsen-pack-types';
+import type { InsideDoor, InsideWorld, Kessel } from './mitwachsen-pack-types';
+import { doorAwake } from './mitwachsen-stage-door';
+
+/** Ein Geheimort mit Tür draußen in seiner Welt */
+export type DoorId = GeheimortId & InsideId;
 
 /** Eine Tür auf der Karte: Felder (`gate`, quer von links nach rechts, von davor aus gesehen), davor (`porch`), Blick hinein */
 export type DoorPair = { readonly gate: readonly Point[]; readonly porch: readonly Point[]; readonly inward: Dir };
@@ -46,3 +54,34 @@ export function doorOf(world: Pick<InsideWorld, 'insides' | 'doors'>, place: Reg
   const [g, p] = [door?.gate[0], door?.porch[0]];
   return door && g && p ? { gate: door.gate, porch: door.porch, inward: axisDir(g[0] - p[0], g[1] - p[1]) } : undefined;
 }
+
+/**
+ * Für den Bau einer Welt (#255 X2b Review, aus Hutklappe und Tauchsteg gezogen): ganz zuletzt die Felder der Tür `pair`
+ * fest legen (`cell`), Tür und die Felder davor aus den Wohnplätzen `spots` nehmen und die Tür melden, wach über Schlaf
+ * (`doorAwake`, Tür-Kette #255 K2). Immer, auch ohne Schalter des Orts (dann bleibt sie verschlossen, Regel des Vaters,
+ * #327); nur im Vergleich mit dem Stand vor #327 (`withoutTueren`, Tests) nicht: dann bleibt alles, wie es war
+ */
+export function placeDoor(
+  id: DoorId,
+  pair: DoorPair,
+  cell: Cell,
+  map: Map<string, Cell>,
+  spots: readonly Point[],
+): Pick<Kessel, 'doors' | 'spots'> {
+  if (!tuerShown(id)) return { spots };
+  for (const [x, y] of pair.gate) map.set(`${x},${y}`, cell);
+  const taken = new Set([...pair.gate, ...pair.porch].map(([x, y]) => `${x},${y}`));
+  const door: InsideDoor = {
+    door: pair.gate[0]!,
+    gate: pair.gate,
+    porch: pair.porch,
+    open: (packs, age) => doorAwake(packs, id, age),
+  };
+  return { doors: { [id]: door }, spots: spots.filter(([x, y]) => !taken.has(`${x},${y}`)) };
+}
+
+/** Ist die Tür dieses Orts wach (für das Bild; ohne Alter wie mit 3)? */
+export const doorWach =
+  (id: DoorId) =>
+  (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
+    doorAwake(packs, id, age ?? 3);

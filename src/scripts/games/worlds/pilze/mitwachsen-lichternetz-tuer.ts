@@ -20,12 +20,11 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
-import { insideOn, tuerShown } from '../../../../data/games/mitwachsen-live';
+import { insideOn } from '../../../../data/games/mitwachsen-live';
 import { PILZE, type Spot } from '../../../../data/games/worlds/pilze/mitwachsen-pilze';
 import type { Cell } from '../../mitwachsen-cell';
-import type { InsideDoor, Kessel } from '../../mitwachsen-pack-types';
-import { doorPairAt, type DoorPair } from '../../mitwachsen-inside-tuer';
-import { doorAwake } from '../../mitwachsen-stage-door';
+import type { Kessel } from '../../mitwachsen-pack-types';
+import { doorPairAt, doorWach, placeDoor, type DoorPair } from '../../mitwachsen-inside-tuer';
 
 const [HX, HY] = PILZE.places.hutklappe.at;
 
@@ -72,7 +71,7 @@ export const hutklappeOn = (): boolean => insideOn('lichternetz');
 
 /**
  * Für den Bau des Pilzwalds (mitwachsen-pilze.ts): ganz zuletzt die zwei Felder der Hutklappe fest legen
- * (`HUTKLAPPE_CELL`), Klappe und die Felder davor aus den Wohnplätzen nehmen und die Tür melden. Immer (auch ohne
+ * (`HUTKLAPPE_CELL`), Klappe und die Felder davor aus den Wohnplätzen nehmen und die Tür melden (neutral `placeDoor`). Immer (auch ohne
  * Schalter, dann bleibt sie verschlossen); nur im Vergleich mit dem Stand vor #327 (`withoutTueren`, Tests) nicht
  */
 export function hutklappeDoors(
@@ -80,19 +79,8 @@ export function hutklappeDoors(
   map: Map<string, Cell>,
   spots: readonly Point[],
 ): Pick<Kessel, 'doors' | 'spots'> {
-  if (!tuerShown('lichternetz')) return { spots };
-  const k = hutklappeAt(at);
-  for (const [x, y] of k.gate) map.set(`${x},${y}`, HUTKLAPPE_CELL);
-  const taken = new Set([...k.gate, ...k.porch].map(([x, y]) => `${x},${y}`));
-  const lichternetz: InsideDoor = {
-    door: k.gate[0]!,
-    gate: k.gate,
-    porch: k.porch,
-    open: (packs, age) => doorAwake(packs, 'lichternetz', age),
-  };
-  return { doors: { lichternetz }, spots: spots.filter(([x, y]) => !taken.has(`${x},${y}`)) };
+  return placeDoor('lichternetz', hutklappeAt(at), HUTKLAPPE_CELL, map, spots);
 }
 
 /** Ist die Hutklappe wach (für das Bild)? */
-export const hutklappeWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'lichternetz', age ?? 3);
+export const hutklappeWach = doorWach('lichternetz');

@@ -372,6 +372,24 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Riff',
+    pages: /^index\.html$/,
+    // Das Riff (#255 X2, der Geheimort der Wasserwelt an der Stelle weit weg): seit Schritt b das Flachriff mit Aussehen,
+    // Regeln drinnen und den Lichterfischen (das Neutrale aus mitwachsen-inside*.ts teilt es mit den anderen
+    // Geheimorten), nur mit `RIFF_LIVE` oder `?entwickler=wasser&innen=1`; kein Bedarf holt es. Der Tauchsteg draußen
+    // samt Korallentor liegt im Paket der Wasserwelt
+    parts: [
+      { chunks: /\/welt-riff\.[\w-]+\.js$/ },
+      // 3D-Teil: die eigene Ansicht drinnen über der Schulter und von oben (neutral aus mitwachsen-inside-3d.ts); kommt
+      // erst nach der 3D-Ansicht und dem Paket
+      { chunks: /\/welt-riff-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-riff)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 73,8 KB (02.01.2027, #255 X2b: das Flachriff mit Aussehen, Regeln drinnen und den Lichterfischen, samt
+    // dem Neutralen drinnen), Grenze gemessen + 10 % (Plan: das ganze Riff 70 bis 110 KB)
+    budget: 81.2 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Wasser',
     pages: /^index\.html$/,
     parts: [

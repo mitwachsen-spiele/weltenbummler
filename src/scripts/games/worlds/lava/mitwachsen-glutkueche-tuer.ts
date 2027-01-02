@@ -23,7 +23,7 @@ import type { Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { DIRS, RIGHT } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { InsideDoor, InsideWay, Kessel } from '../../mitwachsen-pack-types';
-import { doorPairAt, type DoorPair } from '../../mitwachsen-inside-tuer';
+import { doorPairAt, doorWach, type DoorPair } from '../../mitwachsen-inside-tuer';
 import { doorAwake, enteredPlaces } from '../../mitwachsen-stage-door';
 
 /**
@@ -123,8 +123,7 @@ export function ofenklappeDoors(at: (u: number, o: number) => Point, map: Map<st
 }
 
 /** Ist die Ofenklappe wach (für das Bild)? */
-export const ofenklappeWach = (packs: Readonly<Record<string, unknown>>, age: 3 | 4 | undefined): boolean =>
-  doorAwake(packs, 'glutkueche', age ?? 3);
+export const ofenklappeWach = doorWach('glutkueche');
 
 /**
  * #255 X4e (Hub-Seite „Hinein“: „Pünktchen bringt Jonas bis an die Ofenklappe und wartet draußen“): Wartet Pünktchen mit
