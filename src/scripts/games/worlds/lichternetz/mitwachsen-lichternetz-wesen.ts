@@ -19,23 +19,32 @@
 //   Schritte an den Boden vor einer Mulde, rollt sich ihr Knollo einmal je Besuch im Schlaf um (stumm, nur Bild; er
 //   liegt dann bis zum Ende des Besuchs auf der anderen Seite). Läuft Jonas in die Mulde, kichert er („hihi“, leise),
 //   wackelt und blinzelt; er bleibt an seinem Platz, gesammelt wird er nie.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
-// Zonen 2 und 3 (#255 X7c)“)
+// Seit Schritt d (#255 X7d) die Wesen des Herzens:
+// - Glimmer wartet am Gang (8) und hüpft zum Schlussraum vor den großen Fadenknoten (9).
+// - Die Schleierdame (Hub-Seite: „ein großer, alter Pilz mit einem Schleier aus feinen Fäden. Sie nickt, gähnt und
+//   bleibt immer an ihrem Platz“): auf ihren vier Feldern `Q` gleich hinter dem Fadenknoten, der Blick nach Süden zur 9.
+//   Kommt Jonas zu Fuß auf `DAME_NAH` Schritte heran, gähnt sie einmal je Besuch (stumm, nur Bild). Läuft Jonas in sie
+//   hinein, nickt sie langsam und summt leise („hmm“). Am Ende der Geschichte öffnet sie ihren Schleier wie einen
+//   Vorhang (mitwachsen-lichternetz-geschichte.ts) und antwortet einmal. Sie bleibt immer an ihrem Platz.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“, „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“ und „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, planCells, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { GLIMMER_HALTE, LICHTERNETZ_PLACE, MULDE, WALK } from './mitwachsen-lichternetz';
+import { GLIMMER_HALTE, LICHTERNETZ_PLACE, MULDE, SCHLEIERDAME, WALK } from './mitwachsen-lichternetz';
 import { KNOLLENKELLER } from './mitwachsen-lichternetz-zonen';
 import { LICHTERNETZ_BUILT } from './mitwachsen-lichternetz-bau';
 
-/** Die Arten der Wesen im Lichternetz (seit Schritt b Glimmer, seit Schritt c die Knollos) */
-export type LichternetzArt = 'glimmer' | 'knollo';
+/** Die Arten der Wesen im Lichternetz (seit Schritt b Glimmer, seit Schritt c die Knollos, seit Schritt d die Schleierdame) */
+export type LichternetzArt = 'glimmer' | 'knollo' | 'schleierdame';
 
 /** So nah (Schritte zu Fuß) muss Jonas an Glimmers Halt kommen, damit er zum nächsten hüpft */
 export const GLIMMER_NAH = 3;
 /** So nah (Schritte zu Fuß) muss Jonas an den Boden vor einer Mulde kommen, damit sich ihr Knollo umrollt */
 export const KNOLLO_NAH = 4;
+/** So nah (Schritte zu Fuß) muss Jonas an die Schleierdame kommen, damit sie einmal je Besuch gähnt */
+export const DAME_NAH = 5;
 
 /**
  * Was jede Art tut (Takte zu 100 ms): Glimmer antwortet 1,6 s lang (blinzeln, auf der Stelle hüpfen), geht voraus
@@ -46,6 +55,8 @@ export const KNOLLO_NAH = 4;
 export const LICHTERNETZ_ARTEN: Readonly<Record<LichternetzArt, BeingKind>> = {
   glimmer: { answer: 16, steppedOn: true, lead: { near: GLIMMER_NAH } },
   knollo: { answer: 20, near: KNOLLO_NAH },
+  // seit Schritt d: nickt 2,6 s lang, gähnt einmal je Besuch, wenn Jonas nah kommt (stumm); sie bleibt an ihrem Platz
+  schleierdame: { answer: 26, near: DAME_NAH },
 };
 
 /** Ein Wesen des Lichternetzes im Plan (neutral `BeingOnPlan`) */
@@ -92,14 +103,25 @@ function knollos(): LichternetzWesenPlan[] {
 }
 
 /**
+ * Die Schleierdame im Herz (seit Schritt d): auf ihren vier Feldern `Q` (die obere linke zuerst), der Blick nach Süden
+ * zum großen Fadenknoten und zur 9
+ */
+function schleierdame(): LichternetzWesenPlan {
+  const [first, ...more] = planCells(LICHTERNETZ_PLACE, 'herz', SCHLEIERDAME) as [[number, number]];
+  return { id: 'schleierdame', kind: 'schleierdame', floor: 'herz', at: first, look: [0, 1], more };
+}
+
+/**
  * Die Wesen im Plan: seit Schritt b Glimmer in den Fadengängen, seit Schritt c je ein Glimmer in Knollenkeller und
- * Lamellensaal und die sechs Knollos
+ * Lamellensaal und die sechs Knollos, seit Schritt d Glimmer im Herz und die Schleierdame
  */
 export const LICHTERNETZ_WESEN_PLAN: readonly LichternetzWesenPlan[] = [
   glimmerOf('fadengaenge'),
   glimmerOf('knollenkeller'),
   ...knollos(),
   glimmerOf('lamellensaal'),
+  glimmerOf('herz'),
+  schleierdame(),
 ];
 
 /** Die Wesen des gebauten Lichternetzes auf der Karte (ohne Innenraum keine; nur in gebauten Zonen; je Welt einmal) */

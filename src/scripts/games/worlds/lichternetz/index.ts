@@ -12,7 +12,14 @@
 // Schritt b (Tür und Zone 1): die Fadengänge mit ihrem Aussehen (über der Schulter und von oben, dämmrig, nie dunkel um
 // Jonas), die Regeln drinnen (Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Moosnest; alles neutral) und das erste
 // Wesen: Glimmer, die Lichtperle, die vorausgeht (neutral `BeingKind.lead`) und wartet.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
+// Schritt c (Knollenkeller und Lamellensaal): je Zone ein Glimmer, die Knollos.
+// Schritt d (Zone 4 mit der Geschichte): das Herz des Netzes mit dem großen Fadenknoten, der Schleierdame und der
+// Sporenkammer; die drei Knoten wachen auf, wenn Jonas hineinläuft, ihre Fäden leuchten bis ins Herz, und mit dem
+// dritten wacht das Herz (`withLichternetzGeschichte`, Bild und Ton in -geschichte-look.ts); der Fadenvorhang als
+// Geheimweg mit dem Wegweiser; das Andenken draußen (neutral `markKeepsake`: der Ring aus Fäden um den Fuß des
+// Weltenpilzes, worlds/pilze/mitwachsen-lichternetz-tuer-look.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“, „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“ und „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
 import type { HeraldRules } from '../../mitwachsen-herald';
@@ -26,6 +33,8 @@ import { INSIDE_RULES } from '../../mitwachsen-inside-rules';
 import { InsideTop } from '../../mitwachsen-inside-2d';
 import { withBeings } from '../../mitwachsen-inside-wesen';
 import { buildLichternetz } from './mitwachsen-lichternetz-bau';
+import { withLichternetzGeschichte } from './mitwachsen-lichternetz-geschichte';
+import { geschichteBodies, geschichteScore } from './mitwachsen-lichternetz-geschichte-look';
 import { LICHTERNETZ_LOOK } from './mitwachsen-lichternetz-look';
 import { LICHTERNETZ_WESEN } from './mitwachsen-lichternetz-wesen';
 import { lichternetzWesenBodies, lichternetzWesenScore } from './mitwachsen-lichternetz-wesen-look';
@@ -38,16 +47,17 @@ export const view: View2D = {
   decos: {},
   ground: () => null,
   inside: new InsideTop(LICHTERNETZ_LOOK),
-  bodies: (state, world, at) => lichternetzWesenBodies(state, world, at),
-  score: (e) => lichternetzWesenScore(e),
+  bodies: (state, world, at) => [...lichternetzWesenBodies(state, world, at), ...geschichteBodies(state, world, at)],
+  score: (e) => lichternetzWesenScore(e) ?? geschichteScore(e),
 };
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'lichternetz',
   inside: (seed, slot, map) => buildLichternetz(seed, slot, map),
   // die Regeln drinnen (neutral): Tür hinein und hinaus, Raus-Knopf, Mond-Knopf ins Moosnest; Tiere warten draußen;
-  // dann die Wesen (Glimmer antwortet beim Hineinlaufen und geht voraus, kommt nie auf Jonas zu)
-  rules: { bump: () => false, inside: withBeings(INSIDE_RULES, LICHTERNETZ_WESEN) },
+  // zuerst der Fadenvorhang, dann die Wesen (Glimmer antwortet beim Hineinlaufen und geht voraus, kommt nie auf Jonas
+  // zu); im Takt zuletzt die Geschichte (Knoten wecken, das Herz)
+  rules: { bump: () => false, inside: withLichternetzGeschichte(withBeings(INSIDE_RULES, LICHTERNETZ_WESEN)) },
   view,
   // die eigene Ansicht drinnen über der Schulter, erst mit der 3D-Ansicht: `_astro/welt-lichternetz-3d.<hash>.js`
   view3d: () => import('./view-3d').then((m) => m.view3d),

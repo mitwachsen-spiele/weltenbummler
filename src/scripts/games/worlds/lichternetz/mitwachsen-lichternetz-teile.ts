@@ -66,6 +66,9 @@ export const LICHTERNETZ_COLORS = {
   pad: '#3e5e46',
   padTop: '#557a5a',
   stripe: '#f2e8cc',
+  // seit Schritt d (#255 X7d): die Wände des Herzens
+  herzWall: '#5e4a6e',
+  herzWallTop: '#705a82',
 } as const;
 export const C = LICHTERNETZ_COLORS;
 export const RINDE: Fine = { skin: 'rinde' };

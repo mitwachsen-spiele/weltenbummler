@@ -8,9 +8,15 @@
 //   darüber der weiße Stern wie bei allen Orten“): Die Klappe hebt sich vorn ein Stück, darunter leuchtet das Netz lila,
 //   die Fäden glimmen; davor auf den zwei Feldern des Hauptwegs der goldene Trittstein (Gold ist Aktion: hier hinein),
 //   darüber der weiße Wach-Stern (beide neutral, mitwachsen-inside-tuer-look.ts).
+// - Das Andenken (#255 X7d; Entscheidung vom 24.12.2026: „je Geheimort genau ein kleines bleibendes Zeichen in der Welt,
+//   aber kein neues Tier“; Hub-Seite: „Ist das Herz wach, liegt draußen ein Ring aus leuchtenden Fäden im Moos um den Fuß
+//   des Weltenpilzes. Er glimmt jede Nacht. Kein Gold.“): Ist die Geschichte drinnen erzählt (`keepsakes`), liegt im
+//   Moos rund um den Fuß des Weltenpilzes ein Ring aus feinen Fäden, tags blass lila, am Abend und in der Nacht
+//   leuchtend (`ringBodies`); schlafend wie wach, für immer, nur Bild. Nur mit dem Schalter (`hutklappeOn`).
 // Wo sie liegt, sagt die Tür, die die Welt gemeldet hat (`World.insides`, ohne Schalter `World.doors`; `hutklappeOf`),
 // nicht ein zweites Rechnen. Stumm: Den Ton der wachen Tür spielt der Kern als Antwort, wenn Jonas hineingeht.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz: Zone 4
+// und die Geschichte (#255 X7d)“)
 
 import { around, placeTor, torKeep, torLage, torShown, type TorLage } from '../../mitwachsen-inside-tor';
 import { hutCells } from './mitwachsen-hutrutsche';
@@ -21,9 +27,11 @@ import { BACK } from '../../mitwachsen-inside-turn';
 import { doorOf } from '../../mitwachsen-inside-tuer';
 import { wachBodies, type WachLage } from '../../mitwachsen-inside-tuer-look';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { joinBodies } from '../../mitwachsen-body-join';
+import { keepsakes } from '../../mitwachsen-stage-door';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import { hutklappeWach, type Hutklappe } from './mitwachsen-lichternetz-tuer';
+import { hutklappeOn, hutklappeWach, type Hutklappe } from './mitwachsen-lichternetz-tuer';
 
 /**
  * Farben der Hutklappe: ein Kranz aus dunklerem Moos, der Rand aus Erde, der Hut der Klappe in warmem Braun mit hellen
@@ -270,10 +278,151 @@ function klappeBody(world: World, k: Hutklappe, wach: boolean, plan: boolean): R
   return body;
 }
 
-/** Die Hutklappe je Bild: schlafend oder wach, wach dazu Trittstein und Wach-Stern */
+/**
+ * Farben des Andenkens: tags ein blasses Rosa-Lila (hell auf dem lila Moos und doch anders als die weißen Kanten des
+ * Wegs), nachts leuchtend lila wie das Netz (kein Gold)
+ */
+export const RING_COLORS = { day: '#e4b4ec', dayTop: '#f0ccf4', night: '#e08cff', nightTop: '#f4c8ff' } as const;
+/**
+ * Ein Faden des Rings: so breit und hoch, so weit vom Fuß des Weltenpilzes (in sein Nachbarfeld hinein), nachts ein
+ * Knoten so groß. Breit und hoch genug, dass er über der Schulter in 3D als Ring zu lesen ist (im Bild geprüft, Review
+ * #255 X7d: mit 0,14 × 0,05 sah er tags aus wie die Kanten des Wegs)
+ */
+export const RING_FORM = { w: 0.22, h: 0.1, in: 0.2, bead: 0.3 } as const;
+
+/** Wie weit die Rampe des Weltenpilzes höchstens über den Rand seines Huts hinaus reicht (Felder) */
+const FUSS = 4;
+const N4: readonly Point[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+/**
+ * Die Felder des Rings: das Moos rund um den Fuß des Weltenpilzes. Der Fuß ist der Hut und die Rampe aus Erdpfad um ihn
+ * (von den Feldern des Huts aus über alles, was kein Moos ist, höchstens `FUSS` Felder weit); der Ring liegt auf den
+ * Moosfeldern gleich daneben, mit je einem Faden an jeder Seite zum Fuß. Nicht auf Klappe und davor, nicht unter Pilzen
+ * oder Steinen. Gleich neben dem Hut läge er unter der Rampe und wäre in keinem Bild zu sehen (#255 X7d, im Bild geprüft)
+ */
+const RINGE = new WeakMap<World, { at: Point; sides: Point[] }[]>();
+const id = ([x, y]: readonly [number, number]) => `${x},${y}`;
+
+/** Der Fuß des Weltenpilzes: die Felder seines Huts und der Rampe um ihn (alles, was kein Moos ist, bis `FUSS` weit) */
+function fussOf(world: World): Set<string> {
+  const hut = weltenpilzOf(world)?.cells ?? [];
+  const xs = hut.map(([x]) => x);
+  const ys = hut.map(([, y]) => y);
+  const [x0, x1, y0, y1] = [
+    Math.min(...xs) - FUSS,
+    Math.max(...xs) + FUSS,
+    Math.min(...ys) - FUSS,
+    Math.max(...ys) + FUSS,
+  ];
+  const fuss = new Set(hut.map(id));
+  const todo: Point[] = hut.map(([x, y]) => [x, y]);
+  for (let p = todo.pop(); p; p = todo.pop())
+    for (const [dx, dy] of N4) {
+      const q: Point = [p[0] + dx, p[1] + dy];
+      if (fuss.has(id(q)) || q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue;
+      const c = world.cell(...q);
+      if (c.solid || c.ground === 'moss' || world.realm(...q) !== 'pilze') continue;
+      fuss.add(id(q));
+      todo.push(q);
+    }
+  return fuss;
+}
+
+export function ringCells(world: World): { at: Point; sides: Point[] }[] {
+  const memo = RINGE.get(world);
+  if (memo) return memo;
+  const fuss = fussOf(world);
+  // die Klappe sucht der Ring selbst: Ein Zwischenspeicher je Welt darf nicht davon abhängen, wer zuerst fragt
+  const k = hutklappeOf(world);
+  const skip = new Set([...(k?.gate ?? []), ...(k?.porch ?? [])].map(id));
+  const moos = (at: Point) => {
+    const c = world.cell(...at);
+    return !c.solid && c.ground === 'moss' && !c.deco && world.realm(...at) === 'pilze';
+  };
+  const seen = new Set<string>([...fuss, ...skip]);
+  const out: { at: Point; sides: Point[] }[] = [];
+  for (const f of fuss) {
+    const [fx, fy] = f.split(',').map(Number) as [number, number];
+    for (const [dx, dy] of N4) {
+      const at: Point = [fx + dx, fy + dy];
+      if (seen.has(id(at))) continue;
+      seen.add(id(at));
+      // die Seiten dieses Felds, an denen der Fuß liegt
+      if (moos(at)) out.push({ at, sides: N4.filter(([sx, sy]) => fuss.has(id([at[0] + sx, at[1] + sy]))) });
+    }
+  }
+  out.sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0]); // Reihe für Reihe (von oben in 2D zählt die Reihe)
+  RINGE.set(world, out);
+  return out;
+}
+
+/**
+ * Die Fäden des Rings auf einem Feld (Blick nach Norden, die Mitte des Felds ist die Mitte): an jeder Seite zum
+ * Weltenpilz ein Faden entlang der Seite, ein wenig ins Feld hinein. Nachts leuchtend, mit `bead` dazu ein kleiner
+ * Knoten in der Mitte des ersten Fadens: Nur so kleine Stücke bekommen in 3D einen Schein (`haloCompact`), der lange
+ * Faden allein bliebe nachts matt (im Bild geprüft, #255 X7d)
+ */
+export function ringParts(sides: readonly Point[], night: boolean, bead = false): Part[] {
+  const { w, h, in: inset, bead: b } = RING_FORM;
+  const [c, t] = night ? [RING_COLORS.night, RING_COLORS.nightTop] : [RING_COLORS.day, RING_COLORS.dayTop];
+  const fine = night ? GLOW : undefined;
+  // vorn ist −y, rechts +x; die Seite liegt bei 0,5 − `inset` vom Rand
+  const off = 0.5 - inset;
+  const out = sides.map(([sx, sy]): Part =>
+    sx
+      ? [-0.5, sx * off - w / 2, 0, 1, w, h, c, t, undefined, fine]
+      : [-sy * off - w / 2, -0.5, 0, w, 1, h, c, t, undefined, fine],
+  );
+  const [sx, sy] = sides[0] ?? [0, 0];
+  if (night && bead && sides.length)
+    out.push(
+      sx
+        ? [-b / 2, sx * off - b / 2, 0, b, b, h * 2, RING_COLORS.nightTop, RING_COLORS.nightTop, undefined, GLOW]
+        : [-sy * off - b / 2, -b / 2, 0, b, b, h * 2, RING_COLORS.nightTop, RING_COLORS.nightTop, undefined, GLOW],
+    );
+  return out;
+}
+
+/**
+ * Das Andenken im Bild (nur mit `LICHTERNETZ_LIVE` und erzählter Geschichte): von oben in 2D je Feld ein flacher Körper
+ * (dort zählt die Reihe), in 3D einer für den ganzen Ring. Nachts (und im Schlaf) leuchtet er
+ */
+export function ringBodies(state: State, world: World, at: RideAt): RideBody[] {
+  if (!hutklappeOn() || !keepsakes(state.packs).includes('lichternetz')) return [];
+  const cells = ringCells(world);
+  if (!cells.length) return [];
+  const night = state.sleeping || (at.night ?? 0) > 0.3 || (at.evening ?? 0) > 0.6;
+  const each = cells.map(({ at: p, sides }, i): RideBody => ({
+    id: `pilze:faden-ring:${i}`,
+    key: `pilze:faden-ring:${sides.map(([x, y]) => `${x}${y}`).join('')}:${night}`,
+    x: p[0],
+    y: p[1],
+    z: world.cell(...p).h,
+    dir: 'n',
+    parts: ringParts(sides, night, true), // ein Knoten auf jedem Feld
+    flat: true,
+    fixed: true,
+    shadowless: true,
+    foot: 0,
+    ...(night && { shine: true as const }),
+  }));
+  if (at.plan) return each;
+  // in 3D: ein Körper für den ganzen Ring (ein Zeichenaufruf, neutral `joinBodies`). Er hängt am ersten Feld des Rings;
+  // damit er nicht mit diesem Feld im Nebel bleibt, gilt er als Wahrzeichen wie die Klappe (`landmark`)
+  const one = joinBodies(each, 'pilze:faden-ring', `pilze:faden-ring:${night}`);
+  return one ? [{ ...one, landmark: true }] : [];
+}
+
+/** Die Hutklappe je Bild: schlafend oder wach, wach dazu Trittstein und Wach-Stern; nach der Geschichte das Andenken */
 export function hutklappeBodies(state: State, world: World, at: RideAt): RideBody[] {
   const k = hutklappeOf(world);
   if (!k) return [];
+  const ring = ringBodies(state, world, at);
   const wach = hutklappeWach(state.packs, state.age);
   const klappe = klappeBody(world, k, wach, at.plan === true);
   const l = torLage(k.gate, k.inward, klappe.z);
@@ -289,12 +438,13 @@ export function hutklappeBodies(state: State, world: World, at: RideAt): RideBod
     wach ? [] : vorfeld,
     () => torKeep(world, l),
   );
-  if (!wach) return [klappe, ...tor];
+  if (!wach) return [klappe, ...tor, ...ring];
   const [p0] = k.porch as [Point];
   const mid: [number, number] = [klappe.x, klappe.y];
   return [
     klappe,
     ...wachBodies('pilze:hutklappe', mid, klappe.dir, klappe.z, world.cell(...p0).h, HUTKLAPPE_WACH, at),
     ...tor,
+    ...ring,
   ];
 }

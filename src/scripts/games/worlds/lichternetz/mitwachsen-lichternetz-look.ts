@@ -21,8 +21,12 @@
 // Lichtfenster), der Saal etwas heller (`lift`). Die Dinge der beiden Zonen (offene Löcher, Mulden, Knollenlager,
 // Lichtfenster, Streifen aus Licht, die Kante des Huts) in mitwachsen-lichternetz-dinge.ts, Farben und Helfer in
 // mitwachsen-lichternetz-teile.ts.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
-// Zonen 2 und 3 (#255 X7c)“)
+// Seit Schritt d (#255 X7d) das Herz des Netzes: Wände in dämmrigem Lila (`walls`), eine Note je Raum (der Gang (8) im
+// Block, der runde Schlussraum (9), die Sporenkammer), etwas heller als die Fadengänge (`lift`). Was sich mit der
+// Geschichte ändert (Knoten, Fäden, der große Fadenknoten, die Sporen, der Fadenvorhang), zeichnet
+// mitwachsen-lichternetz-geschichte-look.ts als Körper, die Schleierdame mitwachsen-lichternetz-dame-look.ts.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“, „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“ und „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“)
 
 import type { Part } from '../../../../lib/games/front';
 import {
@@ -102,6 +106,10 @@ export const LICHTERNETZ_NOTES = {
   lamellen: { band: '#8e7e6e', floor: ['#b4a484', '#ae9e7e', '#baaa8a'], side: '#b4a484' },
   hutraum: { band: '#86768e', floor: ['#a8988a', '#a29284', '#ae9e90'] },
   fenster: { band: '#6e7890', floor: ['#8e9498', '#888e92', '#949a9e'] },
+  // seit Schritt d (#255 X7d): das Herz in dämmrigem Lila, der Gang (8) dunkler, die Sporenkammer blasser
+  herzgang: { band: '#5a4a7e', floor: ['#5e4a5e', '#584458', '#644e64'] },
+  herz: { band: '#7a5e9e', floor: ['#6e5878', '#685272', '#745e7e'], side: '#62506e' },
+  sporen: { band: '#7a6a9a', floor: ['#7a6a84', '#74647e', '#80708a'] },
 } as const satisfies Record<string, InsideNote>;
 export type LichternetzOrt = keyof typeof LICHTERNETZ_NOTES;
 
@@ -113,11 +121,14 @@ export type LichternetzOrt = keyof typeof LICHTERNETZ_NOTES;
  * 25); darüber links und rechts die Kammern der Knollos (bis Spalte 12, ab Spalte 27), dazwischen der Keller (4); oben
  * (bis Zeile 10) die Kammer mit dem zweiten Knoten. Im Lamellensaal: unten (ab Zeile 22) der Saal, links in ihm der Gang
  * zum Lichtfenster (Zeilen 25 und 26 bis Spalte 5, mit dem Erker in Zeile 24); darüber die Lamellen (Zeilen 13 bis 21); oben der Raum mit dem
- * dritten Knoten
+ * dritten Knoten. Im Herz (seit Schritt d): unten im Block (ab Zeile 19, Spalten 15 bis 20) der Gang (8), rechts hinter
+ * dem kurzen Gang (Zeilen 20 und 21 ab Spalte 32) die Sporenkammer, sonst der runde Schlussraum (9)
  */
 export function ortOf(c: number, r: number, floor = 'fadengaenge'): LichternetzOrt {
   if (floor === 'knollenkeller') return kellerOrt(c, r);
   if (floor === 'lamellensaal') return saalOrt(c, r);
+  if (floor === 'herz')
+    return r >= 20 && r <= 21 && c >= 32 ? 'sporen' : r >= 19 && c >= 15 && c <= 20 ? 'herzgang' : 'herz';
   if (r >= 26 && c >= 14 && c <= 18) return 'nische';
   if (r >= 21) return 'eingang';
   if (r >= 14 && r <= 15 && c <= 10) return 'wurzelkammer';
@@ -175,7 +186,7 @@ function klappeInside(world: World, grid: LookGrid): Part[] {
 }
 
 /**
- * Ein Loch, das noch zu ist (bis Schritt c `U` hinab in den Knollenkeller, seit Schritt c `W` ins Herz): eine dunkle
+ * Ein Loch, das noch zu ist (bis Schritt c `U` hinab in den Knollenkeller, bis Schritt d `W` ins Herz): eine dunkle
  * runde Öffnung im Boden, darüber ein Netz aus matten Fäden (drei längs, drei quer); fest, man stößt sanft dagegen
  */
 function closedHole(world: World, grid: LookGrid): Part[] {
@@ -315,12 +326,12 @@ export const LICHTERNETZ_CLUTTER = { share: 0.18, gap: 3 } as const;
 
 /**
  * Felder, an die nichts an die Wand kommt: Tür, Löcher, Fund, Bett, Röhre, Knoten, Ankunft; seit Schritt c die Mulden,
- * das Knollenlager und das Lichtfenster
+ * das Knollenlager und das Lichtfenster; seit Schritt d die Sporenkammer und der Fadenvorhang
  */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('lichternetz');
   return [
-    ...['T', 'U', 'V', 'W', 'S', 'B', KNOTEN, VORHANG.back].flatMap((ch) => cellsOn(world, ch)),
+    ...['T', 'U', 'V', 'W', 'S', 'B', 'E', KNOTEN, VORHANG.back, VORHANG.wall].flatMap((ch) => cellsOn(world, ch)),
     ...keptDinge(world),
     ...(way?.landing ?? []),
   ];
@@ -383,12 +394,14 @@ export const lichternetzThings = (world: World, grid: LookGrid): Part[] => [
 
 /**
  * Die Wände je Zone (Hub-Seite: „Wandfarbe Rosa-Grau“ im Knollenkeller, „Wandfarbe Creme“ im Lamellensaal): in den
- * Fadengängen das warme Erdbraun des Aussehens, im Knollenkeller Rosa-Grau, im Lamellensaal Creme; die Lamellen heller,
- * mit feinen Linien (Muster `holz`) wie die Lamellen unter einem Pilzhut
+ * Fadengängen das warme Erdbraun des Aussehens, im Knollenkeller Rosa-Grau, im Lamellensaal Creme, seit Schritt d im
+ * Herz ein dämmriges Lila (die Hub-Seite nennt keine Farbe; Lila ist die Farbe der Fäden); die Lamellen heller, mit
+ * feinen Linien (Muster `holz`) wie die Lamellen unter einem Pilzhut
  */
 export const LICHTERNETZ_WALLS = {
   knollenkeller: { color: C.rose, top: C.roseTop },
   lamellensaal: { color: C.cream, top: C.creamTop },
+  herz: { color: C.herzWall, top: C.herzWallTop },
   lamelle: { color: C.gill, top: C.gillTop, skin: 'holz' },
 } as const satisfies Record<string, WallNote>;
 
@@ -398,16 +411,17 @@ export function lichternetzWalls(world: World): WallAt {
   return (x, y) => {
     if (lam.has(`${x},${y}`)) return LICHTERNETZ_WALLS.lamelle;
     const zone = zoneOf(world, 'lichternetz', LICHTERNETZ_PLACE, [x, y]);
-    return zone === 'knollenkeller' || zone === 'lamellensaal' ? LICHTERNETZ_WALLS[zone] : undefined;
+    return zone === 'knollenkeller' || zone === 'lamellensaal' || zone === 'herz' ? LICHTERNETZ_WALLS[zone] : undefined;
   };
 }
 
 /**
  * Wie hell es je Zone schon ist (`InsideLook3D.lift`, 0 … 1): die Fadengänge dämmrig (0), der Knollenkeller ein wenig
- * heller, der Lamellensaal unter dem Hut hell genug für sein Creme und die Streifen aus Licht. Mit jedem geweckten
- * Knoten wird es später heller (Schritt d)
+ * heller, der Lamellensaal unter dem Hut hell genug für sein Creme und die Streifen aus Licht, das Herz (seit Schritt d)
+ * dazwischen. Mit jedem geweckten Knoten wird es heller durch das Licht der Fäden selbst (Körper mit Schein und
+ * Lichtinseln, mitwachsen-lichternetz-geschichte-look.ts): Die Helligkeit je Zone hängt nicht vom Spielstand ab
  */
-export const LICHTERNETZ_LIFT = { fadengaenge: 0, knollenkeller: 0.2, lamellensaal: 0.3 } as const;
+export const LICHTERNETZ_LIFT = { fadengaenge: 0, knollenkeller: 0.2, lamellensaal: 0.3, herz: 0.25 } as const;
 
 /** Aussehen des Lichternetzes drinnen für die neutrale Szene */
 export const LICHTERNETZ_LOOK: InsideLook3D = {

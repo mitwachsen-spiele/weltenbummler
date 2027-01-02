@@ -517,7 +517,7 @@ describe('Lichternetz: Knoten, Glimmer, Knollos, Lamellen, Herz und Schleierdame
     expect(arrival(HERZ).some((from) => g.some((t) => inSight(HERZ, from, t, walk)))).toBe(true);
   });
 
-  it('die Schleierdame: 2 × 2 frei im Herz hinter dem großen Fadenknoten (weiter weg vom Loch), nah an ihm', () => {
+  it('die Schleierdame: 2 × 2 frei im Herz schräg hinter dem großen Fadenknoten (weiter weg vom Loch), nah an ihm, vom Gang zu sehen', () => {
     const q = cellsOf(HERZ, SCHLEIERDAME);
     expect(perZone(SCHLEIERDAME)).toEqual([0, 0, 0, 4]);
     expect(groups(q)).toHaveLength(1);
@@ -525,6 +525,9 @@ describe('Lichternetz: Knoten, Glimmer, Knollos, Lamellen, Herz und Schleierdame
     const g = cellsOf(HERZ, HERZKNOTEN);
     expect(gap(q, g)).toBeLessThanOrEqual(4);
     expect(Math.min(...q.map(([, r]) => r))).toBeGreaterThan(Math.max(...g.map(([, r]) => r)));
+    // schräg hinter dem Knoten, nicht in seinem Schatten: vom Gang (8) aus am Knoten vorbei zu sehen (Review #255 X7d:
+    // genau dahinter verdeckte er sie bei der Ankunft ganz)
+    expect(q.some((t) => inSight(HERZ, mark(HERZ, '8'), t, walk))).toBe(true);
   });
 
   it('drei Wesen, die es nur hier gibt: Glimmer (Jonas folgt ihm), die Knollos in den Mulden, die Schleierdame; jedes mit seinen Plätzen', () => {
