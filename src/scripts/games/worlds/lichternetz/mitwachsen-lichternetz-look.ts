@@ -25,6 +25,8 @@
 // Block, der runde Schlussraum (9), die Sporenkammer), etwas heller als die Fadengänge (`lift`). Was sich mit der
 // Geschichte ändert (Knoten, Fäden, der große Fadenknoten, die Sporen, der Fadenvorhang), zeichnet
 // mitwachsen-lichternetz-geschichte-look.ts als Körper, die Schleierdame mitwachsen-lichternetz-dame-look.ts.
+// Seit Schritt e (#255 X7e) jede Zone ihr Licht: Helligkeit, Farbe über den Wänden und Licht von unten aus
+// mitwachsen-lichternetz-licht.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“, „Lichternetz:
 // Zonen 2 und 3 (#255 X7c)“ und „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“)
 
@@ -47,7 +49,7 @@ import {
   type WallSpot,
 } from '../../mitwachsen-inside-look';
 import { cellGroups, roundOnFloor, roundOnWall, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
-import { placeRooms, placeUp, stairsClosed, zoneLift, zoneOf } from '../../mitwachsen-inside-zonen';
+import { placeRooms, placeUp, stairsClosed, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import {
   KNOTEN,
@@ -59,6 +61,13 @@ import {
 } from './mitwachsen-lichternetz';
 import { LICHTERNETZ_BUILT } from './mitwachsen-lichternetz-bau';
 import { besideLamelle, keptDinge, lichternetzDinge } from './mitwachsen-lichternetz-dinge';
+import {
+  LICHTERNETZ_BOUNCE,
+  LICHTERNETZ_LIFT,
+  LICHTERNETZ_OPEN,
+  lichternetzHimmel,
+  lichternetzLift,
+} from './mitwachsen-lichternetz-licht';
 import { C, LICHTERNETZ_COLORS, MOOS, RINDE, SHINE, cellsOn } from './mitwachsen-lichternetz-teile';
 
 export { LICHTERNETZ_COLORS };
@@ -416,12 +425,12 @@ export function lichternetzWalls(world: World): WallAt {
 }
 
 /**
- * Wie hell es je Zone schon ist (`InsideLook3D.lift`, 0 … 1): die Fadengänge dämmrig (0), der Knollenkeller ein wenig
- * heller, der Lamellensaal unter dem Hut hell genug für sein Creme und die Streifen aus Licht, das Herz (seit Schritt d)
- * dazwischen. Mit jedem geweckten Knoten wird es heller durch das Licht der Fäden selbst (Körper mit Schein und
- * Lichtinseln, mitwachsen-lichternetz-geschichte-look.ts): Die Helligkeit je Zone hängt nicht vom Spielstand ab
+ * Wie hell es je Zone schon ist (`InsideLook3D.lift`, 0 … 1) und welche Farbe über den Wänden liegt: seit Schritt e
+ * (#255 X7e) in mitwachsen-lichternetz-licht.ts. Mit jedem geweckten Knoten wird es heller durch das Licht der Fäden
+ * selbst (Körper mit Schein und Lichtinseln, mitwachsen-lichternetz-geschichte-look.ts): Die Helligkeit je Zone hängt
+ * nicht vom Spielstand ab
  */
-export const LICHTERNETZ_LIFT = { fadengaenge: 0, knollenkeller: 0.2, lamellensaal: 0.3, herz: 0.25 } as const;
+export { LICHTERNETZ_LIFT };
 
 /** Aussehen des Lichternetzes drinnen für die neutrale Szene */
 export const LICHTERNETZ_LOOK: InsideLook3D = {
@@ -435,13 +444,19 @@ export const LICHTERNETZ_LOOK: InsideLook3D = {
   stair: C.stair,
   // dämmrig, nie dunkel: von oben ein helles Lila, von unten Erdbraun, gedämpft; Knäuel aus Fäden an den Wänden glimmen
   // lila (die neutralen Lichtinseln), das Licht um die Figur warm (Vorgabe)
-  light: { sky: '#eadcf8', ground: '#40302a', hemi: 0.75, bright: 1.25, near: 2.0, lantern: 1.2 },
+  light: {
+    ...{ sky: '#eadcf8', ground: '#40302a', hemi: 0.75, bright: 1.25, near: 2.0, lantern: 1.2 },
+    bounce: LICHTERNETZ_BOUNCE, // #255 X7e: wo es heller ist, warmes Licht vom Erdboden zurück
+  },
   lanternGap: 6,
   wallReach: 2,
   things: lichternetzThings,
   notes: lichternetzNotes,
   walls: lichternetzWalls,
-  lift: zoneLift('lichternetz', LICHTERNETZ_PLACE, LICHTERNETZ_LIFT),
+  // #255 X7e: jede Zone ihr Licht (Hintergrund und Dunst vom Dunkel zu Erdbraun, Rosa-Grau, Creme, Lila), dämmrig
+  lift: lichternetzLift,
+  open: LICHTERNETZ_OPEN,
+  openAt: lichternetzHimmel,
   top: LICHTERNETZ_TOP,
 };
 

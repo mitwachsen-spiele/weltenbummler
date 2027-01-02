@@ -18,8 +18,11 @@
 // dritten wacht das Herz (`withLichternetzGeschichte`, Bild und Ton in -geschichte-look.ts); der Fadenvorhang als
 // Geheimweg mit dem Wegweiser; das Andenken draußen (neutral `markKeepsake`: der Ring aus Fäden um den Fuß des
 // Weltenpilzes, worlds/pilze/mitwachsen-lichternetz-tuer-look.ts).
+// Schritt e (Feinschliff): jede Zone ihr Licht (mitwachsen-lichternetz-licht.ts), von oben die leuchtenden Fäden mit
+// Schein nur wie Perlen (die Figur bleibt auf ihnen zu sehen), die Liste aller Töne.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“, „Lichternetz:
-// Zonen 2 und 3 (#255 X7c)“ und „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“)
+// Zonen 2 und 3 (#255 X7c)“, „Lichternetz: Zone 4 und die Geschichte (#255 X7d)“ und „Lichternetz: Feinschliff
+// (#255 X7e)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
 import type { HeraldRules } from '../../mitwachsen-herald';

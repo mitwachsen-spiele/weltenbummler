@@ -62,12 +62,17 @@ export const GESCHICHTE_COLORS = {
 } as const;
 const G = GESCHICHTE_COLORS;
 const GLOW: Fine = { halo: true, noShadow: true };
+/** Leuchtend ohne eigenen Schein (#255 X7e): die Stränge neben dem ersten im Herz */
+const LIT: Fine = { noShadow: true };
 
 /** Steht das Bild still (reduzierte Bewegung, „Kamera bewegen: aus“)? */
 const still = (at: RideAt) => at.reduced || !!at.calm;
 
 /** Ein Faden am Boden: so breit und hoch (Felder), und wie weit die Stränge im Herz nebeneinander liegen */
 export const FADEN_FORM = { w: 0.07, h: 0.025, strands: 0.22 } as const;
+
+/** Von oben (2D) leuchtet ein Faden nur an jedem so vielten Feld mit Schein (#255 X7e, `fadenBoxes` mit `sparse`) */
+export const FADEN_SCHEIN = 3;
 
 /** Quader auf der Karte: x, y, unten, breit (x), tief (y), hoch, Farbe, oben, Feines */
 type Box = readonly [number, number, number, number, number, number, string, string, Fine | undefined];
@@ -98,36 +103,53 @@ export function boxesIn(boxes: readonly Box[], at: Point, z: number): Part[] {
 /**
  * Die Stücke eines Fadens über die Felder `way` (Schritt für Schritt), je Feld seine Quader: von der Mitte des Felds zur
  * Mitte des nächsten, auf der Höhe seines Bodens, quer um `off` versetzt; wo es eine Stufe hinauf oder hinab geht, ein
- * Stück senkrecht an der Kante. Leuchtend (`lit`) mit Schein, sonst matt
+ * Stück senkrecht an der Kante. Leuchtend (`lit`) mit Schein, sonst matt; `glow` aus: leuchtend ohne Schein. `sparse`
+ * (von oben in 2D): Schein nur am ersten Stück jedes `FADEN_SCHEIN`-ten Felds, wie Perlen auf dem Faden (#255 X7e: von
+ * oben liegt der Schein über allem, auch über der Figur; mit einem Schein je Stück und den drei Strängen im Herz lag
+ * auf dem Weg ein greller Streifen, in dem Jonas kaum zu sehen war)
  */
-export function fadenBoxes(world: Pick<World, 'cell'>, way: readonly Point[], off: number, lit: boolean[]): Box[][] {
+export function fadenBoxes(
+  world: Pick<World, 'cell'>,
+  way: readonly Point[],
+  off: number,
+  lit: boolean[],
+  glow = true,
+  sparse = false,
+): Box[][] {
   const { w: W, h: H } = FADEN_FORM;
   return way.map(([x, y], i) => {
     const next = way[i + 1];
     const prev = way[i - 1];
     const h = world.cell(x, y).h;
     const on = lit[i] ?? false;
-    const [color, top, fine] = on ? [G.lit, G.litTop, GLOW] : [C.thread, C.threadTop, undefined];
+    const [color, top] = on ? [G.lit, G.litTop] : [C.thread, C.threadTop];
     const out: Box[] = [];
+    // Feines des nächsten Stücks: matt keins; leuchtend mit Schein (mit `sparse` nur am ersten Stück jedes
+    // `FADEN_SCHEIN`-ten Felds), sonst leuchtend ohne
+    const fineOf = (): Fine | undefined => {
+      if (!on) return undefined;
+      const shine = sparse ? glow && i % FADEN_SCHEIN === 0 && !out.length : glow;
+      return shine ? GLOW : LIT;
+    };
     // je ein halbes Stück zum vorigen und zum nächsten Feld, so trifft sich der Faden in der Mitte jedes Felds
     for (const q of [prev, next]) {
       if (!q) continue;
       const [dx, dy] = [q[0] - x, q[1] - y];
       if (dx) {
         const x0 = dx > 0 ? x + 0.5 : x;
-        out.push([x0 - W / 2, y + 0.5 + off - W / 2, h, 0.5 + W, W, H, color, top, fine]);
+        out.push([x0 - W / 2, y + 0.5 + off - W / 2, h, 0.5 + W, W, H, color, top, fineOf()]);
       } else {
         const y0 = dy > 0 ? y + 0.5 : y;
-        out.push([x + 0.5 + off - W / 2, y0 - W / 2, h, W, 0.5 + W, H, color, top, fine]);
+        out.push([x + 0.5 + off - W / 2, y0 - W / 2, h, W, 0.5 + W, H, color, top, fineOf()]);
       }
       const hq = world.cell(q[0], q[1]).h;
       if (hq > h && q === next) {
         // die Stufe hinauf an der Kante zum nächsten Feld
         const [ex, ey] = dx ? [dx > 0 ? x + 1 : x, y + 0.5 + off] : [x + 0.5 + off, dy > 0 ? y + 1 : y];
-        out.push([ex - W / 2, ey - W / 2, h, W, W, hq - h + H, color, top, fine]);
+        out.push([ex - W / 2, ey - W / 2, h, W, W, hq - h + H, color, top, fineOf()]);
       }
     }
-    if (!prev && !next) out.push([x + 0.5 - W / 2, y + 0.5 - W / 2, h, W, W, H, color, top, fine]);
+    if (!prev && !next) out.push([x + 0.5 - W / 2, y + 0.5 - W / 2, h, W, W, H, color, top, fineOf()]);
     return out;
   });
 }
@@ -188,6 +210,8 @@ function knotenBodies(world: World, state: State, at: RideAt, k: KnotenAt): Ride
     k.faden,
     0,
     k.faden.map((_, i) => i < lit),
+    true,
+    !!at.plan,
   );
   const out = fadenBodies(world, k.faden, per, `faden-${k.id}`, `${lit}`, at);
   if (woke === undefined) return out;
@@ -296,7 +320,8 @@ function herzBodies(world: World, state: State, at: RideAt): RideBody[] {
   const woke = wachCount(st);
   const herz = st.herz === undefined ? 0 : quiet ? 1 : Math.round(progressOf(st.herz, tick, HERZ) * 8) / 8;
   const out: RideBody[] = [];
-  // die Fäden vom Loch bis an den Knoten: drei Stränge nebeneinander, je wachen Knoten leuchtet einer
+  // die Fäden vom Loch bis an den Knoten: drei Stränge nebeneinander, je wachen Knoten leuchtet einer; Schein nur am
+  // ersten (#255 X7e: dreifach lag er hell über Jonas, von oben war die Figur auf dem Weg kaum zu sehen)
   const { strands } = FADEN_FORM;
   [-strands, 0, strands].forEach((off, i) => {
     const on = herz > 0 || i < woke;
@@ -305,6 +330,8 @@ function herzBodies(world: World, state: State, at: RideAt): RideBody[] {
       story.ankunft,
       off,
       story.ankunft.map(() => on),
+      i === 0,
+      !!at.plan,
     );
     out.push(...fadenBodies(world, story.ankunft, per, `ankunft-${i}`, `${on}`, at));
   });
@@ -316,6 +343,8 @@ function herzBodies(world: World, state: State, at: RideAt): RideBody[] {
       way,
       0,
       way.map(() => on),
+      true,
+      !!at.plan,
     );
     out.push(...fadenBodies(world, way, per, `speiche-${i}`, `${on}`, at));
   });

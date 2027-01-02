@@ -158,7 +158,8 @@ export const STAGE_PLACES: readonly StagePlace[] = [
   },
   {
     // das Lichternetz (#255 X7b), der Geheimort des Pilzwalds und der achte und letzte Ort der Kette (Hub-Seite „Pilzwelt
-    // öffnen“, Frage 15); was draußen vor der Hutklappe geschafft sein muss, kommt mit dem Feinschliff (Schritt e)
+    // öffnen“, Frage 15); seit dem Feinschliff (#255 X7e) entschieden: keine Bedingung draußen, die Hub-Seite nennt keine
+    // („wacht die Hutklappe sowieso erst, wenn die Pilzwelt offen ist und Jonas den vorigen Ort einmal betreten hat“)
     id: 'lichternetz',
     minAge: 4,
     world: 'pilze',

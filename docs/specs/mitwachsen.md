@@ -2270,6 +2270,18 @@ Plan: docs/games/lichternetz.md, Abschnitt „Schritt d“. Alles bleibt hinter 
 | **Bundle-Gate:** „Welt-Paket Lichternetz“ gemessen 95,4 KB (über 87,5 KB), neue Grenze nach der Regel gemessen + 10 % (105,0 KB); „Welt-Paket Pilze“ mit dem Ring 199,6 KB, unter der Grenze von 216,8 KB, unverändert | `npm run verify:bundles` |
 | **Messung** (kein Gate): `ORT=lichternetz SPOTS=herz,saal STORY=1 node scripts/measure-inside.ts`, der Pilzwald am Weltenpilz vorher und nachher (Schalter aus) und der leuchtende Ring nachts mit Schalter (`PROBES=weltenpilz,ring`), Zahlen in docs/games/lichternetz.md | – |
 
+### Lichternetz: Feinschliff (#255 X7e)
+
+Plan: docs/games/lichternetz.md, Abschnitt „Schritt e“ (Hub-Seite, Schritt e: Feinschliff mit zweiter Messung, Vorab-Speicher nach der Regel). Hinter `LICHTERNETZ_LIVE` (aus): Die Welt des Kindes bleibt gleich (Abdrücke in `mitwachsen-lichternetz-live.test.ts` unverändert; im Pilzwald nur die verschlossene Hutklappe mit dem Stein davor). Anleitung für den Vater: docs/games/lichternetz-messen.md (`?entwickler=pilze&innen=1&wegweiser=1&messen=1`).
+
+| Regel | Test |
+| --- | --- |
+| **Licht je Zone** (`worlds/lichternetz/mitwachsen-lichternetz-licht.ts`, neutral `zoneLift`, `zoneOpen`): `LICHTERNETZ_LIFT` Fadengänge 0,2 (vorher 0), Knollenkeller 0,28, Lamellensaal 0,38 (der hellste), Herz 0,3; dämmrig, jede Zone zwischen 0,15 und 0,4. Hintergrund und Dunst gleiten zur Farbe der Zone (`LICHTERNETZ_HIMMEL`: Erdbraun, Rosa-Grau, Creme, Lila), außerhalb `LICHTERNETZ_OPEN`; Licht von unten `LICHTERNETZ_BOUNCE`. Kein Gold | `worlds/lichternetz/mitwachsen-lichternetz-feinschliff.test.ts` („jede Zone ihr Licht …“), `mitwachsen-lichternetz-zonen-c.test.ts` |
+| **Die Figur auf leuchtenden Fäden** (`fadenBoxes` mit `glow` und `sparse`): Von oben in 2D trägt ein leuchtender Faden einen Schein nur am ersten Stück jedes `FADEN_SCHEIN`-ten (3.) Felds, sonst leuchtet er in seiner Farbe ohne Schein; im Herz trägt von den drei Strängen von der Ankunft zum Fadenknoten nur der erste einen Schein. Auf dem Feld der Figur höchstens ein Schein. Über der Schulter leuchtet jeder Faden der Knoten und jede Speiche wie bisher | ebenda („leuchtende Fäden, die Figur bleibt zu sehen“) |
+| **Tür-Kette:** keine Bedingung draußen (die Hub-Seite nennt keine); die Hutklappe wacht als achter Ort der Kette über Schlaf, Stufe 4 | `mitwachsen-tuer-kette.test.ts` |
+| **Alle Töne im Lichternetz:** eine Liste in docs/games/lichternetz.md; jede Antwort jedes Wesens (Glimmer, Knollo, Schleierdame) und jedes Ereignis der Geschichte (Knoten, Herz, Fadenvorhang) nennt seine Noten, C-Pentatonik, keiner über C6, höchstens 0,02, nach höchstens 1,6 s vorbei; Melden still; die gebauten Töne mit Namen, die schlafende Klappe ohne eigenen Ton, das Andenken stumm | `worlds/lichternetz/mitwachsen-lichternetz-toene.test.ts` |
+| **Zweite Messung** (kein Gate): `ORT=lichternetz STORY=1 node scripts/measure-inside.ts` an allen neun Stellen, 3D fein und einfach, 2D, mit Gegenprobe auf Schritt d; der Pilzwald am Weltenpilz vorher und nachher (Schalter aus); Zahlen in docs/games/lichternetz.md. Vorab-Speicher und Bundle unter ihrer Grenze, nichts angehoben | `npm run verify` |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |
