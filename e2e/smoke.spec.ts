@@ -14753,7 +14753,7 @@ const heardNodes = (page: Page) =>
 
 /** Was der Ruhe-Test an der Komponente nutzt: Takt, Töne je Bild (`sounds`) und Wetter-Töne (`air`) */
 type QuietGame = {
-  state: { player: { x: number; y: number }; sleeping: boolean; tick: number; ride?: unknown };
+  state: { player: { x: number; y: number; dir?: string }; sleeping: boolean; tick: number; ride?: unknown };
   world: { realm(x: number, y: number): string };
   pace: { held(): unknown };
   sfx: { unlock(): void };
@@ -14784,16 +14784,20 @@ const soundsFor = (game: Locator, ms: number, walk = false) =>
       let dir = '';
       if (walking) {
         const { x, y } = el.state.player;
+        const realm = el.world.realm(x, y);
         for (const d of ['s', 'e', 'w', 'n']) {
           move(d);
           move(d);
           const moved = Math.abs(el.state.player.x - x) + Math.abs(el.state.player.y - y);
-          if (moved === 2 && !el.state.sleeping) {
+          const left = el.world.realm(el.state.player.x, el.state.player.y) !== realm;
+          if (moved === 2 && !left && !el.state.sleeping) {
             dir = d;
             break;
           }
-          move(back[d]!);
-          move(back[d]!);
+          // zurück an den Anfang, statt zurückzugehen (#255 X2b): Ein Zurückgehen liefe weiter, wenn der Weg hin
+          // versperrt war, und durch eine Tür hinaus (im Riff liegt sie drinnen gleich südlich der Ankunft) führte es
+          // nicht zurück
+          el.state = { ...el.state, player: { ...el.state.player, x, y } };
         }
       }
       let steps = 0;
@@ -14912,7 +14916,8 @@ for (const world of BED_WORLDS)
 
 /**
  * Innenräume für den Ruhe-Test (#354): Entwickler-Schalter (`&innen=1`, wie die Tests der Innenräume), mit dem die Figur
- * drinnen im Bett aufwacht; Garten und Riff haben kein Bett drinnen, die Figur geht von ihrer Tür hinein (`porch`).
+ * drinnen im Bett aufwacht; Garten und Riff haben kein Bett drinnen, die Figur geht von ihrer Tür hinein (`porch`,
+ * Richtung gegen `outward` der Tür: Der Grundriss der Wasserwelt liegt je Seed anders gedreht).
  * Dazu die Grubenbahn (`grube`): Funkel wartet an seinem Halt in der Grotte, die Figur wacht im Höhlenbett auf
  */
 const INSIDE_WORLDS = [
@@ -14922,8 +14927,8 @@ const INSIDE_WORLDS = [
   { dev: 'lava&innen=1', realm: 'glutkueche' },
   { dev: 'wolken&innen=1', realm: 'wolkenschloss' },
   { dev: 'pilze&innen=1', realm: 'lichternetz' },
-  { dev: 'hoehle&innen=1', realm: 'garten', porch: 'n' },
-  { dev: 'wasser&innen=1', realm: 'riff', porch: 'n' }, // #255 X2b: kein Bett drinnen, vom Strand am Tauchsteg hinein (Seed 1)
+  { dev: 'hoehle&innen=1', realm: 'garten', porch: true },
+  { dev: 'wasser&innen=1', realm: 'riff', porch: true }, // #255 X2b: kein Bett drinnen, vom Strand am Tauchsteg hinein
   { dev: 'grube', realm: 'hoehle' },
 ] as const;
 
@@ -14935,17 +14940,17 @@ for (const { dev, realm, ...way } of INSIDE_WORLDS)
     await page.addInitScript(hookAudio);
     const game = await openGame(page, { clock: true, dev });
     if ('porch' in way)
-      await game.evaluate(
-        (node, [id, dir]) => {
-          type El = QuietGame & { world: { insides: Map<string, { porch: [number, number][] }> } };
-          const el = node as unknown as El;
-          if (el.state.sleeping) el.apply({ type: 'move', dir: 's' }); // aufwachen
-          const [px, py] = el.world.insides.get(id)!.porch[0]!;
-          el.state = { ...el.state, player: { ...el.state.player, x: px, y: py } };
-          el.apply({ type: 'move', dir }); // gegen die wache Tür: hinein
-        },
-        [realm, way.porch] as const,
-      );
+      await game.evaluate((node, id) => {
+        type Way = { porch: [number, number][]; outward: 'n' | 's' | 'e' | 'w' };
+        type El = QuietGame & { world: { insides: Map<string, Way> } };
+        const el = node as unknown as El;
+        if (el.state.sleeping) el.apply({ type: 'move', dir: 's' }); // aufwachen
+        const way = el.world.insides.get(id)!;
+        const [px, py] = way.porch[0]!;
+        const dir = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward];
+        el.state = { ...el.state, player: { ...el.state.player, x: px, y: py, dir } };
+        el.apply({ type: 'move', dir }); // gegen die wache Tür: hinein
+      }, realm);
     const still = await soundsFor(game, TEN_MINUTES);
     expect(still.realm).toBe(realm);
     expect((await heardNodes(page)).long).toEqual([]);
