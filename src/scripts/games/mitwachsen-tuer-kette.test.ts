@@ -289,6 +289,30 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
     }
   });
 
+  it('Lichternetz (#255 X7e): keine Bedingung draußen, die Hutklappe wacht, sobald sie in der Kette dran ist', () => {
+    on('pyramide', 'lichternetz');
+    const place = STAGE_PLACES.find((p) => p.id === 'lichternetz')!;
+    // die Hub-Seite nennt keine: keine volle Leiste, keine Sehenswürdigkeit, nichts draußen geschafft
+    expect([place.full, place.seen, place.ready]).toEqual([undefined, undefined, undefined]);
+    expect(place).toMatchObject({ minAge: 4, gate: 'pilze', world: 'pilze' });
+    const packs = enter(night({ sand: FIRES.sand }).packs, 'pyramide');
+    // keine Leiste voll, nichts gefunden: in der nächsten Nacht wacht die Klappe, Glitzi bringt Jonas morgens hin
+    const r = night(packs, 4, ALL, [], []);
+    expect(r.woke).toEqual(['lichternetz']);
+    expect(morningDoor(r.packs)).toBe('lichternetz');
+    // ohne das Tor der Pilzwelt und unter Stufe 4 nicht
+    expect(
+      night(
+        packs,
+        4,
+        ALL.filter((g) => g !== 'pilze'),
+        [],
+        [],
+      ).woke,
+    ).toEqual([]);
+    expect(night(packs, 3, ALL, [], []).woke).toEqual([]);
+  });
+
   it('Glutküche: eine wache Ofenklappe schläft nicht wieder ein, wenn die Lava-Leiste nicht mehr voll ist', () => {
     on('pyramide', 'glutkueche');
     tryLive('lava');

@@ -2,7 +2,7 @@
 
 Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“ (aus #298 dorthin umgezogen), der achte und letzte Ort der Kette. Konzept mit Skizzen: Hub-Seite „Pilzwelt öffnen“ (`pilzwelt.html` im Artefakt „larmic.de und Mitwachsen“), Teil H „Das Lichternetz“ (Skizzen 8 und 9). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Die Welt darüber: [pilzwelt.md](pilzwelt.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und die gebauten Orte, zuletzt der Biberbau ([biberbau.md](biberbau.md), X6).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung), Schritt c gebaut (Knollenkeller mit den Knollos und Lamellensaal, offene Löcher `U` und `V`, Glimmer je Zone), Schritt d gebaut (das Herz mit Fadenknoten und Schleierdame, die Geschichte, der Fadenvorhang mit dem Wegweiser, das Andenken draußen). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgen e und f wie bei allen Orten.
+**Status:** Schritt a gebaut (Pläne mit Prüfungen und der Platz weit weg), Schritt b gebaut (Hutklappe am Weltenpilz, Gegend, Schalter `LICHTERNETZ_LIVE` aus, Paket, Zone 1 mit Glimmer, erste Messung), Schritt c gebaut (Knollenkeller mit den Knollos und Lamellensaal, offene Löcher `U` und `V`, Glimmer je Zone), Schritt d gebaut (das Herz mit Fadenknoten und Schleierdame, die Geschichte, der Fadenvorhang mit dem Wegweiser, das Andenken draußen), Schritt e gebaut (Feinschliff: Licht je Zone, Fäden von oben wie Perlen, Liste aller Töne, zweite Messung; Anleitung fürs Tablet [lichternetz-messen.md](lichternetz-messen.md)). Für Jonas ändert sich nur eins: Am Fuß des Weltenpilzes liegt die Hutklappe, verschlossen, mit dem Stein davor, wie jede Tür seit #327 (#330). Es folgt der Spieltest f (der Vater, er blockiert nichts); der Schalter bleibt aus, bis der Vater „ja“ sagt.
 
 ## Aus der Hub-Seite
 
@@ -18,6 +18,73 @@ Der Geheimort des Pilzwalds, X7 in #255 „Geheimorte: ein XL-Ort hinter jeder k
 - Andenken draußen: Ist das Herz wach, liegt ein Ring aus leuchtenden Fäden im Moos um den Fuß des Weltenpilzes; er glimmt jede Nacht. Kein Gold.
 - Platz: `FERNE` wächst nach Osten um eine Spalte (x 1390 bis 1509), dann ist auch ein achter Platz frei. Nach Westen rückt nichts, kein Tal wird kürzer.
 - Größe: XL, vier Zonen, zusammen etwa 1 800 bis 2 400 begehbare Felder, neun Räume am Hauptweg, vier Nebenräume; etwa 55 bis 90 KB im eigenen Paket.
+
+## Schritt e: Feinschliff mit zweiter Messung (#255 X7e)
+
+Gebaut am 02.01.2027. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: Feinschliff (#255 X7e)“. Hub-Seite, Schritt e: Feinschliff mit zweiter Messung, Vorab-Speicher nach der Regel. Alles hinter `LICHTERNETZ_LIVE` (aus); die Welt des Kindes bleibt gleich (`mitwachsen-lichternetz-live.test.ts` unverändert grün: im Pilzwald nur die verschlossene Hutklappe mit dem Stein davor). Tests: `worlds/lichternetz/mitwachsen-lichternetz-feinschliff.test.ts`, `worlds/lichternetz/mitwachsen-lichternetz-toene.test.ts`.
+
+| Punkt | Wie gebaut | Wo |
+| --- | --- | --- |
+| Licht je Zone | Bis Schritt d stand über allen vier Zonen dasselbe fast schwarze Lila, und die Fadengänge hatten kein eigenes Licht (0). Jetzt hat jede Zone ihr Licht (neutral `lift`, `open`, `openAt`, `light.bounce` über `zoneLift` und `zoneOpen`, wie Glutküche, Wolkenschloss und Biberbau): Hintergrund und Dunst gleiten zur Farbe der Zone (`LICHTERNETZ_HIMMEL`: Erdbraun, Rosa-Grau, Creme, Lila). Dämmrig bleibt es: 0,2 / 0,28 / 0,38 / 0,3 (vorher 0 / 0,2 / 0,3 / 0,25). Bei dieser Helligkeit zeigt sich die Farbe über den Wänden nur als Hauch; zu sehen ist (Bilder im PR, über der Schulter): in den Fadengängen braune Erdwände und Boden, darüber dunkles Grau-Lila, kaum anders als vorher; im Knollenkeller rosa-graue Wände und Boden, darüber dunkles Grau-Lila; im Lamellensaal helle, grau-beige Wände und Boden, darüber heller grauer Dunst (dort am hellsten, unter dem Hut fällt Licht in Streifen); im Herz Wände, Boden und Dunst in Lila wie die Fäden. Die Zone erkennt man also an Wänden und Boden; die Farbe darüber kräftiger zu machen hieße mehr Licht, und dann verlören die Fäden ihr Leuchten (siehe „Dämmrig statt hell“). Von oben (2D) wird es mit der Helligkeit etwas heller | worlds/lichternetz/mitwachsen-lichternetz-licht.ts, -look.ts |
+| Die Figur auf leuchtenden Fäden | Von oben liegt der Schein leuchtender Teile über allem, auch über der Figur. Im Herz laufen von der Ankunft drei Fäden dicht nebeneinander bis an den Fadenknoten, je Stück ein Schein: Mit erzählter Geschichte lag auf dem Weg ein greller Streifen, in dem Jonas kaum zu sehen war. Jetzt trägt von oben nur jedes dritte Feld eines Fadens einen Schein (wie Perlen, `FADEN_SCHEIN`), und im Herz nur der erste der drei Stränge; die anderen leuchten in ihrer Farbe ohne Schein. Über der Schulter steht die Figur vor den Fäden, nicht unter ihrem Schein: Dort leuchtet jeder Faden wie bisher, im Herz alle drei Stränge mit Schein | worlds/lichternetz/mitwachsen-lichternetz-geschichte-look.ts (`fadenBoxes`) |
+| Tür-Kette | Die Hub-Seite nennt für die Hutklappe keine Bedingung draußen („Weil nicht gebaute Orte übersprungen werden, wacht die Hutklappe sowieso erst, wenn die Pilzwelt offen ist und Jonas den vorigen Ort einmal betreten hat“). Darum bleibt es bei der Kette: Stufe 4, nach dem Biberbau als achter Ort, über Schlaf | src/data/games/mitwachsen-stage.ts |
+| Töne | eine Liste für das ganze Lichternetz (unten), gegen den Code geprüft wie in Garten, Eisgrotte, Glutküche, Wolkenschloss und Biberbau | worlds/lichternetz/mitwachsen-lichternetz-toene.test.ts |
+| Ansehen und Messen | Anleitung für den Vater: [lichternetz-messen.md](lichternetz-messen.md) | – |
+
+### Zweite Messung (Container)
+
+Kein Gate: Software-WebGL ohne Grafikkarte, 1024 × 768, Seed 1, `taskset -c 0,1`, im caige-Container am 02.01.2027, `ORT=lichternetz STORY=1 node scripts/measure-inside.ts` an allen neun Stellen in einem Lauf (dazu `WALLS=einfach` und `TWO_D=1`; mit `STORY=1` sind alle drei Knoten wach und das Herz erzählt, also leuchten alle Fäden). Bilder je Sekunde, je 10 s im Stand und im Gehen; „erste Messung“ ist die Zahl aus dem Schritt der Stelle (b, c, d); „Schritt d“ ist die Gegenprobe ohne den Feinschliff, gleich davor im selben Aufbau (feat/255-lichternetz-d).
+
+| Stelle | erste Messung, 3D fein | Schritt d, 3D fein | jetzt, 3D fein | jetzt, 3D einfach | jetzt, 2D (ms je Bild) | Zeichenaufrufe jetzt (höchstens) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Raum an der Klappe | 14,0 / 9,1 (b) | 14,0 / 8,1 | 14,0 / 8,1 | 38,0 / 20,0 | 59,8 / 60,2 (1,4 und 1,5) | 48–60 (88) |
+| Nische mit Moosnest | 8,3 / 10,3 (b) | 7,0 / 9,4 | 6,9 / 9,4 | 17,4 / 22,7 | 59,9 / 60,0 (1,5 und 1,5) | 62–96 (96) |
+| langer Gang | 7,8 / 10,8 (b) | 6,2 / 6,8 | 6,2 / 6,8 | 15,2 / 18,4 | 59,9 / 59,8 (1,7 und 1,5) | 83–85 (87) |
+| Raum mit dem ersten Knoten | 16,0 / 12,4 (b) | 8,4 / 7,0 | 8,3 / 7,1 | 21,9 / 20,1 | 59,9 / 59,9 (1,6 und 1,5) | 81–83 (122) |
+| Keller vor den Kammern | 19,3 / 8,1 (c) | 9,4 / 9,1 | 9,3 / 9,1 | 23,6 / 22,4 | 59,8 / 59,9 (1,6 und 1,7) | 113–114 (122) |
+| Kammer mit drei Knollos | 10,5 / 8,8 (c) | 8,6 / 7,7 | 8,5 / 7,6 | 21,3 / 17,7 | 59,9 / 59,8 (1,6 und 1,7) | 106–110 (119) |
+| Lamellensaal | 7,9 / 7,0 (c) | 8,0 / 7,1 | 7,9 / 7,0 | 22,7 / 20,2 | 60,0 / 60,3 (1,5 und 1,9) | 57–69 (69) |
+| zwischen den Lamellen | 6,7 / 7,6 (c) | 6,8 / 7,6 | 6,7 / 7,1 | 18,6 / 24,2 | 59,9 / 60,0 (2,0 und 2,1) | 41–45 (45) |
+| Herz vor dem Fadenknoten, erzählt | 8,0 / 8,4 (d) | 8,2 / 8,4 | 8,1 / 8,7 | 24,1 / 22,7 | 59,4 / 56,7 (2,3 und 2,5) | 48–49 (92) |
+
+Was die Zahlen sagen: Der Feinschliff kostet nichts Messbares; Schritt d und jetzt liegen an jeder Stelle innerhalb von 0,5 Bildern, mit denselben Zeichenaufrufen (im Herz im Gehen höchstens 92 statt 120). In 2D bleibt jede Stelle bei fast vollen 60 Bildern (1,4 bis 2,5 ms je Bild). In 3D sind die Fadengänge und der Keller langsamer als in ihrer ersten Messung, aber nicht durch diesen Schritt: Die Zeichenaufrufe sind dort gestiegen (langer Gang 39 auf 83, Keller 37 auf 113), weil seit Schritt d alle vier Zonen im Platz liegen und über die niedrigen Wände Stücke der Nachbarzonen ins Bild fallen, wie im Biberbau, in Eisgrotte, Glutküche und Wolkenschloss in ihrem Schritt e. Mit „Feine Wände drinnen: aus“ liegt jede Stelle bei 15 bis 38 Bildern. Nach dem Review hat über der Schulter im Herz wieder jeder der drei Stränge seinen Schein (wie in Schritt d); die Stelle „Herz vor dem Fadenknoten, erzählt“ danach allein gemessen (`SPOTS=herz`, zwei Läufe): im Gehen 8,1 und 8,0 Bilder, höchstens 88 Zeichenaufrufe; im Stand 12,6 und 12,7 Bilder mit 33 Aufrufen (allein gemessen steht die Kamera ruhiger als im Lauf über alle Stellen, darum mehr als 8,1). Gleichauf mit Schritt d. Nichts an der Ansicht wird hier auf Verdacht geändert: Ob das Tablet mit feinen Wänden reicht, zeigt erst die Messung dort ([lichternetz-messen.md](lichternetz-messen.md)); reicht es nicht, ist der nächste Schritt, nur die Zone der Figur zu zeichnen (neutral, für alle Orte).
+
+Der Pilzwald am Weltenpilz (`PROBES=weltenpilz RUNS=2 node scripts/measure-pilze.ts`, 3D, Schalter aus): vorher (main mit Schritt d) 24,7 und 24,6 fps, nachher 24,7 und 24,6 fps, p95 jeweils 50 ms; unverändert (ohne Schalter ist das Lichternetz nicht gebaut, draußen ändert dieser Schritt nichts).
+
+### Vorab-Speicher und Bundle
+
+- **Vorab-Speicher:** ohne Three.js 2 078,1 KiB von 2 236,1 KiB Budget (7,1 % Luft), die Grenze bleibt (`PRECACHE_BUDGET` wird erst unter 3 % Luft angehoben).
+- **Bundle-Gate:** „Welt-Paket Lichternetz“ 95,9 KB von 105,0 KB (nach Schritt d 95,6 KB; das Licht je Zone und die Perlen der Fäden gut 0,3 KB), „Welt-Paket Pilze“ 199,6 KB von 216,8 KB; keine Grenze angehoben.
+
+### Alle Töne im Lichternetz
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/lichternetz/mitwachsen-lichternetz-toene.test.ts`): Jede Antwort jedes Wesens und jedes Ereignis der Geschichte läuft durch den Ton-Haken des Lichternetzes; klingt es, steht es hier mit jeder Note. Alles aus der C-Pentatonik (Rauschen hat keine Note), höchstens 0,02 laut, keiner über C6, jede Antwort nach höchstens 1,6 s vorbei, nur als Antwort. Melden ist still. Zehn Minuten im Herz ohne etwas zu tun bleibt es still; nichts piept im Takt.
+
+| Ton | Wann | Noten |
+| --- | --- | --- |
+| Glimmer „pling“ | nur als Antwort, wenn Jonas zu ihm läuft | G5 kurz, gleich darauf leiser C6, Sinus (0,012 und 0,007), zusammen unter 0,3 s |
+| Knollo „hihi“ | nur als Antwort, wenn Jonas in seine Mulde läuft | E5 zweimal kurz, das zweite leiser, Sinus (0,010 und 0,006), zusammen unter 0,2 s |
+| Schleierdame „hmm“ | nur als Antwort, wenn Jonas zu ihr läuft | G3, gleich darauf C4, Sinus, tief und leise (0,010 und 0,008), zusammen unter 0,7 s |
+| Knoten wacht | Jonas läuft in einen schlafenden Knoten | E5 mit leisem E4 darunter, gleich darauf A5, Sinus (0,012, 0,006, 0,010), zusammen unter 0,5 s |
+| Herz wacht | Jonas steht nach dem dritten Knoten im Herz, einmal | weiches Rauschen, darauf C5, E5, G5, A5 nacheinander, leiser werdend (0,016 bis 0,010), zusammen unter 1,4 s |
+| Fadenvorhang | Jonas läuft in den Vorhang | leises Rauschen, darauf G4 (0,010), zusammen unter 0,5 s |
+| Schritte | jeder Schritt auf Erde | der Tapp drinnen (gebaut, `step`) |
+| Tür hinein | Jonas läuft in die wache Hutklappe | tiefer Glockenton G4, Oberton G5 leise (gebaut, `bell`), wie jede Tür |
+| Klappe schläft | Jonas läuft gegen die verschlossene Hutklappe | sanft anstoßen wie an allem Festen (gebaut, `bump`), kein eigener Ton |
+| Loch | durch ein Loch in die nächste Zone, kurzes Abblenden | Pling der Treppe (gebaut) |
+| Hindurch | durch den offenen Fadenvorhang und die Röhre zurück an die Klappe | Pling der Treppe (gebaut), kurzes Abblenden |
+| Tür hinaus zu Fuß, Raus-Knopf | hinaus vor die Hutklappe | Ton des Aufwachens C5 E5 G5 (gebaut, `wake`) |
+| Mond-Knopf | am Abend ins Moosnest | gebaut wie in der Pyramide |
+| Morgen-Ruf | Glitzi bringt Jonas am Morgen vor die frisch erwachte Klappe | gebaut (#255 K2), still abgeblendet |
+| Andenken draußen | der Ring aus Fäden um den Fuß des Weltenpilzes | stumm, nur Bild |
+
+Das Hüpfen von Glimmer, das Umrollen der Knollos, das Gähnen der Schleierdame und das Leuchten der Fäden sind stumm.
+
+### Wo der Plan offen war, nächstliegend gewählt (Schritt e)
+
+- **Keine Bedingung draußen:** Glutküche, Wolkenschloss und Biberbau bekamen in Schritt e eine Bedingung für ihre Tür, weil ihre Hub-Seite eine nennt (volle Leiste, Sternwolke, Damm). Für die Hutklappe nennt die Hub-Seite keine; sie wacht, wenn sie in der Kette dran ist. Nichts dazuerfunden.
+- **Dämmrig statt hell:** Das Licht je Zone bleibt unter 0,4 (der Biberbau liegt bei 0,42 bis 0,58): Im Lichternetz sind die Fäden das Licht („Die Fäden geben Licht, mehr mit jedem geweckten Knoten“); heller gemacht, verlöre ihr Leuchten. Nie dunkel um Jonas bleibt es durch das warme Licht um die Figur und die Knäuel an den Wänden.
+- **Der Schein der Fäden von oben wie Perlen:** Ein Faden leuchtet weiter auf jedem Feld in seiner Farbe; nur der weiche Schein darüber kommt von oben an jedem dritten Feld. So bleibt er als leuchtender Faden zu lesen, und die Figur darauf ist zu sehen.
 
 ## Schritt d: Zone 4 mit der Geschichte (#255 X7d)
 
@@ -115,7 +182,7 @@ Gebaut am 31.12.2026. Spec: docs/specs/mitwachsen.md, Abschnitt „Lichternetz: 
 - **Glimmer hüpft erst bei 3 Schritten:** Bei 4 spränge er schon, wenn Jonas durch die Klappe kommt; so sieht Jonas ihn zuerst warten.
 - **Abdrücke ohne Türen neu gemessen:** `withoutTueren` nimmt alle Türen weg, nicht nur die Klappe; die Abdrücke dafür sind auf feat/255-lichternetz-a gemessen und mit der Klappe gleich.
 
-### Alle Töne im Lichternetz
+### Alle Töne im Lichternetz (Schritte b bis d)
 
 | Ton | Wann | Klang |
 | --- | --- | --- |

@@ -225,10 +225,11 @@ describe('Aussehen: Knollenkeller Rosa-Grau, Lamellensaal Creme (#255 X7c)', () 
     expect(LICHTERNETZ_LOOK.walls?.(w, grid)(...lichternetzCells(w, LAMELLE)[0]!)).toEqual(LICHTERNETZ_WALLS.lamelle);
   });
 
-  it('der Saal heller als der Keller, die Fadengänge dämmrig wie bisher; nirgends Gold', () => {
+  it('der Saal heller als der Keller, die Fadengänge am dämmrigsten; nirgends Gold', () => {
     const w = world();
     const lift = (ch: string) => LICHTERNETZ_LOOK.lift!(w, ...lichternetzCells(w, ch)[0]!);
-    expect(lift('1')).toBe(0);
+    expect(lift('1')).toBe(LICHTERNETZ_LIFT.fadengaenge); // #255 X7e: Licht je Zone (vorher 0)
+    expect(lift('4')).toBeGreaterThan(lift('1'));
     expect(lift('4')).toBe(LICHTERNETZ_LIFT.knollenkeller);
     expect(lift('6')).toBe(LICHTERNETZ_LIFT.lamellensaal);
     expect(lift('4')).toBeGreaterThan(0);
