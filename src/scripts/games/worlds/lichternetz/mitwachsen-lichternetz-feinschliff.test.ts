@@ -138,20 +138,22 @@ describe('Lichternetz: leuchtende Fäden, die Figur bleibt zu sehen (#255 X7e)',
     ).toBe(0);
   });
 
-  it('im Herz: Schein nur am ersten der drei Stränge; von oben auf dem Weg zum Knoten höchstens ein Schein je drei Felder', () => {
+  it('im Herz: von oben Schein nur am ersten der drei Stränge, höchstens ein Schein je drei Felder; über der Schulter alle drei mit Schein', () => {
     const w = world();
     const story = lichternetzStory(w);
     const s = at(w, story.ankunft[Math.floor(story.ankunft.length / 2)]!);
     const strands = (ride: RideAt) =>
       [0, 1, 2].map((i) => geschichteBodies(s, w, ride).filter((b) => b.id.startsWith(`innen:ankunft-${i}`)));
-    const [a, b, c] = strands(AT);
+    // über der Schulter wie in Schritt d: jeder leuchtende Strang mit Schein
+    for (const bs of strands(AT)) expect(halos(bs)).toBeGreaterThan(0);
+    const [a, b, c] = strands(PLAN);
     expect(halos(a!)).toBeGreaterThan(0);
     expect(halos(b!)).toBe(0);
     expect(halos(c!)).toBe(0);
-    // alle drei leuchten (Farbe)
-    for (const bs of [a!, b!, c!])
+    // alle drei leuchten (Farbe), über der Schulter und von oben
+    for (const bs of [...strands(AT), a!, b!, c!])
       expect(bs.flatMap((x) => x.parts).some((p) => p[6] === GESCHICHTE_COLORS.lit)).toBe(true);
-    const plan = strands(PLAN).flat();
+    const plan = [a!, b!, c!].flat();
     expect(halos(plan)).toBeLessThanOrEqual(Math.ceil(story.ankunft.length / FADEN_SCHEIN));
     // auf dem Feld der Figur selbst höchstens ein Schein
     const here = plan.filter((x) => x.x === s.player.x && x.y === s.player.y);

@@ -20,12 +20,12 @@ Unten links steht eine kleine dunkle Leiste mit „Messen (15 s)“ und „Ergeb
 
 | Zone | Stelle | Woran du sie erkennst |
 | --- | --- | --- |
-| 1 Fadengänge | Raum an der Klappe | gleich hinter der Hutklappe, breite Stufe hinab, Erdwände mit Wurzeln, über den Wänden warmes Braun |
+| 1 Fadengänge | Raum an der Klappe | gleich hinter der Hutklappe, breite Stufe hinab, braune Erdwände mit Wurzeln, dämmrig, über den Wänden ein dunkles Grau-Lila |
 | 1 Fadengänge | langer Gang | schmaler, gerader Gang, an den Wänden lila glimmende Knäuel |
 | 1 Fadengänge | Raum mit dem ersten Knoten | ein flaches Knäuel aus Fäden am Boden, Glimmer wartet |
-| 2 Knollenkeller | die Kammern | runde Kammern in Rosa-Grau, in der Wand dösen je drei Knollos |
-| 3 Lamellensaal | unter den Lamellen | hohe, helle, dünne Wände, dazwischen Streifen aus Licht; über den Wänden Creme, am hellsten |
-| 4 Herz | vor dem großen Fadenknoten | runder Raum in Lila, in der Mitte der Fadenknoten, schräg dahinter die Schleierdame |
+| 2 Knollenkeller | die Kammern | runde Kammern, Wände und Boden rosa-grau, in der Wand dösen je drei Knollos |
+| 3 Lamellensaal | unter den Lamellen | hohe, helle, dünne Wände, dazwischen Streifen aus Licht; über den Wänden heller grauer Dunst, die hellste Zone |
+| 4 Herz | vor dem großen Fadenknoten | runder Raum, Wände, Boden und Dunst lila, in der Mitte der Fadenknoten, schräg dahinter die Schleierdame |
 
 Die Zonen verbinden runde Löcher im Boden (kurzes Abblenden). Die Leiste schreibt in 3D zu jeder Messung auch die **Zeichenaufrufe** je Bild dazu; sie helfen uns, falls es ruckelt.
 
@@ -36,7 +36,7 @@ Ruckelt es: im Menü der Eltern (Zahnrad) **„Feine Wände drinnen: aus“** un
 - **Hinein und hinaus:** Findet er die Hutklappe am Weltenpilz? Den goldenen Raus-Knopf? Der Mond-Knopf (am Abend) bringt ihn ins Moosnest.
 - **Glimmer:** Die kleine Lichtperle wartet und hüpft voraus, sobald Jonas nah kommt. Folgt er ihr? Läuft er zu ihr, blinzelt sie und macht „pling“.
 - **Die Geschichte:** In jeder der ersten drei Zonen schläft ein Knoten. Jonas läuft hinein, der Knoten wacht auf, und sein Faden leuchtet bis zum Loch tiefer hinein. Keine Reihenfolge, kein Zeitdruck. Nach dem dritten Knoten: Steht er im Herz, öffnet die Schleierdame ihren Schleier, der Fadenknoten leuchtet, acht Fäden laufen zu den Wänden. Versteht er, dass er das Netz weckt? Freut ihn das Leuchten?
-- **Licht:** Jede Zone hat jetzt ihr Licht: die Fadengänge dämmrig und warm, der Knollenkeller rosa-grau, der Lamellensaal hell wie Creme, das Herz lila. Ist ihm etwas zu dunkel? Findet er den Weg? Sieht er sich selbst gut, auch von oben auf den leuchtenden Fäden?
+- **Licht:** Jede Zone hat jetzt ihr Licht, zu erkennen vor allem an Wänden und Boden: die Fadengänge dämmrig mit braunen Erdwänden, der Knollenkeller rosa-grau, der Lamellensaal am hellsten mit hellen, grau-beigen Wänden und hellem grauem Dunst darüber, das Herz ganz in Lila. Über den Wänden ist es in den ersten beiden Zonen ein dunkles Grau-Lila. Ist ihm etwas zu dunkel? Findet er den Weg? Sieht er sich selbst gut, auch von oben auf den leuchtenden Fäden?
 - **Die Wesen:** Glimmer, die Knollos (rollen sich um, wenn er vorbeigeht, und kichern, wenn er zu ihnen läuft), die Schleierdame (gähnt, nickt, summt „hmm“, bleibt an ihrem Platz). Nichts davon wird gesammelt.
 - **Geheimweg:** im Herz an der Westwand der Vorhang aus Fäden, davor der Wegweiser mit dem Bett. Hineinlaufen, der Vorhang rollt sich zur Seite, und er steht gleich neben der Hutklappe, nah am Moosnest. Versteht er, wo er danach ist?
 - **Draußen:** Ist das Herz wach, liegt ein Ring aus Fäden im Moos um den Fuß des Weltenpilzes; abends und nachts leuchtet er lila. Sieht er ihn?

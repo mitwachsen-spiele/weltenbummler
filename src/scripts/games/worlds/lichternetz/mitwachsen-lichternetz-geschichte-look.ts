@@ -320,8 +320,9 @@ function herzBodies(world: World, state: State, at: RideAt): RideBody[] {
   const woke = wachCount(st);
   const herz = st.herz === undefined ? 0 : quiet ? 1 : Math.round(progressOf(st.herz, tick, HERZ) * 8) / 8;
   const out: RideBody[] = [];
-  // die Fäden vom Loch bis an den Knoten: drei Stränge nebeneinander, je wachen Knoten leuchtet einer; Schein nur am
-  // ersten (#255 X7e: dreifach lag er hell über Jonas, von oben war die Figur auf dem Weg kaum zu sehen)
+  // die Fäden vom Loch bis an den Knoten: drei Stränge nebeneinander, je wachen Knoten leuchtet einer; von oben (2D)
+  // Schein nur am ersten (#255 X7e: dort liegt der Schein über allem, dreifach lag er hell über Jonas, die Figur war auf
+  // dem Weg kaum zu sehen); über der Schulter steht die Figur vor den Fäden, dort behalten alle drei ihren Schein
   const { strands } = FADEN_FORM;
   [-strands, 0, strands].forEach((off, i) => {
     const on = herz > 0 || i < woke;
@@ -330,7 +331,7 @@ function herzBodies(world: World, state: State, at: RideAt): RideBody[] {
       story.ankunft,
       off,
       story.ankunft.map(() => on),
-      i === 0,
+      i === 0 || !at.plan,
       !!at.plan,
     );
     out.push(...fadenBodies(world, story.ankunft, per, `ankunft-${i}`, `${on}`, at));
