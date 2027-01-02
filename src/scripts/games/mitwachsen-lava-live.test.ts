@@ -59,6 +59,7 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
       'wolkenschloss', // #255 X5b: das Wolkenschloss, eine Gegend in der Wolkenwelt an der Stelle weit weg
       'biberbau', // #255 X6b: der Biberbau, eine Gegend in der Wald-Welt an der Stelle weit weg
       'lichternetz', // #255 X7b: das Lichternetz, eine Gegend im Pilzwald an der Stelle weit weg
+      'riff', // #255 X2b: das Riff, eine Gegend in der Wasserwelt an der Stelle weit weg
       'wasser', // seit #235 W0
       'pilze', // seit #298 PZ0
       'hoehle',

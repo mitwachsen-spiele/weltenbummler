@@ -4721,6 +4721,146 @@ test(
   },
 );
 
+// Riff (#255 X2b, Plan docs/games/riff.md), hinter `RIFF_LIVE`; der Test geht über den Entwickler-Schalter
+// `?entwickler=wasser&innen=1`: Pakete von Wasserwelt und Riff (`welt-riff`) kommen, die Figur wacht im Pfahlhaus auf
+// (das Riff hat kein Bett drinnen), der Tauchsteg am Südufer der Bucht ist wach. Vom Strand davor hinein: drinnen das
+// Flachriff an der Stelle weit weg, in 2D und 3D ohne Fehler gezeichnet; die Lichterfische schwimmen über dem
+// Lichterfisch-Platz und leuchten heller, wenn Jonas bei ihnen stillsteht; der goldene Raus-Knopf bringt die Figur mit
+// einem Tippen vor den Steg in die Wasserwelt; gespeichert wird nichts
+test(
+  'Spiel: Riff, durch den Tauchsteg hinein, die Lichterfische leuchten beim Stillstehen, Raus, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Way = { porch: [number, number][]; inner: [number, number][]; landing: [number, number][]; outward: string };
+    type Game = {
+      world: {
+        worlds: string[];
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): { solid: boolean; ground: string; h: number };
+        homes: Record<string, { bed: [number, number] }>;
+        insides: Map<string, Way>;
+      };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown>; tick: number };
+      apply(cmd: { type: string; dir?: string }): void;
+      rides: { id: string; key: string; x: number; y: number }[];
+      r3d: unknown;
+      gl3d: { within: unknown } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wasser&innen=1' });
+    const webgl = await expectView(page);
+    const where = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const [bx, by] = el.world.homes.wasser!.bed;
+      const way = el.world.insides.get('riff')!;
+      return {
+        worlds: el.world.worlds.includes('riff'),
+        realm: el.world.realm(x, y),
+        home: el.world.homes.riff === el.world.homes.wasser, // kein Bett drinnen: das Pfahlhaus
+        bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
+        strand: way.porch.every(([px, py]) => {
+          const c = el.world.cell(px, py);
+          return !c.solid && el.world.realm(px, py) === 'wasser';
+        }),
+      };
+    });
+    expect(where).toEqual({ worlds: true, realm: 'wasser', home: true, bed: true, strand: true });
+    const raus = page.getByRole('button', { name: 'Raus' });
+    await expect(raus).toBeHidden();
+    const inside = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      el.apply({ type: 'move', dir: 's' }); // aufwachen
+      const way = el.world.insides.get('riff')!;
+      const [px, py] = way.porch[0]!;
+      const into = ({ n: 's', s: 'n', e: 'w', w: 'e' } as const)[way.outward as 'n' | 's' | 'e' | 'w'];
+      el.state = { ...el.state, player: { ...el.state.player, x: px, y: py, dir: into } };
+      el.apply({ type: 'move', dir: into }); // gegen den wachen Tauchsteg: hinein
+      const { x, y } = el.state.player;
+      return { realm: el.world.realm(x, y), landing: way.landing.some(([a, b]) => a === x && b === y) };
+    });
+    expect(inside).toEqual({ realm: 'riff', landing: true });
+    await expect(raus).toBeVisible();
+    await ticks(page, 10);
+    const drawn = async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    };
+    await expect.poll(drawn).toBe(true);
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // die Lichterfische über dem Lichterfisch-Platz (Plan 19, 12; die Tür drinnen liegt im Plan bei 19, 32)
+    const schwarm = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('riff')!.inner[0]!;
+      const f = el.rides.find((r) => r.id === 'innen:lichterfische');
+      return f ? [f.x - ix, f.y - iy] : null;
+    });
+    expect(schwarm).toEqual([0, -20]);
+    // einen Schritt bis drei Felder vor den Schwarm, dann stillstehen: nach 1 s leuchten sie heller (der Schlüssel des
+    // Bilds ändert sich); der Schritt setzt das Stehen zurück
+    const before = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [ix, iy] = el.world.insides.get('riff')!.inner[0]!;
+      el.state = { ...el.state, player: { x: ix, y: iy - 16, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' });
+      return el.rides.find((r) => r.id === 'innen:lichterfische')?.key ?? '';
+    });
+    const said = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      for (let i = 0; i < 12; i++) el.apply({ type: 'tick' });
+      const own = el.state.packs.riff as { wesen?: { said?: Record<string, number> } } | undefined;
+      return own?.wesen?.said?.lichterfische !== undefined;
+    });
+    expect(said).toBe(true);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate(
+          (node) => (node as unknown as Game).rides.find((r) => r.id === 'innen:lichterfische')?.key ?? '',
+        );
+      })
+      .not.toBe(before);
+    await raus.dispatchEvent('pointerdown');
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('riff')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(out).toEqual({ realm: 'wasser', porch: true });
+    // draußen: der Tauchsteg steht im Bild, wach mit Blasenring, Trittstein und Stern, davor das Korallentor
+    await ticks(page, 10);
+    await render(page);
+    const steg = await game.evaluate((node) =>
+      (node as unknown as Game).rides
+        .filter((r) => r.id.startsWith('wasser:tauchsteg') || r.id.startsWith('wasser:korallentor'))
+        .map((r) => r.id.replace(/:\d+$/, '')),
+    );
+    expect(steg.filter((id) => id.startsWith('wasser:tauchsteg'))).toEqual([
+      'wasser:tauchsteg',
+      'wasser:tauchsteg-blasen',
+      'wasser:tauchsteg-tritt',
+      'wasser:tauchsteg-stern',
+    ]);
+    expect(steg.some((id) => id.startsWith('wasser:korallentor'))).toBe(true);
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach
@@ -14772,7 +14912,7 @@ for (const world of BED_WORLDS)
 
 /**
  * Innenräume für den Ruhe-Test (#354): Entwickler-Schalter (`&innen=1`, wie die Tests der Innenräume), mit dem die Figur
- * drinnen im Bett aufwacht; der Garten hat kein Bett drinnen, die Figur geht von der Wurzeltreppe hinein (`porch`).
+ * drinnen im Bett aufwacht; Garten und Riff haben kein Bett drinnen, die Figur geht von ihrer Tür hinein (`porch`).
  * Dazu die Grubenbahn (`grube`): Funkel wartet an seinem Halt in der Grotte, die Figur wacht im Höhlenbett auf
  */
 const INSIDE_WORLDS = [
@@ -14783,6 +14923,7 @@ const INSIDE_WORLDS = [
   { dev: 'wolken&innen=1', realm: 'wolkenschloss' },
   { dev: 'pilze&innen=1', realm: 'lichternetz' },
   { dev: 'hoehle&innen=1', realm: 'garten', porch: 'n' },
+  { dev: 'wasser&innen=1', realm: 'riff', porch: 'n' }, // #255 X2b: kein Bett drinnen, vom Strand am Tauchsteg hinein (Seed 1)
   { dev: 'grube', realm: 'hoehle' },
 ] as const;
 

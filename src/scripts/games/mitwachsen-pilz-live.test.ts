@@ -78,39 +78,48 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 4e31a113)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher fd20a8b5)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 976416e5)
-  [1, 'e814fef6'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher e814fef6)
+  [1, '51779bb3'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher cadf9a15)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ce5b5c3d)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 9687e40f)
-  [2, '75f8cbcc'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 75f8cbcc)
+  [2, '4815d432'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 0a2e040e)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher e3322f36)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 6f3ebb24)
-  [7, '33b79743'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 33b79743)
+  [7, '50b38f1e'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher c0381b1f)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ee8e05f4)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 8d4ae59f)
-  [861, '5b238437'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 5b238437)
+  [861, '73e8148a'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 7b787ff2)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 544a4fcf)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher a46e4af9)
-  [309, '4142736f'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 4142736f)
+  [309, '3b5d9b19'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 08a304cd)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher dd17bcda)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher cf33aa13)
-  [729, '38d22977'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 38d22977)
+  [729, '1a893210'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher 151c8064)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 4be4f1a5)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 28dd2219)
-  [672, '8d686cde'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 8d686cde)
+  [672, '07456f35'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher f0d1c7ce)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher ead10f55)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 1276ac51)
-  [700, '30a665c8'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 30a665c8)
+  [700, 'ad9f7d8c'],
   // #327: Türen der Geheimorte von Anfang an sichtbar, verschlossen (Vater, 28.12.2026; vorher ef73c19a)
   // #336 R2: Wüste mit Windrippeln, Tonpfanne, Kies, festen Gruppen und ihren Gästen (vorher 968d279c)
   // #336 R3a: Steg des Tretboots an der Brücke am Brückenkopf, versetzte Seekuh und Bogen der Brücke mit Stufen in der Wasserwelt (vorher 22150120)
-  [39, 'b657fcba'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher b657fcba)
+  [39, '8e4b4e3d'],
 ];
 /**
  * Abdrücke der ganzen Welt des Kindes mit dem Schalter (seit PZ15), ohne das Paket des Pilzwalds: dieselben Seeds wie
@@ -121,23 +130,32 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
  */
 const CHILD_LIVE: readonly (readonly [number, string])[] = [
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher e814fef6)
-  [1, '0c112801'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 0c112801)
+  [1, 'c63c6d0c'],
   // #298 PZ15: Pilzwald freigeschaltet, dazu rückt die Grotte samt Gleis (vorher 75f8cbcc)
-  [2, '5e676947'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 5e676947)
+  [2, '0d446541'],
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 33b79743)
-  [7, 'ab4cb49a'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher ab4cb49a)
+  [7, '3b22650b'],
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher 5b238437)
-  [861, '72b0e26b'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 72b0e26b)
+  [861, '4b7e5ce2'],
   // #298 PZ15: Pilzwald freigeschaltet, dazu rückt die Grotte samt Gleis (vorher 4142736f)
-  [309, '316f3d25'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 316f3d25)
+  [309, '8cf2a16b'],
   // #298 PZ15: Pilzwald freigeschaltet, dazu rückt die Grotte samt Gleis (vorher 38d22977)
-  [729, 'b3b08a7d'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher b3b08a7d)
+  [729, '5f88a620'],
   // #298 PZ15: kein Platz, das Pilztor bleibt zu (`Region.staysShut`): unverändert
-  [672, '8d686cde'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 8d686cde)
+  [672, '07456f35'],
   // #298 PZ15: kein Platz, das Pilztor bleibt zu (`Region.staysShut`): unverändert
-  [700, '30a665c8'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 30a665c8)
+  [700, 'ad9f7d8c'],
   // #298 PZ15: Pilzwald freigeschaltet, sein Gang und Platz hinter dem Pilztor kommen dazu (vorher b657fcba)
-  [39, '78b7ce6b'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 78b7ce6b)
+  [39, '1a5b3afc'],
 ];
 /** Dieselbe Welt samt dem Paket des Pilzwalds (seine ganze Welt): 1, 309 (die Grotte rückt) und 672 (bleibt zu) */
 const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
@@ -146,11 +164,14 @@ const PILZ_LIVE_PRINTS: readonly (readonly [number, string])[] = [
   // kleiner Pilz auf ihr (vorher 7ed9d0d0). #352 F2/F3: Glockenpilze um einen halben Schritt gedreht (Lücke vor dem Einstieg des Karussells), Antritt
   // zur Rampe des Weltenpilzes, kein Riesenpilz nah an ihr und auf den Wegen der Glitzerspur hinauf (vorher 6459b0c7;
   // davor mit der Hutklappe #255 X7, vorher a4729a89)
-  [1, '952c891e'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 952c891e)
+  [1, '888d6789'],
   // #352 F6 wie oben (vorher 42b31a1d); #352 F5 wie oben (vorher 3b7bd440); #352 F2/F3 (vorher 78643ff4; davor mit der Hutklappe #255 X7, vorher 104bf926)
-  [309, 'fea5b379'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher fea5b379)
+  [309, '0441bfa7'],
   // kein Platz, das Pilztor bleibt zu: auch mit dem Paket derselbe Abdruck wie ohne Schalter
-  [672, '8d686cde'],
+  // #255 X2: Tauchsteg zum Riff am Südufer der Bucht in der Wasserwelt, verschlossen (zwei feste Planken; vorher 8d686cde)
+  [672, '07456f35'],
 ];
 /**
  * Dieselbe Welt ohne die Türen (`withoutTueren`: Türen wie vor #327 nur mit dem Schalter ihres Orts, so auch ohne die

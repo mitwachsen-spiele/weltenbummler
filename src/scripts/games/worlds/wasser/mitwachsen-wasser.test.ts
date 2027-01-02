@@ -14,6 +14,7 @@ import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachse
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { WASSER_PACK, reachable, seedRange, seedsFor, walkSteps, worldOf } from '../../test-worlds';
 import { RIFF, cellOf, islandAt, placeWasser, wasserPlan, walkable } from './mitwachsen-wasser';
+import { TAUCHSTEG } from './mitwachsen-riff-tuer';
 import { WASSER_DECOS, wasserBoxes } from './mitwachsen-wasser-look';
 import { MUSCHEL_DECOS } from './mitwachsen-wasser-rutsche-look';
 import { pack } from '.';
@@ -48,6 +49,8 @@ describe('Wasserwelt: gebaut hinter dem Muscheltor', () => {
     for (const c of wasserPlan().values()) {
       const p = at(c.u, c.v);
       if (nearBed(bed, ...p) || way.has(key(...p))) continue;
+      // der Tauchsteg zum Riff (#255 X2b) legt zwei feste Planken aufs Wasser: geprüft in mitwachsen-riff-live.test.ts
+      if (TAUCHSTEG.gate.some(([u, v]) => u === c.u && v === c.v)) continue;
       const cell = w.cell(...p);
       // die Muschelrutsche (W7) setzt Fels, Rinne, Treppe und Becken auf den Strand: geprüft in mitwachsen-wasser-rutsche.test.ts
       if (SLIDE.has(cell.deco ?? '')) continue;

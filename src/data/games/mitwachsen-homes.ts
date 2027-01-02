@@ -212,6 +212,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // die Wurzeln über dem Kopfende
     shelterStem: [0, -2],
   },
+  riff: {
+    // Das Riff (#255 X2b) hat kein Bett drinnen (Entscheidung vom 24.12.2026): Sein Zuhause ist das der Wasserwelt
+    // (`homeIn`, mitwachsen-ferne.ts), man schläft und wacht im Pfahlhaus. Dieser Eintrag wird darum nie gelegt; er steht
+    // hier, weil jede Gegend einen hat (wie der Garten oben)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0,
+    meadow: 2,
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 },
+    shelterStem: [0, -2],
+  },
   // Pfahlhaus der Wasserwelt (#235, Platz aus W0, gebaut mit W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz links und
   // rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“); Dielen
   // von der Rückwand bis in die Reihe des Betts (worlds/wasser/)

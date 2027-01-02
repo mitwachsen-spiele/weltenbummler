@@ -42,6 +42,7 @@ import { reachOf, standable } from '../../mitwachsen-reach';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-wasser-tiere';
 import { riffHeights } from './mitwachsen-wasser-riff';
+import { tauchstegDoors } from './mitwachsen-riff-tuer';
 import { placeRutsche } from './mitwachsen-wasser-rutsche-place';
 import { placeBoot } from './mitwachsen-wasser-boot-place';
 import { placeOrte } from './mitwachsen-wasser-orte-place';
@@ -375,7 +376,11 @@ export function buildWasser(
     return c.region === 'wasser' && !c.garden && !c.deco && !onWay.has(k) ? [[x, y] as Point] : [];
   });
   const spawns = spawnsOf(seed, at, bed, spots); // die sechs Arten an Land (W5): Lieblingsorte, die anderen verteilt
-  return { bed, realm, spots, spawns, stone: at(...WASSER.gateStone) };
+  // der Tauchsteg zum Riff am Südufer der Bucht (#255 X2b), seit der Regel des Vaters (#327) immer, verschlossen ohne
+  // `RIFF_LIVE`; ganz zuletzt, so ändert sich sonst kein Feld und nichts, was gewürfelt ist; nur die Felder davor sind
+  // dann keine Wohnplätze
+  const door = tauchstegDoors(at, map, spots);
+  return { bed, realm, spawns, stone: at(...WASSER.gateStone), ...door };
 }
 
 /**

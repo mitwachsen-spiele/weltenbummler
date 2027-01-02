@@ -29,6 +29,7 @@ import {
   LAVA_PACK,
   LICHTERNETZ_PACK,
   PACKS,
+  RIFF_PACK,
   PILZE_PACK,
   SAND_PACK,
   WALD_PACK,
@@ -44,7 +45,7 @@ afterEach(() => {
 
 /**
  * Die Welt des Kindes mit allen Welten, in denen heute eine Tür gebaut ist; seit #255 X7b samt Wüste, Wasserwelt und
- * Pilzwald (die Hutklappe zum Lichternetz)
+ * Pilzwald (die Hutklappe zum Lichternetz); seit X2b steht in der Wasserwelt der Tauchsteg zum Riff
  */
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, WASSER_PACK, PILZE_PACK] as const;
 /** Dazu die Pakete der Orte: ohne Schalter bauen sie nichts */
@@ -56,6 +57,7 @@ const WITH_PLACES = [
   WOLKENSCHLOSS_PACK,
   BIBERBAU_PACK,
   LICHTERNETZ_PACK, // seit #255 X7b
+  RIFF_PACK, // seit #255 X2b
 ] as const;
 /** Gebaute Tür je Ort und die Welt, in der sie steht */
 const HOSTS: Readonly<Record<string, RegionId>> = {
@@ -65,6 +67,7 @@ const HOSTS: Readonly<Record<string, RegionId>> = {
   wolkenschloss: 'wolken',
   biberbau: 'wald',
   lichternetz: 'pilze', // seit #255 X7b: die Hutklappe am Fuß des Weltenpilzes
+  riff: 'wasser', // seit #255 X2b: der Tauchsteg am Südufer der Bucht beim Pfahlhaus
 };
 const SEEDS = [1, 7, 42, 2026, 11] as const;
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;

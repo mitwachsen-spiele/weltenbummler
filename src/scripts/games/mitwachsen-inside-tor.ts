@@ -84,17 +84,19 @@ export const torCell = (l: TorLage, f: number, r: number): Point => {
 /**
  * Felder, auf denen ein Tor unten stehen darf: nicht begehbar (kein Feld, das die Tiere der Welt erreichen, `walk`),
  * fest oder offener Himmel, ohne Fahrweg, Halt, Platte, Portal, Klangstein, Tor und ohne Bett; `ok` prüft dazu, was die
- * Welt erlaubt (Eisfall, Insel, Wulst …)
+ * Welt erlaubt (Eisfall, Insel, Wulst …). `open` nennt, was eine Welt sonst noch wie offenen Himmel nimmt (#255 X2b: das
+ * tiefe Wasser der Bucht am Tauchsteg, dort geht niemand und fährt kein Boot); ohne `open` wie bisher nur fest oder Himmel
  */
 export function torFree(
   cell: (x: number, y: number) => Cell,
   walk: ReadonlySet<string>,
   ok: (c: Cell) => boolean = () => true,
+  open: (c: Cell, x: number, y: number) => boolean = () => false,
 ): (x: number, y: number) => boolean {
   return (x, y) => {
     if (walk.has(`${x},${y}`)) return false;
     const c = cell(x, y);
-    if (!(c.solid || c.ground === 'sky')) return false;
+    if (!(c.solid || c.ground === 'sky' || open(c, x, y))) return false;
     if (c.ride || c.lane || c.stop || c.plate || c.portal || c.story || c.gate || c.deco === 'bed') return false;
     return ok(c);
   };
@@ -202,8 +204,8 @@ const tail = (p: Part) => p.slice(6) as [string, (string | null)?, ('f' | 'r' | 
 
 /**
  * Ein Tor an seinen Platz stellen (so macht es jede Welt): unten nur auf freien Feldern (`torFree` mit dem, was die Welt
- * erlaubt, `ok`; `torRoom`, `fitTor`), in keiner Höhe über Fahrwegen, Halten, Platten, Portalen und dem, was die Welt
- * dazu sperrt (`extra`, `torBlocked`, `clearTor`)
+ * erlaubt, `ok`, und dem, was sie wie offenen Himmel nimmt, `open`; `torRoom`, `fitTor`), in keiner Höhe über Fahrwegen,
+ * Halten, Platten, Portalen und dem, was die Welt dazu sperrt (`extra`, `torBlocked`, `clearTor`)
  */
 export function placeTor(
   world: { cell(x: number, y: number): Cell; spotsOf(realm: RegionId): readonly Point[] },
@@ -213,9 +215,10 @@ export function placeTor(
   parts: readonly Part[],
   ok?: (c: Cell) => boolean,
   extra?: ReadonlySet<string>,
+  open?: (c: Cell, x: number, y: number) => boolean,
 ): Part[] {
   const cell = (x: number, y: number) => world.cell(x, y);
-  const free = torFree(cell, walkOf(world, realm, l), ok);
+  const free = torFree(cell, walkOf(world, realm, l), ok, open);
   return clearTor(l, fitTor(parts, torRoom(l, free, gate)), torBlocked(cell, extra));
 }
 

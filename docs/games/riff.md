@@ -2,7 +2,7 @@
 
 Der Geheimort der Wasserwelt, X2 in #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“, der dritte Ort der Kette (Pyramide, Garten oben, Riff, …). Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“), Abschnitt „Das Riff“ (Skizzen 4a und 4b). Rahmen für alle Orte: [geheimorte.md](geheimorte.md). Die Welt darüber: [wasserwelt.md](wasserwelt.md). Vorbilder: die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234) und die gebauten Orte, zuletzt das Lichternetz ([lichternetz.md](lichternetz.md), X7).
 
-**Status:** Schritt a gebaut (Pläne mit Prüfungen, der Platz weit weg nachgemessen). Keine Gegend, kein Tauchsteg in der Wasserwelt, nichts zu sehen, `RIFF_LIVE` bleibt aus: Für Jonas ändert sich nichts. Es folgt b (der Tauchsteg am Pfahlhaus, von außen sichtbar und verschlossen wie jede Tür seit #330, Gegend, Paket, Zone 1 mit erster Messung, Blick hinein `?entwickler=wasser&innen=1`), dann c bis f wie bei allen Orten.
+**Status:** Schritte a und b gebaut. Seit b steht der Tauchsteg am Südufer der Bucht vor dem Pfahlhaus in jeder Wasserwelt, verschlossen, mit Steinfeld davor und einem großen Korallentor (#355); das ist das Einzige, was sich für Jonas ändert. Drinnen gibt es die Gegend `riff`, das eigene Paket `worlds/riff/` und das Flachriff (Zone 1) mit Aussehen und den Lichterfischen, alles nur mit `RIFF_LIVE` (aus) oder dem Blick hinein `?entwickler=wasser&innen=1`. Es folgen c bis f wie bei allen Orten.
 
 ## Aus der Hub-Seite und dem Issue
 
@@ -18,6 +18,63 @@ Der Geheimort der Wasserwelt, X2 in #255 „Geheimorte: ein XL-Ort hinter jeder 
 - Licht: heller als die Pyramide, blauer als der See darüber; oben fast weißer Sand, Korallen in Rosa, Mint und Flieder; je tiefer, desto blauer, nie schwarz, in der Senke leuchten die Wesen selbst. Die Dunkelheit der Pyramide nur schwach als blauer Rand.
 - Wege 3 Felder breit (Hub-Seite: „Gänge 2 Felder breit (im Riff 3, wegen der Korallen)“), Bögen, Tang und Wrack hoch genug, dass die Kamera nie anstößt; in jeder Zone höchstens 30 Schritte zurück zum Übergang.
 - Größe: XL, vier Zonen mit je etwa 500 bis 700 begehbaren Feldern, zusammen etwa 2 000 bis 2 800, neun Räume am Hauptweg, sechs Nebenräume, etwa 70 bis 110 KB im eigenen Paket. Der Platz in der Wasserwelt (W0, 64 × 32 hinter der Klippe) reicht nur für einen kleinen Ort; für XL die Stelle weit weg (K0). Der Prüfstein ist die Bildrate auf dem Tablet (viele Korallen, Tang, Wesen): immer nur eine Zone geladen.
+
+## Schritt b: Tür und Zone 1 mit erster Messung
+
+### Der Tauchsteg draußen
+
+- **Wo:** am Südufer der Bucht vor dem Pfahlhaus, gleich rechts vom Anfang des langen Stegs (`TAUCHSTEG` in `worlds/wasser/mitwachsen-riff-tuer.ts`, im Grundriss quer 8 und 9 in der Reihe −52, in jedem Seed gleich). Zwei Felder Wasser der Bucht werden zu einer kurzen Plattform aus Planken (Ding `steg`, Steg `tauch` des Grundrisses), fest; davor liegen zwei Felder Strand, dort ist das Steinfeld (Vorfeld) und dort dreht die 3D-Kamera zur Tür (`DOOR_REACH`). Vom Pfahlhaus-Bett sind es etwa 15 Schritte.
+- **Warum dort und nicht auf dem langen Steg:** Über den langen Steg geht Jonas zum Glasbodenboot; ein Vorfeld mitten darauf drehte bei jedem Gang zum Boot die Kamera. Am Ufer daneben ist das Steinfeld eine kleine Sackgasse, in die man nur geht, wenn man will. Das Gebiet des Tretboots Plitsch liegt westlich der Brücke, weit weg; sein Steg, die Durchfahrt unter der Brücke und die Bojen bleiben, wie sie sind (geprüft in `mitwachsen-riff-live.test.ts`: dasselbe Gebiet wie ohne Steg, mindestens 4 Felder Abstand), die Tests des Boots bleiben grün.
+- **Verschlossen** (ohne Schalter, wie jede Tür seit #327/#330): zwei Pfähle aus nassem Holz, eine Leiter hinab ins Wasser, Algen an Pfählen und Leiter, kein Gold, kein Licht, kein Ton. Gelegt wird der Steg ganz zuletzt in `buildWasser`; so ändern sich nur seine zwei Felder, und aus den Wohnplätzen fallen nur die Felder davor.
+- **Wach** (`RIFF_LIVE` an, Stufe 4, über Schlaf, Tür-Kette): hinter der Leiter steigt langsam ein Ring aus hellen Blasen auf (eine Runde in 4,2 s, bei reduzierter Bewegung und „Kamera bewegen: aus“ still), davor der goldene Trittstein, darüber der weiße Wach-Stern (neutral `wachBodies`); die Korallen des Tors werden kräftig und ihre Spitzen leuchten.
+- **Großes Tor (#355):** das Korallentor über dem Steg: zwei Säulen aus Kalk und Korallen, oben ein Bogen mit einer großen Muschel in Rippen (gut 10,5 Blöcke hoch), aus jeder Säule wachsen über Kopfhöhe zwei Arme zur Seite, auf dem unteren stehen Finger wie bei einer Geweihkoralle (gut 7 Felder breit), hinten im Wasser runde Hirnkorallen. Unten steht es nur auf den Feldern des Stegs und im freien Wasser der Bucht; dafür kennt `torFree`/`placeTor` seit X2b ein `open` je Tor (Felder, auf die niemand tritt, zählen wie Himmel), nur das Korallentor nutzt es. Über dem langen Steg und dem Strand beginnen die Arme erst über Kopfhöhe. Geprüft mit den anderen Toren in `mitwachsen-tore-gross.test.ts`.
+
+### Drinnen: das Flachriff
+
+- **Bau** (`mitwachsen-riff-bau.ts`): nur das Flachriff (`RIFF_BUILT`), neutral mit `buildInside`, **kein Bett drinnen** (`bed: 'draussen'`): Mond-Knopf, Schlaf und Neustart führen ins Pfahlhaus (Glitzi fliegt Jonas hinauf), wie im Garten oben. Boden aus fast weißem Sand, Wände 2 darüber aus Fels und Korallen. Die Korallenrampe `U` hinab in den Seetangwald ist zu und fest, bis Schritt c die Zone baut; davor hängt ein Vorhang aus hohem Tang. Raus aus jedem Feld mit einem Tippen vor den Steg.
+- **Aussehen** (`mitwachsen-riff-look.ts`): hell und kühl, das Dunkel von oben nur schwach und blau (`mask` 0,22), keine Laternen (das Licht kommt von oben), Lichtinseln um Jonas, am Tauchsteg und um die Wesen. Eine Note je Raum: der Steg hell und sandig, die Korallen-Allee rosa, die Glockenblüten-Nische flieder, der Lichterfisch-Platz mint, der Schneckengarten warm. Dinge: der Tauchsteg von innen (Leiter hinauf zu einem runden Fleck Tageslicht in der Wand), der Tangvorhang vor der Rampe, die zwei Korallenbögen über der Allee (Unterkante 2,2 über dem Boden), die erste Perle in ihrer Muschel auf dem Platz (nur zum Anschauen bis Schritt d), die Glockenblüte in ihrer Nische, drei Schnecken im Schneckengarten, das Ende des Blasenlifts in der Südwand des Platzes und an den Wänden kleine Korallen, Anemonen und Seesterne. Kein Gold.
+- **Die Lichterfische** (`mitwachsen-riff-wesen.ts`, `-wesen-look.ts`): ein Schwarm aus sieben kleinen türkisen Fischen, der langsam im Kreis hoch über der Mitte des Platzes zieht (eine Runde in 26 s, über Jonas' Kopf; er schwebt unter ihnen durch). Steht Jonas in der Nähe still (höchstens 5 Schritte, 1 s lang), leuchten sie 3 s heller und rücken im Kreis etwas zusammen, nie zu ihm hin; erst nach dem nächsten Schritt und neuem Stehen wieder. Neu und neutral dafür: `BeingKind.still` in `mitwachsen-inside-wesen.ts` (das Muster der Pusteln im Wolkenschloss, für jeden Ort). Sie bewegen sich nie auf Jonas zu und folgen ihm nicht.
+
+### Alle Töne im Riff (bis Schritt b)
+
+| Wann | Ton |
+| --- | --- |
+| Die Lichterfische leuchten heller (Stillstehen oder darunter durchschweben) | E6 kurz, gleich darauf ein leiseres G6, Sinus, zusammen unter 0,3 s (C-Pentatonik) |
+
+Der Tauchsteg selbst ist stumm, auch der Blasenring; was beim Hineingehen klingt, spielt der Kern wie an jeder Tür. Nichts im Takt.
+
+### Tests
+
+- `mitwachsen-riff-live.test.ts`: die Gegend; ohne Schalter kein Riff und nur die zwei Felder des Stegs anders (vier Seeds, Umkreis 70), Strand davor erreichbar, keine Tiere darauf, Tiere wie vorher; das Gebiet des Tretboots gleich und weit weg; Seeds 1 bis 40 (tief); mit Schalter draußen nichts weiter; das Bild schlafend und wach.
+- `worlds/riff/mitwachsen-riff-bau.test.ts`: Bau, Tür hinein und hinaus, Raus, Mond-Knopf ins Pfahlhaus, die Lichterfische (Stillstehen, darunter durch, Ton, Bild), Räume und Dinge.
+- Die Abdrücke der Welt des Kindes mit der Wasserwelt (`mitwachsen-wasser-live.test.ts`, `mitwachsen-pilz-live.test.ts`) sind bewusst neu gesetzt, je Zeile mit „#255 X2 … (vorher …)“. Ohne die Türen (`withoutTueren`) gelten die Abdrücke von Schritt a weiter: neu `WASSER_OHNE_TUEREN` (auf feat/255-riff-a und danach gleich gemessen) und `PILZ_OHNE_TUEREN` unverändert.
+- `mitwachsen-tueren-live.test.ts` und `mitwachsen-tore-gross.test.ts` kennen den Tauchsteg, `mitwachsen-dev.test.ts` den Blick hinein, `e2e/smoke.spec.ts` den Weg hinein, die Lichterfische und Raus (2D und 3D) und die zehn Minuten Ruhe drinnen (#354).
+
+### Messung Schritt b
+
+Kein Gate. Chromium mit Software-WebGL wie in der Pipeline, Seed 1, 1024 × 768, `taskset -c 0,1` (2 CPUs wie gates:ci), im caige-Container am 02.01.2027. Die echten Zahlen kommen vom Tablet.
+
+`ORT=riff node scripts/measure-inside.ts` (3D über der Schulter, feine Wände; je 10 s im Stand und im Gehen):
+
+| Stelle | fps Stand | fps Gehen | Aufrufe je Bild |
+| --- | --- | --- | --- |
+| Steg hinter dem Tauchsteg | 11,8 | 21,5 | 34 (höchstens 76) |
+| Korallen-Allee | 9,8 | 13,5 | 35 (35) |
+| Lichterfisch-Platz | 15,9 | 16,0 | 24 (24) |
+| Schneckengarten | 14,1 | 10,8 | 8 (49) |
+
+Zum Vergleich gleich danach im selben Container das Lichternetz (Zone 1): Raum an der Klappe 13,9 / 8,1, langer Gang 6,2 / 6,7 fps. Das Riff liegt gleichauf oder darüber. In 2D (`TWO_D=1`) überall 57,0 bis 60,0 fps, 1,2 bis 1,5 ms je Bild.
+
+Die Wasserwelt am Pfahlhaus-Bett mit dem Tauchsteg und dem Korallentor im Bild (`PROBES= SPOT=bett RUNS=2 node scripts/measure-wasser.ts`, 3D): vorher (feat/255-riff-a) 33,4 und 33,5 fps, nachher 33,2 und 33,1 fps, p95 jeweils 33,4 ms; im Rauschen.
+
+Bundle: „Welt-Paket Riff“ 73,8 KB (Grenze gemessen + 10 %: 81,2 KB); die Wasserwelt mit dem Tauchsteg 195,4 KB von 201,3 KB.
+
+### Wo der Plan offen war, nächstliegend gewählt
+
+- **Die Maske, das Schweben und die höhere Kamera** (Hub-Seite: Glitzi setzt Jonas beim Hineingehen die Maske auf, Jonas schwebt eine Handbreit über dem Sand, die Kamera liegt höher): nicht in Schritt b. Drinnen gilt die neutrale Kamera über der Schulter wie in den anderen Orten; die Bögen liegen so hoch, dass sie nicht anstößt. Die Maske und das Schweben kommen mit dem Feinschliff (Schritt e), damit die Regeln drinnen für alle Orte gleich bleiben, bis sie dort gebaut sind.
+- **Die Lichterfische antworten auch beim Durchschweben:** Sie schwimmen über dem Platz, auf dem Jonas sowieso unterwegs ist; wie bei den anderen Wesen antworten sie, wenn er in sie hineinläuft (`steppedOn`), dazu neu beim Stillstehen in der Nähe. Der Kern ist das Stillstehen (Hub-Seite), das Durchschweben gibt dem Kind, das nicht stillsteht, auch eine Antwort.
+- **Die Perle auf dem Platz** liegt schon da, aber nur zum Anschauen; aufheben und der Krake bringen kommt mit der Geschichte (Schritt d).
+- **Das Ende des Blasenlifts** ist eine runde dunkelblaue Öffnung in der Wand mit drei ruhenden Blasen; der Geheimweg dorthin kommt mit Zone 4.
 
 ## Schritt a: Pläne mit Prüfungen
 

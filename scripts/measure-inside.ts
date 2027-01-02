@@ -1,9 +1,9 @@
 // Messung (kein Gate): Bildrate drinnen in einem Innenraum, seit #255 X1b für jeden Ort (`ORT=pyramide`, Vorgabe,
-// `ORT=garten`, seit #255 X3b `ORT=eisgrotte`, seit #255 X4b `ORT=glutkueche`, seit #255 X5b `ORT=wolkenschloss`, seit #255 X6b `ORT=biberbau`, seit #255 X7b `ORT=lichternetz`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
+// `ORT=garten`, seit #255 X3b `ORT=eisgrotte`, seit #255 X4b `ORT=glutkueche`, seit #255 X5b `ORT=wolkenschloss`, seit #255 X6b `ORT=biberbau`, seit #255 X7b `ORT=lichternetz`, seit #255 X2b `ORT=riff`; bis dahin scripts/measure-pyramide.ts, #234 P11). Die echten Zahlen
 // kommen vom Tablet (Anleitung docs/games/pyramide-messen.md, für den Garten docs/games/garten-oben.md). Öffnet die
 // fertige Seite (dist/, vorher `npm run build`) mit dem Entwickler-Schalter des Orts (`?entwickler=sand&innen=1` die
 // Pyramide, `?entwickler=hoehle&innen=1` der Garten oben, dessen Tür dabei wach ist, `?entwickler=eis&innen=1` die
-// Eisgrotte, `?entwickler=lava&innen=1` die Glutküche, `?entwickler=wolken&innen=1` das Wolkenschloss, `?entwickler=wald&innen=1` der Biberbau, `?entwickler=pilze&innen=1` das Lichternetz) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
+// Eisgrotte, `?entwickler=lava&innen=1` die Glutküche, `?entwickler=wolken&innen=1` das Wolkenschloss, `?entwickler=wald&innen=1` der Biberbau, `?entwickler=pilze&innen=1` das Lichternetz, `?entwickler=wasser&innen=1` das Riff, dessen Tauchsteg dabei wach ist) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne
 // WebGL in 2D), Seed 1, Tablet-Größe 1024 × 768, und misst an den Stellen des Orts (`PLACES`) je 10 s im Stand und 10 s
 // im Gehen (alle 0,5 s ein Schritt vor, vor einer Wand eine Vierteldrehung nach rechts). Pyramide: in der Halle hinter
 // der Tür, an der Ankunft im Irrgarten und in der Grabkammer vor dem Pharao. Garten oben (Schritt b, nur Zone 1): in der
@@ -30,6 +30,8 @@
 // Kammern, in der linken Kammer vor den Knollos, im Lamellensaal (6) und mitten zwischen den Lamellen
 // (`SPOTS=keller,kammer,saal,lamellen`); seit X7d im Herz vor dem großen Fadenknoten (`SPOTS=herz`, mit `STORY=1` alle
 // Knoten wach und das Herz leuchtet).
+// Riff (#255 X2b, Zone 1): auf dem Steg hinter dem Tauchsteg, in der Korallen-Allee vor dem oberen Bogen, auf dem
+// Lichterfisch-Platz drei Felder vor dem Schwarm und im Schneckengarten.
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -207,6 +209,20 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       saal: { dx: 50, dy: -38, dir: 'n' },
       lamellen: { dx: 50, dy: -45, dir: 'n' },
       herz: { dx: 6, dy: -45, dir: 'n' },
+    },
+  },
+  // das Riff (#255 X2b), Zone 1: der Steg hinter dem Tauchsteg (Plan 19, 29), die Korallen-Allee vor dem oberen Bogen
+  // (19, 22), der Lichterfisch-Platz drei Felder vor dem Schwarm (19, 15, Blick nach Norden zu den Fischen und zur
+  // Korallenrampe) und der Schneckengarten (32, 16, Blick nach Osten zu den Schnecken); die Tür drinnen liegt im Plan bei
+  // (19, 32), die Zonen liegen in jedem Seed gleich im Platz weit weg. Kein Bett drinnen: Die Figur wacht im Pfahlhaus auf
+  riff: {
+    url: '?entwickler=wasser&innen=1',
+    region: 'riff',
+    spots: {
+      steg: { dx: 0, dy: -3, dir: 'n' },
+      allee: { dx: 0, dy: -10, dir: 'n' },
+      platz: { dx: 0, dy: -17, dir: 'n' },
+      garten: { dx: 13, dy: -16, dir: 'e' },
     },
   },
 };

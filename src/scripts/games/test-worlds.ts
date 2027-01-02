@@ -25,6 +25,7 @@ import { pack as glutkueche } from './worlds/glutkueche';
 import { pack as wolkenschloss } from './worlds/wolkenschloss';
 import { pack as biberbau } from './worlds/biberbau';
 import { pack as lichternetz } from './worlds/lichternetz';
+import { pack as riff } from './worlds/riff';
 import { DIRS } from '../../lib/games/front';
 import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
@@ -137,6 +138,11 @@ export const BIBERBAU_PACK = biberbau;
  * Schalter ändert es nichts
  */
 export const LICHTERNETZ_PACK = lichternetz;
+/**
+ * Das Paket des Riffs (#255 X2b, der Geheimort der Wasserwelt an der Stelle weit weg): baut nur mit `tryInside('riff')`
+ * und dem Paket der Wasserwelt (`createWorld(seed, [WASSER_PACK, RIFF_PACK])`); ohne den Schalter ändert es nichts
+ */
+export const RIFF_PACK = riff;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

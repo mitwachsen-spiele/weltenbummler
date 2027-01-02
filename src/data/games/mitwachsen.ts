@@ -26,7 +26,8 @@ import { PILZE_BEINGS, PILZE_REGION, type PilzeBeingId } from './mitwachsen-pilz
  * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`),
  * die Eisgrotte (#255 X3b), der Geheimort der Eis-Welt dort, die Glutküche (#255 X4b), der Geheimort der Lava-Welt
  * dort, das Wolkenschloss (#255 X5b), der Geheimort der Wolkenwelt dort, der Biberbau (#255 X6b), der Geheimort der
- * Wald-Welt dort, und das Lichternetz (#255 X7b), der Geheimort des Pilzwalds dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
+ * Wald-Welt dort, das Lichternetz (#255 X7b), der Geheimort des Pilzwalds dort, und das Riff (#255 X2b), der Geheimort der
+ * Wasserwelt dort. Die Wasserwelt (#235 W0) steht hinter ihnen und vor der
  * Grotte: zwischen Wüste und Höhle, wie das Konzept es
  * will, und Pyramide und Garten bleiben ohne eigenen Platz davor. Der Pilzwald (#298 PZ0), die letzte Welt, steht
  * hinter der Wasserwelt und vor der Grotte.
@@ -45,6 +46,7 @@ export const REGION_IDS = [
   'wolkenschloss',
   'biberbau',
   'lichternetz',
+  'riff',
   'wasser',
   'pilze',
   'hoehle',
@@ -405,6 +407,22 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     within: 'pilze',
     inside: 'lichternetz',
     far: 'lichternetz',
+  },
+  {
+    id: 'riff',
+    name: 'Riff',
+    // Das Riff (#255 X2, Plan docs/games/riff.md): der Geheimort der Wasserwelt, ein helles Riff unter dem See, eine
+    // Gegend in einer Gegend (`within`) an der Stelle weit weg (`far`, sein Platz `FAR_SLOTS.riff`), ohne Tor, ohne
+    // Platz, ohne Bett drinnen (Entscheidung vom 24.12.2026: „Im Riff kein Bett, Glitzi fliegt Jonas ins Pfahlhaus“,
+    // `homeIn`). Die Wasserwelt meldet seine Tür (`Kessel.doors`, der Tauchsteg am Pfahlhaus, seit X2b immer,
+    // verschlossen wie jede Tür seit #327), gebaut wird es nur mit dem Schalter `RIFF_LIVE` (aus) und seinem Paket
+    // (worlds/riff/). Keine Tiere der Leiste: Seine Wesen (die Lichterfische, später Guckpuschel, Blubberkrake und
+    // Sternenrochen) bringt das Paket
+    animals: [],
+    herd: 0,
+    within: 'wasser',
+    inside: 'riff',
+    far: 'riff',
   },
   WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), `WASSER_LIVE` seit W12 an
   PILZE_REGION, // Pilzwald hinter dem Pilztor (#298, mitwachsen-pilze.ts), `PILZ_LIVE` seit PZ15 an
