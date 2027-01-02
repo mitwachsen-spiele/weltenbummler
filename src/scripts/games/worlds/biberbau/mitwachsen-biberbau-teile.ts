@@ -4,8 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Biberbau: Tür und Zone 1 (#255 X6b)“ und „Biberbau: Zonen 2
 // und 3 (#255 X6c)“)
 
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
-import { STEP, across, type LookGrid } from '../../mitwachsen-inside-look';
+import type { Fine } from '../../../../lib/games/front';
 import { placeCells } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { BIBERBAU_PLACE } from './mitwachsen-biberbau';
@@ -68,50 +67,6 @@ export const SHINE: Fine = { halo: true, noShadow: true };
 export const cellsOn = (world: World, ch: string, floor?: string) =>
   placeCells(world, 'biberbau', BIBERBAU_PLACE, BIBERBAU_BUILT, ch, floor);
 
-/** Eine Fläche an der Wand quer über `cells` (Richtung `to` in die Wand), von `lo` bis `hi` entlang, auf Höhe `z` */
-export function wallFace(cells: readonly (readonly [number, number])[], to: Dir) {
-  const { x0, x1, y0, y1, flat } = across(cells, to);
-  const [dx, dy] = STEP[to];
-  return (
-    lo: number,
-    hi: number,
-    z: number,
-    dz: number,
-    depth: number,
-    color: string,
-    top: string,
-    fine?: Fine,
-  ): Part =>
-    flat
-      ? [lo, dy > 0 ? y1 - depth : y0, z, hi - lo, depth, dz, color, top, undefined, fine]
-      : [dx > 0 ? x1 - depth : x0, lo, z, depth, hi - lo, dz, color, top, undefined, fine];
-}
-
-/** Richtungen von einem Boden-Feld zu Wänden neben ihm (für Dinge an der Rückwand eines Nebenraums) */
-export function wallsBeside(grid: LookGrid, x: number, y: number): Dir[] {
-  return (['w', 'e', 'n', 's'] as const).filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
-}
-
-/** Zusammenhängende Stücke von Feldern (Kante an Kante), etwa die Felder eines Fensters */
-export function groupsOf(cells: readonly (readonly [number, number])[]): (readonly [number, number])[][] {
-  const left = new Map(cells.map((p) => [`${p[0]},${p[1]}`, p]));
-  const out: (readonly [number, number])[][] = [];
-  for (const p of cells) {
-    if (!left.delete(`${p[0]},${p[1]}`)) continue;
-    const group = [p];
-    for (let i = 0; i < group.length; i++) {
-      const [x, y] = group[i]!;
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
-        const q = left.get(`${x + dx},${y + dy}`);
-        if (q && left.delete(`${x + dx},${y + dy}`)) group.push(q);
-      }
-    }
-    out.push(group);
-  }
-  return out;
-}
+// Fläche an der Wand, Wände neben einem Feld und zusammenhängende Stücke sind seit #255 X7c neutral
+// (mitwachsen-inside-stuecke.ts), hier weitergereicht für die Nutzer im Biberbau
+export { wallFace, wallsBeside, cellGroups as groupsOf } from '../../mitwachsen-inside-stuecke';

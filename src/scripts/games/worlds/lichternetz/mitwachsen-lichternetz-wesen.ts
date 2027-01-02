@@ -9,26 +9,43 @@
 // ein leises „pling“ (er schwebt, hält kein Feld: `steppedOn`). Verlässt Jonas das Netz, wartet Glimmer beim nächsten
 // Besuch wieder am Raum an der Klappe. Gesammelt wird er nie. Je Zone ein Glimmer mit ihren Halten (`GLIMMER_HALTE`);
 // die Halte der übrigen Zonen, die Knollos und die Schleierdame kommen mit ihren Schritten.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
+// Seit Schritt c (#255 X7c) die Wesen von Knollenkeller und Lamellensaal:
+// - Je Zone ein Glimmer mehr: im Knollenkeller wartet er am Raum zwischen den Kammern (4) und hüpft zur Kammer mit dem
+//   zweiten Knoten (5), im Lamellensaal am breiten Saal (6) und hüpft durch die Mitte der Lamellen zum dritten Knoten (7).
+//   Jeder hüpft nur in seiner Zone; kommt Jonas durch ein Loch, wartet dort schon der nächste.
+// - Die Knollos (Hub-Seite: „runde, braune Knollen-Wesen. Sie dösen in ihren Kammern, rollen sich um, wenn Jonas
+//   vorbeigeht, und kichern“): sechs, je einer in einer Mulde in der Nordwand der zwei runden Kammern. Die Mulde ist ihr
+//   Feld (fest, auf der Höhe des Bodens davor), der Blick geht in die Kammer. Kommt Jonas zu Fuß auf `KNOLLO_NAH`
+//   Schritte an den Boden vor einer Mulde, rollt sich ihr Knollo einmal je Besuch im Schlaf um (stumm, nur Bild; er
+//   liegt dann bis zum Ende des Besuchs auf der anderen Seite). Läuft Jonas in die Mulde, kichert er („hihi“, leise),
+//   wackelt und blinzelt; er bleibt an seinem Platz, gesammelt wird er nie.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“)
 
 import type { BeingKind, BeingPlan, Beings } from '../../mitwachsen-inside-wesen';
 import { beingsOnPlan, planCells, type BeingOnPlan } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { GLIMMER_HALTE, LICHTERNETZ_PLACE } from './mitwachsen-lichternetz';
+import { GLIMMER_HALTE, LICHTERNETZ_PLACE, MULDE, WALK } from './mitwachsen-lichternetz';
+import { KNOLLENKELLER } from './mitwachsen-lichternetz-zonen';
 import { LICHTERNETZ_BUILT } from './mitwachsen-lichternetz-bau';
 
-/** Die Arten der Wesen im Lichternetz (seit Schritt b Glimmer) */
-export type LichternetzArt = 'glimmer';
+/** Die Arten der Wesen im Lichternetz (seit Schritt b Glimmer, seit Schritt c die Knollos) */
+export type LichternetzArt = 'glimmer' | 'knollo';
 
 /** So nah (Schritte zu Fuß) muss Jonas an Glimmers Halt kommen, damit er zum nächsten hüpft */
 export const GLIMMER_NAH = 3;
+/** So nah (Schritte zu Fuß) muss Jonas an den Boden vor einer Mulde kommen, damit sich ihr Knollo umrollt */
+export const KNOLLO_NAH = 4;
 
 /**
  * Was jede Art tut (Takte zu 100 ms): Glimmer antwortet 1,6 s lang (blinzeln, auf der Stelle hüpfen), geht voraus
- * (`lead`) und schwebt (`steppedOn`: hält kein Feld, antwortet, wenn Jonas zu ihm läuft)
+ * (`lead`) und schwebt (`steppedOn`: hält kein Feld, antwortet, wenn Jonas zu ihm läuft). Ein Knollo kichert 2 s lang,
+ * wenn Jonas in seine Mulde läuft, und rollt sich einmal je Besuch um, wenn Jonas vorbeigeht (`near`, stumm); er rollt
+ * nicht auf einer Bahn
  */
 export const LICHTERNETZ_ARTEN: Readonly<Record<LichternetzArt, BeingKind>> = {
   glimmer: { answer: 16, steppedOn: true, lead: { near: GLIMMER_NAH } },
+  knollo: { answer: 20, near: KNOLLO_NAH },
 };
 
 /** Ein Wesen des Lichternetzes im Plan (neutral `BeingOnPlan`) */
@@ -54,8 +71,36 @@ function glimmerOf(zone: keyof typeof GLIMMER_HALTE): LichternetzWesenPlan {
   };
 }
 
-/** Die Wesen im Plan: seit Schritt b Glimmer in den Fadengängen */
-export const LICHTERNETZ_WESEN_PLAN: readonly LichternetzWesenPlan[] = [glimmerOf('fadengaenge')];
+/**
+ * Die Knollos in den Mulden des Knollenkellers (aus dem Plan, Zeile für Zeile, von West nach Ost): je einer in einer
+ * Mulde `o`, den Blick zum einzigen Boden daneben (in die Kammer)
+ */
+function knollos(): LichternetzWesenPlan[] {
+  const plan = KNOLLENKELLER.rows;
+  const open = (c: number, r: number) => WALK.has(plan[r]?.[c] ?? '#');
+  return planCells(LICHTERNETZ_PLACE, 'knollenkeller', MULDE).map(([c, r], i): LichternetzWesenPlan => {
+    const look = (
+      [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ] as const
+    ).find(([dc, dr]) => open(c + dc, r + dr)) ?? [0, 1];
+    return { id: `knollo-${i + 1}`, kind: 'knollo', floor: 'knollenkeller', at: [c, r], look };
+  });
+}
+
+/**
+ * Die Wesen im Plan: seit Schritt b Glimmer in den Fadengängen, seit Schritt c je ein Glimmer in Knollenkeller und
+ * Lamellensaal und die sechs Knollos
+ */
+export const LICHTERNETZ_WESEN_PLAN: readonly LichternetzWesenPlan[] = [
+  glimmerOf('fadengaenge'),
+  glimmerOf('knollenkeller'),
+  ...knollos(),
+  glimmerOf('lamellensaal'),
+];
 
 /** Die Wesen des gebauten Lichternetzes auf der Karte (ohne Innenraum keine; nur in gebauten Zonen; je Welt einmal) */
 export const lichternetzWesenOf = (world: World): readonly BeingPlan[] =>

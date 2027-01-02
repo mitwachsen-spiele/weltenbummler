@@ -103,8 +103,9 @@ export const FADENGAENGE: InsideFloor = {
  * Zone 2, der Knollenkeller (Hub-Seite: „runde Kammern, in denen die Knollos dösen (4), der zweite Knoten zwischen
  * ihnen (5)“, dazu das Knollenlager C): 40 × 31. Unten kommt das Loch `U` an, davor ein Vorraum auf Höhe 1 mit dem
  * Knollenlager `C` hinter einem kurzen Gang rechts, nach Norden eine Stufe hinab in den Keller auf Höhe 0: in der Mitte
- * der Raum (4), links und rechts breit offen je eine runde Kammer mit drei Mulden `o` in der Wand, in denen die Knollos
- * dösen. Zwischen den Kammern nach Norden die dritte, kleinere Kammer mit dem zweiten Knoten `k` (5), oben das Loch `V`
+ * der Raum (4), links und rechts breit offen je eine runde Kammer mit drei Mulden `o` in der Nordwand, in denen die
+ * Knollos dösen (seit #255 X7c nur im Norden: in 2D verdeckt eine Wand, was bis zu zwei Reihen nördlich von ihr liegt;
+ * vorher auch in den Seiten- und Südwänden). Zwischen den Kammern nach Norden die dritte, kleinere Kammer mit dem zweiten Knoten `k` (5), oben das Loch `V`
  * in den Lamellensaal
  */
 export const KNOLLENKELLER: InsideFloor = {
@@ -122,21 +123,21 @@ export const KNOLLENKELLER: InsideFloor = {
     '#############.........kk...#############',
     '#############......5..kk...#############',
     '#############..............#############',
-    '######o######..............######o######',
+    '######o#o#o##..............##o#o#o######',
     '######.....###............###.....######',
     '#####........##..........##........#####',
     '####..........###......###..........####',
     '###..................................###',
     '##....................................##',
     '##....................................##',
-    '#o....................................o#',
+    '##....................................##',
     '##.................4..................##',
     '##....................................##',
     '###..................................###',
     '###...........#..........#...........###',
     '####.........##..........##.........####',
     '######.....####..........####.....######',
-    '######o########..............####o######',
+    '###############..............###########',
     '###############.............C###########',
     '###############..........###############',
     '###############..........###############',
@@ -181,8 +182,8 @@ export const KNOLLENKELLER: InsideFloor = {
 /**
  * Zone 3, der Lamellensaal (Hub-Seite: „hohe, dünne Wände wie die Lamellen unter einem Pilzhut, durch die Licht in
  * Streifen fällt (6), der dritte Knoten (7)“, dazu das Lichtfenster D): 39 × 32. Unten kommt das Loch `V` an, davor der
- * breite Saal (6) auf Höhe 0, links hinter einem kurzen Gang das Lichtfenster `D` (dort sieht man den Tauteich von
- * unten). Nach Norden eine Stufe hinauf auf Höhe 1 unter den Hut: die Lamellen `l`, dünne Wände frei im Saal, je 2
+ * breite Saal (6) auf Höhe 0, links hinter einem kurzen Gang das Lichtfenster `D` in einem Erker nach Norden (dort
+ * sieht man den Tauteich von unten; in der Nordwand, damit man es auch von oben sieht, #255 X7c Review). Nach Norden eine Stufe hinauf auf Höhe 1 unter den Hut: die Lamellen `l`, dünne Wände frei im Saal, je 2
  * Felder Gang dazwischen, in der Mitte breiter, nach außen kürzer wie unter einem runden Hut. Dahinter der dritte Knoten
  * `k` (7), oben das Loch `W` ins Herz des Netzes. Vom Eingang sieht man durch die Mitte bis zu ihm
  */
@@ -214,9 +215,9 @@ export const LAMELLENSAAL: InsideFloor = {
     '######....l..l..l..l....l..l..l..l....#',
     '######................................#',
     '######................................#',
-    '######...............6................#',
+    '#D.###...............6................#',
     '#.....................................#',
-    '#D....................................#',
+    '#.....................................#',
     '######................................#',
     '######................................#',
     '######................................#',
@@ -248,7 +249,7 @@ export const LAMELLENSAAL: InsideFloor = {
     '######1111#11#11#11#1111#11#11#11#1111#',
     '######11111111111111111111111111111111#',
     '######00000000000000000000000000000000#',
-    '######00000000000000000000000000000000#',
+    '#00###00000000000000000000000000000000#',
     '#0000000000000000000000000000000000000#',
     '#0000000000000000000000000000000000000#',
     '######00000000000000000000000000000000#',

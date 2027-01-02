@@ -4526,14 +4526,22 @@ test(
 // Entwickler-Schalter `?entwickler=pilze&innen=1`: Pakete von Pilzwald und Lichternetz (`welt-lichternetz`) kommen, die
 // Figur wacht im Moosnest in der Nische hinter der Hutklappe auf (das Bett steht drinnen), die Klappe am Fuß des
 // Weltenpilzes ist wach. Drinnen zeichnen die Fadengänge in 2D und 3D ohne Fehler; Glimmer wartet am Raum an der
-// Klappe und hüpft voraus, wenn Jonas den Hauptweg hinaufgeht; der goldene Raus-Knopf bringt die Figur mit einem Tippen
-// vor die Klappe in den Pilzwald, und von dort geht es wieder hinein; gespeichert wird nichts
+// Klappe und hüpft voraus, wenn Jonas den Hauptweg hinaufgeht; seit Schritt c (#255 X7c) über jedes offene Loch (`U`,
+// `V`, je 2 breit, in beiden Zonen) in die andere Zone, Knollenkeller und Lamellensaal zeichnen ohne Fehler; der goldene
+// Raus-Knopf bringt die Figur mit einem Tippen vor die Klappe in den Pilzwald, und von dort geht es wieder hinein;
+// gespeichert wird nichts
 test(
-  'Spiel: Lichternetz, im Moosnest aufwachen, Glimmer geht voraus, Raus und durch die Hutklappe wieder hinein, ohne Fehler',
+  'Spiel: Lichternetz, im Moosnest aufwachen, Glimmer geht voraus, Löcher, Raus und durch die Hutklappe wieder hinein, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
-    type Way = { porch: [number, number][]; inner: [number, number][]; landing: [number, number][]; outward: string };
+    type Way = {
+      porch: [number, number][];
+      inner: [number, number][];
+      landing: [number, number][];
+      outward: string;
+      stairs: Map<string, { to: [number, number] }>;
+    };
     type Game = {
       world: {
         worlds: string[];
@@ -4617,6 +4625,30 @@ test(
         });
       })
       .toEqual([0, -14]); // am zweiten Halt (Plan 11, 16)
+    // jedes offene Loch: vom Absatz davor darauf treten, an der Ankunft in der anderen Zone stehen (Schritt c)
+    const holes = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const way = el.world.insides.get('lichternetz')!;
+      const out: { realm: string; there: boolean }[] = [];
+      for (const [k, v] of way.stairs) {
+        const [sx, sy] = k.split(',').map(Number) as [number, number];
+        const front = [...way.stairs.values()].find((o) => Math.abs(o.to[0] - sx) + Math.abs(o.to[1] - sy) === 1);
+        if (!front) continue;
+        const [fx, fy] = front.to;
+        const dir = fx < sx ? 'e' : fx > sx ? 'w' : fy < sy ? 's' : 'n';
+        el.state = { ...el.state, player: { x: fx, y: fy, dir } };
+        // über die Schulter heißt der Pfeil nach oben „vor“ (in Blickrichtung), von oben die Himmelsrichtung
+        el.apply({ type: 'move', dir: el.r3d ? 'n' : dir });
+        const { x, y } = el.state.player;
+        out.push({ realm: el.world.realm(x, y), there: x === v.to[0] && y === v.to[1] });
+      }
+      return out;
+    });
+    expect(holes).toHaveLength(8);
+    expect(holes.every((r) => r.realm === 'lichternetz' && r.there)).toBe(true);
+    // im Knollenkeller oder im Lamellensaal (die letzte Ankunft): zeichnet ohne Fehler
+    await ticks(page, 10);
+    await expect.poll(drawn).toBe(true);
     await raus.dispatchEvent('pointerdown');
     const out = await game.evaluate((node) => {
       const el = node as unknown as Game;

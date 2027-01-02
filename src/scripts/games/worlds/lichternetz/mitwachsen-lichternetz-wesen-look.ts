@@ -7,10 +7,13 @@
 //   `beacon`). Wartend schwebt sie sacht auf und ab (zwei Stufen, langsam; nur Bild) und schaut Jonas an, wenn er nah
 //   ist. Hüpft sie zum nächsten Halt, gleitet sie in vier kleinen Bögen dorthin (`GLIMMER_HUEPFEN` Takte), den Blick
 //   voraus. Läuft Jonas zu ihr: Sie blinzelt, hüpft einmal auf der Stelle und macht ein leises, helles „pling“.
+// - Seit Schritt c (#255 X7c) die Knollos in ihren Mulden (Bild in mitwachsen-lichternetz-knollo-look.ts): Sie dösen,
+//   rollen sich um, wenn Jonas vorbeigeht, und kichern, wenn er in die Mulde läuft (ein leises „hihi“).
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand: sie ist schon
 // am Halt), der Ton bleibt. Töne nur als Antwort, nichts im Takt (Liste „Alle Töne im Lichternetz“ in
 // docs/games/lichternetz.md).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import { dirTo } from '../../mitwachsen-free';
@@ -21,6 +24,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
+import { knolloBody } from './mitwachsen-lichternetz-knollo-look';
 import { LICHTERNETZ_ARTEN, LICHTERNETZ_WESEN, type LichternetzArt } from './mitwachsen-lichternetz-wesen';
 
 /** Farben von Glimmer: warmes Licht in zwei Tönen, ein Schein darum, dunkle Augen mit hellem Glanz; kein Gold */
@@ -135,18 +139,25 @@ function glimmer(b: BeingShown, world: World, state: State, at: RideAt): RideBod
 /** Alle Wesen des Lichternetzes im Bild, nur wenn die Figur im Lichternetz ist */
 export function lichternetzWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('lichternetz') || world.realm(state.player.x, state.player.y) !== 'lichternetz') return [];
-  return beingsShown(LICHTERNETZ_WESEN, world, state.packs, state.tick).map((b) => glimmer(b, world, state, at));
+  return beingsShown(LICHTERNETZ_WESEN, world, state.packs, state.tick).map((b) =>
+    b.plan.kind === 'knollo' ? knolloBody(b, world, state, at) : glimmer(b, world, state, at),
+  );
 }
 
 /**
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne im Lichternetz“ in docs/games/lichternetz.md): nur als Antwort.
  * Glimmer macht ein leises, helles „pling“: G5 kurz, gleich darauf ein leiseres C6, zusammen unter 0,3 s (C-Pentatonik
- * wie in Eisgrotte und Biberbau). Das Hüpfen zum nächsten Halt ist stumm. Ein anderes Ereignis: undefined
+ * wie in Eisgrotte und Biberbau). Das Hüpfen zum nächsten Halt ist stumm. Ein Knollo kichert „hihi“: zweimal kurz E5,
+ * das zweite leiser, zusammen unter 0,25 s (seit Schritt c). Das Umrollen ist stumm. Ein anderes Ereignis: undefined
  */
 export const LICHTERNETZ_WESEN_TOENE: Readonly<Record<LichternetzArt, readonly Scored[]>> = {
   glimmer: [
     [783.99, 0.07, 'sine', 0.012, 1, 0],
     [1046.5, 0.09, 'sine', 0.007, 1, 0.08],
+  ],
+  knollo: [
+    [659.25, 0.05, 'sine', 0.01, 1, 0],
+    [659.25, 0.05, 'sine', 0.006, 1, 0.12],
   ],
 };
 

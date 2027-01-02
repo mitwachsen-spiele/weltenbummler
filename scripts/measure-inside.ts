@@ -26,7 +26,9 @@
 // und im Teichfenster-Gang an den Fenstern (`SPOTS=vorrat,werkstatt,fenster`); seit X6d im Wohnkessel vor dem Nest mit
 // den Biberkindern (`SPOTS=kessel`, mit `STORY=1` alle Löcher zu und die Lichterkette an).
 // Lichternetz (#255 X7b, Zone 1): im Raum an der Hutklappe vor Glimmers erstem Halt, im Mund der Nische mit Blick auf
-// das Moosnest, im langen Gang (2) und im Raum mit dem ersten schlafenden Knoten (3).
+// das Moosnest, im langen Gang (2) und im Raum mit dem ersten schlafenden Knoten (3); seit X7c im Keller (4) vor den
+// Kammern, in der linken Kammer vor den Knollos, im Lamellensaal (6) und mitten zwischen den Lamellen
+// (`SPOTS=keller,kammer,saal,lamellen`).
 // Gemessen werden der Abstand
 // der Bilder (requestAnimationFrame: Bilder je Sekunde, Median, 95 %, längstes) und in 2D die Zeit je Bild im Zeichnen
 // (`Renderer.draw`, hier umwickelt; in 3D zeichnet drinnen die eigene Szene), seit #255 X1e in 3D auch die
@@ -187,7 +189,10 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
   // das Lichternetz (#255 X7b), Zone 1: der Raum an der Hutklappe vor Glimmers erstem Halt (Plan 11, 25), der Mund der
   // Nische (14, 28, Blick nach Osten auf das Moosnest), der lange Gang (11, 16) und der Raum mit dem ersten schlafenden
   // Knoten (11, 8, Blick nach Norden zum Knoten und zum Loch hinab); die Tür drinnen liegt im Plan bei (11, 30), die
-  // Zonen liegen in jedem Seed gleich im Platz weit weg
+  // Zonen liegen in jedem Seed gleich im Platz weit weg. Seit X7c Zone 2, im Keller (Plan des Knollenkellers 19, 19,
+  // Blick nach Norden zur Kammer mit dem Knoten) und in der linken Kammer (8, 16, Blick nach Norden auf die drei Knollos),
+  // und Zone 3, im Saal (Plan des Lamellensaals 21, 27, Blick nach Norden auf die Lamellen) und zwischen den Lamellen
+  // (21, 20)
   lichternetz: {
     url: '?entwickler=pilze&innen=1',
     region: 'lichternetz',
@@ -196,6 +201,10 @@ const PLACES: Record<string, { url: string; region: string; spots: Record<string
       nische: { dx: 3, dy: -2, dir: 'e' },
       gang: { dx: 0, dy: -14, dir: 'n' },
       knoten: { dx: 0, dy: -22, dir: 'n' },
+      keller: { dx: 37, dy: -10, dir: 'n' },
+      kammer: { dx: 26, dy: -13, dir: 'n' },
+      saal: { dx: 50, dy: -38, dir: 'n' },
+      lamellen: { dx: 50, dy: -45, dir: 'n' },
     },
   },
 };

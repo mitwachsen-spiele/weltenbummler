@@ -15,9 +15,16 @@
 // Fäden, dort kommt später der Geheimweg an), in der Wurzelkammer das Schneckenhaus, im Raum (3) der erste schlafende
 // Knoten (ein flaches Knäuel aus matten Fäden am Boden, Jonas läuft hinein) und an den Wänden dunkle Fäden und Wurzeln.
 // Kein Gold.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Lichternetz: Tür und Zone 1 (#255 X7b)“)
+// Seit Schritt c (#255 X7c) Knollenkeller und Lamellensaal: Wände je Zone in ihrer Farbe (`walls`: der Keller
+// Rosa-Grau, der Saal Creme, die Lamellen heller mit feinen Linien wie unter einem Pilzhut), eine Note je Raum
+// (Vorraum, Kammern, Keller, Kammer mit dem Knoten, Knollenlager; Saal, unter den Lamellen, Raum mit dem Knoten,
+// Lichtfenster), der Saal etwas heller (`lift`). Die Dinge der beiden Zonen (offene Löcher, Mulden, Knollenlager,
+// Lichtfenster, Streifen aus Licht, die Kante des Huts) in mitwachsen-lichternetz-dinge.ts, Farben und Helfer in
+// mitwachsen-lichternetz-teile.ts.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Lichternetz: Tür und Zone 1 (#255 X7b)“ und „Lichternetz:
+// Zonen 2 und 3 (#255 X7c)“)
 
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
+import type { Part } from '../../../../lib/games/front';
 import {
   BACK,
   STEP,
@@ -31,53 +38,26 @@ import {
   type InsideNote,
   type LookGrid,
   type NoteAt,
+  type WallAt,
+  type WallNote,
   type WallSpot,
 } from '../../mitwachsen-inside-look';
-import { placeCells, placeRooms, placeUp, stairsClosed } from '../../mitwachsen-inside-zonen';
+import { cellGroups, roundOnFloor, roundOnWall, wallFace, wallsBeside } from '../../mitwachsen-inside-stuecke';
+import { placeRooms, placeUp, stairsClosed, zoneLift, zoneOf } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
-import { KNOTEN, LICHTERNETZ_DOOR, LICHTERNETZ_PLACE, LICHTERNETZ_STAIRS, VORHANG } from './mitwachsen-lichternetz';
+import {
+  KNOTEN,
+  LAMELLE,
+  LICHTERNETZ_DOOR,
+  LICHTERNETZ_PLACE,
+  LICHTERNETZ_STAIRS,
+  VORHANG,
+} from './mitwachsen-lichternetz';
 import { LICHTERNETZ_BUILT } from './mitwachsen-lichternetz-bau';
+import { besideLamelle, keptDinge, lichternetzDinge } from './mitwachsen-lichternetz-dinge';
+import { C, LICHTERNETZ_COLORS, MOOS, RINDE, SHINE, cellsOn } from './mitwachsen-lichternetz-teile';
 
-/**
- * Farben drinnen: warmes Erdbraun (Skizze 9: Wände #7a5c48 und #6e5242, Boden #6a5040), Wurzeln, das lila Moos des
- * Pilzwalds, matte und leuchtende Fäden, das Licht von oben durch die Klappe; kein Gold
- */
-export const LICHTERNETZ_COLORS = {
-  wall: '#6e5242',
-  wallTop: '#7a5c48',
-  floor: '#5e4636',
-  floorTop: '#6a5040',
-  band: '#5a4a6e',
-  bandDot: '#8a7aa8',
-  lamp: '#d8b0ff',
-  bracket: '#4a3a5a',
-  stair: '#7a5c48',
-  dark: '#221a2a',
-  shade: '#2a2030',
-  root: '#8a6a50',
-  rootDark: '#6a4e3a',
-  moss: '#7462b4',
-  mossTop: '#8a76cc',
-  mossLight: '#a594e3',
-  thread: '#8a7aa8',
-  threadTop: '#9c8cb8',
-  threadLit: '#e08cff',
-  knot: '#7a6a96',
-  knotTop: '#8a7aa8',
-  cap: '#8e5e40',
-  capTop: '#ad7a52',
-  daylight: '#d8ccf2',
-  daylightCore: '#f4eeff',
-  hole: '#1e1626',
-  shell: '#e6d6b8',
-  shellTop: '#f3e8d0',
-  shellDark: '#b89a72',
-  drift: '#6a5040',
-} as const;
-const C = LICHTERNETZ_COLORS;
-const RINDE: Fine = { skin: 'rinde' };
-const MOOS: Fine = { skin: 'fell' };
-const SHINE: Fine = { halo: true, noShadow: true };
+export { LICHTERNETZ_COLORS };
 
 /**
  * Das Dunkel von oben (2D): sanft (dämmrig, nie dunkel um Jonas), lila getönt; Lichtinseln um Jonas, an den Knäueln
@@ -99,9 +79,13 @@ export const LICHTERNETZ_TOP: InsideDark = {
 };
 
 /**
- * Note je Raum der Fadengänge: der Raum an der Hutklappe (1) erdbraun, die Nische mit dem Moosnest weich lila, der lange
- * Gang (2) dunkler, die Wurzelkammer heller, der Raum mit dem ersten Knoten (3) mit einem Hauch Lila. Die übrigen Zonen
- * kommen mit ihren Schritten
+ * Note je Raum: in den Fadengängen der Raum an der Hutklappe (1) erdbraun, die Nische mit dem Moosnest weich lila, der
+ * lange Gang (2) dunkler, die Wurzelkammer heller, der Raum mit dem ersten Knoten (3) mit einem Hauch Lila. Seit Schritt
+ * c im Knollenkeller Rosa-Grau (der Vorraum erdiger, die Kammern der Knollos wärmer, der Keller (4) in der Mitte, die
+ * Kammer mit dem zweiten Knoten (5) mit einem Hauch Lila, das Knollenlager bräunlich) und im Lamellensaal Creme (der
+ * breite Saal (6), unter den Lamellen heller, der Raum mit dem dritten Knoten (7) mit einem Hauch Lila, beim
+ * Lichtfenster kühler). Wo es eine Stufe hinauf geht (Vorraum, Saal, Lamellen), ist die Kante im Ton des Raums, nicht
+ * dunkel wie die Erde der Fadengänge (sonst lag quer durch den Saal ein dunkles Band). Das Herz kommt mit seinem Schritt
  */
 export const LICHTERNETZ_NOTES = {
   eingang: { band: '#5a4a6e', floor: ['#6a5040', '#644c3c', '#705444'] },
@@ -109,20 +93,51 @@ export const LICHTERNETZ_NOTES = {
   gang: { band: '#4e4060', floor: ['#5a4434', '#544030', '#604838'] },
   wurzelkammer: { band: '#5a4a6e', floor: ['#7a5e48', '#745844', '#80644c'] },
   knotenraum: { band: '#5e4e78', floor: ['#665046', '#604a42', '#6c564a'] },
+  vorraum: { band: '#6a5468', floor: ['#725a58', '#6c5454', '#785e5c'], side: '#685052' },
+  kammer: { band: '#7a5a6e', floor: ['#7e6266', '#785c60', '#84686a'] },
+  keller: { band: '#6e5a72', floor: ['#7a6468', '#745e62', '#806a6c'] },
+  knotenkammer: { band: '#6e5a86', floor: ['#766274', '#705c6e', '#7c6878'] },
+  lager: { band: '#6a5460', floor: ['#7a604e', '#745a4a', '#806652'] },
+  saal: { band: '#8a7a6a', floor: ['#a89878', '#a29272', '#ae9e7e'], side: '#b4a484' },
+  lamellen: { band: '#8e7e6e', floor: ['#b4a484', '#ae9e7e', '#baaa8a'], side: '#b4a484' },
+  hutraum: { band: '#86768e', floor: ['#a8988a', '#a29284', '#ae9e90'] },
+  fenster: { band: '#6e7890', floor: ['#8e9498', '#888e92', '#949a9e'] },
 } as const satisfies Record<string, InsideNote>;
 export type LichternetzOrt = keyof typeof LICHTERNETZ_NOTES;
 
 /**
- * Welcher Raum ist ein Feld im Plan der Fadengänge (Spalte, Zeile wie im Text)? Unten (ab Zeile 21) der Raum an der
- * Hutklappe, darin rechts die Nische mit dem Moosnest (Spalten 14 bis 18 ab Zeile 26); darüber der lange Gang (Zeilen 11
- * bis 20), links in ihm die Wurzelkammer (Zeilen 14 und 15, bis Spalte 10); oben der Raum mit dem ersten Knoten
+ * Welcher Raum ist ein Feld im Plan einer Zone (Spalte, Zeile wie im Text)? In den Fadengängen: unten (ab Zeile 21) der
+ * Raum an der Hutklappe, darin rechts die Nische mit dem Moosnest (Spalten 14 bis 18 ab Zeile 26); darüber der lange Gang
+ * (Zeilen 11 bis 20), links in ihm die Wurzelkammer (Zeilen 14 und 15, bis Spalte 10); oben der Raum mit dem ersten
+ * Knoten. Im Knollenkeller: unten (ab Zeile 23) der Vorraum, rechts in ihm das Knollenlager (Zeilen 25 und 26 ab Spalte
+ * 25); darüber links und rechts die Kammern der Knollos (bis Spalte 12, ab Spalte 27), dazwischen der Keller (4); oben
+ * (bis Zeile 10) die Kammer mit dem zweiten Knoten. Im Lamellensaal: unten (ab Zeile 22) der Saal, links in ihm der Gang
+ * zum Lichtfenster (Zeilen 25 und 26 bis Spalte 5, mit dem Erker in Zeile 24); darüber die Lamellen (Zeilen 13 bis 21); oben der Raum mit dem
+ * dritten Knoten
  */
-export function ortOf(c: number, r: number): LichternetzOrt {
+export function ortOf(c: number, r: number, floor = 'fadengaenge'): LichternetzOrt {
+  if (floor === 'knollenkeller') return kellerOrt(c, r);
+  if (floor === 'lamellensaal') return saalOrt(c, r);
   if (r >= 26 && c >= 14 && c <= 18) return 'nische';
   if (r >= 21) return 'eingang';
   if (r >= 14 && r <= 15 && c <= 10) return 'wurzelkammer';
   if (r >= 11) return 'gang';
   return 'knotenraum';
+}
+
+/** Raum im Knollenkeller (siehe `ortOf`) */
+function kellerOrt(c: number, r: number): LichternetzOrt {
+  if (r >= 25 && r <= 26 && c >= 25) return 'lager';
+  if (r >= 23) return 'vorraum';
+  if (r <= 10) return 'knotenkammer';
+  return c <= 12 || c >= 27 ? 'kammer' : 'keller';
+}
+
+/** Raum im Lamellensaal (siehe `ortOf`) */
+function saalOrt(c: number, r: number): LichternetzOrt {
+  if (r >= 24 && r <= 26 && c <= 5) return 'fenster';
+  if (r >= 22) return 'saal';
+  return r >= 13 ? 'lamellen' : 'hutraum';
 }
 
 /** Raum je Boden-Feld der Karte (neutral `placeRooms`), je Welt einmal */
@@ -136,50 +151,6 @@ export function lichternetzNotes(world: World, grid: LookGrid): NoteAt {
     const o = orte.get(`${x},${y}`);
     return o && LICHTERNETZ_NOTES[o];
   };
-}
-
-/** Felder eines Zeichens in den gebauten Zonen auf der Karte (neutral `placeCells`) */
-const cellsOn = (world: World, ch: string, floor?: string) =>
-  placeCells(world, 'lichternetz', LICHTERNETZ_PLACE, LICHTERNETZ_BUILT, ch, floor);
-
-/** Eine Fläche an der Wand quer über `cells` (Richtung `to` in die Wand), von `lo` bis `hi` entlang, auf Höhe `z` */
-function wallFace(cells: readonly (readonly [number, number])[], to: Dir) {
-  const { x0, x1, y0, y1, flat } = across(cells, to);
-  const [dx, dy] = STEP[to];
-  return (
-    lo: number,
-    hi: number,
-    z: number,
-    dz: number,
-    depth: number,
-    color: string,
-    top: string,
-    fine?: Fine,
-  ): Part =>
-    flat
-      ? [lo, dy > 0 ? y1 - depth : y0, z, hi - lo, depth, dz, color, top, undefined, fine]
-      : [dx > 0 ? x1 - depth : x0, lo, z, depth, hi - lo, dz, color, top, undefined, fine];
-}
-
-/** Ein runder Fleck an einer Wand: in `rows` Reihen, Mitte `mid` entlang und `zm` hoch, Halbmesser `r` */
-function roundOnWall(
-  face: ReturnType<typeof wallFace>,
-  mid: number,
-  zm: number,
-  r: number,
-  rows: number,
-  depth: number,
-  color: string,
-  top: string,
-  fine?: Fine,
-): Part[] {
-  const out: Part[] = [];
-  for (let i = 0; i < rows; i++) {
-    const dz = -r + ((2 * r) / rows) * (i + 0.5);
-    const half = Math.sqrt(Math.max(0, r * r - dz * dz));
-    out.push(face(mid - half, mid + half, zm + dz - r / rows, (2 * r) / rows, depth, color, top, fine));
-  }
-  return out;
 }
 
 /**
@@ -204,8 +175,8 @@ function klappeInside(world: World, grid: LookGrid): Part[] {
 }
 
 /**
- * Ein Loch, das noch zu ist (bis Schritt c `U` hinab in den Knollenkeller): eine dunkle runde Öffnung im Boden, darüber
- * ein Netz aus matten Fäden (drei längs, drei quer); fest, man stößt sanft dagegen
+ * Ein Loch, das noch zu ist (bis Schritt c `U` hinab in den Knollenkeller, seit Schritt c `W` ins Herz): eine dunkle
+ * runde Öffnung im Boden, darüber ein Netz aus matten Fäden (drei längs, drei quer); fest, man stößt sanft dagegen
  */
 function closedHole(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
@@ -217,12 +188,7 @@ function closedHole(world: World, grid: LookGrid): Part[] {
     const ys = cells.map(([, y]) => y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
     const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-    const [rx, ry] = [(x1 - x0) / 2 - 0.1, (y1 - y0) / 2 - 0.1];
-    for (let i = 0; i < 6; i++) {
-      const dy = -ry + ((2 * ry) / 6) * (i + 0.5);
-      const half = rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2));
-      out.push([cx - half, cy + dy - ry / 6, h, 2 * half, (2 * ry) / 6, 0.02, C.hole, C.hole]);
-    }
+    out.push(...roundOnFloor(cx, cy, (x1 - x0) / 2 - 0.1, (y1 - y0) / 2 - 0.1, h, 0.02, 6, C.hole, C.hole));
     for (const k of [0.25, 0.5, 0.75]) {
       out.push([x0 + 0.1, y0 + (y1 - y0) * k - 0.025, h + 0.03, x1 - x0 - 0.2, 0.05, 0.03, C.thread, C.threadTop]);
       out.push([x0 + (x1 - x0) * k - 0.025, y0 + 0.1, h + 0.03, 0.05, y1 - y0 - 0.2, 0.03, C.thread, C.threadTop]);
@@ -288,11 +254,6 @@ function roehre(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
-/** Richtungen von einem Boden-Feld zu Wänden neben ihm (für Dinge an der Rückwand eines Nebenraums) */
-function wallsBeside(grid: LookGrid, x: number, y: number): Dir[] {
-  return (['w', 'e', 'n', 's'] as const).filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
-}
-
 /**
  * Der Fund am Ende der Wurzelkammer `S`, bis zur Geschichte nur zum Anschauen: ein leeres Schneckenhaus an der Rückwand
  * (eine Spirale aus drei Lagen, nach oben kleiner, hell wie das Haus einer Schnecke), darüber eine Wurzel
@@ -319,13 +280,8 @@ function schneckenhaus(world: World, grid: LookGrid): Part[] {
  * dunkleren Mitte, nach außen laufen vier Fäden; man läuft hinein (geweckt wird er mit Schritt d)
  */
 export function knotenParts(cx: number, cy: number, h: number): Part[] {
-  const out: Part[] = [];
   const r = 0.75;
-  for (let i = 0; i < 6; i++) {
-    const dy = -r + ((2 * r) / 6) * (i + 0.5);
-    const half = Math.sqrt(Math.max(0, r * r - dy * dy));
-    out.push([cx - half, cy + dy - r / 6, h, 2 * half, (2 * r) / 6, 0.06, C.knot, C.knotTop]);
-  }
+  const out = roundOnFloor(cx, cy, r, r, h, 0.06, 6, C.knot, C.knotTop);
   out.push([cx - 0.3, cy - 0.3, h + 0.06, 0.6, 0.6, 0.08, C.thread, C.threadTop]);
   out.push([cx - 0.12, cy - 0.12, h + 0.14, 0.24, 0.24, 0.05, C.knot, C.knot]);
   for (const [dx, dy] of [
@@ -344,29 +300,36 @@ export function knotenParts(cx: number, cy: number, h: number): Part[] {
   return out;
 }
 
-/** Die schlafenden Knoten der gebauten Zonen (je vier Felder `k` ein Knoten) */
+/** Die schlafenden Knoten der gebauten Zonen (je vier Felder `k` ein Knoten; seit Schritt c drei, einer je Zone) */
 function knoten(world: World, grid: LookGrid): Part[] {
-  const cells = cellsOn(world, KNOTEN);
-  if (!cells.length) return [];
-  const xs = cells.map(([x]) => x);
-  const ys = cells.map(([, y]) => y);
-  const [cx, cy] = [(Math.min(...xs) + Math.max(...xs) + 1) / 2, (Math.min(...ys) + Math.max(...ys) + 1) / 2];
-  return knotenParts(cx, cy, grid.cell(cells[0]![0], cells[0]![1]).h);
+  return cellGroups(cellsOn(world, KNOTEN)).flatMap((cells) => {
+    const xs = cells.map(([x]) => x);
+    const ys = cells.map(([, y]) => y);
+    const [cx, cy] = [(Math.min(...xs) + Math.max(...xs) + 1) / 2, (Math.min(...ys) + Math.max(...ys) + 1) / 2];
+    return knotenParts(cx, cy, grid.cell(cells[0]![0], cells[0]![1]).h);
+  });
 }
 
 /** Kleine Dinge an den Wänden: dunkle Fäden, Wurzeln und Knäuel, fest je Feld */
 export const LICHTERNETZ_CLUTTER = { share: 0.18, gap: 3 } as const;
 
-/** Felder, an die nichts an die Wand kommt: Tür, Löcher, Fund, Bett, Röhre, Knoten, Ankunft */
+/**
+ * Felder, an die nichts an die Wand kommt: Tür, Löcher, Fund, Bett, Röhre, Knoten, Ankunft; seit Schritt c die Mulden,
+ * das Knollenlager und das Lichtfenster
+ */
 function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('lichternetz');
   return [
     ...['T', 'U', 'V', 'W', 'S', 'B', KNOTEN, VORHANG.back].flatMap((ch) => cellsOn(world, ch)),
+    ...keptDinge(world),
     ...(way?.landing ?? []),
   ];
 }
 
-/** Wo die kleinen Dinge an den Wänden stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Löchern, Fund */
+/**
+ * Wo die kleinen Dinge an den Wänden stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Löchern, Fund; seit
+ * Schritt c nie an einer Lamelle (sie bleibt glatt wie unter einem Pilzhut)
+ */
 export function lichternetzClutterSpots(world: World, grid: LookGrid): WallSpot[] {
   return wallSpots(grid, world, {
     share: LICHTERNETZ_CLUTTER.share,
@@ -374,6 +337,7 @@ export function lichternetzClutterSpots(world: World, grid: LookGrid): WallSpot[
     gap: LICHTERNETZ_CLUTTER.gap,
     keep: keptCells(world),
     near: 1,
+    skip: besideLamelle(world),
   });
 }
 
@@ -413,8 +377,37 @@ export const lichternetzThings = (world: World, grid: LookGrid): Part[] => [
   ...roehre(world, grid),
   ...schneckenhaus(world, grid),
   ...knoten(world, grid),
+  ...lichternetzDinge(world, grid),
   ...lichternetzClutter(world, grid),
 ];
+
+/**
+ * Die Wände je Zone (Hub-Seite: „Wandfarbe Rosa-Grau“ im Knollenkeller, „Wandfarbe Creme“ im Lamellensaal): in den
+ * Fadengängen das warme Erdbraun des Aussehens, im Knollenkeller Rosa-Grau, im Lamellensaal Creme; die Lamellen heller,
+ * mit feinen Linien (Muster `holz`) wie die Lamellen unter einem Pilzhut
+ */
+export const LICHTERNETZ_WALLS = {
+  knollenkeller: { color: C.rose, top: C.roseTop },
+  lamellensaal: { color: C.cream, top: C.creamTop },
+  lamelle: { color: C.gill, top: C.gillTop, skin: 'holz' },
+} as const satisfies Record<string, WallNote>;
+
+/** Note je Wand-Feld für die neutrale Szene (`InsideLook3D.walls`) */
+export function lichternetzWalls(world: World): WallAt {
+  const lam = new Set(cellsOn(world, LAMELLE).map(([x, y]) => `${x},${y}`));
+  return (x, y) => {
+    if (lam.has(`${x},${y}`)) return LICHTERNETZ_WALLS.lamelle;
+    const zone = zoneOf(world, 'lichternetz', LICHTERNETZ_PLACE, [x, y]);
+    return zone === 'knollenkeller' || zone === 'lamellensaal' ? LICHTERNETZ_WALLS[zone] : undefined;
+  };
+}
+
+/**
+ * Wie hell es je Zone schon ist (`InsideLook3D.lift`, 0 … 1): die Fadengänge dämmrig (0), der Knollenkeller ein wenig
+ * heller, der Lamellensaal unter dem Hut hell genug für sein Creme und die Streifen aus Licht. Mit jedem geweckten
+ * Knoten wird es später heller (Schritt d)
+ */
+export const LICHTERNETZ_LIFT = { fadengaenge: 0, knollenkeller: 0.2, lamellensaal: 0.3 } as const;
 
 /** Aussehen des Lichternetzes drinnen für die neutrale Szene */
 export const LICHTERNETZ_LOOK: InsideLook3D = {
@@ -433,6 +426,8 @@ export const LICHTERNETZ_LOOK: InsideLook3D = {
   wallReach: 2,
   things: lichternetzThings,
   notes: lichternetzNotes,
+  walls: lichternetzWalls,
+  lift: zoneLift('lichternetz', LICHTERNETZ_PLACE, LICHTERNETZ_LIFT),
   top: LICHTERNETZ_TOP,
 };
 
